@@ -332,6 +332,27 @@ test('037/AC-003.1 a search without accents finds the food, and the address keep
   await opened(page, name);
   expect(page.url()).toBe(url);
   await expect(page.getByRole('searchbox')).toHaveValue('brocolis');
+  // Coming back by the menu opens the search used last.
+  await page.getByRole('link', { name: 'Alimentos' }).click();
+  await expect(page).toHaveURL(/\/alimentos/u);
+  await page.getByRole('link', { name: 'Receitas' }).click();
+  await expect(page.getByRole('searchbox')).toHaveValue('brocolis');
+  await expect(page.getByTestId('recipe-list').getByRole('listitem')).toHaveCount(found.length);
+  await expect(page).toHaveURL(/busca=brocolis/u);
+});
+
+test('037/FR-009 an undo that fails on the way is offered again', async ({ page, request }) => {
+  await office(page, '?estado=reread');
+  const name = await page.getByTestId('recipe-name').innerText();
+  await page.route('**/v1/admin/recipes/*/undo', (route) => route.abort());
+  await decide(page, 'Aprovar');
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(page.getByText('A decisão não foi desfeita.')).toBeVisible();
+  expect((await detail(request, named(name).id)).state).toBe('approved');
+  await page.unroute('**/v1/admin/recipes/*/undo');
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await opened(page, name);
+  await expect(page.getByTestId('recipe-state')).toHaveText('Reler');
 });
 
 test('037/AC-004.1 037/AC-004.2 037/AC-005.1 037/AC-006.1 one portion, its limits, and what to look at first', async ({ page }) => {

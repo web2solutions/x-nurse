@@ -135,7 +135,9 @@ export default class RecipeReview {
   ): Promise<RecipeReviewOutcome<Saved>> {
     const note = input.note?.trim() ?? '';
     return this.#write(operator, id, input.revision, (desk, recipe) => {
-      if (input.decision !== 'approve' && (note.length < 3 || note.length > 1000)) {
+      // An approval needs no note, and one that comes with it keeps the same size.
+      const optional = input.decision === 'approve' && note === '';
+      if (!optional && (note.length < 3 || note.length > 1000)) {
         return { status: 'invalid', fields: ['note'] };
       }
       const broken = input.decision === 'approve'

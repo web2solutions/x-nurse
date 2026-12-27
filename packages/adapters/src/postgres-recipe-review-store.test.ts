@@ -277,6 +277,55 @@ describe('the recipe review on Postgres (037)', () => {
     expect(await listed()).not.toContain('prato-2');
   });
 
+  it('037/FR-011 keeps the chosen dish while its day cannot be offered', async () => {
+    const broken = [...menu.slice(0, -1), { ...menu.at(-1)!, recipeSlug: 'prato-que-saiu' }];
+    await run();
+    value(await decide('2', 'refuse', [{ diet: 'vegana', dayKind: 'rest', recipeId: idOf('7') }]));
+    expect(await run(catalog, broken)).toMatchObject({ menus: 0 });
+    expect(await mealOfMenu()).toBeUndefined();
+    await run();
+    expect(await mealOfMenu()).toBe('prato-7');
+    // The chosen dish leaves for a time, and the refused one keeps the place meanwhile.
+    await run([...day, dash]);
+    expect(await mealOfMenu()).toBe('prato-2');
+    await run();
+    expect(await mealOfMenu()).toBe('prato-7');
+    // The choice ends with the refusal.
+    await run(catalog, broken);
+    value(await decide('2', 'approve'));
+    await run();
+    expect(await mealOfMenu()).toBe('prato-2');
+    expect(await rows('SELECT 1 FROM diet_menu_replacements')).toHaveLength(0);
+  });
+
+  it('037/FR-009 undoes to a version whose food left the catalog', async () => {
+    await database.query(
+      `INSERT INTO foods (id, name_pt, category)
+       VALUES ('66666666-6666-4666-8666-666666666666', 'Quiabo', 'Vegetais')`,
+    );
+    await database.query(
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       VALUES ('66666666-6666-4666-8666-666666666666', 'calories', 100, 100)`,
+    );
+    const first = dish('0', {
+      items: [{ namePt: 'Quiabo', grams: 900 }],
+      steps: [{ text: 'Asse o quiabo.', minutes: 5 }],
+    });
+    await run([...catalog, first]);
+    value(await decide('0', 'approve'));
+    await database.query("UPDATE foods SET retired = true WHERE name_pt = 'Quiabo'");
+    const foodOf = async () => (await rows<{ food_name: string }>(
+      `SELECT food_name FROM catalog_recipe_items WHERE recipe_id = '${idOf('0')}'`,
+    )).map((row) => row.food_name);
+    await run([...catalog, dish('0', { items: [{ namePt: 'Tofu', grams: 500 }], steps: [{ text: 'Asse o tofu.', minutes: 5 }] })]);
+    expect(await foodOf()).toEqual(['Quiabo']);
+    const saved = value(await decide('0', 'approve'));
+    expect(await foodOf()).toEqual(['Tofu']);
+    expect(value(await review.undo(as(), idOf('0'), saved.revision)).state).toBe('waiting');
+    expect(await foodOf()).toEqual(['Quiabo']);
+    expect(await listed()).toContain('prato-0');
+  });
+
   it('037/AC-012.1 does not leave a diet without a recipe', async () => {
     await run();
     expect(await decide('8', 'refuse'))

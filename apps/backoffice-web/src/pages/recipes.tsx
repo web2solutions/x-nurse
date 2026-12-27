@@ -31,6 +31,8 @@ import {
 const lastAddress = 'x-nurse.backoffice.recipes';
 const shortcutsKey = 'x-nurse.backoffice.recipe-keys';
 const undoMs = 6000;
+/** Under the 15 seconds of the server, so an undo that failed on the way can be tried again. */
+const undoAgainMs = 14_000;
 
 function stored(key: string): string | null {
   try {
@@ -48,7 +50,7 @@ function store(key: string, value: string): void {
   }
 }
 
-type Undo = { id: string; revision: number; toast: number; until: number };
+type Undo = { id: string; revision: number; toast: number; saved: number; until: number };
 
 /** Whether a key belongs to what has the focus, and not to the page (037/FR-024). */
 function writing(target: EventTarget | null): boolean {
@@ -159,6 +161,8 @@ export function RecipesPage() {
   const [browsing, setBrowsing] = useState(false);
   const [keys, setKeys] = useState(() => stored(shortcutsKey) !== 'off');
   const sending = useRef(false);
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const searched = useRef(filter.q ?? '');
   const wanted = useRef('');
   const place = useRef(search);
   place.current = search;
@@ -243,11 +247,20 @@ export function RecipesPage() {
     return () => { live = false; };
   }, [openId, token, failed]);
 
+  // An address that brings another search fills the field, and typing never comes from there.
+  useEffect(() => {
+    if (q !== searched.current) {
+      searched.current = q;
+      setWords(q);
+    }
+  }, [q]);
+
   // The search follows the typing, and the address follows the search.
   useEffect(() => {
     const typed = words.trim();
     if (typed === q) return undefined;
     const wait = setTimeout(() => {
+      searched.current = typed;
       visit({ filter: { ...filter, q: typed || undefined }, recipe: null }, true);
     }, 250);
     return () => clearTimeout(wait);
@@ -266,9 +279,15 @@ export function RecipesPage() {
 
   const undo = useCallback(async () => {
     const last = undoing.current;
-    if (last === null || Date.now() > last.until || sending.current) return;
+    if (last === null || Date.now() > last.until) return;
     undoing.current = null;
     officeToasts.dismiss(last.toast);
+    // The notice comes before the lists are read again, so an early undo waits for them.
+    await saving.current;
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setProblem(null);
     try {
       await api.adminUndoRecipe(token, last.id, last.revision);
       officeToasts.push({ tone: 'info', title: t('Decisão desfeita.', 'Decision undone.') });
@@ -277,6 +296,22 @@ export function RecipesPage() {
       visit({ filter, recipe: last.id });
     } catch (failure) {
       failed(failure);
+      const now = Date.now();
+      const left = Math.min(undoMs, last.saved + undoAgainMs - now);
+      if (failure instanceof ApiFailure && failure.code === 'changed') {
+        await Promise.all([loadRecipe(last.id), loadList()]).catch(() => undefined);
+      } else if (left > 0) {
+        const toast = officeToasts.push({
+          tone: 'failure',
+          title: t('A decisão não foi desfeita.', 'The decision was not undone.'),
+          ttlMs: left,
+          action: { label: t('Tentar de novo', 'Try again'), run: () => { void undo(); } },
+        });
+        undoing.current = { ...last, toast, until: now + left };
+      }
+    } finally {
+      sending.current = false;
+      setBusy(false);
     }
   }, [token, t, loadList, loadRecipe, visit, filter, failed]);
 
@@ -289,6 +324,8 @@ export function RecipesPage() {
   ) => {
     if (recipe === null || list === null || sending.current) return;
     sending.current = true;
+    let done = () => {};
+    saving.current = new Promise((resolve) => { done = resolve; });
     setBusy(true);
     setProblem(null);
     const next = nextAfter(list.recipes, recipe.id);
@@ -305,7 +342,11 @@ export function RecipesPage() {
         ...(undoable ? { action: { label: t('Desfazer', 'Undo'), run: () => { void undo(); } } } : {}),
       });
       undoing.current = undoable ? {
-        id: recipe.id, revision: saved.revision, toast, until: Date.now() + undoMs,
+        id: recipe.id,
+        revision: saved.revision,
+        toast,
+        saved: Date.now(),
+        until: Date.now() + undoMs,
       } : null;
       const found = await loadList();
       // Whoever went somewhere else while it was saved stays there.
@@ -324,6 +365,7 @@ export function RecipesPage() {
     } finally {
       sending.current = false;
       setBusy(false);
+      done();
     }
   }, [recipe, list, t, undo, loadList, loadRecipe, visit, filter, failed]);
 

@@ -217,6 +217,10 @@ Any state may receive a new decision, except that Bloqueada cannot be approved.
   and the text they wrote stays on the screen (FR-016).
 - A step names a food, and its removal leaves that food without a step: the rule of the steps
   (029/FR-033) blocks the approval and names the food.
+- The connection fails while an undo is sent: the screen says that nothing was undone, and offers it
+  again while the server still accepts it (FR-009).
+- A menu day cannot be offered for a time: the dish that an operator chose for it is kept, and comes
+  back with the day (FR-011).
 - An undo comes after another operator decided: the undo is not accepted (FR-016).
 - An undo comes after the time of FR-009: the undo is not accepted, and the screen shows the current state.
 - The hosted database is not refreshed: the area does not work there until the owner turns the

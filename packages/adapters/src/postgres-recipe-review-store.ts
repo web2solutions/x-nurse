@@ -144,7 +144,7 @@ export default class PostgresRecipeReviewStore implements RecipeReviewStore {
         content: JSON.parse(version!.content) as RecipeContent,
         reviewedBy: null,
         reviewedOn: null,
-      }], await tables.foods());
+      }], await tables.foods(true));
     }
     await tables.saveSlots(after.menus);
     if (decision !== null) {

@@ -172,6 +172,38 @@ describe('037 the Receitas area against the live API', () => {
     await until(() => named('Aprovar') !== undefined, 'the decisions');
   }, 60_000);
 
+  test('037/FR-009 an undo that fails on the way is offered again', async () => {
+    const [first, second] = recipes;
+    page = await mount(`?estado=reread&receita=${first!.id}`);
+    await opened(first!.name);
+    await press('a');
+    await opened(second!.name);
+    const { adminUndoRecipe } = ApiClient.prototype;
+    ApiClient.prototype.adminUndoRecipe = () => Promise.reject(new Error('offline'));
+    try {
+      await click('Desfazer');
+      await until(() => document.body.textContent!.includes('A decisão não foi desfeita.'), 'the failure');
+    } finally {
+      ApiClient.prototype.adminUndoRecipe = adminUndoRecipe;
+    }
+    expect((await detail(first!.id)).state).toBe('approved');
+    await click('Tentar de novo');
+    await opened(first!.name);
+    expect((await detail(first!.id)).state).toBe('reread');
+  }, 60_000);
+
+  test('037/FR-003 coming back without an address keeps the search', async () => {
+    page = await mount('?estado=todas&busca=brocolis');
+    await until(() => find('[data-testid="recipe-list"]') !== null, 'the list');
+    await fill('input[type="search"]', 'tofu');
+    await until(() => page.search().get('busca') === 'tofu', 'the search in the address');
+    await page.close();
+    page = await mount('');
+    await until(() => (find('input[type="search"]') as HTMLInputElement | null)?.value === 'tofu', 'the search');
+    await page.act(async () => { await FrontEndCoverage.pause(400); });
+    expect(page.search().get('busca')).toBe('tofu');
+  }, 60_000);
+
   test('037/FR-010 037/FR-011 a refusal names its days and takes another dish', async () => {
     const { recipes: found } = await client.adminRecipes(live.operatorToken, { q: 'Peru com purê' });
     const { id, name } = found[0]!;

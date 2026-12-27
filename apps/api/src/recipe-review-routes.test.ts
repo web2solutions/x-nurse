@@ -182,6 +182,13 @@ describe('the recipe review routes (037)', () => {
     expect(await failure(client.adminDecideRecipe(editor, idOf(7), {
       revision, decision: 'correct', note: ' a ',
     }))).toEqual({ status: 400, code: 'validation_failed', fields: ['note'] });
+    // An approval needs no note, and one that comes with it is measured too.
+    const answers = await Promise.all(['a', 'a'.repeat(1001)].map((note) => (
+      failure(client.adminDecideRecipe(editor, idOf(7), { revision, decision: 'approve', note }))
+    )));
+    expect(answers).toEqual(Array.from({ length: 2 }, () => (
+      { status: 400, code: 'validation_failed', fields: ['note'] }
+    )));
     expect(await failure(client.adminPrepareRecipe(editor, idOf(7), {
       revision, steps: [], approve: false,
     }))).toEqual({ status: 400, code: 'validation_failed', fields: ['steps'] });

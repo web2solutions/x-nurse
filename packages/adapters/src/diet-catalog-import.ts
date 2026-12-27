@@ -269,7 +269,15 @@ export default class DietCatalogImport {
           diet, dayKind, occasion, recipeId, originalId,
         }]
     ));
-    await tables.replaceMenus(written);
+    // The choice ends when the refused dish is back, or when the file has another dish there.
+    await tables.replaceMenus(written, replacements.filter((one) => (
+      !shown.has(one.originalId) && menus.some((menu) => {
+        const recipeId = idOf.get(menu.recipeSlug);
+        return one.diet === menu.diet && one.dayKind === menu.dayKind
+          && one.occasion === menu.occasion
+          && (recipeId === undefined || recipeId === one.originalId);
+      })
+    )));
     return { rows: written.length, refusedMenus };
   }
 

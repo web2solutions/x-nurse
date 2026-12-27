@@ -13,6 +13,9 @@ export type CatalogFood = {
   per100: Partial<Record<RecipeNutrient, number>>;
 };
 
+/** The dish that an operator put in the place of a refused one. */
+export type MenuReplacement = MenuSlot & { originalId: string };
+
 export type StoredReview = {
   id: string;
   slug: string;
@@ -69,8 +72,11 @@ export default class RecipeTables {
     return rows as T[];
   }
 
-  /** The foods a member can find, by name, with the values a portion is computed from. */
-  async foods(): Promise<Map<string, CatalogFood>> {
+  /**
+   * The foods a member can find, by name, with the values a portion is computed from. With the
+   * retired ones too, a version that members already saw can go back to them.
+   */
+  async foods(retired = false): Promise<Map<string, CatalogFood>> {
     const rows = await this.query<{
       id: string; name_pt: string; category: string | null; per100: string;
     }>(
@@ -79,9 +85,10 @@ export default class RecipeTables {
                 FILTER (WHERE n.working IS NOT NULL), '{}')::text AS per100
        FROM foods f
        LEFT JOIN food_nutrients n ON n.food_id = f.id AND n.nutrient IN (:nutrients)
-       WHERE f.name_pt IS NOT NULL AND f.retired = false
-       GROUP BY f.id, f.name_pt, f.category`,
-      { nutrients: [...recipeNutrients] },
+       WHERE f.name_pt IS NOT NULL AND (f.retired = false OR :retired)
+       GROUP BY f.id, f.name_pt, f.category
+       ORDER BY f.retired DESC, f.id`,
+      { nutrients: [...recipeNutrients], retired },
     );
     return new Map(rows.map((row) => [row.name_pt, {
       id: row.id,
@@ -227,7 +234,7 @@ export default class RecipeTables {
     return new Set(rows.map(({ id }) => id));
   }
 
-  replacements(): Promise<(MenuSlot & { originalId: string })[]> {
+  replacements(): Promise<MenuReplacement[]> {
     return this.query(
       `SELECT diet_slug AS diet, day_kind AS "dayKind", occasion, recipe_id AS "recipeId",
               refused_recipe_id AS "originalId" FROM diet_menu_replacements`,
@@ -239,16 +246,23 @@ export default class RecipeTables {
       `SELECT m.diet_slug AS diet, m.day_kind AS "dayKind", m.occasion,
               m.recipe_id AS "recipeId", p.refused_recipe_id AS "originalId"
        FROM diet_menus m
-       LEFT JOIN diet_menu_replacements p USING (diet_slug, day_kind, occasion)
+       LEFT JOIN diet_menu_replacements p ON p.diet_slug = m.diet_slug
+         AND p.day_kind = m.day_kind AND p.occasion = m.occasion AND p.recipe_id = m.recipe_id
        ORDER BY m.diet_slug, m.day_kind, m.occasion`,
     );
   }
 
-  /** The menus of the file, with the dishes that operators chose. */
-  async replaceMenus(slots: readonly MenuSlot[]): Promise<void> {
+  /**
+   * The menus of the file, with the dishes that operators chose. A choice stays while its day
+   * cannot be offered, so the day comes back with it (037/FR-011).
+   */
+  async replaceMenus(
+    slots: readonly MenuSlot[],
+    choices: readonly MenuReplacement[],
+  ): Promise<void> {
     await this.query('DELETE FROM diet_menus');
     await this.query('DELETE FROM diet_menu_replacements');
-    await this.#insertSlots(slots);
+    await this.#insertSlots(slots, choices);
   }
 
   async saveSlots(slots: readonly MenuSlot[]): Promise<void> {
@@ -259,21 +273,26 @@ export default class RecipeTables {
       await this.query(`DELETE FROM diet_menu_replacements WHERE ${place}`, at);
       await this.query(`DELETE FROM diet_menus WHERE ${place}`, at);
     }, Promise.resolve());
-    await this.#insertSlots(slots);
+    await this.#insertSlots(slots, slots.filter(RecipeTables.#replaces));
   }
 
-  async #insertSlots(slots: readonly MenuSlot[]): Promise<void> {
+  static #replaces(slot: MenuSlot): slot is MenuReplacement {
+    return slot.originalId !== null;
+  }
+
+  async #insertSlots(
+    slots: readonly MenuSlot[],
+    choices: readonly MenuReplacement[],
+  ): Promise<void> {
     const place = ({ diet, dayKind, occasion }: MenuSlot) => ({
       diet_slug: diet, day_kind: dayKind, occasion,
     });
     await this.insert('diet_menus', slots.map((slot) => ({
       ...place(slot), recipe_id: slot.recipeId,
     })));
-    await this.insert('diet_menu_replacements', slots
-      .filter(({ originalId }) => originalId !== null)
-      .map((slot) => ({
-        ...place(slot), refused_recipe_id: slot.originalId, recipe_id: slot.recipeId,
-      })));
+    await this.insert('diet_menu_replacements', choices.map((slot) => ({
+      ...place(slot), refused_recipe_id: slot.originalId, recipe_id: slot.recipeId,
+    })));
   }
 
   /** Every row has the columns of the first one. `key` updates or keeps the row already there. */
