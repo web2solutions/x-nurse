@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Status:** Implementing
 - **Author:** Codex
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 
 ## 1. Constitution check
 
@@ -11,7 +11,7 @@ I–V: owner approval recorded, trace tasks below. VI and XIII: independent opt-
 
 ## 2. Approach
 
-The product exports a local catalog projection and seed inputs. Every public catalog row enters, with the lifecycle or publication state the product already stores (FR-025). Working copies and publication snapshots both enter. Group-visibility products and their formula rows stay out of the catalog JSONL. The Go CLI in x-extract stages immutable bronze lines, resolves evidence into columnar silver, writes gold only by explicit promotion, and rejects damaged manifests. Jobs run on the Mac. Local retrieval selects attributed catalog excerpts and preserves conflict labels. It cannot grant publishing rights. A separate offline MLX QLoRA job uses Python because mlx-lm provides Apple GPU training. Train on catalog review rules, excluding health records and food numbers. Hold out unseen examples and reject ungrounded output before allowing any assistance. The model never resolves identity or writes the catalog.
+The product exports a local catalog projection and seed inputs. Every public catalog row enters, with every catalog field and the lifecycle or publication state the product already stores (FR-025). Working copies of glossary terms, guide articles, and news enter with that state. Publication snapshots, blend components, half-life drafts, and comparison pairs of public catalog products also enter. Group-visibility products and their formula rows, publication snapshots, and recommendations stay out of the catalog JSONL. `food_catalog_links` stays out because it is member data. The Go CLI in x-extract stages immutable bronze lines, resolves evidence into columnar silver, writes gold only by explicit promotion, and rejects damaged manifests. Jobs run on the Mac. Local retrieval selects attributed catalog excerpts and preserves conflict labels. It cannot grant publishing rights. A separate offline MLX QLoRA job uses Python because mlx-lm provides Apple GPU training. Train on catalog review rules, excluding health records and food numbers. Hold out unseen examples and reject ungrounded output before allowing any assistance. The model never resolves identity or writes the catalog.
 
 Silver projects product field values, food nutrients, foods, products, product facts, citations, texts, collaterals, glossary terms, guide articles, and recipes. The Go resolver ports the chemistry identity rule of decision 0007 (FR-008). A failed match stays a gap.
 

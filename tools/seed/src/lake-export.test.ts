@@ -89,7 +89,7 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
       version: number; jsonl: Record<string, string>; seeds: Record<string, string>;
       tables: string[]; demos: number; customers: number; counts: Record<string, number>;
     };
-    expect(manifest.tables).toHaveLength(47);
+    expect(manifest.tables).toHaveLength(51);
     expect(manifest.counts.glossary_terms).toBe(1);
     expect(manifest.counts.guide_articles).toBe(1);
     expect(manifest.counts.nutrient_estimates).toBe(0);
@@ -100,7 +100,7 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
     expect(manifest.customers).toBe(0);
     expect(manifest.version).toBe(1);
     expect(Object.keys(manifest.seeds)).toHaveLength(33);
-    expect(Object.keys(manifest.jsonl)).toHaveLength(47);
+    expect(Object.keys(manifest.jsonl)).toHaveLength(51);
     const products = await readFile(join(dir, 'products.jsonl'), 'utf8');
     expect(products).toContain('Hidden');
     expect(products).toContain('"lifecycle": "draft"');
@@ -152,7 +152,24 @@ test('034/T-002 AC-025.3 group formula rows stay out of catalog JSONL', async ()
           'peptide', id, 'draft', 'group', '00000000-0000-4000-8000-000000000021', true
         FROM product_categories WHERE slug = 'compounded';
       INSERT INTO product_formula_components (product_id, position, name, quantity, unit)
-        VALUES ('00000000-0000-4000-8000-000000000022', 0, 'SecretPeptide', 12.5, 'mg');`);
+        VALUES ('00000000-0000-4000-8000-000000000022', 0, 'SecretPeptide', 12.5, 'mg');
+      INSERT INTO publications (id, kind, entry_id, version, snapshot, published_at, visible_from)
+        VALUES (gen_random_uuid(), 'product', '00000000-0000-4000-8000-000000000022', 1,
+          '{"name":"GroupFormulaSecret","slug":"group-formula"}', now(), now());
+      INSERT INTO guide_recommendations
+        (id, product_id, text_pt, text_en, population_pt, population_en,
+          evidence_kind_pt, evidence_kind_en)
+        VALUES ('00000000-0000-4000-8000-000000000023',
+          '00000000-0000-4000-8000-000000000022',
+          'group-recommendation-secret', 'en', 'pt', 'en', 'pt', 'en');
+      INSERT INTO guide_recommendation_sets (owner_kind, owner_id, version)
+        VALUES ('product', '00000000-0000-4000-8000-000000000022', 1);
+      INSERT INTO guide_recommendation_publications
+        (owner_kind, owner_id, version, recommendation_id, text_pt, text_en,
+          population_pt, population_en, evidence_kind_pt, evidence_kind_en, position)
+        VALUES ('product', '00000000-0000-4000-8000-000000000022', 1,
+          '00000000-0000-4000-8000-000000000023',
+          'group-recommendation-secret', 'en', 'pt', 'en', 'pt', 'en', 1);`);
     const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
       const [rows] = await db.query(statement);
       return rows.map((row) => {
@@ -166,6 +183,66 @@ test('034/T-002 AC-025.3 group formula rows stay out of catalog JSONL', async ()
     expect(products).not.toContain('group-formula');
     expect(formulas).not.toContain('SecretPeptide');
     expect(formulas).not.toContain('12.5');
+    expect(await readFile(join(dir, 'publications.jsonl'), 'utf8')).not.toContain('GroupFormulaSecret');
+    expect(await readFile(join(dir, 'guide_recommendations.jsonl'), 'utf8'))
+      .not.toContain('group-recommendation-secret');
+    expect(await readFile(join(dir, 'guide_recommendation_publications.jsonl'), 'utf8'))
+      .not.toContain('group-recommendation-secret');
+    expect(await readFile(join(dir, 'guide_recommendation_sets.jsonl'), 'utf8'))
+      .not.toContain('00000000-0000-4000-8000-000000000022');
+  } finally {
+    await db.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
+test('034/T-002 AC-025.4 remaining catalog families and full product rows enter', async () => {
+  const db = await dryRunDatabase();
+  const root = await mkdtemp(join(tmpdir(), 'lake-families-'));
+  const key = randomBytes(32);
+  const customerKey = randomBytes(32);
+  try {
+    await migrateUp(db, migrationsDirectory);
+    await db.query(`INSERT INTO product_categories (id, slug, name_en, name_pt)
+        VALUES ('00000000-0000-4000-8000-000000000031', 'pairs', 'Pairs', 'Pares');
+      INSERT INTO products (id, slug, name, type, category_id, lifecycle, half_life)
+        VALUES
+          ('00000000-0000-4000-8000-000000000032', 'alpha', 'Alpha', 'peptide',
+            '00000000-0000-4000-8000-000000000031', 'published', '5 hours'),
+          ('00000000-0000-4000-8000-000000000033', 'beta', 'Beta', 'peptide',
+            '00000000-0000-4000-8000-000000000031', 'published', NULL),
+          ('00000000-0000-4000-8000-000000000034', 'mix', 'Mix', 'blend',
+            '00000000-0000-4000-8000-000000000031', 'draft', NULL);
+      INSERT INTO blend_components (blend_id, component_source_id, component_id, amount)
+        VALUES ('00000000-0000-4000-8000-000000000034', 'alpha-src',
+          '00000000-0000-4000-8000-000000000032', '2 mg');
+      INSERT INTO product_half_life_drafts (product_id, value)
+        VALUES ('00000000-0000-4000-8000-000000000032', 'draft-half-life');
+      INSERT INTO comparison_pairs (id, category_id, first_product, second_product, created_at)
+        VALUES ('00000000-0000-4000-8000-000000000035',
+          '00000000-0000-4000-8000-000000000031',
+          '00000000-0000-4000-8000-000000000032',
+          '00000000-0000-4000-8000-000000000033', now());
+      INSERT INTO news_items (id, slug, state, title_pt)
+        VALUES ('00000000-0000-4000-8000-000000000036', 'news', 'draft', 'working-news');`);
+    const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
+      const [rows] = await db.query(statement);
+      return rows.map((row) => {
+        if (typeof row !== 'object' || row === null) throw new Error('Expected a database row');
+        return row;
+      });
+    }, customerKey);
+    const products = await readFile(join(dir, 'products.jsonl'), 'utf8');
+    expect(products).toContain('"half_life": "5 hours"');
+    expect(await readFile(join(dir, 'blend_components.jsonl'), 'utf8')).toContain('2 mg');
+    expect(await readFile(join(dir, 'product_half_life_drafts.jsonl'), 'utf8'))
+      .toContain('draft-half-life');
+    expect(await readFile(join(dir, 'comparison_pairs.jsonl'), 'utf8'))
+      .toContain('00000000-0000-4000-8000-000000000035');
+    expect(await readFile(join(dir, 'comparison_pairs.jsonl'), 'utf8')).not.toContain('created_by');
+    const news = await readFile(join(dir, 'news_items.jsonl'), 'utf8');
+    expect(news).toContain('working-news');
+    expect(news).toContain('"state": "draft"');
   } finally {
     await db.close();
     await rm(root, { recursive: true, force: true });
@@ -179,33 +256,42 @@ test('034/T-005 AC-012.1 consented projection stays out of catalog families', as
   const customerKey = randomBytes(32);
   try {
     await migrateUp(db, migrationsDirectory);
-    await expect(LocalCatalog.snapshot(root, key, async (statement) => {
-      if (statement.includes('lake_member_projection')) {
-        return [{ member_id: '00000000-0000-4000-8000-000000000099', sealed: 'cipher' }];
-      }
+    await db.query(`INSERT INTO groups (id, group_id) VALUES
+        ('00000000-0000-4000-8000-000000000041', '00000000-0000-4000-8000-000000000041'),
+        ('00000000-0000-4000-8000-000000000042', '00000000-0000-4000-8000-000000000042');
+      INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at) VALUES
+        ('00000000-0000-4000-8000-000000000043', '00000000-0000-4000-8000-000000000041',
+          'optin@example.test', 'UTC', now()),
+        ('00000000-0000-4000-8000-000000000044', '00000000-0000-4000-8000-000000000042',
+          'optout@example.test', 'UTC', now());
+      INSERT INTO members (id, group_id, name, role, account_id) VALUES
+        ('00000000-0000-4000-8000-000000000045', '00000000-0000-4000-8000-000000000041',
+          'In', 'owner', '00000000-0000-4000-8000-000000000043'),
+        ('00000000-0000-4000-8000-000000000046', '00000000-0000-4000-8000-000000000042',
+          'Out', 'owner', '00000000-0000-4000-8000-000000000044');
+      INSERT INTO profiles (member_id, group_id, sealed, lake_consent, updated_at) VALUES
+        ('00000000-0000-4000-8000-000000000045', '00000000-0000-4000-8000-000000000041',
+          'opt-in-cipher', true, now()),
+        ('00000000-0000-4000-8000-000000000046', '00000000-0000-4000-8000-000000000042',
+          'opt-out-cipher', false, now());`);
+    const read = async (statement: string) => {
       const [rows] = await db.query(statement);
       return rows.map((row) => {
         if (typeof row !== 'object' || row === null) throw new Error('Expected a database row');
         return row;
       });
-    })).rejects.toThrow('Missing sealed customer key');
-    const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
-      if (statement.includes('lake_member_projection')) {
-        return [{ member_id: '00000000-0000-4000-8000-000000000099', sealed: 'cipher' }];
-      }
-      const [rows] = await db.query(statement);
-      return rows.map((row) => {
-        if (typeof row !== 'object' || row === null) throw new Error('Expected a database row');
-        return row;
-      });
-    }, customerKey);
+    };
+    await expect(LocalCatalog.snapshot(root, key, read)).rejects.toThrow('Missing sealed customer key');
+    const dir = await LocalCatalog.snapshot(root, key, read, customerKey);
     const catalog = await readFile(join(dir, 'products.jsonl'), 'utf8');
-    expect(catalog).not.toContain('cipher');
-    expect(catalog).not.toContain('00000000-0000-4000-8000-000000000099');
+    expect(catalog).not.toContain('opt-in-cipher');
+    expect(catalog).not.toContain('opt-out-cipher');
     const opened = JSON.parse(open(customerKey, await readFile(join(dir, 'customer.sealed')))) as {
       member_id: string; sealed: string;
     }[];
-    expect(opened).toEqual([{ member_id: '00000000-0000-4000-8000-000000000099', sealed: 'cipher' }]);
+    expect(opened).toEqual([{
+      member_id: '00000000-0000-4000-8000-000000000045', sealed: 'opt-in-cipher',
+    }]);
   } finally {
     await db.close();
     await rm(root, { recursive: true, force: true });

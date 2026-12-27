@@ -17,14 +17,13 @@ const sources = [
   'nutrient_estimates', 'food_index_sources', 'body_places', 'body_place_points',
   'product_classes', 'collaterals', 'collateral_evidence', 'collateral_paths',
   'collateral_effects', 'product_facts', 'harm_control_contexts', 'publications',
+  'news_items', 'blend_components', 'product_half_life_drafts', 'comparison_pairs',
 ];
 
 const catalogProduct = 'visibility = \'public\' AND creator_group_id IS NULL';
 const slugOwned = ['collateral_evidence', 'product_facts', 'harm_control_contexts'];
 
 const productColumns = new Map([
-  ['products', `id, name, scientific_name, slug, type, category_id,
-    evidence_grade, safety_grade, lifecycle, visibility, creator_group_id`],
   ['product_citations', 'id, product_id, citation_class, title, journal, year, public_id, fact'],
   ['product_field_values', `id, product_id, field, value, source_key, confirmed, chosen, fact_kind,
     class, citation_cid, citation_title, citation_year, citation_journal, citation_public_id`],
@@ -110,16 +109,53 @@ export default class LocalCatalog {
         WHERE product_slug IN (SELECT slug FROM public.products WHERE ${catalogProduct})
         ORDER BY body`;
     }
+    if (table === 'products') {
+      return `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by')::text AS body
+        FROM public.products AS t WHERE ${catalogProduct} ORDER BY body`;
+    }
     const columns = productColumns.get(table);
     if (columns) {
-      const filter = table === 'products' ? catalogProduct
-        : `product_id IN (SELECT id FROM public.products WHERE ${catalogProduct})`;
       return `SELECT to_jsonb(t)::text AS body FROM (
-        SELECT ${columns} FROM public."${table}" WHERE ${filter}) t ORDER BY body`;
+        SELECT ${columns} FROM public."${table}"
+        WHERE product_id IN (SELECT id FROM public.products WHERE ${catalogProduct})) t
+        ORDER BY body`;
     }
     if (table === 'publications') {
       return `SELECT (to_jsonb(t) - 'published_by')::text AS body
-        FROM public.publications AS t ORDER BY body`;
+        FROM public.publications AS t
+        WHERE kind <> 'product'
+          OR entry_id IN (SELECT id FROM public.products WHERE ${catalogProduct})
+        ORDER BY body`;
+    }
+    if (table === 'guide_recommendations') {
+      return `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
+        FROM public.guide_recommendations AS t
+        WHERE product_id IS NULL
+          OR product_id IN (SELECT id FROM public.products WHERE ${catalogProduct})
+        ORDER BY body`;
+    }
+    if (table === 'guide_recommendation_sets' || table === 'guide_recommendation_publications') {
+      return `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
+        FROM public."${table}" AS t
+        WHERE owner_kind <> 'product'
+          OR owner_id IN (SELECT id FROM public.products WHERE ${catalogProduct})
+        ORDER BY body`;
+    }
+    if (table === 'blend_components') {
+      return `SELECT to_jsonb(t)::text AS body FROM public.blend_components t
+        WHERE blend_id IN (SELECT id FROM public.products WHERE ${catalogProduct})
+        ORDER BY body`;
+    }
+    if (table === 'product_half_life_drafts') {
+      return `SELECT to_jsonb(t)::text AS body FROM public.product_half_life_drafts t
+        WHERE product_id IN (SELECT id FROM public.products WHERE ${catalogProduct})
+        ORDER BY body`;
+    }
+    if (table === 'comparison_pairs') {
+      return `SELECT (to_jsonb(t) - 'created_by')::text AS body FROM public.comparison_pairs t
+        WHERE first_product IN (SELECT id FROM public.products WHERE ${catalogProduct})
+          AND second_product IN (SELECT id FROM public.products WHERE ${catalogProduct})
+        ORDER BY body`;
     }
     return `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
       FROM public."${table}" AS t ORDER BY body`;
