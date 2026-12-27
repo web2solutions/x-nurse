@@ -147,7 +147,7 @@ The owner wants a data lake of the data the domains already produced, running on
 - **AC-025.1** — Given a draft product and a published product in the local database, when the lake export runs, then both rows are present and the draft row keeps lifecycle `draft`.
 - **AC-025.2** — Given a glossary term whose working copy differs from its publication, when the lake export runs, then the working copy and its state are present, and the publication snapshot is present in the publications family.
 - **AC-025.3** — Given a group-visibility product with a formula quantity, a publication snapshot, and a recommendation, when the lake export runs, then that product and those rows are absent from the catalog JSONL.
-- **AC-025.4** — Given a public catalog product with a half-life, a blend component, a half-life draft, a news item, and a comparison pair, when the lake export runs, then each of those rows is present, and `products.jsonl` includes the stored half-life.
+- **AC-025.4** — Given a public catalog product with a half-life, a blend component, a half-life draft, a news item, a comparison pair, a citation chemical key, and an import-profile dose, when the lake export runs, then each of those rows is present, and `products.jsonl` includes the stored half-life.
 
 ## 7. Non-functional requirements
 
@@ -232,6 +232,7 @@ No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the 
 | Silver resolved only four families, Go skipped chemistry identity, collect did not follow a link, gold copied seed JSON, consented rows never left the product, export kept published rows only, empty families were unexplained, and the plan stayed Draft | XNU-443 closes those gaps against FR-002, FR-005, FR-007, FR-008, FR-012, FR-018, and FR-025. FR-024 already lists an unpromoted seed input and continues outside the hosted seed |
 | Exporting every products row would put group formula quantities in plaintext catalog JSONL, and dropping the publication snapshot would hide the published editorial text when the working copy differs | FR-025 and AC-025.2–3: group-visibility products, their snapshots, and their recommendations stay out of the catalog export; working copies and publication snapshots both enter |
 | A column subset of `products` and omitted catalog tables would drop half-life, news, blend links, half-life drafts, and comparison pairs | FR-025 and AC-025.4: dump the full public catalog product row and those families. `food_catalog_links` stays out because it is member data |
+| A column subset of citations, field values, and import profiles would drop chemical keys, PubChem CIDs, import times, doses, and scores | FR-025 and AC-025.4: dump every stored column of those public catalog rows |
 
 ## 13. Changelog
 
@@ -244,6 +245,7 @@ No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the 
 | 2026-12-26 | FR-025 and AC-025.1–2. Owner asked to close the XNU-442 findings. All catalog rows enter the lake with state. Public pages stay on confirmed values. | Cursor for Eduardo Almeida |
 | 2026-12-27 | FR-025 and AC-025.2–3. Group formula rows stay out of the catalog export. Publication snapshots stay beside working copies. | Cursor for Eduardo Almeida |
 | 2026-12-27 | FR-025 and AC-025.4. Full public product rows enter, with news, blend components, half-life drafts, and comparison pairs. | Cursor for Eduardo Almeida |
+| 2026-12-27 | FR-025 and AC-025.4. Citations, field values, and import profiles dump every stored catalog column. | Cursor for Eduardo Almeida |
 
 ## Local catalog retrieval (owner request, 2026-12-25)
 

@@ -112,6 +112,7 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
     expect(facts).toContain('"class": "publication"');
     expect(facts).toContain('"class": "pubchem"');
     expect(facts).toContain('"citation_cid": "42"');
+    expect(facts).toContain('"imported_at"');
     expect(manifest.counts.product_texts).toBe(1);
     const texts = await readFile(join(dir, 'product_texts.jsonl'), 'utf8');
     expect(texts).toContain('hidden-body');
@@ -224,7 +225,16 @@ test('034/T-002 AC-025.4 remaining catalog families and full product rows enter'
           '00000000-0000-4000-8000-000000000032',
           '00000000-0000-4000-8000-000000000033', now());
       INSERT INTO news_items (id, slug, state, title_pt)
-        VALUES ('00000000-0000-4000-8000-000000000036', 'news', 'draft', 'working-news');`);
+        VALUES ('00000000-0000-4000-8000-000000000036', 'news', 'draft', 'working-news');
+      INSERT INTO product_citations
+        (id, product_id, chemical_key, citation_class, title, fact, pubchem_cid)
+        VALUES ('00000000-0000-4000-8000-000000000037',
+          '00000000-0000-4000-8000-000000000032', 'alpha-key', 'pubchem',
+          'Alpha citation', 'stored-fact', '999');
+      INSERT INTO product_import_profiles
+        (product_id, synonyms, external_id, product_class, dose_frequency)
+        VALUES ('00000000-0000-4000-8000-000000000032', '{}', 'alpha-ext',
+          'peptide', 'daily-dose');`);
     const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
       const [rows] = await db.query(statement);
       return rows.map((row) => {
@@ -243,6 +253,11 @@ test('034/T-002 AC-025.4 remaining catalog families and full product rows enter'
     const news = await readFile(join(dir, 'news_items.jsonl'), 'utf8');
     expect(news).toContain('working-news');
     expect(news).toContain('"state": "draft"');
+    const citations = await readFile(join(dir, 'product_citations.jsonl'), 'utf8');
+    expect(citations).toContain('alpha-key');
+    expect(citations).toContain('"pubchem_cid": "999"');
+    expect(await readFile(join(dir, 'product_import_profiles.jsonl'), 'utf8'))
+      .toContain('daily-dose');
   } finally {
     await db.close();
     await rm(root, { recursive: true, force: true });

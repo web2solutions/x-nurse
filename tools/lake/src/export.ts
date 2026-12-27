@@ -23,14 +23,10 @@ const sources = [
 const catalogProduct = 'visibility = \'public\' AND creator_group_id IS NULL';
 const slugOwned = ['collateral_evidence', 'product_facts', 'harm_control_contexts'];
 
-const productColumns = new Map([
-  ['product_citations', 'id, product_id, citation_class, title, journal, year, public_id, fact'],
-  ['product_field_values', `id, product_id, field, value, source_key, confirmed, chosen, fact_kind,
-    class, citation_cid, citation_title, citation_year, citation_journal, citation_public_id`],
-  ['product_formula_components', 'product_id, position, name, quantity, unit'],
-  ['product_import_profiles', 'product_id, synonyms, external_id, product_class'],
-  ['product_texts', 'product_id, kind, language, body'],
-]);
+const productOwned = [
+  'product_citations', 'product_field_values', 'product_formula_components',
+  'product_import_profiles', 'product_texts',
+];
 
 type Row = { body: string };
 
@@ -113,11 +109,9 @@ export default class LocalCatalog {
       return `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by')::text AS body
         FROM public.products AS t WHERE ${catalogProduct} ORDER BY body`;
     }
-    const columns = productColumns.get(table);
-    if (columns) {
-      return `SELECT to_jsonb(t)::text AS body FROM (
-        SELECT ${columns} FROM public."${table}"
-        WHERE product_id IN (SELECT id FROM public.products WHERE ${catalogProduct})) t
+    if (productOwned.includes(table)) {
+      return `SELECT to_jsonb(t)::text AS body FROM public."${table}" t
+        WHERE product_id IN (SELECT id FROM public.products WHERE ${catalogProduct})
         ORDER BY body`;
     }
     if (table === 'publications') {
