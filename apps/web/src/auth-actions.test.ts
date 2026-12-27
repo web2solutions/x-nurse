@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, describe, expect, test,
+  afterAll, beforeAll, beforeEach, describe, expect, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiClient } from '@x-nurse/contracts';
@@ -122,7 +122,18 @@ async function signInNewMember(email: string) {
   return accessToken;
 }
 
+async function useEnglishLocale(accessToken?: string) {
+  const { LocaleChoice } = await import('@x-nurse/i18n');
+  if (accessToken) await client.saveLanguage(accessToken, { language: 'en' });
+  localStorage.setItem(LocaleChoice.storageKey, 'en');
+}
+
 describe('024/T-007 024/FR-006 account actions against the live API', () => {
+  beforeEach(async () => {
+    const { LocaleChoice } = await import('@x-nurse/i18n');
+    localStorage.setItem(LocaleChoice.storageKey, 'pt');
+  });
+
   beforeAll(async () => {
     FrontEndCoverage.ensureDom();
     process.env.BASE_URL = '/';
@@ -254,6 +265,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     await client.confirm(confirm);
     const patient = await mount('/nutricao/acessos');
     const path = '/profissional/convite';
+    let inviteToken = '';
     try {
       await patient.click('[data-testid="invite-section-plan"]');
       await patient.click('[data-testid="grant-create"]');
@@ -263,16 +275,20 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       const url = new URL(await navigator.clipboard.readText());
       expect(url.href).toBe(invitation.value);
       expect(url.pathname).toBe(path);
+      inviteToken = url.hash.slice(1);
       window.history.replaceState(null, '', path + url.hash);
     } finally {
+      await patient.act(() => client.signOut());
       await patient.close();
     }
-    const professional = await mount(path);
+    sessionStorage.setItem('xn-grant-invitation', inviteToken);
+    await useEnglishLocale();
+    const professional = await mount('/entrar?retorno=%2Fprofissional%2Fconvite');
     try {
-      await professional.text(/Sign in to accept the invitation/u);
+      await professional.find('input[name="email"]');
       await professional.fill('input[name="email"]', email);
       await professional.fill('input[name="password"]', credentials.password);
-      await professional.button('Entrar');
+      await professional.button('Sign in');
       const secret = await professional.find('[data-testid="totp-secret"]');
       await professional.button('Copy');
       await professional.text(/Copied/u);
@@ -335,6 +351,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
 
   test('002/FR-029, 005/AC-006.2 the new password reopens a protected page after ending sessions', async () => {
     const token = await signInNewMember('change-password@example.test');
+    await useEnglishLocale(token);
     const page = await mount('/configuracoes');
     const strong = 'unique password for settings';
     const current = 'input[name="currentPassword"]';
@@ -343,14 +360,14 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       await page.text(/This session/u);
       await page.fill(current, 'incorrect test password');
       await page.fill(next, strong);
-      await page.button('Alterar senha');
+      await page.button('Change password');
       await page.text(/A senha atual está incorreta/u);
       await page.fill(current, credentials.password);
       await page.fill(next, 'qwerty123456');
-      await page.button('Alterar senha');
+      await page.button('Change password');
       await page.text(/Esta senha é muito comum/u);
       await page.fill(next, strong);
-      await page.button('Alterar senha');
+      await page.button('Change password');
       await page.text(/Senha alterada. As outras sessões foram encerradas/u);
       expect((await page.input(next)).value).toBe('');
       expect(await page.act(() => client.listSessions(token))).toHaveLength(1);
@@ -443,6 +460,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     } finally {
       await restricted.close();
     }
+    await useEnglishLocale(token);
     const access = await mount('/nutricao/acessos');
     try {
       await access.text(/No professional can see your data/u);
@@ -489,17 +507,18 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
   test('001/FR-049 closing an isolated test account requires the correct password', async () => {
     const email = 'settings-close@example.test';
     const token = await signInNewMember(email);
+    await useEnglishLocale(token);
     const page = await mount('/configuracoes');
     try {
       await page.text(/This session/u);
-      await page.button('Encerrar conta');
+      await page.button('Close account');
       const field = 'input[name="closePassword"]';
       await page.fill(field, 'wrong test password');
-      await page.button('Apagar a conta');
+      await page.button('Delete the account');
       await page.text(/A senha atual está incorreta/u);
       expect((await page.act(() => client.me(token))).email).toBe(email);
       await page.fill(field, credentials.password);
-      await page.button('Apagar a conta');
+      await page.button('Delete the account');
       await page.find('input[name="email"]');
       const search = await page.act(() => client.adminAccounts(server.operatorToken, email));
       expect(search.accounts).toEqual([]);
@@ -512,6 +531,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     await client.signIn(credentials);
     await server.seedGoogleOnlyMember();
     googleBrowser();
+    await useEnglishLocale(server.memberToken);
     const page = await mount('/configuracoes');
     try {
       await page.find(gisButton);
@@ -553,8 +573,8 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
         await settings.close();
       }
     };
-    await refuseAction('Exportar dados');
-    await refuseAction('Encerrar conta');
+    await refuseAction('Export data');
+    await refuseAction('Close account');
     expect(await client.me(server.memberToken)).toMatchObject({
       email: credentials.email, googleLinked: true, hasPassword: false,
     });

@@ -75,7 +75,7 @@ test('FR-009, AC-028.1 the hub opens every published domain and the peptide guid
   await expect(page.locator('footer').getByRole('link', { name: 'Guia', exact: true })).toBeVisible();
   await expect(page.getByTestId('domain-open')).toContainText('Peptídeos');
   await page.getByTestId('domain-open').click();
-  await expect(page).toHaveURL(/\/guia\/peptideos$/u);
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, '/guia/peptideos').replace(site, '')}$`, 'u'));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gire. É um peptídeo.');
   const picker = page.getByRole('group', { name: 'Escolha um peptídeo' });
   await expect(picker.getByRole('button', { name: short.name })).toBeVisible();

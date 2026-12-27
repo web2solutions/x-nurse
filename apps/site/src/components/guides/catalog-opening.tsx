@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { ProductClass, StackSummary } from '@x-nurse/contracts';
 import Link from 'next/link';
 import { cn } from '@x-nurse/ui';
+import type { Locale } from '@x-nurse/i18n';
 import type { Product } from '../../lib/catalog';
 import {
   durationProp, timedForms, timedProp, type Signal,
@@ -16,6 +17,7 @@ import {
   countKinds, kindNames, substanceKind, type KindKey,
 } from '../../lib/harm-items';
 import { stacksWith } from '../../lib/harm-map';
+import SiteLocale from '../../lib/site-locale';
 import { BandFilter } from './band-filter';
 import { FigureList, type FigureEntry } from './figure-list';
 import { OpeningFrame } from './guide-frame';
@@ -27,6 +29,7 @@ type Opening = {
   objective: ObjectiveKey | '';
   objectiveHref: (key: ObjectiveKey | '') => string;
   bands: Band[]; band: string; bandTotal: number; bandHref: (key: string) => string;
+  locale: Locale;
 };
 
 /** The published facts a scene shows about one item, without the one it already draws. */
@@ -37,9 +40,9 @@ const detail = (product: Product | undefined, drawn: FactName) => (product ? {
 } : {});
 
 /** Vials by duration, or rings of 24 hours: one for each published half-life of the result. */
-const timed = (type: 'steroid' | 'SARM') => ({ list }: Opening): ReactNode => {
+const timed = (type: 'steroid' | 'SARM') => ({ list, locale }: Opening): ReactNode => {
   const { color } = domainGuides[type];
-  const forms = timedForms(list);
+  const forms = timedForms(list, locale);
   const longest = forms.at(-1)?.high ?? 1;
   if (!forms.length) return null;
   const bySlug = new Map(list.map((product) => [product.slug, product]));
@@ -63,8 +66,8 @@ const timed = (type: 'steroid' | 'SARM') => ({ list }: Opening): ReactNode => {
 };
 
 /** A shelf with one jar for each objective; a jar filters the list. */
-const shelf = ({ products, objective, objectiveHref }: Opening): ReactNode => {
-  const jars = objectives(products);
+const shelf = ({ products, objective, objectiveHref, locale }: Opening): ReactNode => {
+  const jars = objectives(products, locale);
   if (!jars.length) return null;
   return (
     <>
@@ -148,7 +151,7 @@ export function CatalogOpening({
 
 /** The opening of harm control: the body fills the screen, with what relates to it (005/FR-037). */
 export function HarmOpening({
-  title, signals, band, bandHref, use, stacks, items, classes, kind, kindHref,
+  title, signals, band, bandHref, use, stacks, items, classes, kind, kindHref, locale,
 }: {
   title: string; signals: Signal[];
   band: string; bandHref: (key: string) => string;
@@ -157,6 +160,7 @@ export function HarmOpening({
   items: Product[];
   classes: readonly ProductClass[];
   kind: KindKey | ''; kindHref: (key: KindKey | '') => string;
+  locale: Locale;
 }) {
   const { color, slug } = domainGuides.supply;
   const keys = ['', ...signals.map(({ key }) => key)];
@@ -182,7 +186,7 @@ export function HarmOpening({
         stacksOf={Object.fromEntries(
           signals.map((own) => [own.key, stacksWith(own.items, stacks)]),
         )}
-        guide={`/guia/${slug}`}
+        guide={SiteLocale.publicPath(locale, `/guia/${slug}`)}
         color={color}
         className="lg:h-[calc(100dvh-4.125rem)] lg:max-h-[60rem] lg:min-h-[41rem]"
       />

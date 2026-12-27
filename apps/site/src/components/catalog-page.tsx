@@ -8,7 +8,7 @@ import {
   Badge, EmptyState, PageHeader, buttonVariants, cn,
 } from '@x-nurse/ui';
 import {
-  catalog, categoryName, localText, productHref,
+  catalog, categoryName, localText, productHref, publicProductHref,
   type Category, type Product, type ProductType,
 } from '../lib/catalog';
 import {
@@ -29,6 +29,7 @@ import { CollateralGroups, CollateralIndex } from './guides/collateral-groups';
 import { kindNames, substanceKind, type KindKey } from '../lib/harm-items';
 import { hasWorld } from '../lib/domain-guides';
 import { CatalogOpening, HarmOpening } from './guides/catalog-opening';
+import { requestLocale } from '../lib/site-request-locale';
 
 const chip = (active: boolean) => cn(
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
@@ -171,6 +172,7 @@ export async function CatalogPage({ type, params }: {
 }) {
   const page = pages[type];
   if (!page) notFound();
+  const locale = await requestLocale();
   const { base, singular: label } = page;
   const harm = type === 'supply';
   const [domain, every, categories, stacks] = await Promise.all([
@@ -201,7 +203,7 @@ export async function CatalogPage({ type, params }: {
   const band = bands.find(({ key }) => key === query.faixa)?.key ?? '';
   const list = inBand(products, band, matched, scoped);
   // The collaterals of the page. A search leaves only the ones that still hold an item.
-  const signals = harm ? harmSignals(matched, scoped)
+  const signals = harm ? harmSignals(matched, scoped, locale)
     .filter(({ items }) => items.length || matched.length === products.length) : [];
   const counts = new Map<string, number>();
   products.forEach((p) => {
@@ -239,6 +241,7 @@ export async function CatalogPage({ type, params }: {
           band={band}
           bandTotal={matched.length}
           bandHref={(faixa) => to({ faixa })}
+          locale={locale}
         />
       ) : null}
       {hasWorld(type) ? null : (
@@ -421,7 +424,9 @@ export async function CatalogPage({ type, params }: {
         band={band}
         bandHref={(faixa) => to({ faixa })}
         use={{
-          compounds: domain.compounds.map((own) => ({ ...own, href: productHref(own) })),
+          compounds: domain.compounds.map((own) => ({
+            ...own, href: publicProductHref(locale, own),
+          })),
           chosen: query.uso,
           hrefs: Object.fromEntries(['', ...domain.compounds.map(({ slug }) => slug)]
             .map((uso) => [uso, to({ uso, faixa: '' })])),
@@ -431,6 +436,7 @@ export async function CatalogPage({ type, params }: {
         classes={classes}
         kind={query.tipo}
         kindHref={(tipo) => to({ tipo })}
+        locale={locale}
       />
       {main}
     </>

@@ -6,6 +6,8 @@ import { pageMeta } from '../../lib/seo';
 import { DomainWheel } from '../../components/guides/domain-wheel';
 import { publishedDomains } from '../../lib/domain-guides';
 import { publishedArticles } from '../../lib/editorial';
+import { requestLocale } from '../../lib/site-request-locale';
+import SiteLocale from '../../lib/site-locale';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +24,13 @@ const dateLabel = (iso: string): string => {
  * neither, the guide leaves the navigation and the sitemap and answers not-found (005/FR-002).
  */
 export default async function Page() {
-  const [domains, articles] = await Promise.all([publishedDomains(), publishedArticles()]);
+  const locale = await requestLocale();
+  const [domainsRaw, articles] = await Promise.all([publishedDomains(), publishedArticles()]);
+  const domains = domainsRaw.map((domain) => ({
+    ...domain,
+    href: SiteLocale.publicPath(locale, domain.href),
+    list: SiteLocale.publicPath(locale, domain.list),
+  }));
   if (domains.length === 0 && articles.length === 0) notFound();
   return (
     <main className="pb-16" data-design="public-guide">
