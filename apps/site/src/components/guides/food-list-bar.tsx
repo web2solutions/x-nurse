@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { LayoutGrid, Table2, X } from 'lucide-react';
+import { LayoutGrid, Table2 } from 'lucide-react';
 import { Button, cn } from '@x-nurse/ui';
 import {
   foodHref, foodParams, type ActiveFoodFilter, type FoodQuery,
 } from '../../lib/food-list';
+import { FilterTags } from './filter-tags';
 import { ListChoice, type Choice } from './list-choice';
 
 const views = [['grade', 'Grade', LayoutGrid], ['tabela', 'Tabela', Table2]] as const;
@@ -47,18 +48,5 @@ export function ActiveFoodFilters({ filters, clear }: {
   // The bar already shows and removes one group or one diet.
   const [only, second] = filters;
   if (!only || (!second && (only.key === 'categoria' || only.key === 'dieta'))) return null;
-  return (
-    <ul aria-label="Filtros ativos" className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
-      {filters.map(({ key, label, href }) => (
-        <li key={key}>
-          <Link href={href} scroll={false} aria-label={`Remover filtro: ${label}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm hover:border-primary">
-            {label}<X className="size-4 text-muted" aria-hidden />
-          </Link>
-        </li>
-      ))}
-      <li>
-        <Link href={clear} scroll={false} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">Limpar tudo</Link>
-      </li>
-    </ul>
-  );
+  return <FilterTags filters={filters} clear={clear} />;
 }

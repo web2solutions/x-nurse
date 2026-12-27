@@ -69,7 +69,11 @@ describe('C1–C8: public catalog query', () => {
       tipo: '',
       ordem: 'massa',
       vista: 'tabela',
+      item: '',
+      frente: '',
+      palco: '',
     });
+    expect(queryHref('/peptideos', readQuery({ item: 'bpc-157' }))).toBe('/peptideos?item=bpc-157');
     expect(readQuery({ ordem: 'preco', vista: 'lista' })).toMatchObject({ ordem: 'nome', vista: 'grade' });
     expect(queryHref('/peptideos', readQuery({}))).toBe('/peptideos');
     // 023/AC-008.5: harm control opens by collateral, and names any other view.

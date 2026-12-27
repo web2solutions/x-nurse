@@ -171,7 +171,11 @@ test('005/AC-002.3 the category filter lists only its products and the address c
 
   try {
     await page.goto(`${ptSite(site, '/peptideos')}`);
-    await page.locator('aside[aria-label="Filtros"]').getByRole('link', { name: /Categoria cat-filtro-a/u }).click();
+    const purpose = page.getByRole('navigation', { name: 'Objetivo' }).getByRole('link', { name: /Categoria cat-filtro-a/u });
+    await expect(async () => {
+      await purpose.click({ timeout: 1_000 });
+      await expect(page).toHaveURL(new RegExp(`[?&]categoria=${first.slug}`, 'u'), { timeout: 1_000 });
+    }).toPass();
     await expect(page).toHaveURL(new RegExp(`[?&]categoria=${first.slug}`, 'u'));
     await expect(page.locator('section[aria-label="Resultados"]')).toContainText('2 itens');
     await Promise.all(inFirst.map((product) => (

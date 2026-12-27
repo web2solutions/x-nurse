@@ -1,0 +1,331 @@
+import { readableChain } from '@x-nurse/ui/residues';
+import type { PackForm } from '@x-nurse/ui/scene-layout';
+import {
+  localText, productHref, type Category, type Product,
+} from './catalog';
+import {
+  applyQuery, queryHref, routeLabel, type CatalogQuery,
+} from './catalog-query';
+import type { FoodOption } from './food-list';
+import type { ItemFact } from './item-facts';
+import { bandLabel, inBand } from './list-bands';
+import {
+  goalOf, goalsOf, ofGoal, type PeptideGoal,
+} from './peptide-goals';
+import {
+  amountLabel, halfLifeLabel, lifeNote, statusLabel, statusNote, storageLabel, vialLabel,
+  type LifeNote,
+} from './peptide-words';
+import { fold } from './search';
+
+const base = '/peptideos';
+
+/** What the opening knows of one peptide. Its texts come later, when it is in focus. */
+export type PeptideRow = {
+  id: string; name: string; href: string;
+  goal: PeptideGoal;
+  route: string;
+  amount: string;
+  life: LifeNote | null;
+  /** The published half-life, as the catalog wrote it, for the ring of the stage. */
+  halfLife: string | null;
+  /** The published evidence grade; empty when the catalog publishes none. */
+  grade: string;
+  form: PackForm;
+  /** The form in the words of the opening. */
+  formLabel: string;
+  /** The regulatory situation, in the words of the opening. */
+  status: string;
+  /** The same situation, short enough for a row. */
+  statusNote: string;
+  /** How to keep the item, when the catalog publishes it. */
+  storage: string;
+  /** The published summary, unless it only says the item is a card. */
+  about: string;
+  /** The published chain, when it can be drawn. */
+  sequence: string | null;
+  facts: ItemFact[];
+};
+
+const formLabels: Record<PackForm, string> = {
+  vial: 'Frasco', liquid: 'Frasco', pen: 'Caneta', capsules: 'Cápsulas', cream: 'Creme', spray: 'Spray',
+};
+
+const placeholder = /ficha de referência/iu;
+
+const formOf = (product: Product, goal: PeptideGoal): PackForm => {
+  const { vialSize, primaryRoute } = product.facts;
+  const volume = /^\s*\d[\d.,]*\s*mL\b/iu.test(vialSize ?? '');
+  if (/\bpen\b|caneta/iu.test(vialSize ?? '')) return 'pen';
+  if (volume || goal.key === 'diluentes') return 'liquid';
+  const forms: Record<string, PackForm> = { oral: 'capsules', topical: 'cream', nasal: 'spray' };
+  return forms[(primaryRoute ?? '').trim().toLowerCase()] ?? 'vial';
+};
+
+/** The facts a person checks before use, the ones that change what to do first. */
+function factsOf(product: Product): ItemFact[] {
+  const { facts, index } = product;
+  const chain = readableChain(index?.sequence);
+  const days = facts.reconstitutedShelfDays;
+  const all: [string, string | null][] = [
+    ['Meia-vida', halfLifeLabel(facts.halfLife)],
+    ['Via', routeLabel(facts.primaryRoute)],
+    ['Situação', statusLabel(facts.regulatoryStatus)],
+    ['Como guardar', storageLabel(facts.storageTemperature)],
+    ['Depois de pôr a água', days ? `Dura ${days} dias` : null],
+    ['Apresentação', vialLabel(facts.vialSize)],
+    ['Evidência', facts.evidenceGrade ? `Grau ${facts.evidenceGrade}` : null],
+    ['Segurança', facts.safetyGrade ? `Grau ${facts.safetyGrade}` : null],
+    ['Corrente', chain ? `${chain.length} aminoácidos` : null],
+  ];
+  return all.filter((fact): fact is ItemFact => Boolean(fact[1]));
+}
+
+export function peptideRow(product: Product, categories: readonly Category[]): PeptideRow {
+  const goal = goalOf(product, categories);
+  return {
+    id: product.slug,
+    name: product.name,
+    href: productHref(product),
+    goal,
+    route: routeLabel(product.facts.primaryRoute),
+    amount: amountLabel(product.facts.vialSize),
+    life: lifeNote(product.facts.halfLife),
+    halfLife: product.facts.halfLife,
+    grade: product.facts.evidenceGrade ?? '',
+    form: formOf(product, goal),
+    formLabel: goal.key === 'diluentes' ? 'Diluente' : formLabels[formOf(product, goal)],
+    status: statusLabel(product.facts.regulatoryStatus),
+    statusNote: statusNote(product.facts.regulatoryStatus),
+    storage: storageLabel(product.facts.storageTemperature) ?? '',
+    about: placeholder.test(localText(product.texts, 'summary')) ? '' : localText(product.texts, 'summary'),
+    sequence: readableChain(product.index?.sequence) ? product.index!.sequence : null,
+    facts: factsOf(product),
+  };
+}
+
+const askedOf = (value: string | string[] | undefined): string => (
+  (Array.isArray(value) ? value[0] : value) ?? ''
+);
+
+/** The order the address asked for. An empty value means the purpose order. */
+export function askedOrder(value: string | string[] | undefined): string {
+  return askedOf(value);
+}
+
+/** The list address after a change. A filter, a search, or a new order clears focus and front. */
+export function peptideHref(
+  query: CatalogQuery,
+  change: Partial<CatalogQuery> = {},
+  asked = '',
+): string {
+  const frente = change.item ? '' : (change.frente ?? '');
+  const href = queryHref(base, { ...query, item: '', frente }, change);
+  const next = change.ordem ?? (asked === 'nome' ? 'nome' : query.ordem);
+  if (next !== 'nome' || new URL(href, 'http://list').searchParams.has('ordem')) return href;
+  if (asked !== 'nome' && change.ordem !== 'nome') return href;
+  return `${href}${href.includes('?') ? '&' : '?'}ordem=nome`;
+}
+
+/** The parameters of the list address, for a form without JavaScript. */
+export function peptideParams(query: CatalogQuery, asked = ''): [string, string][] {
+  return [...new URL(peptideHref(query, {}, asked), 'http://list').searchParams];
+}
+
+/** How many peptides come before the page the address opens. */
+export function peptideStart(value: string | string[] | undefined): number {
+  const place = Number((Array.isArray(value) ? value[0] : value) ?? '');
+  return Number.isSafeInteger(place) && place > 1 ? place - 1 : 0;
+}
+
+/** The same result, open on the page that starts after `start` peptides. */
+export function peptidePageHref(query: CatalogQuery, start: number, asked = ''): string {
+  const href = peptideHref(query, {}, asked);
+  if (start <= 0) return href;
+  return `${href}${href.includes('?') ? '&' : '?'}inicio=${start + 1}`;
+}
+
+/** The same page, with one peptide in front of the scene. */
+export function peptideFrontHref(query: CatalogQuery, start: number, frente: string, asked = ''): string {
+  const href = peptideHref(query, { frente }, asked);
+  if (start <= 0) return href;
+  return `${href}${href.includes('?') ? '&' : '?'}inicio=${start + 1}`;
+}
+
+export const peptideStages = ['objetivo', 'situacao', 'meia-vida', 'evidencia', 'uso'] as const;
+export type PeptideStage = (typeof peptideStages)[number];
+
+export const peptideStageLabels: Record<PeptideStage, string> = {
+  objetivo: 'Objetivo',
+  situacao: 'Situação',
+  'meia-vida': 'Meia-vida',
+  evidencia: 'Evidência',
+  uso: 'Uso',
+};
+
+/** The stage the address names, or the purpose when it names none or one the peptide lacks. */
+export function peptideStage(value: string, grade: string): PeptideStage {
+  if (value === 'evidencia' && !grade) return 'objetivo';
+  return peptideStages.includes(value as PeptideStage) ? value as PeptideStage : 'objetivo';
+}
+
+/** The same address, open on one stage. The purpose stays out of the address. */
+export function peptideStageHref(href: string, palco: PeptideStage): string {
+  const url = new URL(href, 'http://list');
+  if (palco === 'objetivo') url.searchParams.delete('palco');
+  else url.searchParams.set('palco', palco);
+  const search = url.searchParams.toString();
+  return search ? `${url.pathname}?${search}` : url.pathname;
+}
+
+export type PeptideSuggestion = {
+  id: string; name: string; group: string; keywords: string;
+  /** The form, the situation, and the half-life, when the catalog publishes them. */
+  detail: string;
+};
+
+/** Every published peptide, for the field that completes while the visitor types. */
+export function peptideSuggestions(
+  products: readonly Product[],
+  categories: readonly Category[],
+): PeptideSuggestion[] {
+  return products.map((product) => {
+    const row = peptideRow(product, categories);
+    return {
+      id: product.slug,
+      name: product.name,
+      group: row.goal.label,
+      keywords: [product.index?.synonyms, ...product.profile.synonyms].filter(Boolean).join(' '),
+      detail: [row.formLabel, row.statusNote, lifeNote(product.facts.halfLife)?.text].filter(Boolean).join(' · '),
+    };
+  });
+}
+
+/** Names that start with the text come first, then a word of the name, then a synonym. */
+export function suggestPeptides(
+  items: readonly PeptideSuggestion[],
+  text: string,
+  limit = 7,
+): PeptideSuggestion[] {
+  const wanted = fold(text.trim());
+  if (wanted === '') return [];
+  const rankOf = ({ name, keywords }: PeptideSuggestion): number => {
+    const own = fold(name);
+    if (own.startsWith(wanted)) return 0;
+    if (own.includes(wanted)) return 1;
+    return fold(keywords).includes(wanted) ? 2 : -1;
+  };
+  return items.map((item) => ({ item, rank: rankOf(item) }))
+    .filter(({ rank }) => rank >= 0)
+    .sort((left, right) => (
+      left.rank - right.rank || left.item.name.localeCompare(right.item.name, 'pt-BR')
+    )).slice(0, limit)
+    .map(({ item }) => item);
+}
+
+type Source = {
+  products: Product[];
+  categories: readonly Category[];
+  summaryOf: (product: Product) => string;
+  /** The order the address asked for. An empty value means the purpose order. */
+  asked?: string;
+};
+
+/** The peptides of an address: its purpose, its search, and its other filters. */
+export function peptidesOf(
+  { products, categories, summaryOf }: Source,
+  query: CatalogQuery,
+): Product[] {
+  const found = applyQuery(ofGoal(products, query.categoria, categories), query, null, summaryOf);
+  return inBand(products, query.faixa, found);
+}
+
+const useRank = (product: Product): number => {
+  const status = statusLabel(product.facts.regulatoryStatus);
+  if (status === 'Existe produto aprovado pela FDA') return 0;
+  if (status === 'Ingrediente cosmético') return 1;
+  if (status === 'Aprovado só em outras apresentações') return 2;
+  return 3;
+};
+
+const gradeRank = (grade: string | null): number => (grade ? 'ABCD'.indexOf(grade) : 9);
+
+/** Purpose, then an approved product, a cosmetic ingredient, the evidence grade, and the name. */
+export function inPurposeOrder(
+  products: readonly Product[],
+  categories: readonly Category[],
+): Product[] {
+  const rank = new Map(goalsOf(products, categories).map(({ key }, index) => [key, index]));
+  return [...products].sort((left, right) => (
+    (rank.get(goalOf(left, categories).key) ?? rank.size)
+    - (rank.get(goalOf(right, categories).key) ?? rank.size)
+    || useRank(left) - useRank(right)
+    || gradeRank(left.facts.evidenceGrade) - gradeRank(right.facts.evidenceGrade)
+    || left.name.localeCompare(right.name, 'pt-BR')
+  ));
+}
+
+const unique = (values: string[]): string[] => (
+  [...new Set(values.filter(Boolean))].sort((left, right) => left.localeCompare(right, 'pt-BR'))
+);
+
+/** A status written for one item only is a note; it stays on its row and page. */
+const shared = (values: string[]): string[] => unique(values.filter((value, at) => (
+  values.indexOf(value) !== at
+)));
+
+/**
+ * Purpose, route, and status, each counting the items the search and the other filters leave, so
+ * the number is what choosing it lists (005/AC-029.8).
+ */
+export function peptideOptions(source: Source, query: CatalogQuery): {
+  goals: FoodOption[]; routes: FoodOption[]; statuses: FoodOption[];
+} {
+  const { products, categories } = source;
+  const choice = (
+    key: 'categoria' | 'via' | 'status',
+    all: string,
+    values: readonly { value: string; label: string }[],
+    now: string,
+  ): FoodOption[] => [{ value: '', label: all }, ...values].map(({ value, label }) => ({
+    value,
+    label,
+    count: value ? peptidesOf(source, { ...query, [key]: value }).length : null,
+    href: peptideHref(query, { [key]: value }, source.asked),
+    chosen: value === now,
+  }));
+  const named = (values: string[]) => values.map((value) => ({ value, label: value }));
+  return {
+    goals: choice('categoria', 'Todos', goalsOf(products, categories).map(({ key, label }) => ({
+      value: key, label,
+    })), query.categoria),
+    routes: choice('via', 'Todas', named(unique(
+      products.map(({ facts }) => routeLabel(facts.primaryRoute)),
+    )), routeLabel(query.via)),
+    statuses: choice('status', 'Todas', named(shared(
+      products.map(({ facts }) => statusLabel(facts.regulatoryStatus)),
+    )), statusLabel(query.status)),
+  };
+}
+
+export type ActiveFilter = { key: string; label: string; href: string };
+
+/** The filters of the address that no choice of the opening shows, so none works in secret. */
+export function hiddenFilters(
+  { products, categories, asked }: Source,
+  query: CatalogQuery,
+): ActiveFilter[] {
+  const goals = goalsOf(products, categories);
+  const category = goals.some(({ key }) => key === query.categoria)
+    ? undefined : categories.find(({ slug }) => slug === query.categoria);
+  const all: [string, string, Partial<CatalogQuery>][] = [
+    ['q', query.q && `“${query.q}”`, { q: '' }],
+    ['categoria', category?.namePt ?? '', { categoria: '' }],
+    ['evidencia', query.evidencia && `Evidência ${query.evidencia}`, { evidencia: '' }],
+    ['sequencia', query.sequencia ? 'Com sequência publicada' : '', { sequencia: false }],
+    ['faixa', bandLabel(products, query.faixa), { faixa: '' }],
+  ];
+  return all.flatMap(([key, label, change]) => (
+    label ? [{ key, label, href: peptideHref(query, change, asked) }] : []
+  ));
+}

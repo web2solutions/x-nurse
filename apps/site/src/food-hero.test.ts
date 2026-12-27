@@ -180,7 +180,7 @@ describe('the opening of the food list (023/FR-002)', () => {
   });
 
   test('AC-002.6 fills the row with the names that fit, and pages the others', async () => {
-    const { FoodStrip } = await import('./components/guides/food-strip');
+    const { NameStrip } = await import('./components/guides/name-strip');
     const observers: (() => void)[] = [];
     const before = globalThis.ResizeObserver;
     globalThis.ResizeObserver = function observer(measure: () => void) {
@@ -203,10 +203,10 @@ describe('the opening of the food list (023/FR-002)', () => {
     });
     try {
       const chosen: string[] = [];
-      const host = await mount(createElement(FoodStrip, {
-        foods, chosen: 'food-1', onChoose: (id: string) => { chosen.push(id); },
+      const host = await mount(createElement(NameStrip, {
+        items: foods, nouns: 'Alimentos', chosen: 'food-1', onChoose: (id: string) => { chosen.push(id); },
       }));
-      const row = () => host.querySelector('[data-food-strip]')!.getAttribute('data-food-strip');
+      const row = () => host.querySelector('[data-name-strip]')!.getAttribute('data-name-strip');
       expect(row()).toBe('1-3');
       expect(button(host, 'Alimentos anteriores')?.disabled).toBe(true);
       await press(button(host, 'Próximos alimentos'));
@@ -216,11 +216,11 @@ describe('the opening of the food list (023/FR-002)', () => {
       await press(button(host, 'Corte 2'));
       expect(chosen).toEqual(['food-2']);
       await act(async () => observers.at(-1)!());
-      const last = await mount(createElement(FoodStrip, {
-        foods, chosen: 'food-12', onChoose: () => undefined,
+      const last = await mount(createElement(NameStrip, {
+        items: foods, nouns: 'Alimentos', chosen: 'food-12', onChoose: () => undefined,
       }));
       // The end of the list goes back until the row is full.
-      expect(last.querySelector('[data-food-strip]')!.getAttribute('data-food-strip')).toBe('10-12');
+      expect(last.querySelector('[data-name-strip]')!.getAttribute('data-name-strip')).toBe('10-12');
     } finally {
       globalThis.ResizeObserver = before;
       own.forEach(([name, descriptor]) => {

@@ -20,7 +20,7 @@ import {
   labelled, macroTotal, plateProp, type PlateFood,
 } from '../../lib/food-scenes';
 import { NeedsPanel, NeedsSummary } from './daily-needs';
-import { FoodStrip } from './food-strip';
+import { NameStrip } from './name-strip';
 import { useAmounts } from './use-amounts';
 import { MacroFacts } from './macro-facts';
 import { PropStage } from './prop-stage';
@@ -94,7 +94,7 @@ function FocusBar({ className, ...board }: Board & { className: string }) {
   return (
     <div className={className}>
       <span className="shrink-0"><BackButton {...board} /></span>
-      <FoodStrip foods={foods} chosen={food.id} onChoose={focus} className="flex-1" />
+      <NameStrip nouns="Alimentos" items={foods} chosen={food.id} onChoose={focus} className="flex-1" />
     </div>
   );
 }

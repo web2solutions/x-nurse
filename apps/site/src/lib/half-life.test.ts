@@ -10,6 +10,8 @@ describe('published half-lives (005/AC-028.6)', () => {
     expect(halfLives('7–10D')).toEqual([{ form: null, low: 168, high: 240 }]);
     expect(halfLives('33 hours')).toEqual([{ form: null, low: 33, high: 33 }]);
     expect(halfLives('30MIN')).toEqual([{ form: null, low: 0.5, high: 0.5 }]);
+    expect(halfLives('30 minutes')).toEqual([{ form: null, low: 0.5, high: 0.5 }]);
+    expect(halfLives('10-15 days')).toEqual([{ form: null, low: 240, high: 360 }]);
   });
 
   test('reads every named form, before or after its number or in its note', () => {
@@ -27,6 +29,7 @@ describe('published half-lives (005/AC-028.6)', () => {
   test('leaves out what is in doubt or does not read as a whole', () => {
     [
       null, '', 'Unknown', 'None', 'Hours (parent)', '~11–12HR (rat PK; unknown in humans)',
+      '15.2 minutes (rats, IV)',
       '~10–24HR (inferred; human PK unknown)', '36–48HR (unverified estimate)',
       '~6D plasma; ~400D hepatic storage', '46–50HR; weeks (depot)', '0HR', '9–2HR',
     ].forEach((text) => expect(halfLives(text)).toEqual([]));

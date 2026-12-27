@@ -8,7 +8,7 @@ export type Muscle = (typeof muscles)[number];
 export type Sex = 'men' | 'women';
 
 /** How a collateral shows on the outside of the body (023/FR-023). */
-export type Look = 'hairline' | 'crown' | 'spots' | 'hair';
+export type Look = 'hairline' | 'crown' | 'spots' | 'hair' | 'skin';
 
 /** The systems of the body a visitor can put in focus (005/FR-036). */
 export const bodySystems = [
@@ -43,6 +43,9 @@ export const figureKinds = [
 ] as const;
 export type FigureKind = (typeof figureKinds)[number];
 
+/** The forms a peptide is published in (005/FR-029). */
+export type PackForm = 'vial' | 'liquid' | 'pen' | 'capsules' | 'cream' | 'spray';
+
 /** An object that shows one published item by its own numbers. Every share goes from 0 to 1. */
 export type Prop =
   /** A vial filled to a share; `high` is the other end of a published range. */
@@ -53,6 +56,11 @@ export type Prop =
   | { kind: 'jar'; color: string; pills: number }
   /** A tower of blocks, the first at the bottom. `height` is its share of the tallest tower. */
   | { kind: 'tower'; color: string; floors: { color: string; on: boolean }[]; height: number }
+  /** The form an item comes in, with what its label says, and its chain, one color per residue. */
+  | {
+    kind: 'pack'; color: string; form: PackForm;
+    label: readonly [name: string, amount: string, note: string]; beads: readonly string[];
+  }
   /** A plate with one column for each macronutrient, and the food itself in front of them. */
   | {
     kind: 'plate'; color: string; protein: number; carbohydrate: number; fat: number;
@@ -71,8 +79,86 @@ export type Prop =
     shown?: readonly number[] | null;
     /** Whose body it is; absent for the one that has the lit place. */
     sex?: Sex;
-  };
+    /** Larger marks, so each place stays readable on the whole effects body. */
+    wide?: boolean;
+  }
+  /** A peptide on a piece: its chain, its name, and a published note when the stage has one. */
+  | {
+    kind: 'piece'; color: string; name: string; note: string;
+    beads: readonly string[]; front: boolean;
+  }
+  /**
+   * A peptide as its published structure. `source` is the address of that structure; empty when
+   * the catalog has none, and the chain stands in its place. Neither stands on a pedestal.
+   */
+  | {
+    kind: 'molecule'; color: string; name: string; note: string; source: string;
+    beads: readonly string[]; front: boolean;
+  }
+  /** The published evidence grade, as a physical seal. */
+  | { kind: 'seal'; color: string; grade: string };
 export type Figure = { kind: FigureKind; color: string } | Prop;
+
+/** A published span of a timeline, in the unit the catalog wrote. */
+export type TimelineUnit = 'minuto' | 'hora' | 'dia' | 'semana' | 'mes';
+
+export type TimelineSpan = { from: number; to: number; unit: TimelineUnit };
+
+/** One published row of a timeline. A span with no number stays a mark. */
+export type TimelineStation = {
+  label: string;
+  text: string;
+  span?: TimelineSpan | null;
+};
+
+const unitRank: Record<TimelineUnit, number> = {
+  minuto: 0, hora: 1, dia: 2, semana: 3, mes: 4,
+};
+
+const unitScale: Record<TimelineUnit, number> = {
+  minuto: 1, hora: 60, dia: 60 * 24, semana: 60 * 24 * 7, mes: 60 * 24 * 30,
+};
+
+const inUnit = (span: TimelineSpan, unit: TimelineUnit): TimelineSpan => {
+  const scale = unitScale[span.unit] / unitScale[unit];
+  return { from: span.from * scale, to: span.to * scale, unit };
+};
+
+/** One row of the Gantt: a bar when the span has numbers, otherwise a mark. */
+export type GanttRow = {
+  from: number;
+  to: number;
+  mark: boolean;
+};
+
+/** The axis and the rows of a Gantt, from the published spans only. */
+export function ganttOf(stations: readonly TimelineStation[]): {
+  unit: TimelineUnit | null;
+  start: number;
+  end: number;
+  rows: GanttRow[];
+} {
+  const units = stations.flatMap((station) => (station.span ? [station.span.unit] : []));
+  const unit = units.sort((left, right) => unitRank[right] - unitRank[left])[0] ?? null;
+  const numbered = stations.map((station) => (
+    station.span && unit ? inUnit(station.span, unit) : null
+  ));
+  const bounds = numbered.flatMap((span) => (span ? [span.from, span.to] : []));
+  const start = bounds.length ? Math.min(0, ...bounds) : 0;
+  const end = bounds.length ? Math.max(...bounds) : 0;
+  const rows = numbered.map((span, index) => {
+    if (span) return { from: span.from, to: span.to, mark: span.from === span.to };
+    const before = numbered.slice(0, index).reverse().find((one) => one);
+    const after = numbered.slice(index + 1).find((one) => one);
+    let at = start;
+    if (before && after) at = (before.to + after.from) / 2;
+    else if (before) at = end;
+    return { from: at, to: at, mark: true };
+  });
+  return {
+    unit, start, end: end === start ? start + 1 : end, rows,
+  };
+}
 
 /** What a stage draws. Every value comes from published data; the scene invents none. */
 export type SceneSpec =
@@ -91,6 +177,19 @@ export type SceneSpec =
    * without a place is chosen only from outside the scene. `alone` shows one item from afar.
    */
   | { kind: 'signals'; color: string; places: readonly (BodyPlace | null)[]; alone?: boolean }
+  /**
+   * A body and one station for each published effect. A pick answers with the station.
+   * `places[i]` is the atlas place of that effect, or null when the words name none.
+   */
+  | {
+    kind: 'effects'; color: string;
+    places: readonly (BodyPlace | null)[]; labels: readonly string[];
+  }
+  /** A Gantt of the published spans. A pick answers with the row. */
+  | {
+    kind: 'timeline'; color: string;
+    stations: readonly TimelineStation[];
+  }
   /** Capsules that fall into an open jar, one for each item. `size` is 1 for a plain capsule. */
   | { kind: 'pour'; pills: { color: string; size: number }[] };
 
@@ -159,9 +258,12 @@ export function frontOf(angle: number, count: number): number {
 }
 
 /** The size of one place on a wall. */
-export const wallCell = (kind: Prop['kind']): { width: number; height: number } => (
-  ['ampoule', 'tower'].includes(kind) ? { width: 1.45, height: 2.75 } : { width: 2, height: 2.6 }
-);
+export const wallCell = (kind: Prop['kind']): { width: number; height: number } => {
+  if (kind === 'piece' || kind === 'molecule') return { width: 2.2, height: 2.45 };
+  if (kind === 'seal' || kind === 'dial') return { width: 2.8, height: 2.2 };
+  return ['ampoule', 'tower'].includes(kind)
+    ? { width: 1.45, height: 2.75 } : { width: 2, height: 2.6 };
+};
 
 /** How many columns a wall has, so that it fills a stage of this shape best. */
 export function wallColumns(count: number, aspect: number, kind: Prop['kind']): number {
@@ -175,6 +277,22 @@ export function wallColumns(count: number, aspect: number, kind: Prop['kind']): 
     if (far < least) [best, least] = [columns, far];
   }
   return best;
+}
+
+/** A coil that stands beside a pack: the beads from the floor up, and their size (005/FR-029). */
+export function packCoil(count: number): { places: Point[]; size: number } {
+  const [radius, tall] = [0.34, 1.86];
+  const turns = Math.min(Math.max(count / 9, 0.6), 9);
+  const length = Math.hypot(turns * Math.PI * 2 * radius, tall);
+  const size = Math.min(0.13, (length / Math.max(count, 1)) * 0.46);
+  return {
+    size,
+    places: Array.from({ length: count }, (_, index) => {
+      const share = count > 1 ? index / (count - 1) : 0.5;
+      const angle = share * turns * Math.PI * 2;
+      return [Math.cos(angle) * radius, -0.8 + share * tall, Math.sin(angle) * radius] as const;
+    }),
+  };
 }
 
 /** The center of each place of a wall, row by row from the top left. */

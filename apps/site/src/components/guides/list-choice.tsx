@@ -10,7 +10,7 @@ import { fold } from '../../lib/search';
 import type { FoodOption } from '../../lib/food-list';
 
 export type Choice = {
-  name: 'categoria' | 'dieta' | 'glicemia' | 'ordem';
+  name: string;
   label: string;
   options: FoodOption[];
 };
@@ -20,7 +20,9 @@ export type Choice = {
  * is the select-only combobox of the ARIA practices: the focus stays on the button, and the
  * arrows, Home, End, a letter, Enter, and Escape work as in a native select.
  */
-export function ListChoice({ name, label, options }: Choice) {
+export function ListChoice({
+  name, label, options, compact = false,
+}: Choice & { compact?: boolean }) {
   const router = useRouter();
   const id = useId();
   const chosen = Math.max(0, options.findIndex((option) => option.chosen));
@@ -80,8 +82,8 @@ export function ListChoice({ name, label, options }: Choice) {
   };
 
   return (
-    <div ref={root} className="relative grid min-w-0 gap-1">
-      <span id={`${id}label`} className="text-xs font-medium text-muted">{label}</span>
+    <div ref={root} className={cn('relative grid min-w-0', compact ? 'gap-1 md:gap-0' : 'gap-1')}>
+      <span id={`${id}label`} className={cn('text-xs font-medium text-muted', compact && 'md:sr-only')}>{label}</span>
       <button
         type="button"
         role="combobox"
@@ -96,12 +98,14 @@ export function ListChoice({ name, label, options }: Choice) {
         onKeyDown={press}
         onBlur={() => setOpen(false)}
         className={cn(
-          'flex h-11 w-full min-w-0 items-center gap-2 rounded-full border bg-background/60 pl-4 pr-3 text-left text-sm font-semibold transition hover:border-[var(--domain,var(--color-primary))] aria-busy:opacity-60 [@media(scripting:none)]:hidden',
+          'flex w-full min-w-0 items-center gap-2 rounded-full border bg-background/60 pl-4 pr-3 text-left text-sm font-semibold transition hover:border-[var(--domain,var(--color-primary))] aria-busy:opacity-60 [@media(scripting:none)]:hidden',
+          compact ? 'h-11 md:h-9 md:w-auto' : 'h-11',
           open || (current && current.value !== '' && name !== 'ordem')
             ? 'border-[var(--domain,var(--color-primary))]' : 'border-border',
         )}
       >
-        <span id={`${id}value`} className="min-w-0 flex-1 truncate">{current?.label}</span>
+        {compact ? <span className="hidden shrink-0 font-medium text-muted md:inline">{label}</span> : null}
+        <span id={`${id}value`} className={cn('min-w-0 flex-1 truncate', compact && 'md:overflow-visible md:whitespace-nowrap')}>{current?.label}</span>
         {current?.count == null ? null : <span className="text-xs font-normal text-muted">{current.count}</span>}
         <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
       </button>
@@ -116,10 +120,10 @@ export function ListChoice({ name, label, options }: Choice) {
         onMouseDown={(event) => event.preventDefault()}
         style={wide ? { gridTemplateRows: `repeat(${Math.ceil(options.length / 2)}, auto)` } : undefined}
         className={cn(
-          'absolute top-full z-30 mt-2 w-max min-w-full rounded-2xl border border-border bg-elevated p-1.5 shadow-2xl',
+          'absolute top-full z-30 mt-2 max-h-64 w-max min-w-full overflow-auto rounded-2xl border border-border bg-elevated p-1.5 shadow-2xl',
           wide && 'grid grid-flow-col grid-cols-[auto_auto] gap-x-1 [&[hidden]]:hidden',
           // The second field of a phone opens to the left, inside the screen.
-          name === 'dieta' ? 'right-0 md:left-0 md:right-auto' : 'left-0',
+          name === 'dieta' || name === 'status' ? 'right-0 md:left-0 md:right-auto' : 'left-0',
         )}
       >
         {options.map((option, index) => (

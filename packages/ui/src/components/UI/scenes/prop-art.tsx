@@ -5,7 +5,7 @@ import { useUiSay } from '../../../ui-locale';
 import { atlasFile } from '../../../atlas-files';
 import { atlasOutline } from '../../../atlas-men';
 import {
-  isBehind, macroColors, muscles, PLATE_LIMIT, platePlace, type BodySystem, type Look, type Muscle, type Prop,
+  isBehind, macroColors, muscles, PLATE_LIMIT, platePlace, type BodySystem, type Look, type Muscle, type PackForm, type Prop,
 } from '../../../scene-layout';
 import { isDrink } from '../../../plate-layout';
 import { cn } from '../../../cn';
@@ -136,6 +136,32 @@ function Plate({
   );
 }
 
+/** The outline of each form, its label, and the piece in the color of the purpose. */
+const packs: Record<PackForm, { body: string; lid: string; seal?: string; label: [y: number, height: number] }> = {
+  vial: { body: 'M38 40h24v3q9 2 9 11v52a5 5 0 0 1-5 5H34a5 5 0 0 1-5-5V54q0-9 9-11z', lid: 'M36 14h28v11H36z', seal: 'M38 25h24v13H38z', label: [58, 42] },
+  liquid: { body: 'M38 40h24v3q9 2 9 11v52a5 5 0 0 1-5 5H34a5 5 0 0 1-5-5V54q0-9 9-11z', lid: 'M36 14h28v11H36z', seal: 'M38 25h24v13H38z', label: [58, 42] },
+  pen: { body: 'M36 26h28v66l-5 24H41l-5-24z', lid: 'M36 12h28v14H36z', label: [40, 40] },
+  capsules: { body: 'M24 38h52a4 4 0 0 1 4 4v68a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V42a4 4 0 0 1 4-4z', lid: 'M24 20h52v16H24z', label: [58, 36] },
+  cream: { body: 'M14 72h72v38a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z', lid: 'M12 50h76v20H12z', label: [80, 28] },
+  spray: { body: 'M40 50h20q12 4 12 14v46a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V64q0-10 12-14z', lid: 'M46 14h8l4 24h10v6H32v-6h10z', label: [70, 34] },
+};
+
+function Pack({ form, color, label: [name, amount, note] }: Extract<Prop, { kind: 'pack' }>) {
+  const { body, lid, seal, label: [top, height] } = packs[form];
+  return (
+    <>
+      <path d={body} {...glass} />
+      <path d={lid} fill={color} />
+      {seal ? <path d={seal} fill="#c8d3e6" /> : null}
+      <rect x="22" y={top} width="56" height={height} rx="2" fill="#fff" stroke="#c8d3e6" strokeWidth="0.6" />
+      <rect x="22" y={top} width="56" height={height * 0.22} fill={color} />
+      <text x="50" y={top + height * 0.16} textAnchor="middle" fontSize={Math.min(5, 84 / Math.max(note.length, 1))} fontWeight="700" fill="#0b1220">{note}</text>
+      <text x="50" y={top + height * 0.56} textAnchor="middle" fontSize={Math.min(9, 78 / name.length)} fontWeight="800" fill="#0b1220">{name}</text>
+      <text x="50" y={top + height * 0.86} textAnchor="middle" fontSize={Math.min(7.5, 78 / Math.max(amount.length, 1))} fontWeight="700" fill="#b91c1c">{amount}</text>
+    </>
+  );
+}
+
 function Bar({ plates }: Extract<Prop, { kind: 'bar' }>) {
   return (
     <g transform="translate(50 64)">
@@ -206,7 +232,7 @@ const NEAR = 2.4;
  * body with its skin, from closer (023/FR-023).
  */
 function Signals({
-  color, places, lit, shown = null, sex, system, looks = [],
+  color, places, lit, shown = null, sex, wide, system, looks = [],
 }: Extract<Prop, { kind: 'signals' }> & {
   system?: BodySystem | null; looks?: readonly Look[];
 }) {
@@ -233,7 +259,7 @@ function Signals({
         return (
           <g key={slug} transform={`translate(${50 + x * 37} ${61 - y * 37}) scale(${1 / close})`} data-signal={slug} data-index={index} data-lit={chosen}>
             {chosen ? <circle r="8" fill={color} fillOpacity="0.25" stroke={color} strokeWidth="1.2" /> : null}
-            <circle r={chosen ? 3.6 : 2} fill={color} fillOpacity={chosen || lit === null ? 1 : 0.45} />
+            <circle r={chosen ? 3.6 : wide ? 3.2 : 2} fill={color} fillOpacity={chosen || lit === null ? 1 : 0.45} />
           </g>
         );
       })}
@@ -250,12 +276,52 @@ const draw = (
 ) => {
   if (prop.kind === 'tower') return <Tower {...prop} />;
   if (prop.kind === 'plate') return <Plate {...prop} />;
+  if (prop.kind === 'pack') return <Pack {...prop} />;
+  if (prop.kind === 'piece' || prop.kind === 'molecule') {
+    return <Plaque title={prop.name} lines={prop.note ? [prop.note] : []} color={prop.color} />;
+  }
+  if (prop.kind === 'seal') return <Plaque title={prop.grade} lines={[]} color={prop.color} />;
   if (prop.kind === 'bar') return <Bar {...prop} />;
   if (prop.kind === 'body') return <Body {...prop} {...body} />;
   if (prop.kind === 'ampoule') return <Ampoule {...prop} />;
   if (prop.kind === 'dial') return <Dial {...prop} />;
   return prop.kind === 'jar' ? <Jar {...prop} /> : <Signals {...prop} {...body} />;
 };
+
+/** The poster of a plate: the published words, large enough to read, on a dark field. */
+function Plaque({
+  title, lines, color,
+}: { title: string; lines: readonly string[]; color: string }) {
+  return (
+    <>
+      <rect x="4" y="18" width="92" height="88" rx="4" fill="#10192c" />
+      <rect x="4" y="18" width="92" height="6" fill={color} />
+      <text
+        x="50"
+        y={lines.length ? 42 : 68}
+        textAnchor="middle"
+        fontSize={lines.length ? 8 : 11}
+        fontWeight="700"
+        fill="#f4f7ff"
+      >
+        {title}
+      </text>
+      {lines.map((line, index) => (
+        <text
+          key={line}
+          x="50"
+          y={58 + index * 12}
+          textAnchor="middle"
+          fontSize="7"
+          fontWeight="600"
+          fill="#f4f7ff"
+        >
+          {line}
+        </text>
+      ))}
+    </>
+  );
+}
 
 /** The flat drawing of one object, for the cards and for a visitor without 3D (decision 0026). */
 export function PropArt({

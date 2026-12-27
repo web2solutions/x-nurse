@@ -1,0 +1,191 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@x-nurse/ui';
+import type { ItemFact } from '../../lib/item-facts';
+import type { PeptideRow } from '../../lib/peptide-list';
+import { CompareToggle } from '../compare-tray';
+import { NameStrip } from './name-strip';
+import {
+  formLabel, noteOf, packOf, pageOf, sceneLabel, type PeptideHero,
+} from './peptide-hero';
+import { PeptideFront } from './peptide-front';
+import { PeptideTexts } from './peptide-texts';
+import { PropStage } from './prop-stage';
+
+const round = [
+  'grid size-11 shrink-0 place-items-center rounded-full border border-border',
+  'bg-background/60 hover:border-[var(--domain)]',
+  'disabled:pointer-events-none disabled:opacity-40',
+].join(' ');
+const sideCamera = [
+  '[&>[role=group]]:bottom-auto [&>[role=group]]:left-auto',
+  '[&>[role=group]]:right-3 [&>[role=group]]:top-3 [&>[role=group]]:flex-col',
+].join(' ');
+const openChip = [
+  'inline-flex !min-h-9 items-center justify-center rounded-full',
+  'border border-[var(--domain)] px-4 text-sm font-semibold',
+  'hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]',
+  '!whitespace-nowrap',
+].join(' ');
+
+function Actions({ row, open }: { row: PeptideRow; open?: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {open ? (
+        <button type="button" onClick={open} className={openChip}>
+          Abrir
+        </button>
+      ) : null}
+      <Link href={row.href} className={cn(openChip, 'gap-2')}>
+        Abrir ficha completa
+        <ArrowRight className="size-4" aria-hidden />
+      </Link>
+      <CompareToggle scope="peptide" slug={row.id} name={row.name} className="!min-h-9 px-5 text-sm" />
+    </div>
+  );
+}
+
+function FactGrid({ facts }: { facts: ItemFact[] }) {
+  if (!facts.length) return null;
+  return (
+    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border bg-border">
+      {facts.map(([label, value], index) => (
+        <div key={label} className="min-w-0 bg-background px-3 py-2" style={index === facts.length - 1 ? { gridColumnEnd: -1, gridColumnStart: (index % 3) + 1 } : undefined}>
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd className="text-sm font-semibold leading-snug">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Title({ row }: { row: PeptideRow }) {
+  return (
+    <div aria-live="polite" data-front={row.id}>
+      <p className="text-xs font-semibold" style={{ color: row.goal.color }}>{row.goal.label}</p>
+      <p className="public-display text-xl leading-tight">{row.name}</p>
+      {row.status ? <p className="mt-1 text-sm font-semibold leading-snug">{row.status}</p> : null}
+      <p className="text-sm leading-snug">{row.life?.text ?? 'Meia-vida não publicada'}</p>
+      {row.storage ? <p className="text-sm leading-snug">{row.storage}</p> : null}
+      <p className="mt-1 text-sm leading-snug">
+        {[row.formLabel, row.route, row.amount].filter(Boolean).join(' · ')}
+      </p>
+    </div>
+  );
+}
+
+function Pages({
+  rows, row, start, turn, front,
+}: PeptideHero) {
+  const first = Math.floor(start / 10) * 10;
+  const last = Math.min(first + 10, rows.length);
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm" aria-live="polite">
+          <span className="font-semibold">{`${first + 1}–${last} de ${rows.length}`}</span>
+          <span className="text-muted"> · meia-vida, barra maior dura mais</span>
+        </p>
+        {rows.length > 10 ? (
+          <span className="flex gap-2">
+            <button type="button" className={round} aria-label="Peptídeos anteriores" disabled={first === 0} onClick={() => turn(first - 10)}>
+              <ChevronLeft className="size-5" aria-hidden />
+            </button>
+            <button type="button" className={round} aria-label="Próximos peptídeos" disabled={last === rows.length} onClick={() => turn(first + 10)}>
+              <ChevronRight className="size-5" aria-hidden />
+            </button>
+          </span>
+        ) : null}
+      </div>
+      <ol start={first + 1} className="mt-2 flex w-full min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Peptídeos">
+        {rows.slice(first, last).map((one) => {
+          const active = one.id === row.id;
+          return (
+            <li key={one.id} className="w-[calc((100%-1.5rem)/4)] shrink-0">
+              <button
+                type="button"
+                data-lands={active || undefined}
+                aria-current={active ? 'true' : undefined}
+                onClick={() => front(one.id)}
+                className={cn(
+                  'grid min-h-12 w-full gap-0.5 rounded-lg border-l-4 px-2.5 py-1 text-left transition-colors',
+                  active ? 'bg-[color-mix(in_srgb,var(--domain)_16%,transparent)]' : 'hover:bg-background/50',
+                )}
+                style={{ borderColor: one.goal.color }}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold">{one.name}</span>
+                  <span className="shrink-0 text-sm font-semibold">{one.life?.text ?? <span className="font-normal text-muted">não publicada</span>}</span>
+                </span>
+                <span className="text-xs leading-snug text-muted whitespace-normal">{noteOf(one)}</span>
+                <span className="h-1 w-24 overflow-hidden rounded-full" aria-hidden>
+                  {one.life?.share == null ? null : <span className="block h-full rounded-full bg-border"><span className="block h-full rounded-full bg-[var(--domain)]" style={{ width: `${one.life.share * 100}%` }} /></span>}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function FocusBar({
+  rows, row, focus, explore,
+}: PeptideHero) {
+  return (
+    <div className="col-span-2 flex items-center gap-3">
+      <button type="button" data-lands onClick={() => explore(10)} className="inline-flex !min-h-9 shrink-0 items-center gap-1 rounded-full border border-border bg-background/60 pl-2 pr-4 text-sm font-semibold hover:border-[var(--domain)]">
+        <ChevronLeft className="size-5" aria-hidden />
+        Voltar à lista
+      </button>
+      <NameStrip nouns="Peptídeos" items={rows} chosen={row.id} onChoose={focus} className="flex-1" />
+    </div>
+  );
+}
+
+/** The wide-screen hero: ten peptides, the published reading of the one in front. */
+export function PeptideDesktopHero(board: PeptideHero) {
+  const view = board.focused
+    ? { page: [board.row], row: board.row }
+    : pageOf(board.rows, board.start, 10, board.row.id);
+  const { row, focused } = { row: view.row, focused: board.focused };
+  return (
+    <div data-board="desktop" className={cn('hidden min-w-0 items-start gap-x-6 gap-y-2 px-8 pb-2 md:grid', focused ? 'grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'grid-cols-1')}>
+      {focused ? <FocusBar {...board} row={row} /> : null}
+      <div className={cn('grid gap-4', focused ? '' : 'grid-cols-[minmax(11rem,13rem)_minmax(0,1fr)]')}>
+        <div className="min-w-0" data-packs={focused ? 1 : view.page.length}>
+          {focused ? (
+            <PropStage
+              prop={board.prop}
+              close
+              label={sceneLabel({ ...board, row, prop: board.prop })}
+              className={cn('h-72', sideCamera)}
+            />
+          ) : (
+            <div className="grid gap-3">
+              <PropStage
+                prop={packOf(row, false)}
+                close
+                label={formLabel(row)}
+                className="h-36"
+              />
+              <Title row={row} />
+              <Actions row={row} open={() => board.focus(row.id)} />
+            </div>
+          )}
+        </div>
+        {focused ? null : <PeptideFront slug={row.id} color={row.goal.color} />}
+      </div>
+      {focused ? (
+        <div className="grid content-start gap-4" data-testid="item-panel">
+          <FactGrid facts={row.facts} />
+          <PeptideTexts slug={row.id} />
+          <Actions row={row} />
+        </div>
+      ) : <Pages {...board} row={row} />}
+    </div>
+  );
+}

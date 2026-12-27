@@ -1,0 +1,469 @@
+'use client';
+
+import { Button, cn } from '@x-nurse/ui';
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import {
+  AtlasCredit, DomainStage, PropArt, ganttOf, type Look, type SceneSpec,
+} from '@x-nurse/ui/scenes';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  emptyReading, readPeptide, textOf, type PeptideEffect, type PeptideMoment,
+} from './peptide-reading';
+import { useOnDemand } from './use-on-demand';
+
+const known: Record<string, typeof emptyReading> = {};
+const person: readonly Look[] = ['skin'];
+const plain: readonly Look[] = [];
+
+type Tab = 'efeitos' | 'linha';
+
+const stationsOf = (
+  timeline: PeptideMoment[],
+  expectation: string,
+): PeptideMoment[] => {
+  if (timeline.length) return timeline;
+  if (expectation) return [{ label: '', text: expectation, span: null }];
+  return [];
+};
+
+const viewOf = (effect: PeptideEffect | undefined, chosen: number | null) => {
+  if (chosen === null || !effect) {
+    return { system: null, framed: false, looks: person };
+  }
+  if (effect.system) return { system: effect.system, framed: true, looks: plain };
+  return { system: null, framed: false, looks: person };
+};
+
+function EffectsPoster({
+  color, effects, chosen,
+}: {
+  color: string;
+  effects: PeptideEffect[];
+  chosen: number | null;
+}) {
+  const view = viewOf(effects[chosen ?? -1], chosen);
+  return (
+    <PropArt
+      prop={{
+        kind: 'signals',
+        color,
+        places: effects.map((effect) => effect.place),
+        lit: chosen !== null && effects[chosen]?.place ? chosen : null,
+        wide: true,
+      }}
+      system={view.system}
+      looks={view.looks}
+      className="size-full p-2"
+    />
+  );
+}
+
+function EffectsStage({
+  effects, color, compact, chosen, onPick,
+}: {
+  effects: PeptideEffect[];
+  color: string;
+  compact: boolean;
+  chosen: number | null;
+  onPick: (index: number | null) => void;
+}) {
+  const spec = useMemo<SceneSpec>(() => ({
+    kind: 'effects',
+    color,
+    places: effects.map((effect) => effect.place),
+    labels: effects.map((effect) => effect.text),
+  }), [color, effects]);
+  if (!effects.length) {
+    return <p className="mt-2 text-sm text-muted">Efeitos esperados não publicados.</p>;
+  }
+  const at = chosen ?? 0;
+  const view = viewOf(effects[at], at);
+  const last = effects.length - 1;
+  const step = compact ? 'size-11' : 'size-9';
+  return (
+    <div className={cn('grid gap-3', compact ? 'mt-1' : 'mt-2')}>
+      <DomainStage
+        spec={spec}
+        label="Efeitos esperados"
+        selected={at}
+        onPick={(index) => { if (index !== null) onPick(index); }}
+        nameOf={() => ''}
+        system={view.system}
+        framed={view.framed}
+        looks={view.looks}
+        fade={false}
+        controls="below"
+        className={compact ? 'h-[28rem]' : 'h-[36rem]'}
+        poster={(
+          <EffectsPoster color={color} effects={effects} chosen={at} />
+        )}
+      />
+      <p className="text-base leading-relaxed" aria-live="polite">{effects[at]?.text}</p>
+      {effects.length > 1 ? (
+        <div
+          className="flex flex-wrap items-center justify-center gap-1"
+          role="group"
+          tabIndex={0}
+          aria-label="Efeitos publicados"
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowLeft' && at > 0) onPick(at - 1);
+            if (event.key === 'ArrowRight' && at < last) onPick(at + 1);
+          }}
+        >
+          <button
+            type="button"
+            className={cn('grid place-items-center rounded-full border border-border', step)}
+            aria-label="Efeito anterior"
+            disabled={at === 0}
+            onClick={() => onPick(at - 1)}
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+          </button>
+          {effects.map((effect, index) => (
+            <button
+              key={effect.text}
+              type="button"
+              className={cn('grid place-items-center rounded-full', step)}
+              aria-label={`Efeito ${index + 1} de ${effects.length}`}
+              aria-current={index === at ? 'true' : undefined}
+              onClick={() => onPick(index)}
+            >
+              <span
+                className={cn(
+                  'size-2 rounded-full',
+                  index === at ? 'bg-[var(--domain)]' : 'bg-border',
+                )}
+              />
+            </button>
+          ))}
+          <button
+            type="button"
+            className={cn('grid place-items-center rounded-full border border-border', step)}
+            aria-label="Próximo efeito"
+            disabled={at === last}
+            onClick={() => onPick(at + 1)}
+          >
+            <ChevronRight className="size-4" aria-hidden />
+          </button>
+        </div>
+      ) : null}
+      <AtlasCredit className={compact ? 'line-clamp-2' : undefined} />
+    </div>
+  );
+}
+
+function SpanTip({
+  label, text, color, className, left,
+}: {
+  label: string;
+  text: string;
+  color: string;
+  className?: string;
+  left?: string;
+}) {
+  return (
+    <div
+      role="tooltip"
+      className={cn(
+        'absolute top-full z-20 mt-1 rounded-md border border-border',
+        'bg-elevated px-3 py-2 shadow-xl',
+        className,
+      )}
+      style={left ? { left } : undefined}
+    >
+      {label ? (
+        <p className="text-xs font-semibold leading-none" style={{ color }}>{label}</p>
+      ) : null}
+      <p className={cn('text-sm leading-snug', label && 'mt-1')}>{text}</p>
+    </div>
+  );
+}
+
+function TimelineStage({
+  stations, color, compact, chosen, onPick,
+}: {
+  stations: PeptideMoment[];
+  color: string;
+  compact: boolean;
+  chosen: number | null;
+  onPick: (index: number | null) => void;
+}) {
+  const [zoom, setZoom] = useState(1);
+  const [tip, setTip] = useState<number | null>(null);
+  if (!stations.length) {
+    return <p className="mt-2 text-sm text-muted">Linha do tempo não publicada.</p>;
+  }
+  const chart = ganttOf(stations);
+  const span = Math.max(chart.end - chart.start, 1);
+  const bar = compact ? 8 : 10;
+  const columns = 'grid-cols-[auto_minmax(0,1fr)_1.75rem]';
+  return (
+    <div
+      className={cn('grid min-w-0 gap-1.5', compact ? 'mt-1' : 'mt-2')}
+      data-stage="timeline"
+    >
+      <ol
+        className="grid min-w-0 content-start"
+        aria-label="Prazos publicados"
+        style={{ gap: `${0.25 * zoom}rem` }}
+      >
+        {stations.map((station, index) => {
+          const row = chart.rows[index] ?? { from: chart.start, to: chart.start, mark: true };
+          const left = ((row.from - chart.start) / span) * 100;
+          const raw = ((row.to - row.from) / span) * 100;
+          const width = row.mark ? 0 : Math.max(raw, 8);
+          const tipLeft = `min(${Math.min(Math.max(left, 0), 42)}%, max(0px, calc(100% - min(26rem, 100%))))`;
+          const open = tip === index;
+          return (
+            <li
+              key={`${station.label}-${station.text}`}
+              className={cn(
+                'relative grid items-center gap-2 border-l-2 py-0.5 pl-2',
+                columns,
+                index === chosen ? 'border-[var(--domain)]' : 'border-transparent',
+              )}
+              onMouseEnter={() => setTip(index)}
+              onMouseLeave={() => setTip((current) => (current === index ? null : current))}
+            >
+              {station.label ? (
+                <span className="whitespace-nowrap text-sm font-medium leading-none">
+                  {station.label}
+                </span>
+              ) : <span />}
+              <div className="relative min-w-0">
+                <button
+                  type="button"
+                  className="relative block w-full rounded-full bg-[#243044]"
+                  style={{ height: bar * zoom }}
+                  aria-pressed={index === chosen}
+                  aria-label={station.label || 'Prazo publicado'}
+                  onClick={() => {
+                    setTip(index);
+                    onPick(index === chosen ? null : index);
+                  }}
+                  onFocus={() => setTip(index)}
+                >
+                  {row.mark ? (
+                    <span
+                      className={cn(
+                        'absolute top-1/2 size-2 rounded-full',
+                        '-translate-x-1/2 -translate-y-1/2',
+                      )}
+                      style={{
+                        left: `clamp(0.3rem, ${left}%, calc(100% - 0.3rem))`,
+                        background: color,
+                      }}
+                    />
+                  ) : (
+                    <span
+                      className="absolute inset-y-0 rounded-full"
+                      style={{
+                        left: `min(${left}%, calc(100% - max(${width}%, 1.75rem)))`,
+                        width: `max(${width}%, 1.75rem)`,
+                        background: color,
+                      }}
+                    />
+                  )}
+                </button>
+                {open && !compact ? (
+                  <SpanTip
+                    label={station.label}
+                    text={station.text}
+                    color={color}
+                    className="w-[min(26rem,100%)]"
+                    left={tipLeft}
+                  />
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className="grid size-7 place-items-center rounded-full text-muted"
+                aria-label={`Texto de ${station.label || 'prazo publicado'}`}
+                aria-expanded={open}
+                onClick={() => {
+                  setTip(index);
+                  onPick(index === chosen ? null : index);
+                }}
+              >
+                <Info className="size-3.5" aria-hidden />
+              </button>
+              {open && compact ? (
+                <SpanTip
+                  label={station.label}
+                  text={station.text}
+                  color={color}
+                  className="left-0 right-0"
+                />
+              ) : null}
+              {open ? null : <span className="sr-only">{station.text}</span>}
+            </li>
+          );
+        })}
+      </ol>
+      {chart.unit ? (
+        <p className={cn('grid items-center gap-2 pl-2 text-xs text-muted', columns)}>
+          <span />
+          <span className="flex justify-between">
+            <span>{Math.round(chart.start)}</span>
+            <span>{Math.round(chart.end)}</span>
+          </span>
+          <span />
+        </p>
+      ) : null}
+      <div className="flex justify-end gap-2" role="group" aria-label="Câmera">
+        <button
+          type="button"
+          className="grid size-7 place-items-center rounded-full border border-border"
+          aria-label="Afastar"
+          onClick={() => setZoom((value) => Math.max(1, value / 1.25))}
+        >
+          −
+        </button>
+        <button
+          type="button"
+          className="grid size-7 place-items-center rounded-full border border-border"
+          aria-label="Aproximar"
+          onClick={() => setZoom((value) => Math.min(1.8, value * 1.25))}
+        >
+          +
+        </button>
+        <button
+          type="button"
+          className="grid size-7 place-items-center rounded-full border border-border"
+          aria-label="Voltar a câmera"
+          onClick={() => { setZoom(1); onPick(null); }}
+        >
+          ↺
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LoadedFront({
+  value, color, compact, tab, onTab,
+}: {
+  value: typeof emptyReading;
+  color: string;
+  compact: boolean;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+}) {
+  const stations = stationsOf(value.timeline, value.expectation);
+  const [effectAt, setEffectAt] = useState(0);
+  const [stationAt, setStationAt] = useState<number | null>(null);
+  useEffect(() => { setEffectAt(0); setStationAt(null); }, [value]);
+  const unpublished = !value.effects.length && !stations.length;
+  return (
+    <div className={cn('grid min-w-0', compact ? 'gap-1' : 'gap-3')} data-testid="peptide-front">
+      {unpublished ? (
+        <>
+          <p className="text-sm text-muted">Efeitos esperados não publicados.</p>
+          <p className="text-sm text-muted">Linha do tempo não publicada.</p>
+        </>
+      ) : (
+        <>
+          <div role="tablist" aria-label="Leitura publicada" className="flex gap-2">
+            {([
+              ['efeitos', 'Efeitos esperados'],
+              ['linha', 'Linha do tempo'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className={cn(
+                  'inline-flex items-center rounded-full border px-3 text-sm font-semibold',
+                  compact ? 'min-h-11' : '!min-h-9',
+                  tab === id ? 'border-[var(--domain)]' : 'border-border',
+                )}
+                onClick={() => onTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {tab === 'efeitos' ? (
+            <section
+              className={cn(
+                'min-w-0 rounded-2xl border border-border bg-background/40',
+                compact ? 'p-1.5' : 'p-3',
+              )}
+              data-view="efeitos"
+            >
+              <EffectsStage
+                effects={value.effects}
+                color={color}
+                compact={compact}
+                chosen={effectAt}
+                onPick={(index) => { if (index !== null) setEffectAt(index); }}
+              />
+            </section>
+          ) : (
+            <section
+              className={cn(
+                'min-w-0 rounded-2xl border border-border bg-background/40',
+                compact ? 'p-1.5' : 'p-3',
+              )}
+              data-view="linha"
+            >
+              <TimelineStage
+                stations={stations}
+                color={color}
+                compact={compact}
+                chosen={stationAt}
+                onPick={setStationAt}
+              />
+            </section>
+          )}
+          <p className="text-xs leading-relaxed text-muted">
+            O catálogo descreve estes efeitos. Não é uma previsão individual.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The open tab of the published effects or of the published timeline. */
+export function PeptideFront({
+  slug, color, compact = false,
+}: {
+  slug: string;
+  color: string;
+  compact?: boolean;
+}) {
+  const { value, failed, retry } = useOnDemand(slug, readPeptide, known);
+  const [tab, setTab] = useState<Tab>('efeitos');
+  if (failed) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-muted">
+        <p>Não foi possível carregar o texto deste peptídeo.</p>
+        <Button variant="outline" className="h-11" onClick={retry}>Tentar de novo</Button>
+      </div>
+    );
+  }
+  if (!value) {
+    return (
+      <div
+        aria-busy="true"
+        className={cn(
+          'animate-pulse rounded-xl bg-border/50 motion-reduce:animate-none',
+          compact ? 'h-28' : 'h-40',
+        )}
+      />
+    );
+  }
+  return (
+    <LoadedFront
+      value={value}
+      color={color}
+      compact={compact}
+      tab={tab}
+      onTab={setTab}
+    />
+  );
+}
+
+export { textOf };

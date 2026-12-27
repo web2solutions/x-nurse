@@ -1,0 +1,41 @@
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { X } from 'lucide-react';
+import { peptideStage, peptideStageHref } from '../../lib/peptide-list';
+
+/** The filters in force as labels. Each one removes its own, and one action removes them all. */
+export function FilterTags({ filters, clear }: {
+  filters: readonly { key: string; label: string; href: string }[]; clear: string;
+}) {
+  const palco = peptideStage(useSearchParams().get('palco') ?? '', 'grade');
+  const kept = (href: string) => (
+    href.startsWith('/peptideos') ? peptideStageHref(href, palco) : href
+  );
+  return (
+    <ul aria-label="Filtros ativos" className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
+      {filters.map(({ key, label, href }) => (
+        <li key={key}>
+          <Link
+            href={kept(href)}
+            scroll={false}
+            aria-label={`Remover filtro: ${label}`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm hover:border-primary"
+          >
+            {label}<X className="size-4 text-muted" aria-hidden />
+          </Link>
+        </li>
+      ))}
+      <li>
+        <Link
+          href={kept(clear)}
+          scroll={false}
+          className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
+        >
+          Limpar tudo
+        </Link>
+      </li>
+    </ul>
+  );
+}

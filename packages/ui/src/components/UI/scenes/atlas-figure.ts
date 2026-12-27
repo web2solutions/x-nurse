@@ -92,7 +92,7 @@ const shellMaterial = (color: string): THREE.ShaderMaterial => new THREE.ShaderM
   vertexShader: `varying vec3 vNormalView; varying vec3 vView;
 void main() { vec4 at = modelViewMatrix * vec4(position, 1.0); vNormalView = normalize(normalMatrix * normal); vView = normalize(-at.xyz); gl_Position = projectionMatrix * at; }`,
   fragmentShader: `uniform vec3 uColor; uniform float uPower; varying vec3 vNormalView; varying vec3 vView;
-void main() { float rim = 1.0 - abs(dot(normalize(vNormalView), normalize(vView))); float light = pow(rim, 2.6) * 0.95 + 0.035; gl_FragColor = vec4(uColor * light * uPower, light * uPower); }`,
+void main() { float rim = 1.0 - abs(dot(normalize(vNormalView), normalize(vView))); float light = pow(rim, 1.7) * 0.48 + 0.28; gl_FragColor = vec4(uColor * light * uPower, light * uPower); }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
 });
 
@@ -173,7 +173,18 @@ export default class AtlasFigure {
     if (this.#gone || this.#focus !== turn) return;
     this.#people.forEach((person) => { Object.assign(person, { visible: false }); });
     this.#look = [];
-    this.#systems.forEach((group, name) => { Object.assign(group, { visible: name === file }); });
+    this.#systems.forEach((group, name) => {
+      Object.assign(group, { visible: name === file });
+      // Thin organs, such as nerves and vessels, stay lit enough to read on the dark stage.
+      const glow = name === file && shown !== 'muscular' ? 0.48 : 0;
+      group.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const material = object.material;
+        if (!(material instanceof THREE.MeshPhysicalMaterial)) return;
+        if (glow > 0) material.emissive.copy(material.color);
+        material.emissiveIntensity = glow > 0 ? glow : 1;
+      });
+    });
     this.#skins.forEach((skin, name) => { Object.assign(skin, { visible: name === sex }); });
     this.#power = shown === 'muscular' ? 0 : 1;
     // The glass flares and settles, so a change of system is seen.

@@ -122,18 +122,21 @@ test('AC-028.1 the size slider goes from the shortest to the longest published c
   expect(names.indexOf(long.name)).toBeGreaterThan(names.indexOf(short.name));
 });
 
-test('AC-029.1 the list hangs its own results, opens one with Enter, and keeps its search', async ({ page, short, long }) => {
+test('AC-029.1 the list shows its own results, opens one with Enter, and keeps its search', async ({ page, short, long }) => {
   await open(page, `/peptideos?q=${encodeURIComponent(short.name)}`);
-  const curtain = page.getByTestId('peptide-curtain');
-  await expect(curtain).toHaveAttribute('data-strands', '1');
+  const board = page.getByTestId('peptide-board');
+  const row = page.getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('button');
+  await expect(row).toHaveCount(1);
   await expect(page.getByRole('link', { name: new RegExp(long.name, 'u') })).toHaveCount(0);
-  await stage(page).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(curtain).toContainText(short.name);
-  await expect(curtain).toContainText('3 aminoácidos');
-  await stage(page).focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/peptideos/${short.slug}`).replace(site, '')}$`, 'u'), { timeout: 60_000 });
+  await expect(async () => {
+    await row.press('Enter', { timeout: 1_000 });
+    await expect(board).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
+  }).toPass();
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, '/peptideos').replace(site, '')}\\?q=.*item=${short.slug}$`, 'u'));
+  // The keyboard goes on from the focus, and the sheet is one more step.
+  await expect(page.getByRole('button', { name: 'Voltar à lista' })).toBeFocused();
+  await page.getByRole('link', { name: 'Abrir ficha completa' }).press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/peptideos/${short.slug}`).replace(site, '')}$`, 'u'));
 });
 
 test('AC-029.2 a card draws the published structure, and the sequence when there is none', async ({ page, short, long }) => {
@@ -174,14 +177,12 @@ test('AC-028.1 the 3D scene takes a pointer, zooms, and steps back', async ({ pa
   await expect(stage(page)).toHaveAttribute('data-live', 'true', { timeout: 30_000 });
   const canvas = stage(page).locator('canvas');
   const frame = async () => (await canvas.screenshot()).length;
-  await page.getByRole('button', { name: 'Próximo colar' }).click();
-  await expect(page.getByTestId('peptide-curtain')).toContainText(short.name);
   const before = await frame();
   await page.getByRole('button', { name: 'Aproximar' }).click();
   await page.getByRole('button', { name: 'Aproximar' }).click();
   await expect.poll(frame).not.toBe(before);
   await page.getByRole('button', { name: 'Voltar a câmera' }).click();
-  await expect(page.getByTestId('peptide-curtain')).toContainText('Puxe um fio');
+  await expect(page.getByTestId('peptide-board')).toHaveAttribute('data-focused', 'false');
 });
 
 test('AC-028.4, AC-030.2 the pages show the notice and fit a narrow screen', async ({ page, long }) => {

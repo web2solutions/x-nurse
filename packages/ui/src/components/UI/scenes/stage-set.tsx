@@ -101,6 +101,11 @@ export default class StageSet {
     if (/^#[\da-f]{6}$/iu.test(color)) this.#goal.set(color);
   }
 
+  /** Hides the floor when the drawing is a chart, and shows it again for a body. */
+  floor(visible: boolean): void {
+    this.#floor.visible = visible;
+  }
+
   /** Puts the floor at `ground`, around a drawing of `reach`, seen from `distance`. */
   arrange(ground: number, reach: number, distance: number): void {
     this.#floor.position.y = ground;

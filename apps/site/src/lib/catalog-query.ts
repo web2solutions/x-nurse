@@ -2,6 +2,7 @@ import type { Product, ProductType } from '@x-nurse/contracts';
 import { readableChain } from '@x-nurse/ui/residues';
 import { isKind, type KindKey } from './harm-items';
 import { inObjective, isObjective, type ObjectiveKey } from './objectives';
+import { statusLabel } from './peptide-words';
 
 /**
  * Public catalog list reading (C1–C8): wide search, facets, sort and view, all kept in the URL so
@@ -26,6 +27,12 @@ export type CatalogQuery = {
   ordem: SortKey;
   /** Cards, a table, or one block for each collateral (harm control only). */
   vista: View;
+  /** The peptide the opening holds in focus (005/FR-029); empty for none. */
+  item: string;
+  /** The peptide in front of the list scene (005/FR-029); empty for the first of the page. */
+  frente: string;
+  /** The WebGL stage of the peptide list (005/FR-029); empty for the purpose. */
+  palco: string;
 };
 
 export type View = 'grade' | 'tabela' | 'colateral';
@@ -117,6 +124,9 @@ export function readQuery(params: CatalogParams, base = ''): CatalogQuery {
     tipo: isKind(tipo) ? tipo : '',
     ordem: isSort(ordem) ? ordem : 'nome',
     vista: vista === 'grade' || vista === 'tabela' ? vista : own,
+    item: first(params.item),
+    frente: first(params.frente),
+    palco: first(params.palco),
   };
 }
 
@@ -140,6 +150,9 @@ export function queryHref(
   if (next.uso) params.set('uso', next.uso);
   if (next.ordem !== 'nome') params.set('ordem', next.ordem);
   if (next.vista !== defaultView(base)) params.set('vista', next.vista);
+  if (next.item) params.set('item', next.item);
+  if (next.frente && !next.item) params.set('frente', next.frente);
+  if (next.palco && next.palco !== 'objetivo') params.set('palco', next.palco);
   const search = params.toString();
   return search ? `${base}?${search}` : base;
 }
@@ -235,11 +248,12 @@ export function catalogTiles(
 /** Facet values with their counts over the whole published list (C3). */
 export function facetsOf(products: Product[]) {
   return {
-    via: tally(products.map((p) => p.facts.primaryRoute)),
+    via: tally(products.map((p) => routeLabel(p.facts.primaryRoute) || null)),
     evidencia: tally(products.map((p) => p.facts.evidenceGrade))
       .sort((a, b) => a.value.localeCompare(b.value)),
     // A status written for one item only is a note, not a filter; it stays on its card and page.
-    status: tally(products.map((p) => p.facts.regulatoryStatus)).filter((f) => f.count > 1),
+    status: tally(products.map((p) => statusLabel(p.facts.regulatoryStatus) || null))
+      .filter((f) => f.count > 1),
     sequencia: products.filter((p) => p.index?.sequence).length,
   };
 }
@@ -255,9 +269,9 @@ export function applyQuery(
   return products
     .filter((p) => (!categoryId || p.categoryId === categoryId)
       && (!term || searchText(p, summaryOf(p)).includes(term))
-      && (!query.via || p.facts.primaryRoute === query.via)
+      && (!query.via || routeLabel(p.facts.primaryRoute) === routeLabel(query.via))
       && (!query.evidencia || p.facts.evidenceGrade === query.evidencia)
-      && (!query.status || p.facts.regulatoryStatus === query.status)
+      && (!query.status || statusLabel(p.facts.regulatoryStatus) === statusLabel(query.status))
       && (!query.objetivo || inObjective(p, query.objetivo))
       && (!query.sequencia || Boolean(p.index?.sequence)))
     .sort(sorters[query.ordem]);

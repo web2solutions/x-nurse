@@ -239,3 +239,6 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-059 — Models of a man and of a woman, and the body with skin for outer effects (FR-036,
   AC-036.4, AC-036.5, 023/FR-023, decision 0051, XNU-329). Verified by
   `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.
+- [ ] T-060 — Opening of the peptide list (XNU-448, FR-029, AC-029.4, AC-029.7 to AC-029.11). Verified by
+  `peptide-list.test.ts`, `peptide-words.test.ts`, `peptide-hero.test.ts`, `pack-pieces.test.tsx`, and
+  `e2e/peptide-hero.spec.ts`.

@@ -8,10 +8,10 @@ export { AtlasCredit } from './components/UI/scenes/atlas-credit';
 export { serveAtlasFrom } from './atlas-files';
 export { default as atlasOrgans } from './atlas-organs';
 export {
-  STRAND_LIMIT, bodySystems, figureKinds, systemLabels,
+  STRAND_LIMIT, bodySystems, figureKinds, ganttOf, systemLabels,
 } from './scene-layout';
 export type {
-  BodySystem, FigureKind, BodyPlace, Look, SceneSpec, Sex,
+  BodySystem, FigureKind, BodyPlace, Look, SceneSpec, Sex, TimelineStation,
 } from './scene-layout';
 export type { ResidueClass } from './residues';
 export { readableChain, residueInfo, residueLegend } from './residues';
