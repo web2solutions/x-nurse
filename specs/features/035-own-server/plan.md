@@ -142,7 +142,7 @@ Lands on `dev` through a pull request, with the present verification.
 | No fixed address of the former host. In production a missing address fails the build | `apps/web/vite.config.ts`, `apps/site/src/lib/urls.ts`, `apps/site/src/lib/browser-api.ts`, `apps/site/src/middleware.ts`, `apps/backoffice-web/middleware.js` | They point to hosts that answer 402 |
 | nginx forwards `/v1`; the site middleware reads `API_ORIGIN`, and the backoffice one is removed at the end | the same middleware files | One hop less |
 | Mail mode `smtp` with `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`; production needs it in place of `GMAIL_*` | `apps/api/src/api-config.ts`, `shared-services.ts`, `packages/adapters/src/gmail-mailer.ts` | 0057. Without it the API does not start |
-| `SITE_INTERNAL_URL`, by default `SITE_URL`, for the signed refresh | `api-config.ts`, `shared-services.ts` | The call stays on the local address and is not public |
+| `SITE_INTERNAL_URL`, by default `SITE_URL`, for the signed refresh. One address for each instance of the site, separated by commas | `api-config.ts`, `shared-services.ts` | The call stays on the local address and is not public |
 | Redirects of `/confirmar-email` and `/profissional/senha` to the app, and a test that every link a message can hold opens a page | `apps/site/next.config.mjs` | Without them, two account messages lead to a missing page. Check that the app has the page of the second link |
 | Backup and restore against a server, with a check that works in an empty product | `infra/server/backup.sh`, beside `tools/dev/db-backup.sh` | The present script needs Docker and counts `groups`, which starts empty |
 | The setup, nginx, systemd, Postfix, and release files | `infra/server/` | FR-002 |
@@ -402,7 +402,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 | 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal. An architecture test refuses `elysia` outside `ElysiaServer` |
 | 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
 | 5 | The import of guides leaves the start of the API and becomes a step of the release | `e2e/guide-seed/two-starts.spec.ts`: two instances start together and write nothing. An architecture test refuses a seed in the API |
-| 6 | The site refresh reaches every instance | AC-016.3 on two real instances |
+| 6 | The site refresh reaches every instance | AC-016.3 on two real instances: `e2e/site-cache/tagged-cache.spec.ts` |
 | 7 | `infra/server/pm2/{api,site}.config.cjs`, the systemd unit of each PM2, and the release | AC-016.1, AC-016.2, and a version that fails when it starts |
 
 **Classes.**
@@ -459,6 +459,11 @@ With 100 reads of the public product list at once in each instance, 8 connection
 100 (the others waited 60 s for a connection and got 500), and 5 answered all. The list is a heavy read, and more
 connections only compete for the processor. So the default stays 5, the number in use until now.
 
+**Step 6.** The API sends the call to all instances at the same time, each with a limit of 10 s. One that fails does
+not keep the change from the others. The publication then reads as pending, and the retry calls all of them again,
+which changes nothing where it already worked. The release must list in `SITE_INTERNAL_URL` every instance that
+it starts: one that is missing shows the former page for up to 60 s, and T-037 checks the list.
+
 **Step 4 and the former deploy.** `deploy-vercel.yml` stays until phase H, off, and refuses before it
 publishes: the web hosts alone would meet an older API.
 
@@ -469,7 +474,7 @@ publishes: the web hosts alone would meet an older API.
 | Attempt limits, alert limits, refresh queue | In the database: correct |
 | Import of guides at the start | Gone since step 5: `bun run seed`, of the release, does it once |
 | Database connections | Setting `DATABASE_POOL_MAX`, 5 by default. At most 4 instances run during a reload: 20 of 40. The API refuses more than 8 (32 of 40), and T-020 chooses the number on the server |
-| Page cache of the site, and its marks of what changed | In each process: step 6 |
+| Page cache of the site, and its marks of what changed | In each process. Since step 6 the API calls each instance |
 | Request log in a file | Lines of one write each. Production writes to the output, and PM2 keeps it |
 
 **Site.** In cluster mode a call reaches one instance, chosen by the system. So each site instance has its

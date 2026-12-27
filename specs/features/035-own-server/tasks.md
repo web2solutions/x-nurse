@@ -42,7 +42,7 @@
 | T-034 | Remove the function of the former host from the API | FR-010 | T-033 | XNU-406 | Architecture test |
 | T-035 | Import of guides as a step of the release; `DATABASE_POOL_MAX` | FR-004, FR-016 | T-031 | XNU-406 | Two instances start and write nothing |
 | T-036 | Site refresh to every instance | FR-016 / AC-016.3 | T-008 | XNU-406 | Two real site instances |
-| T-037 | PM2 files, systemd units, nginx upstreams, and the checks of the release | FR-006, FR-016 / AC-016.1, AC-016.2 | T-004, T-033 | XNU-406 | Reload, forced stop, and a broken version, in a container |
+| T-037 | PM2 files, systemd units, nginx upstreams, and the checks of the release, with every site instance in `SITE_INTERNAL_URL` | FR-006, FR-016 / AC-016.1, AC-016.2 | T-004, T-033 | XNU-406 | Reload, forced stop, and a broken version, in a container |
 | T-026 | Remove the former providers from the repository | FR-010 / AC-010.1 | T-025 | XNU-376 | Architecture test |
 | T-027 | `_dmarc` to `reject` after 14 clean days | FR-013 | T-025 | XNU-376 | Reports without a genuine failure |
 | T-028 | **Owner:** approve the removal of the old server | — | T-025 | XNU-386 | Panel shows one server |
@@ -50,7 +50,7 @@
 ## Progress
 
 Linear holds the progress. T-001, T-006, T-007, T-008, and the script of T-009
-were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-034 were done on the same day, and T-035 is in review in pull request 339 (XNU-406). The proof on the server belongs to T-010, T-019, and T-022.
+were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406, pull request 339 for T-035), and T-036 is in review. The proof on the server belongs to T-010, T-019, and T-022.
 
 ## Done when
 

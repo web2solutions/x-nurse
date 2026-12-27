@@ -137,12 +137,12 @@ export default class SharedServices {
     this.saveAudit = (row) => this.auditStore.audit(row);
     this.catalogStore = new PostgresCatalogStore(database);
     // The signed site refresh between a public-content write and its confirmation (002/FR-024):
-    // one call to the site, and a retry queue the sweep drains as app_job.
+    // one call to each instance of the site, and a retry queue the sweep drains as app_job.
     this.siteRefresh = new SiteRefresh(
       new PostgresSiteRefreshQueue(database, 'app_operator', ports.ids),
       new HttpSiteCaller(
         fetchImpl,
-        `${config.siteInternalOrigin}/internal/refresh`,
+        config.siteInternalOrigins,
         config.siteRefreshSecrets,
       ),
       clock,

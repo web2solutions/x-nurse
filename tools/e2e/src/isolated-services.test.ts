@@ -28,10 +28,10 @@ describe('settings of the browser suites (XNU-411)', () => {
       SECURITY_MAIL_TO: 'owner@example.test',
       SITE_INTERNAL_URL: 'http://127.0.0.1:9999',
     };
-    expect(new ApiConfig(inherited)).toMatchObject({ mail: { mode: 'smtp' }, siteInternalOrigin: 'http://127.0.0.1:9999' });
+    expect(new ApiConfig(inherited)).toMatchObject({ mail: { mode: 'smtp' }, siteInternalOrigins: ['http://127.0.0.1:9999'] });
     const isolated = new ApiConfig({ ...inherited, ...IsolatedServices.of(site) });
     expect(isolated.mail).toMatchObject({ mode: 'mailpit', url: 'http://mail.test' });
-    expect(isolated.siteInternalOrigin).toBe(site);
+    expect(isolated.siteInternalOrigins).toEqual([site]);
   });
 
   it('covers every suite that starts an API from the inherited environment', () => {

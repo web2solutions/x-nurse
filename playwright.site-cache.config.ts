@@ -16,17 +16,23 @@ if (process.env.E2E_SUITE !== 'site-cache') {
   throw new Error('Run the site-cache suite with `bun run e2e:site-cache`.');
 }
 
+const production = process.env.E2E_SITE_PRODUCTION === '1';
+// 035/AC-016.3: two instances of one production build, as on the server. The development server
+// allows one process for each folder, so there the suite has one instance.
+const sites = production ? [ports.site, ports.secondSite] : [ports.site];
+
 const tooling = new EngineeringProcess();
 const env = {
   ...process.env,
   ...IsolatedServices.of(origins.site),
+  SITE_INTERNAL_URL: sites.map((port) => `http://127.0.0.1:${port}`).join(','),
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
   BACKOFFICE_ORIGIN: origins.backoffice,
   APP_URL: origins.web,
   // 035/FR-003: the public address answers nothing here, so this suite passes only when the
-  // signed refresh goes to the internal address, which IsolatedServices sets.
+  // signed refresh goes to the internal addresses, which SITE_INTERNAL_URL lists.
   SITE_URL: 'https://site.invalid',
   NEXT_PUBLIC_APP_URL: origins.web,
   NEXT_PUBLIC_SITE_URL: origins.site,
@@ -43,7 +49,7 @@ const env = {
   // production default; e2e/site-cache/tagged-cache.spec.ts is the proof that owns it.
 } as Record<string, string>;
 
-const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
+const siteMode = production ? 'start' : 'dev --webpack';
 assertProductionSiteStamp(origins);
 
 export default defineConfig({
@@ -74,12 +80,12 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
     },
-    {
-      ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, siteMode, ports.site),
-      url: `${origins.site}/calculadoras`,
+    ...sites.map((port) => ({
+      ...tooling.site(production ? { ...env, NODE_ENV: 'production' } : env, siteMode, port),
+      url: `http://127.0.0.1:${port}/calculadoras`,
       reuseExistingServer: false,
       // A cold Next compile on a busy machine can take more than two minutes.
       timeout: 180_000,
-    },
+    })),
   ],
 });
