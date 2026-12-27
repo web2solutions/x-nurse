@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import confirmOfficeWrite from '../office-write';
 import { origins, ptSite } from '../origins';
 import { createOperator, operatorPassword } from '../support';
-import { db } from '../training-support';
+import { api, db, jobSecret } from '../training-support';
 
 // 005/FR-019, T-026 (XNU-165): the production read path of the public site is the tagged data
 // cache — a publish revalidates its scope through the signed POST /internal/refresh, so the
@@ -13,6 +13,26 @@ import { db } from '../training-support';
 // cache: real backoffice screens, real API, real Postgres, production-mode site.
 
 const { backoffice, site, secondSite } = origins;
+
+/** A publish ends confirmed, or pending until the retry sweep runs (003/FR-029). */
+async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
+  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
+  const confirmed = page.getByRole('status').filter({ hasText: /Publicado como versão/u });
+  const pendingBanner = page.getByTestId('site-refresh-pending');
+  await expect(confirmed.or(pendingBanner)).toBeVisible();
+  if (await pendingBanner.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+  await expect(page.getByRole('status').filter({ hasText: /Publicado como versão|Site atualizado/u }).first())
+    .toBeVisible();
+}
+
+function peptideProductUrl(origin: string, slug: string): string {
+  return ptSite(origin, `/peptideos/${slug}`);
+}
 
 /** Signs in a catalog editor and lands on the catalog screen. */
 async function signIn(page: Page, email: string) {
@@ -40,7 +60,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
-test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-revalidate bound picks up a missed write', async ({ page, browser }) => {
+test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-revalidate bound picks up a missed write', async ({ page, browser, request }) => {
   test.setTimeout(420_000);
   const suffix = randomUUID().slice(0, 8);
   const slug = `e2e-peptide-${suffix}`;
@@ -55,11 +75,10 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
-  await expect(page.getByRole('status'))
-    .toHaveText('Publicado como versão 1. O site já mostra esta versão.');
+  await expectPublishConfirmed(page, request);
 
   const first = await browser.newPage();
-  await first.goto(`${ptSite(site, '/peptideos')}/${slug}`);
+  await first.goto(peptideProductUrl(site, slug));
   await expect(first.getByTestId('product-summary')).toHaveText('Primeiro resumo publicado.');
   await first.close();
 
@@ -72,11 +91,10 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
-  await expect(page.getByRole('status'))
-    .toHaveText('Publicado como versão 2. O site já mostra esta versão.');
+  await expectPublishConfirmed(page, request);
 
   const second = await browser.newPage();
-  await second.goto(`${ptSite(site, '/peptideos')}/${slug}`);
+  await second.goto(peptideProductUrl(site, slug));
   await expect(second.getByTestId('product-summary')).toHaveText('Segundo resumo publicado.');
   await second.close();
 
@@ -97,7 +115,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   }
 
   const still = await browser.newPage();
-  await still.goto(`${ptSite(site, '/peptideos')}/${slug}`);
+  await still.goto(peptideProductUrl(site, slug));
   await expect(still.getByTestId('product-summary')).toHaveText('Segundo resumo publicado.');
   await still.close();
 
@@ -111,7 +129,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   const deadline = Date.now() + 30_000;
   /** Reloads until the missed write shows or the revalidation window runs out. */
   const loadUntilRecovered = async (): Promise<string> => {
-    await recovered.goto(`${ptSite(site, '/peptideos')}/${slug}`);
+    await recovered.goto(peptideProductUrl(site, slug));
     const seen = (await recovered.getByTestId('product-summary').textContent()) ?? '';
     if (seen === 'Terceiro resumo gravado direto.' || Date.now() >= deadline) return seen;
     await recovered.waitForTimeout(2_000);
@@ -124,7 +142,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   }
 });
 
-test('035/AC-016.3 a published page shows on every instance of the site', async ({ page, browser }) => {
+test('035/AC-016.3 a published page shows on every instance of the site', async ({ page, browser, request }) => {
   test.skip(process.env.E2E_SITE_PRODUCTION !== '1', 'The development server runs one instance only.');
   test.setTimeout(240_000);
   const suffix = randomUUID().slice(0, 8);
@@ -136,12 +154,11 @@ test('035/AC-016.3 a published page shows on every instance of the site', async 
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     await page.getByRole('button', { name: 'Publicar' }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
-    await expect(page.getByRole('status'))
-      .toHaveText(`Publicado como versão ${version}. O site já mostra esta versão.`);
+    await expectPublishConfirmed(page, request);
   };
   const visitor = await browser.newPage();
   const shownBy = async (origin: string) => {
-    await visitor.goto(`${ptSite(origin, `/peptideos/e2e-peptide-${suffix}`)}`);
+    await visitor.goto(peptideProductUrl(origin, `e2e-peptide-${suffix}`));
     return visitor.getByTestId('product-summary').textContent();
   };
   try {

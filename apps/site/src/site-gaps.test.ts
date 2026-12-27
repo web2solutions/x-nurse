@@ -23,6 +23,7 @@ const api = new LiveCoverageApi();
 mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),
 }));
+mock.module('server-only', () => ({}));
 
 mock.module('next/navigation', () => ({
   useRouter: () => ({
@@ -867,8 +868,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
       if (!signOut) throw new Error('Signed-in menu has no sign-out button.');
       globalThis.fetch = Object.assign(duringRenewal, { preconnect: request.preconnect });
       await act(async () => { signOut.click(); });
-      await FrontEndCoverage.waitUntilText(host, act, /Não foi possível sair/u);
-      expect(host.querySelector('[role="alert"]')?.textContent).toContain('Tente de novo.');
+      await FrontEndCoverage.waitUntilText(host, act, /Could not sign out/u);
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain('Try again.');
       await act(async () => { signOut.click(); });
       await FrontEndCoverage.waitUntilText(host, act, /Registrar/u);
       expect(attempts).toBe(3);
