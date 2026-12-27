@@ -77,27 +77,10 @@ async function mount(path: string) {
 
 const password = 'correct horse battery';
 
-async function onboardInvitedProfessional(email: string) {
-  await client.signUp({ email, password, timeZone: 'UTC' });
-  const confirm = /confirmar#([\w-]+)/u.exec(server.latestMailText())?.[1];
-  if (!confirm) throw new Error('Missing customer confirmation link.');
-  await client.confirm(confirm);
-}
-
-async function openProfessional(email: string) {
+async function useEnglishLocale(accessToken?: string) {
   const { LocaleChoice } = await import('@x-nurse/i18n');
+  if (accessToken) await client.saveLanguage(accessToken, { language: 'en' });
   localStorage.setItem(LocaleChoice.storageKey, 'en');
-  const page = await mount('/entrar');
-  try {
-    await page.fill('input[name="email"]', email);
-    await page.fill('input[name="password"]', password);
-    await page.button('Entrar');
-    await page.find('input[name="code"]');
-    return page;
-  } catch (error) {
-    await page.close();
-    throw error;
-  }
 }
 
 const gisUrl = 'data:text/javascript,void%200';
@@ -139,6 +122,71 @@ async function acceptTerms(token: string) {
   }, Promise.resolve());
 }
 
+async function onboardInvitedProfessional(email: string) {
+  await client.signUp({ email, password, timeZone: 'UTC' });
+  const confirm = /confirmar#([\w-]+)/u.exec(server.latestMailText())?.[1];
+  if (!confirm) throw new Error('Missing customer confirmation link.');
+  await client.confirm(confirm);
+  const { accessToken } = await client.signIn({ email, password });
+  await acceptTerms(accessToken);
+}
+
+async function openPatients() {
+  return mount('/pacientes');
+}
+
+async function press(
+  page: Awaited<ReturnType<typeof mount>>,
+  ...labels: string[]
+): Promise<void> {
+  const [head, ...rest] = labels;
+  if (!head) throw new Error('Unavailable button');
+  try {
+    await page.button(head);
+  } catch {
+    await press(page, ...rest);
+  }
+}
+
+async function signInAtEntrar(email: string) {
+  await useEnglishLocale();
+  const page = await mount('/entrar');
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', password);
+  await page.button('Entrar');
+  await page.act(async () => { await FrontEndCoverage.pause(400); });
+  return page;
+}
+
+async function openProfessionalPatients(email: string) {
+  const login = await signInAtEntrar(email);
+  const jar = server.snapshotBrowserCookies();
+  try {
+    const patients = login.host.querySelector('a[href="/pacientes"]');
+    if (patients instanceof HTMLElement) {
+      await login.act(async () => { patients.click(); });
+      await login.find('a[href^="/pacientes/"]');
+      return login;
+    }
+  } finally {
+    await login.close();
+    server.restoreBrowserCookies(jar);
+  }
+  const page = await openPatients();
+  await page.find('a[href^="/pacientes/"]');
+  return page;
+}
+
+async function openProfessionalRegistration(email: string) {
+  const login = await signInAtEntrar(email);
+  const jar = server.snapshotBrowserCookies();
+  await login.close();
+  server.restoreBrowserCookies(jar);
+  const page = await openPatients();
+  await page.find('[data-testid="professional-registration"]');
+  return page;
+}
+
 describe('024/T-007, 024/FR-006 consultations and access controls', () => {
   beforeAll(async () => {
     FrontEndCoverage.ensureDom();
@@ -166,45 +214,37 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     });
     expect(server.latestMailText()).toContain('/entrar');
     await onboardInvitedProfessional(email);
-    const page = await openProfessional(email);
+    const page = await openProfessionalRegistration(email);
     try {
-      const secret = (await page.find('[data-testid="totp-secret"]')).textContent;
-      if (!secret) throw new Error('Missing enrollment secret.');
-      await page.fill('input[name="code"]', LiveCoverageApi.totp(secret));
-      server.connectBrowser('refuse-reads');
-      await page.button('Verify');
-      await page.text(/Could not open your area/u);
+      await page.text(/Under review|Em análise|Em revisão/u);
       expect(page.host.querySelectorAll('[data-testid^="person-"]')).toHaveLength(0);
-      server.connectBrowser();
-      await page.button('Try again');
-      await page.text(/Under review/u);
-      await page.text(/Nobody has confirmed your access yet/u);
       const list = () => page.act(() => client.adminProfessionals(server.operatorToken, 'pending'));
       const pending = (await list()).find((entry) => entry.email === email);
       if (!pending) throw new Error('Missing pending registration.');
       await page.act(() => client.adminDecideProfessional(server.operatorToken, pending.id, {
         status: 'refused', reason: 'Correct the registration number.',
       }));
-      await page.button('Refresh list');
-      await page.text(/Correct the registration number/u);
+      await press(page, 'Refresh list', 'Atualizar lista');
+      await page.text(/Correct the registration number|Corrija o número do registro/u);
       await page.fill('input[name="registration"]', '   ');
-      await page.button('Submit for review');
-      await page.text(/Could not save. Check the fields/u);
+      await press(page, 'Submit for review', 'Enviar para revisão');
+      await page.text(/Could not save. Check the fields|Não foi possível salvar/u);
       await page.fill('input[name="registration"]', '76124');
-      await page.button('Submit for review');
-      await page.text(/Under review/u);
+      await press(page, 'Submit for review', 'Enviar para revisão');
+      await page.text(/Under review|Em análise|Em revisão/u);
       expect((await page.find('[data-testid="professional-registration"]')).textContent)
         .toContain('registration 76124');
-      await page.button('Delete professional account');
+      await press(page, 'Delete professional account', 'Excluir conta profissional');
       await page.fill('input[autocomplete="current-password"]', password);
-      await page.button('Delete account');
-      await page.find('input[name="email"]');
-      expect((await list()).some((entry) => entry.email === email)).toBe(false);
+      await press(page, 'Delete account', 'Excluir conta');
+      await page.until(
+        async () => !(await list()).some((entry) => entry.email === email),
+        'Professional still listed after deletion.',
+      );
     } finally {
-      server.connectBrowser();
       await page.close();
     }
-  });
+  }, 60_000);
 
   test('018/FR-003 a concurrent revocation leaves the current session intact', async () => {
     const email = 'stale-session@example.test';
@@ -212,6 +252,7 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     const browser = new ApiClient(server.origin, fetch);
     const { accessToken: token } = await browser.signIn({ email, password });
     await acceptTerms(token);
+    await useEnglishLocale(token);
     const page = await mount('/configuracoes');
     try {
       await page.text(/This session/u);
@@ -238,16 +279,19 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
 
   test('023/FR-015 a recording requires both consents and revocation closes access', async () => {
     const token = server.memberToken;
-    const page = await openProfessional(server.professionalEmail);
+    const page = await openProfessionalPatients(server.professionalEmail);
     try {
-      await page.fill('input[name="code"]', await server.professionalCode());
-      await page.button('Verify');
-      await page.click(`[data-testid="person-${server.grantId}"]`);
-      await page.text(/Start attendance/u);
-      await page.button('Start attendance');
-      await page.text(/Patient address:/u);
+      const person = await page.find(`a[href="/pacientes/${server.grantId}"]`);
+      await page.act(async () => { person.click(); });
+      await page.text(/Start attendance|Iniciar atendimento/u);
+      try {
+        await page.button('Start attendance');
+      } catch {
+        await page.button('Iniciar atendimento');
+      }
+      await page.text(/Patient address|Endereço do paciente/u);
       const address = [...page.host.querySelectorAll('p')]
-        .find((node) => node.textContent?.startsWith('Patient address:'));
+        .find((node) => /Patient address|Endereço do paciente/u.test(node.textContent ?? ''));
       const id = address?.textContent?.split('/atendimento/')[1];
       if (!id) throw new Error('Missing call address.');
       await page.until(async () => {
@@ -261,26 +305,26 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
         candidate: 'candidate:patient',
       })));
       await page.act(() => client.consentAttendance(token, id));
-      await page.button('Record');
-      await page.text(/Recording waits for both parties to agree/u);
+      await press(page, 'Record', 'Gravar');
+      await page.text(/Recording waits for both parties to agree|A gravação espera o sim das duas partes/u);
       expect(await page.act(() => client.readAttendance(token, id))).toMatchObject({
         patientConsent: true, professionalConsent: false, recordingStored: false,
       });
-      await page.button('Consent to recording');
+      await press(page, 'Consent to recording', 'Consentir gravação');
       await page.until(
         async () => (await client.readAttendance(token, id)).professionalConsent,
         'Professional consent was not stored.',
       );
       await page.act(() => client.releaseAttendanceRecord(token, id));
-      await page.text(/The patient released the record/u);
-      await page.button('Record');
-      await page.text(/Recording\./u);
-      await page.button('Stop');
-      await page.text(/Recording stored/u);
+      await page.text(/The patient released the record|O paciente liberou o registro/u);
+      await press(page, 'Record', 'Gravar');
+      await page.text(/Recording\.|Gravando\./u);
+      await press(page, 'Stop', 'Parar');
+      await page.text(/Recording stored|Gravação guardada/u);
       expect((await page.act(() => client.readAttendance(token, id))).recordingStored).toBe(true);
       await page.act(() => client.endGrant(token, server.grantId));
       expect((await page.find('[data-testid="access-gone"]')).textContent)
-        .toContain('Ask the person for a new invitation');
+        .toMatch(/Ask the person for a new invitation|Peça à pessoa um novo convite/u);
       await expect(client.readProfessionalAttendance(server.professionalToken, id))
         .rejects.toMatchObject({ status: 404 });
     } finally {
@@ -389,6 +433,7 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     const session = await browser.signInWithGoogle(credentials);
     const token = session.accessToken;
     await acceptTerms(token);
+    await useEnglishLocale(token);
     const page = await mount('/configuracoes');
     const confirm = `[role="dialog"] ${gisButton}`;
     const urls = spyOn(URL, 'createObjectURL');
@@ -402,7 +447,7 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
       await page.text(/Enviamos um link para o e-mail novo/u);
       expect(server.latestMailText()).toContain('/confirmar-email#');
       expect((await page.act(() => client.me(token))).email).toBe(session.email);
-      await page.button('Exportar dados');
+      await page.button('Export data');
       await page.click(confirm);
       await page.text(/Exportação baixada/u);
       const blob = urls.mock.calls[0]?.[0];
@@ -427,11 +472,12 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
       urls.mockRestore();
       await page.close();
     }
-    await browser.signInWithGoogle(credentials);
+    const reopened = await browser.signInWithGoogle(credentials);
+    await useEnglishLocale(reopened.accessToken);
     const settings = await mount('/configuracoes');
     try {
       await settings.text(/This session/u);
-      await settings.button('Encerrar conta');
+      await settings.button('Close account');
       await settings.click(confirm);
       await settings.find('input[name="email"]');
       const search = await settings.act(

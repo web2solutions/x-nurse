@@ -93,7 +93,6 @@ describe('api client calls of the professional access (021/FR-020 to FR-028)', (
   it('opens the account without a token and then uses its own', async () => {
     const { api, calls } = client([
       [202, {}], [202, {}], [204, null],
-      [200, { csrfToken: null }],
       [200, { status: 'code_required' }],
       [200, session],
       [200, me], [200, me],
@@ -118,15 +117,15 @@ describe('api client calls of the professional access (021/FR-020 to FR-028)', (
     await api.professionalSignOut('s1');
     expect(calls.map(({ method, url }) => `${method} ${url.replace('/v1/professional/', '')}`))
       .toEqual([
-        'POST sign-up', 'POST password-link', 'POST password', 'GET auth/device',
+        'POST sign-up', 'POST password-link', 'POST password',
         'POST auth/sign-in', 'POST auth/enroll', 'GET me', 'PUT registration', 'POST invitations',
         'GET people',
         'GET people/g1/body', 'GET people/g1/diary?from=2026-12-07', 'POST account/removal',
         'POST auth/sign-out',
       ]);
     expect(calls.map(({ auth }) => auth))
-      .toEqual([...Array(6).fill(null), ...Array(8).fill('Bearer s1')]);
-    expect(calls[8]!.body).toEqual({ token: 'invite' });
+      .toEqual([...Array(5).fill(null), ...Array(8).fill('Bearer s1')]);
+    expect(calls[7]!.body).toEqual({ token: 'invite' });
   });
 
   it('lists, decides, and resets on the support desk', async () => {
