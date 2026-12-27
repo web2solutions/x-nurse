@@ -516,7 +516,7 @@ queue. The product starts with one site instance and two of the API.
 - Users `xnurse-api` and `xnurse-site`, each with its own PM2. `/etc/xnurse/api.env` belongs to root and
   the group of the API, with mode `640`. Each instance reads it when it starts (`process.loadEnvFile`), so PM2 does not hold a
   secret. The flags of Bun do not reach an instance in cluster mode.
-- `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 10 s, `kill_timeout` 50 s,
+- `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 30 s, `kill_timeout` 50 s,
   `max_memory_restart` 400 MB for the API and 700 MB for the site, and a growing wait between restarts.
 - Time limits, from the inside out: a meal photo takes at most 35 s (15 s and 20 s, in sequence), a stop
   cuts what is still open after 45 s, PM2 kills after 50 s, systemd after 60 s, and nginx waits 60 s
@@ -547,7 +547,7 @@ queue. The product starts with one site instance and two of the API.
 
 | Case | Result |
 | --- | --- |
-| A release while 20 visitors send GET and POST through nginx, for 60 s | 190,606 answered, none failed. Two earlier runs: 299,868 and 373,614, none failed |
+| A release while 20 visitors send GET and POST through nginx, for 60 s | 415,295 answered, none failed |
 | A POST of 35 s that started before the release | Answered by the former instance |
 | A request that never ends | Cut after the limit of 45 s. The new version already answers during the wait |
 | One of the two API instances killed | The other answers, and a new one starts by itself |
@@ -572,6 +572,8 @@ What the tests decided:
   few visitors. T-018 writes the command.
 - **No command calls PM2 before its service listens.** A command of PM2 that finds none starts another one outside
   `systemd`, and both stop answering. `instances.sh` looks for the socket of the service first.
+- **The site says that it is ready only after it answers by itself.** The former instance listens on the same port
+  during a reload, so an answer from the port proves nothing. The drill reloads a site that takes 4 s to start.
 - **The version is not in the health answer,** which is public. `check` reads the directory that each process has open.
 
 **Memory for 4 GB.** Two API instances of 400 MB, one site instance of 700 MB, two PM2 of about 60 MB,

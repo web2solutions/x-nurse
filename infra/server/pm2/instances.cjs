@@ -30,7 +30,8 @@ module.exports.configuration = (name) => {
       instances: trial ? 1 : instances,
       autorestart: !trial,
       wait_ready: true,
-      listen_timeout: 10_000,
+      // PM2 ends the former instance after this time even without the word, so it is generous.
+      listen_timeout: 30_000,
       // The API cuts what is still open after 45 s; systemd ends everything after 60 s.
       kill_timeout: 50_000,
       max_memory_restart: memory,

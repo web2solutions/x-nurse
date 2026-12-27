@@ -92,6 +92,9 @@ server bash -c 'cd /opt/xnurse/releases && for version in second broken mute; do
     rm "$version/apps" && mkdir "$version/apps" && cp -r first/apps/api "$version/apps/api"
     ln -s ../../first/apps/site "$version/apps/site"
   done
+  # A site that starts slowly: PM2 must not end the former one before this one answers by itself.
+  sed -i "s/^require(process.argv\[1\]);/setTimeout(() => require(process.argv[1]), 4000);/" second/infra/server/pm2/site.cjs
+  grep -q "4000" second/infra/server/pm2/site.cjs
   echo "throw new Error(\"broken on purpose\");" > broken/apps/api/src/serve.ts
   echo "setInterval(() => {}, 1000);" > mute/apps/api/src/serve.ts'
 
