@@ -421,6 +421,9 @@ export default class PostgresPrescriptionStore {
         `SELECT r.name FROM diet_menus m
            JOIN catalog_recipes r ON r.id = m.recipe_id AND r.retired = false
           WHERE m.diet_slug = :dietSlug AND m.day_kind = 'rest'
+            AND NOT EXISTS (
+              SELECT 1 FROM diet_menus o JOIN catalog_recipes gone ON gone.id = o.recipe_id
+               WHERE o.diet_slug = m.diet_slug AND o.day_kind = m.day_kind AND gone.retired)
           ORDER BY m.occasion`,
         { dietSlug },
       )).map((row) => String(row.name));

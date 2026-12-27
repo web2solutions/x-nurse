@@ -15,6 +15,7 @@ import { ProductEditorPage } from './pages/product-editor';
 import { AuditPage } from './pages/audit';
 import { TrainingAdminPage } from './pages/training';
 import { NutritionAdminPage } from './pages/nutrition';
+import { RecipesPage } from './pages/recipes';
 import { OutOfScope } from './pages/out-of-scope';
 import { OperatorsPage } from './pages/operators';
 import { FeedbackPage } from './pages/feedback';
@@ -59,6 +60,7 @@ const router = createBrowserRouter([
         { path: '/operadores', element: <OperatorsPage /> },
         { path: '/treinos', element: <TrainingAdminPage /> },
         { path: '/alimentos', element: <NutritionAdminPage /> },
+        { path: '/receitas', element: <RecipesPage /> },
         { path: '*', element: <OutOfScope /> },
       ],
     }],

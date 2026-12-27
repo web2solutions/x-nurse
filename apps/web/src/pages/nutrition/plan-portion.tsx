@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { MealSlot, PlanMealInput, PlateFood } from '@x-nurse/contracts';
 import { Button } from '@x-nurse/ui';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { dayText, shiftDay } from './amounts';
 import { mealNames, refusals } from './copy';
-import { DishPlate } from './dish-plate';
 import { mealTitle } from './plan-data';
 import { placeMeal } from './plan-write';
 import { usePlan, type Run } from './use-nutrition';

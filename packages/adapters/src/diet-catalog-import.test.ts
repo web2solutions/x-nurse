@@ -103,7 +103,14 @@ describe('diet catalog import (029/T-022)', () => {
 
   it('029/AC-033.1 stores who reviewed a recipe and its timed steps', async () => {
     expect(await run(reviewed(dish('1')))).toEqual({
-      diets: 2, recipes: 1, menus: 0, skipped: 0, retired: 0, refused: [], refusedMenus: [],
+      diets: 2,
+      recipes: 1,
+      menus: 0,
+      skipped: 0,
+      retired: 0,
+      refused: [],
+      refusedMenus: [],
+      differences: [],
     });
     const [rows] = await database.query(
       'SELECT reviewed_by, reviewed_on::text AS reviewed_on, steps::text FROM catalog_recipes',
@@ -158,7 +165,8 @@ describe('diet catalog import (029/T-022)', () => {
     );
     await expect(run(reviewed(dish('2', { diets: ['dash'] })))).rejects.toThrow('vegana');
     await expect(run(reviewed())).rejects.toThrow('vegana, dash');
-    await expect(run(reviewed(dish('1')), [], [{ ...page('vegana', 1), limits: undefined }]))
+    // A dish that was never published. One that members see stays (037, section 10).
+    await expect(run(reviewed(dish('3')), [], [{ ...page('vegana', 1), limits: undefined }]))
       .rejects.toThrow('vegana: no limits');
     expect(await stored()).toEqual(before);
   });

@@ -78,6 +78,7 @@ export { default as PostgresReminderStore } from './postgres-reminder-store';
 export { default as PostgresEvolutionStore } from './postgres-evolution-store';
 export { default as PostgresFoodShelfStore } from './postgres-food-shelf-store';
 export { default as PostgresDietStore } from './postgres-diet-store';
+export { default as PostgresRecipeReviewStore } from './postgres-recipe-review-store';
 export { default as DietCatalogImport } from './diet-catalog-import';
 export { default as PostgresFeedStore } from './postgres-feed-store';
 export { default as PostgresJobRuns } from './postgres-job-runs';

@@ -74,7 +74,7 @@ food has its own drawing or the drawing of its category. The categories are the 
 | FR-030 | `HomeFoods` store, `GET` and `PUT /nutrition/home-foods` | Isolation test, export and deletion test, e2e |
 | FR-031 | Page and cursor on `GET /nutrition/diet-recipes` | Contract test and e2e |
 | FR-032 | `recipe-dialog.tsx`, used by every tab; `/nutricao/receitas/:id` opens it | e2e |
-| FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files | Unit, seed test |
+| FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files. Since 037 a person reviews each recipe in the backoffice, in the area Receitas (FR-033) | Unit, seed test, e2e of 037 |
 | FR-035 | Tag mutation with rollback and message | e2e with a refused write |
 | FR-040 | `excludes` of each diet in `diets.json`; `GET /nutrition/diets/:slug/day` | e2e, with an empty diary too |
 | FR-041, FR-043 | `DietDay` rule: scale, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |

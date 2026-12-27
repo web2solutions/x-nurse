@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import type { PlateFood } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import { PlateStage, type PlateItem } from '@x-nurse/ui/plate';
+import { DishPlate, EnergyRing, type Ring } from '@x-nurse/ui/dish';
 import { arrange } from './dish-data';
-import { DishPlate, EnergyRing, type Ring } from './dish-plate';
 
 /**
  * The dish in 3D: it turns with the finger, and a food that is touched rises (decision 0050).

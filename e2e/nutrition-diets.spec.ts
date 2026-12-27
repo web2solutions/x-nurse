@@ -855,12 +855,13 @@ test('029/AC-033.1 a draft nobody reviewed is refused whole, and the catalog sta
   expect(await listRecipes(request, a.token, 'limit=24')).toEqual(before);
 });
 
-test('029/AC-034.1 the seed names the recipe below the minimum, publishes the others, and goes back', async ({ page, request }) => {
+test('029/AC-034.1 the seed names the version below the minimum, and members keep the one they had', async ({ page, request }) => {
   test.setTimeout(180_000);
   const a = await member(request, 'diet-reviewed');
   const small = 'frango-grelhado-com-brocolis-no-alho';
-  const old = (await listRecipes(request, a.token, `limit=24&q=${encodeURIComponent('Frango grelhado')}`))
-    .recipes[0]!;
+  const search = `limit=24&q=${encodeURIComponent('Frango grelhado')}`;
+  const before = await listRecipes(request, a.token, search);
+  const old = before.recipes[0]!;
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await withFoodCatalogWrite(async () => {
@@ -868,25 +869,23 @@ test('029/AC-034.1 the seed names the recipe below the minimum, publishes the ot
       const report = importChanged((recipe) => (
         recipe.slug === small ? { ...recipe, yieldPortions: 4 } : recipe
       ));
-      expect(report).toContain(`"recipes":${recipes.length - 1},`);
-      expect(report).toContain('"retired":1,');
+      expect(report).toContain(`"recipes":${recipes.length},`);
+      expect(report).toContain('"retired":0,');
       expect(report).toContain(`{"slug":"${small}","reason":"energy","detail":"99 of 250 kcal"}`);
 
-      expect((await listRecipes(request, a.token, 'limit=24')).total).toBe(recipes.length - 1);
-      const chicken = await listRecipes(request, a.token, `limit=24&q=${encodeURIComponent('Frango grelhado')}`);
-      expect(chicken.recipes).toEqual([]);
+      // The small portion is not published. Members keep the version they had (037, section 10).
+      expect(await listRecipes(request, a.token, search)).toEqual(before);
       await page.getByTestId('nutrition-nav-alimentos').click();
       await page.getByRole('tab', { name: 'Receitas' }).click();
       await expect(page.getByTestId('catalog-recipe-count'))
-        .toHaveText(`${recipes.length - 1} receitas do catálogo`);
-      // A link to the recipe that left still opens it.
+        .toHaveText(`${recipes.length} receitas do catálogo`);
       await page.goto(`/nutricao/receitas/${old.id}`);
       await expect(page.getByTestId('catalog-recipe-items').locator('li').first()).toBeVisible();
     } finally {
       expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
     }
   });
-  expect((await listRecipes(request, a.token, 'limit=1')).total).toBe(recipes.length);
+  expect(await listRecipes(request, a.token, search)).toEqual(before);
 });
 
 test('029/T-021 a retired recipe leaves the list, opens by its link, and says how long a step takes', async ({ page, request }) => {

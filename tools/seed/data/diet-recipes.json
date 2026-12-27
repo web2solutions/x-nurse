@@ -143,7 +143,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "Foi recusada na leitura uma a uma e entrou depois pela ordem de aprovar todos os pratos."
+      ]
     },
     {
       "id": "1eaf62fe-bedf-5df6-b455-c582205f0422",
@@ -323,7 +326,11 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "Foi recusada na leitura uma a uma e entrou depois pela ordem de aprovar todos os pratos.",
+        "O pão integral pode ter leite ou mel, e a receita está na Vegana."
+      ]
     },
     {
       "id": "8dee65e9-1eff-5e61-896a-a2504a9a4f02",
@@ -1035,7 +1042,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "Foi recusada na leitura uma a uma e entrou depois pela ordem de aprovar todos os pratos."
+      ]
     },
     {
       "id": "ddaf6d15-8266-52ea-b836-0a1b26c34b26",
@@ -1350,7 +1360,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "Passou de 200 g para 250 g de tofu a pedido. Os números novos ainda não foram confirmados."
+      ]
     },
     {
       "id": "f6db01c1-7ef9-505e-a304-12f1cad33783",
@@ -2158,7 +2171,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "O pão é de farinha refinada, e a receita está na Mediterrânea e na DASH."
+      ]
     },
     {
       "id": "e23be12e-fb54-5cb6-abe8-59d1176726c1",
@@ -2233,7 +2249,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "O chocolate tem açúcar, e a receita está na Cetogênica."
+      ]
     },
     {
       "id": "b39a0768-0e70-5d73-a0bf-9b3e59d75877",
@@ -2699,7 +2718,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "O chocolate amargo pode ter leite, e a receita está na Vegana."
+      ]
     },
     {
       "id": "fcdf03a7-bd86-5de1-a492-c1cd5874531d",
@@ -2955,7 +2977,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "É gorda para um pré-treino."
+      ]
     },
     {
       "id": "3d2d6472-80aa-5391-95d7-9d129786398a",
@@ -3075,7 +3100,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "É gorda para um pré-treino."
+      ]
     },
     {
       "id": "6c9ad7c3-f84e-5573-94b6-db6ef3b1e292",
@@ -3151,7 +3179,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "O pão é de farinha refinada, e a receita está na Mediterrânea."
+      ]
     },
     {
       "id": "ef23ebce-12dc-56a3-bab5-a421f04dc660",
@@ -3226,7 +3257,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "É gorda para um pré-treino."
+      ]
     },
     {
       "id": "169e144b-d993-53aa-a4d5-13ef0ee9d531",
@@ -3301,7 +3335,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "É quase só fruta batida."
+      ]
     },
     {
       "id": "baabd10a-e834-5256-ab9d-45299501da35",
@@ -3667,7 +3704,10 @@
       ],
       "reviewedBy": "Eduardo A.",
       "reviewedOn": "2026-12-25",
-      "review": "bulk"
+      "review": "bulk",
+      "notes": [
+        "Os valores do salmão são de alimento cru, e o preparo não diz isso."
+      ]
     },
     {
       "id": "aa159368-b9c3-5bb1-b263-c85b2ffe625a",

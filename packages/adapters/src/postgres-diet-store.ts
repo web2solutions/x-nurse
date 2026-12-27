@@ -375,9 +375,13 @@ export default class PostgresDietStore {
         { replacements: { diet }, transaction },
       );
       const menus = rows as { day_kind: string; occasion: string; recipe_id: string }[];
+      // A day that lost a dish is in review until it is complete again (037/FR-011).
+      const incomplete = new Set(
+        menus.filter((row) => !byId.has(row.recipe_id)).map((row) => row.day_kind),
+      );
       return menus.flatMap((row) => {
         const recipe = byId.get(row.recipe_id);
-        return recipe === undefined ? [] : [{
+        return recipe === undefined || incomplete.has(row.day_kind) ? [] : [{
           dayKind: row.day_kind, occasion: row.occasion, recipe,
         }];
       });
@@ -692,15 +696,7 @@ export default class PostgresDietStore {
     }
     const ids = rows.map((row) => row.id);
     const [nutrients] = await this.#sequelize.query(
-      `SELECT i.recipe_id, i.grams, i.food_name, f.category, f.glycemic_index,
-              COALESCE(jsonb_object_agg(n.nutrient, n.working)
-                FILTER (WHERE n.working IS NOT NULL), '{}')::text AS per100
-       FROM catalog_recipe_items i
-       LEFT JOIN food_nutrients n ON n.food_id = i.food_id
-       LEFT JOIN foods f ON f.id = i.food_id
-       WHERE i.recipe_id IN (:ids)
-       GROUP BY i.recipe_id, i.position, i.grams, i.food_name, f.category, f.glycemic_index
-       ORDER BY i.recipe_id, i.position`,
+      'SELECT * FROM catalog_dish_foods(ARRAY[:ids]::uuid[])',
       { replacements: { ids }, transaction },
     );
     const [tags] = await this.#sequelize.query(

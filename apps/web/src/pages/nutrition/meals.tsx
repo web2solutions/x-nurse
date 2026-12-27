@@ -8,6 +8,7 @@ import {
 import {
   Button, Card, Dialog, Field, Input, cn,
 } from '@x-nurse/ui';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { TimeField } from '../../fields';
 import { Choice } from '../../choice';
 import { api } from '../../api';
@@ -16,7 +17,6 @@ import { relevantNutrients } from '../../nutrients';
 import { dayReference } from './amounts';
 import { mealNames, noMeal } from './copy';
 import { plateOf } from './dish-data';
-import { DishPlate } from './dish-plate';
 import { FoodThumb } from './food-thumb';
 import type { PlanMeal } from './plan-data';
 import { OutcomeIcon } from './plan-week';

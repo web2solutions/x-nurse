@@ -10,6 +10,7 @@
     "./appearance-native": "./src/components/UI/appearance.tsx",
     "./appearance.css": "./src/components/UI/appearance/styles.css",
     "./appearance": "./src/components/UI/appearance-control.tsx",
+    "./dish": "./src/dish.tsx",
     "./exercise-figure": "./src/components/UI/exercise-figure.tsx",
     "./guide": "./src/guide.tsx",
     "./plate": "./src/plate.tsx",

@@ -9,6 +9,7 @@ import {
 import {
   Button, Card, ToastViewport, Toasts, cn,
 } from '@x-nurse/ui';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { NutritionNav, useToken } from '../nutrition-hooks';
@@ -22,7 +23,6 @@ import {
 } from './diet-text';
 import { dishName } from './dish-data';
 import { ShareBar, ShareLegend } from './dish-numbers';
-import { DishPlate } from './dish-plate';
 import { DishStage } from './dish-stage';
 import { macrosOf, mealOfRecipe } from './meal-data';
 import { DishFacts } from './meal-profile';

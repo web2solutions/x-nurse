@@ -1,7 +1,7 @@
 import {
   createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import type { AdminSession } from '@x-nurse/contracts';
 import { api, onApiActivity } from './api';
 import { sessionEndedToast } from './toasts';
@@ -79,7 +79,11 @@ export function useOfficeSession(): OfficeSession {
   return value;
 }
 
+/** Without a session, signing in comes first, and then the address that was asked (037/FR-003). */
 export function RequireOperator() {
   const { session } = useOfficeSession();
-  return session ? <Outlet /> : <Navigate to="/entrar" replace />;
+  const { pathname, search } = useLocation();
+  return session
+    ? <Outlet />
+    : <Navigate to="/entrar" replace state={{ from: `${pathname}${search}` }} />;
 }

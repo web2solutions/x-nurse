@@ -1,7 +1,7 @@
 import type { OfferedDish } from '@x-nurse/contracts';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { formatNumber } from '../../format';
 import { dishName, plateOf } from './dish-data';
-import { DishPlate } from './dish-plate';
 import { offeredEnergy, offeredKey } from './table-data';
 
 /** The dish of the plan, when there is one, and the others that fit in its place (029/FR-013). */

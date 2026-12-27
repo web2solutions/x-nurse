@@ -5,6 +5,7 @@ import { mealSlots, type DietRecipeView, type MealSlot } from '@x-nurse/contract
 import {
   Button, ToastViewport, Toasts, cn,
 } from '@x-nurse/ui';
+import { FoodDrawing } from '@x-nurse/ui/dish';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { NutritionNav, useToken } from '../nutrition-hooks';
@@ -18,7 +19,6 @@ import {
 } from './diet-text';
 import { dishName } from './dish-data';
 import { DayMacros } from './dish-numbers';
-import { FoodDrawing } from './dish-plate';
 import { DishStage } from './dish-stage';
 import { mealOfRecipe } from './meal-data';
 import { MealProfile } from './meal-profile';

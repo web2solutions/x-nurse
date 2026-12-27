@@ -1,6 +1,6 @@
 import { Pill } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import { FoodDrawing } from './dish-plate';
+import { FoodDrawing } from '@x-nurse/ui/dish';
 
 /**
  * The food itself, drawn from its name, beside the text that says it (029/FR-004). A photograph

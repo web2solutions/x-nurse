@@ -1,10 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import type { Sequelize, Transaction } from 'sequelize';
 import {
-  DietCatalogRules,
-  type CatalogDish, type CatalogDishItem, type CatalogMenuRow, type DietLimits, type DishRefusal,
-  type MenuRefusal,
+  DietCatalogRules, RecipeReviewPolicy,
+  type CatalogDish, type CatalogMenuRow, type DietLimits, type DishRefusal, type MenuRefusal,
+  type RecipeContent, type RecipeFileReview, type RecipeReviewState,
 } from '@x-nurse/domain';
+import RecipeTables, { type CatalogFood, type StoredReview } from './recipe-tables';
+import RecipeVersion from './recipe-version';
 
 type DietPageFile = {
   slug: string;
@@ -29,6 +31,9 @@ type RecipeFile = {
   phase?: number | null;
   reviewedBy?: string | null;
   reviewedOn?: string | null;
+  review?: Exclude<RecipeFileReview, null>;
+  /** What a person should look at in the recipe (037/FR-006). It is not part of the version. */
+  notes?: string[];
 };
 
 /**
@@ -49,18 +54,11 @@ export type DietCatalogReport = {
   /** Each recipe that was not published, and why (029/FR-034). */
   refused: Refusal[];
   refusedMenus: MenuRefusal[];
+  /** Each recipe whose state is not the one the file asks for (037/FR-019). */
+  differences: { slug: string; state: RecipeReviewState; asked: RecipeReviewState }[];
 };
 
-type Food = Omit<CatalogDishItem, 'foodName' | 'grams'> & { id: string };
-
-type Row = Record<string, unknown>;
-
-const chunkSize = 40;
-
-/** Columns whose bound value needs its type said. */
-const casts: Record<string, string> = {
-  steps: 'jsonb', quiz: 'jsonb', limits: 'jsonb', reviewed_on: 'date',
-};
+type SluggedContent = { slug: string; content: RecipeContent };
 
 /** Writes the committed diet catalog, all of it or nothing (020/FR-015, 029/T-022). */
 export default class DietCatalogImport {
@@ -90,27 +88,45 @@ export default class DietCatalogImport {
     menus: CatalogMenuRow[],
     transaction: Transaction,
   ): Promise<DietCatalogReport> {
-    const foods = await this.#foods(transaction);
+    const tables = new RecipeTables(this.#sequelize, transaction);
+    await tables.lock();
+    const foods = await tables.foods();
     const missing = DietCatalogImport.#missingFoods(recipes, foods);
     const known = DietCatalogImport.#without(recipes, missing);
-    const rules = DietCatalogImport.#rules(diets);
-    const dishes = known.map((recipe) => DietCatalogImport.#dish(recipe, foods));
-    const refused: Refusal[] = [...missing, ...rules.refusedDishes(dishes)];
-    const ready = DietCatalogImport.#without(known, refused);
-    DietCatalogImport.#refuseEmptyDiet(diets, ready, refused);
-
-    const published = new Map(ready.map((recipe) => [recipe.slug, recipe.id]));
-    const refusedMenus = DietCatalogRules.refusedMenus(
-      menus,
-      dishes.filter((dish) => published.has(dish.slug)),
-    );
-    const menuRows = menus.filter((menu) => (
-      published.has(menu.recipeSlug) && !refusedMenus.some((day) => (
-        day.diet === menu.diet && day.dayKind === menu.dayKind
-      ))
+    const refused: Refusal[] = [
+      ...missing,
+      ...DietCatalogImport.#rules(diets).refusedDishes(
+        known.map((recipe) => DietCatalogImport.#dish(recipe, foods)),
+      ),
+    ];
+    const reasons = new Map(refused.map(({ slug, reason }) => [slug, reason]));
+    const stored = await tables.reviews();
+    const arrivals = recipes.map((recipe) => DietCatalogImport.#arrive(
+      recipe,
+      reasons.get(recipe.slug),
+      stored.get(recipe.id),
     ));
+    const ids = new Set(recipes.map(({ id }) => id));
+    const left = [...stored.values()].filter(({ id }) => !ids.has(id)).map((before) => ({
+      before, standing: RecipeReviewPolicy.leave(before.standing, before.taken),
+    }));
 
-    await this.#insert('diet_pages', diets.map(({
+    const shown = new Map([
+      ...arrivals.flatMap(({
+        recipe, content, version, before, standing,
+      }) => {
+        const read = standing.shownVersionId === version.id ? content : before?.shown ?? null;
+        return standing.shownVersionId === null || read === null
+          ? [] : [[recipe.id, { slug: recipe.slug, content: read }] as const];
+      }),
+      ...left.flatMap(({ before, standing }) => (
+        standing.shownVersionId === null || before.shown === null
+          ? [] : [[before.id, { slug: before.slug, content: before.shown }] as const]
+      )),
+    ]);
+    DietCatalogImport.#refuseEmptyDiet(diets, [...shown.values()], refused);
+
+    await tables.insert('diet_pages', diets.map(({
       slug, name, summary, body, sort, quiz = [], limits,
     }) => ({
       slug,
@@ -120,127 +136,148 @@ export default class DietCatalogImport {
       sort,
       quiz: JSON.stringify(quiz),
       limits: limits === undefined ? null : JSON.stringify(limits),
-    })), transaction, 'slug');
-    await this.#insert('catalog_recipes', ready.map((recipe) => ({
-      id: recipe.id,
-      slug: recipe.slug,
-      name: recipe.name,
-      occasion: recipe.occasion,
-      yield_portions: recipe.yieldPortions,
-      steps: JSON.stringify(recipe.steps),
-      phase: DietCatalogImport.#storedPhase(recipe),
-      reviewed_by: recipe.reviewedBy ?? null,
-      reviewed_on: recipe.reviewedOn ?? null,
-      retired: false,
-    })), transaction, 'id');
-    const ids = ready.map((recipe) => recipe.id);
-    const retired = await this.#retireOthers(ids, transaction);
-    await this.#sequelize.query(
-      'DELETE FROM catalog_recipe_items WHERE recipe_id IN (:ids)',
-      { replacements: { ids }, transaction },
+    })), 'slug');
+    await tables.addVersions(arrivals.map(({ recipe, content }) => ({
+      recipeId: recipe.id, content, writtenBy: null,
+    })));
+    await tables.saveReviews([
+      ...arrivals.map(({ recipe, before, standing }) => ({
+        id: recipe.id,
+        slug: recipe.slug,
+        standing,
+        fileReview: recipe.review ?? null,
+        notes: recipe.notes ?? [],
+        before,
+      })),
+      ...left.map(({ before, standing }) => ({ ...before, standing, before })),
+    ]);
+    await tables.publish(arrivals.flatMap(({
+      recipe, content, version, standing,
+    }) => (
+      standing.shownVersionId !== version.id || missing.some(({ slug }) => slug === recipe.slug)
+        ? []
+        : [{
+          id: recipe.id,
+          slug: recipe.slug,
+          content,
+          reviewedBy: recipe.reviewedBy ?? null,
+          reviewedOn: recipe.reviewedOn ?? null,
+        }]
+    )), foods);
+    const retired = await tables.retireOthers([...shown.keys()]);
+    const { rows, refusedMenus } = await DietCatalogImport.#menus(
+      menus,
+      tables,
+      foods,
+      shown,
+      new Map(arrivals.filter(({ before }) => (before?.taken.length ?? 0) > 0)
+        .map(({ recipe, content }) => [recipe.id, { slug: recipe.slug, content }])),
     );
-    await this.#sequelize.query(
-      'DELETE FROM catalog_recipe_diets WHERE recipe_id IN (:ids)',
-      { replacements: { ids }, transaction },
-    );
-    await this.#insert('catalog_recipe_items', ready.flatMap((recipe) => (
-      recipe.items.map((item, index) => ({
-        recipe_id: recipe.id,
-        position: index + 1,
-        food_id: foods.get(item.namePt)!.id,
-        food_name: item.namePt,
-        grams: item.grams,
-      }))
-    )), transaction);
-    await this.#insert('catalog_recipe_diets', ready.flatMap((recipe) => (
-      recipe.diets.map((diet) => ({ recipe_id: recipe.id, diet_slug: diet }))
-    )), transaction);
-    await this.#sequelize.query('DELETE FROM diet_menus', { transaction });
-    await this.#insert('diet_menus', menuRows.map((menu) => ({
-      diet_slug: menu.diet,
-      day_kind: menu.dayKind,
-      occasion: menu.occasion,
-      recipe_id: published.get(menu.recipeSlug),
-    })), transaction);
 
     return {
       diets: diets.length,
-      recipes: ready.length,
-      menus: menuRows.length,
+      recipes: shown.size,
+      menus: rows,
       skipped: refused.length,
       retired,
       refused,
       refusedMenus,
+      differences: [
+        ...arrivals.map(({ recipe, standing, asked }) => ({
+          slug: recipe.slug, state: standing.state, asked,
+        })),
+        ...left.map(({ before, standing }) => ({
+          slug: before.slug, state: standing.state, asked: 'retired' as const,
+        })),
+      ].filter(({ state, asked }) => state !== asked),
     };
   }
 
-  /** The foods a member can find, with the values the portion is computed from. */
-  async #foods(transaction: Transaction): Promise<Map<string, Food>> {
-    const [rows] = await this.#sequelize.query(
-      `SELECT f.id, f.name_pt, f.category,
-              max(n.working) FILTER (WHERE n.nutrient = 'calories') AS calories,
-              max(n.working) FILTER (WHERE n.nutrient = 'carbohydrate') AS carbohydrate,
-              max(n.working) FILTER (WHERE n.nutrient = 'sodium') AS sodium
-       FROM foods f
-       LEFT JOIN food_nutrients n ON n.food_id = f.id
-       WHERE f.name_pt IS NOT NULL AND f.retired = false
-       GROUP BY f.id, f.name_pt, f.category`,
-      { transaction },
-    );
-    const amount = (value: string | null): number | null => (value === null ? null : Number(value));
-    return new Map((rows as {
-      id: string; name_pt: string; category: string | null;
-      calories: string | null; carbohydrate: string | null; sodium: string | null;
-    }[]).map((row) => [row.name_pt, {
-      id: row.id,
-      category: row.category,
-      calories: amount(row.calories),
-      carbohydrate: amount(row.carbohydrate),
-      sodium: amount(row.sodium),
-    }]));
+  /** The recipe of the file against its review, and the state that the file alone would give. */
+  static #arrive(
+    recipe: RecipeFile,
+    refusal: Refusal['reason'] | undefined,
+    before: StoredReview | undefined,
+  ) {
+    const content = RecipeVersion.stored({
+      name: recipe.name,
+      occasion: recipe.occasion,
+      yieldPortions: recipe.yieldPortions,
+      diets: recipe.diets,
+      phase: recipe.phase ?? null,
+      items: recipe.items.map(({ namePt, grams }) => ({ foodName: namePt, grams })),
+      steps: recipe.steps,
+    });
+    const version = RecipeVersion.of(recipe.id, content);
+    const arrival = {
+      versionId: version.id,
+      review: refusal === 'review' || (recipe.reviewedBy ?? null) === null
+        ? null : recipe.review ?? 'one-by-one',
+      keepsRules: refusal === undefined || refusal === 'review',
+    };
+    return {
+      recipe,
+      content,
+      version,
+      before,
+      standing: RecipeReviewPolicy.arrive(before?.standing ?? null, before?.taken ?? [], arrival),
+      asked: RecipeReviewPolicy.arrive(null, [], arrival).state,
+    };
   }
 
-  /** Marks what left the file. It stays readable by its id, and importing it lists it again. */
-  async #retireOthers(ids: string[], transaction: Transaction): Promise<number> {
-    const [rows] = await this.#sequelize.query(
-      `UPDATE catalog_recipes SET retired = true
-       WHERE retired = false AND id NOT IN (:ids)
-       RETURNING id`,
-      { replacements: { ids }, transaction },
-    );
-    return rows.length;
-  }
-
-  /** Every row has the columns of the first one. `key` updates the row that is already there. */
-  async #insert(
-    table: string,
-    rows: Row[],
-    transaction: Transaction,
-    key?: string,
-  ): Promise<void> {
-    const columns = Object.keys(rows[0] ?? {});
-    const update = columns.filter((column) => column !== key)
-      .map((column) => `${column} = EXCLUDED.${column}`);
-    const conflict = key === undefined
-      ? ''
-      : `ON CONFLICT (${key}) DO UPDATE SET ${update.join(', ')}`;
-    for (let start = 0; start < rows.length; start += chunkSize) {
-      const replacements: Row = {};
-      const values = rows.slice(start, start + chunkSize).map((row, index) => (
-        `(${columns.map((column) => {
-          replacements[`${column}_${index}`] = row[column];
-          const cast = casts[column];
-          return cast === undefined
-            ? `:${column}_${index}`
-            : `CAST(:${column}_${index} AS ${cast})`;
-        }).join(', ')})`
+  /**
+   * Writes the menu days that can be offered. A dish that an operator refused keeps its place, or
+   * the one chosen in its place does, so the day comes back when the dish does (037/FR-011).
+   */
+  static async #menus(
+    menus: readonly CatalogMenuRow[],
+    tables: RecipeTables,
+    foods: ReadonlyMap<string, CatalogFood>,
+    shown: ReadonlyMap<string, SluggedContent>,
+    decided: ReadonlyMap<string, SluggedContent>,
+  ): Promise<{ rows: number; refusedMenus: MenuRefusal[] }> {
+    const listed = await tables.catalogIds();
+    const kept = new Map([
+      ...[...decided].filter(([id]) => listed.has(id)),
+      ...shown,
+    ]);
+    const idOf = new Map([...kept].map(([id, { slug }]) => [slug, id]));
+    const replacements = await tables.replacements();
+    const rows = menus.map((menu) => {
+      const recipeId = idOf.get(menu.recipeSlug);
+      const instead = replacements.find((one) => (
+        one.diet === menu.diet && one.dayKind === menu.dayKind && one.occasion === menu.occasion
+        && one.originalId === recipeId && !shown.has(one.originalId) && kept.has(one.recipeId)
       ));
-      // eslint-disable-next-line no-await-in-loop -- one transaction runs one query at a time
-      await this.#sequelize.query(
-        `INSERT INTO ${table} (${columns.join(', ')}) VALUES ${values.join(', ')} ${conflict}`,
-        { replacements, transaction },
-      );
-    }
+      return {
+        ...menu,
+        recipeSlug: instead === undefined ? menu.recipeSlug : kept.get(instead.recipeId)!.slug,
+        recipeId: instead?.recipeId ?? recipeId,
+        originalId: instead?.originalId ?? null,
+      };
+    });
+    const refusedMenus = DietCatalogRules.refusedMenus(rows, [...kept.values()].map((
+      { slug, content },
+    ) => DietCatalogImport.#dishOf(slug, content, foods)));
+    const written = rows.flatMap(({
+      diet, dayKind, occasion, recipeId, originalId,
+    }) => (
+      recipeId === undefined || refusedMenus.some((day) => (
+        day.diet === diet && day.dayKind === dayKind
+      )) ? [] : [{
+          diet, dayKind, occasion, recipeId, originalId,
+        }]
+    ));
+    // The choice ends when the refused dish is back, or when the file has another dish there.
+    await tables.replaceMenus(written, replacements.filter((one) => (
+      !shown.has(one.originalId) && menus.some((menu) => {
+        const recipeId = idOf.get(menu.recipeSlug);
+        return one.diet === menu.diet && one.dayKind === menu.dayKind
+          && one.occasion === menu.occasion
+          && (recipeId === undefined || recipeId === one.originalId);
+      })
+    )));
+    return { rows: written.length, refusedMenus };
   }
 
   static #rules(diets: DietPageFile[]): DietCatalogRules {
@@ -249,12 +286,12 @@ export default class DietCatalogImport {
     )));
   }
 
-  static #missingFoods(recipes: RecipeFile[], foods: Map<string, Food>): Refusal[] {
+  static #missingFoods(recipes: RecipeFile[], foods: ReadonlyMap<string, CatalogFood>): Refusal[] {
     return recipes.flatMap((recipe) => {
       if (recipe.items.length === 0) {
         return [{ slug: recipe.slug, reason: 'food' as const, detail: 'no food' }];
       }
-      const absent = recipe.items.find((item) => !foods.has(item.namePt));
+      const absent = recipe.items.find((item) => foods.get(item.namePt)?.retired !== false);
       return absent === undefined
         ? []
         : [{ slug: recipe.slug, reason: 'food' as const, detail: absent.namePt }];
@@ -266,29 +303,56 @@ export default class DietCatalogImport {
     return recipes.filter(({ slug }) => !out.has(slug));
   }
 
-  static #dish(recipe: RecipeFile, foods: Map<string, Food>): CatalogDish {
+  static #dish(recipe: RecipeFile, foods: ReadonlyMap<string, CatalogFood>): CatalogDish {
     return {
-      slug: recipe.slug,
-      occasion: recipe.occasion,
-      yieldPortions: recipe.yieldPortions,
-      diets: recipe.diets,
-      phase: recipe.phase ?? null,
-      items: recipe.items.map(({ namePt, grams }) => ({
-        ...foods.get(namePt)!, foodName: namePt, grams,
-      })),
-      steps: recipe.steps.map(({ text }) => text),
+      ...DietCatalogImport.#dishOf(recipe.slug, {
+        name: recipe.name,
+        occasion: recipe.occasion,
+        yieldPortions: recipe.yieldPortions,
+        diets: recipe.diets,
+        phase: recipe.phase ?? null,
+        items: recipe.items.map(({ namePt, grams }) => ({ foodName: namePt, grams })),
+        steps: recipe.steps,
+      }, foods),
       reviewedBy: recipe.reviewedBy ?? null,
       reviewedOn: recipe.reviewedOn ?? null,
+    };
+  }
+
+  static #dishOf(
+    slug: string,
+    content: RecipeContent,
+    foods: ReadonlyMap<string, CatalogFood>,
+  ): CatalogDish {
+    return {
+      slug,
+      ...content,
+      items: content.items.map(({ foodName, grams }) => {
+        const food = foods.get(foodName);
+        return {
+          foodName,
+          grams,
+          category: food?.category ?? null,
+          calories: food?.per100.calories ?? null,
+          carbohydrate: food?.per100.carbohydrate ?? null,
+          sodium: food?.per100.sodium ?? null,
+        };
+      }),
+      steps: content.steps.map(({ text }) => text),
+      reviewedBy: null,
+      reviewedOn: null,
     };
   }
 
   /** A diet without a recipe is a page without a dish, so such a file is not imported. */
   static #refuseEmptyDiet(
     diets: DietPageFile[],
-    ready: RecipeFile[],
+    shown: SluggedContent[],
     refused: Refusal[],
   ): void {
-    const empty = diets.filter(({ slug }) => !ready.some((recipe) => recipe.diets.includes(slug)));
+    const empty = diets.filter(({ slug }) => (
+      !shown.some(({ content }) => content.diets.includes(slug))
+    ));
     if (empty.length > 0) {
       const why = refused.map(({ slug, reason, detail }) => `${slug}: ${reason} (${detail})`);
       throw new Error([
@@ -296,10 +360,5 @@ export default class DietCatalogImport {
         ...why,
       ].join('\n'));
     }
-  }
-
-  /** The file names the Atkins phase, and the rules refuse a wrong one (XNU-253). */
-  static #storedPhase(recipe: RecipeFile): number | null {
-    return recipe.diets.includes('atkins') ? recipe.phase ?? null : null;
   }
 }
