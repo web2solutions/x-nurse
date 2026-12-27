@@ -102,7 +102,7 @@ Only `Approved` (or later) specs may be implemented.
 | 029 | Nutrition experience | Implementing (XNU-332) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Done (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |
-| 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
+| 034 | Catalog data lake | Implementing (XNU-352, XNU-443) | Eduardo Almeida |
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 | 037 | Recipe review in the backoffice | Approved (XNU-405) | Eduardo Almeida |
