@@ -43,15 +43,18 @@ put() {
   changed "$target"
 }
 
-# activate NAME FILE COMMAND...: runs the command that makes a service read FILE. The content is
-# recorded only after the command succeeds, so a run that failed there is repeated by the next one.
+# activate NAME FILE... -- COMMAND...: runs the command that makes a service read the files in use.
+# Their content and time are recorded only after the command succeeds. So a run that failed there is
+# repeated by the next one, and a file that was altered and then repaired is read again.
 activate() {
-  local name="$1" file="$2" sum
-  shift 2
-  sum="$(sha256sum < "$file")"
-  if [ "$(cat "$state/active-$name" 2>/dev/null)" = "$sum" ]; then return; fi
+  local name="$1" targets=() print
+  shift
+  while [ "$1" != -- ]; do targets+=("$1"); shift; done
+  shift
+  print="$(sha256sum "${targets[@]}"; stat -c '%n %.Y' "${targets[@]}")"
+  if [ "$(cat "$state/active-$name" 2>/dev/null)" = "$print" ]; then return; fi
   "$@" || fail "$name did not take its new settings: run setup.sh again"
-  echo "$sum" > "$state/active-$name"
+  echo "$print" > "$state/active-$name"
   changed "$name uses its settings"
 }
 
@@ -154,9 +157,9 @@ set_system() {
     changed "clock in UTC"
   fi
   put "$files/sysctl.conf" /etc/sysctl.d/60-xnurse.conf
-  activate sysctl "$files/sysctl.conf" systemctl restart systemd-sysctl
+  activate sysctl /etc/sysctl.d/60-xnurse.conf -- systemctl restart systemd-sysctl
   put "$files/journald.conf" /etc/systemd/journald.conf.d/xnurse.conf
-  activate journald "$files/journald.conf" systemctl restart systemd-journald
+  activate journald /etc/systemd/journald.conf.d/xnurse.conf -- systemctl restart systemd-journald
   put "$files/apt-upgrades.conf" /etc/apt/apt.conf.d/60xnurse-upgrades
   # A container shares the swap of its host, so the test of this script makes none.
   if ! systemd-detect-virt --quiet --container; then set_swap; fi
@@ -179,16 +182,16 @@ set_swap() {
 
 set_services() {
   put "$files/postgresql.conf" /etc/postgresql/16/main/conf.d/xnurse.conf
-  activate postgresql "$files/postgresql.conf" systemctl restart postgresql@16-main
+  activate postgresql /etc/postgresql/16/main/conf.d/xnurse.conf -- systemctl restart postgresql@16-main
   # The welcome page of nginx is not part of the product. The product pages come with T-015.
   if [ -L /etc/nginx/sites-enabled/default ]; then
     rm -f "$state/active-nginx" /etc/nginx/sites-enabled/default
     changed "nginx without its welcome page"
   fi
   nginx -tq
-  activate nginx /etc/nginx/nginx.conf systemctl reload-or-restart nginx
+  activate nginx /etc/nginx/nginx.conf -- systemctl reload-or-restart nginx
   put "$files/fail2ban.local" /etc/fail2ban/jail.d/xnurse.local
-  activate fail2ban "$files/fail2ban.local" systemctl restart fail2ban
+  activate fail2ban /etc/fail2ban/jail.d/xnurse.local -- systemctl restart fail2ban
 }
 
 # A setting that sshd refuses would close the server at its next start, so it goes back.
@@ -201,7 +204,7 @@ put_sshd() { # put_sshd NAME SOURCE TARGET
     if [ -e "$work/former" ]; then cp -p "$work/former" "$target"; else rm "$target"; fi
     fail "sshd refuses $2"
   fi
-  activate "$1" "$2" systemctl try-reload-or-restart ssh
+  activate "$1" "$target" -- systemctl try-reload-or-restart ssh
 }
 
 live_rules() { nft --stateless --terse list table inet xnurse 2>/dev/null; }
@@ -320,6 +323,8 @@ cmd_confirm() {
 cmd_close_root() {
   local age
   admin_session
+  # Rules that wait may still turn out to close the administration port.
+  [ ! -e "$pending" ] || fail "confirm the firewall rules first"
   put_sshd close-root "$files/sshd-close-root.conf" /etc/ssh/sshd_config.d/05-xnurse-close-root.conf
   echo "close-root: only admin signs in"
 }

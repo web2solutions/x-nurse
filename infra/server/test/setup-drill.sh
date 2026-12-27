@@ -89,6 +89,7 @@ expect "older than the rules" "$(client cat /tmp/old)" "a session older than the
 expect "session of admin" "$(server /repo/infra/server/setup.sh confirm 2>&1 || true)" "root cannot confirm"
 expect "session of admin" "$(server /repo/infra/server/setup.sh close-root 2>&1 || true)" "root cannot close root"
 expect "use admin" "$(sign_in root true)" "root still signs in before close-root"
+expect "confirm the firewall rules first" "$(sign_in admin 'sudo /repo/infra/server/setup.sh close-root' || true)" "root does not close before confirm"
 expect "rules stay" "$(sign_in admin 'sudo /repo/infra/server/setup.sh confirm')" "a new session of admin confirms"
 expect "only admin" "$(sign_in admin 'sudo /repo/infra/server/setup.sh close-root')" "admin closes root"
 
@@ -174,6 +175,14 @@ expect "fail2ban did not take" "$(server env "$stubbed" $variant/setup.sh 2>&1 |
 heal
 expect "fail2ban uses its settings" "$(server $variant/setup.sh 2>&1)" "the next run repeats the restart"
 expect "172800" "$(server fail2ban-client get sshd bantime)" "the service has the new setting"
+server bash -c 'sed -i "s/^bantime = .*/bantime = 1h/" /etc/fail2ban/jail.d/xnurse.local && systemctl restart fail2ban
+  rm /etc/ssh/sshd_config.d/10-xnurse.conf && systemctl reload ssh'
+expect "password" "$(clear_count; client ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  -o LogLevel=ERROR -o BatchMode=yes -o PubkeyAuthentication=no admin@server true 2>&1 || true)" "without its file sshd offers a password"
+expect "fail2ban uses its settings" "$(server $variant/setup.sh 2>&1)" "files that somebody altered or removed are repaired"
+expect "172800" "$(server fail2ban-client get sshd bantime)" "and the service reads it again"
+expect "(publickey)" "$(clear_count; client ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  -o LogLevel=ERROR -o BatchMode=yes -o PubkeyAuthentication=no admin@server true 2>&1 || true)" "sshd offers no password again"
 
 echo "== rules that are not in use are never confirmed"
 new_rules 90
