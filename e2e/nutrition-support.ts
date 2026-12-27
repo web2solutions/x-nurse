@@ -297,6 +297,24 @@ function severPgClient(client: Db): void {
   client.end().catch(() => undefined);
 }
 
+/** Arms abort for `holdRecipeCatalog` from a Playwright hook or test timeout. */
+export function recipeCatalogLockTimeout(timeoutMs: number): {
+  signal: AbortSignal;
+  cancel: () => void;
+} {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new Error('Expected a positive catalog lock timeout.');
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new Error('Recipe catalog lock wait timed out.'));
+  }, timeoutMs);
+  return {
+    signal: controller.signal,
+    cancel: () => clearTimeout(timer),
+  };
+}
+
 /**
  * Keeps the recipe catalog to one suite and answers how to let it go. The import retires a
  * recipe that is not in its file (029/T-022), and a recipe of another suite changes the counts.

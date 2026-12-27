@@ -5,6 +5,7 @@ import {
 import { origins } from './origins';
 import {
   accountId, api, bearer, db, holdRecipeCatalog, inviteProfessional, member, newEmail,
+  recipeCatalogLockTimeout,
   resetAttempts, seedFood, signInMemberUi, site,
 } from './nutrition-support';
 import { lastLink, publishProduct } from './support';
@@ -15,7 +16,15 @@ const glance = { width: 1280, height: 800 };
 test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
   // The wait for the suite of the diet catalog is part of this time.
   test.setTimeout(600_000);
-  const releaseCatalog = await holdRecipeCatalog(test.info().signal);
+  const lockWait = recipeCatalogLockTimeout(test.info().timeout);
+  let releaseCatalog: (() => Promise<void>) | undefined;
+  try {
+    releaseCatalog = await holdRecipeCatalog(lockWait.signal);
+  } catch (error) {
+    lockWait.cancel();
+    throw error;
+  }
+  lockWait.cancel();
   const client = await db();
   let foodId = '';
   let meatId = '';
@@ -297,7 +306,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
       );
     } finally {
-      await releaseCatalog();
+      await releaseCatalog?.();
       await cleanup.end();
     }
   }

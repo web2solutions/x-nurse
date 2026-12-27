@@ -12,6 +12,7 @@ import {
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, db, foodSnapshotFile, holdRecipeCatalog, importFoods, logWeight, member,
+  recipeCatalogLockTimeout,
   openLogger, openNutrition, readDay, resetAttempts, setProfile, shiftDay, signInMemberUi,
   withFoodCatalogWrite,
 } from './nutrition-support';
@@ -130,17 +131,22 @@ let releaseCatalog: (() => Promise<void>) | null = null;
 test.beforeAll(async ({}, testInfo) => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(300_000);
-  releaseCatalog = await holdRecipeCatalog(testInfo.signal);
-  const names = new Set(recipes.flatMap((recipe) => (
-    recipe.items.map((item) => item.namePt)
-  )));
-  const rows = foods.filter((food) => names.has(food.namePt));
-  expect(rows.length).toBe(names.size);
-  await withFoodCatalogWrite(() => {
-    expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
-    expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
-    expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
-  });
+  const lockWait = recipeCatalogLockTimeout(testInfo.timeout);
+  try {
+    releaseCatalog = await holdRecipeCatalog(lockWait.signal);
+    const names = new Set(recipes.flatMap((recipe) => (
+      recipe.items.map((item) => item.namePt)
+    )));
+    const rows = foods.filter((food) => names.has(food.namePt));
+    expect(rows.length).toBe(names.size);
+    await withFoodCatalogWrite(() => {
+      expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
+      expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
+      expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
+    });
+  } finally {
+    lockWait.cancel();
+  }
 });
 
 test.afterAll(async () => {

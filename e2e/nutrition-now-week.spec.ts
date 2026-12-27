@@ -4,6 +4,7 @@ import {
 } from '@playwright/test';
 import {
   accountId, api, bearer, db, holdRecipeCatalog, logInto, logWeight, member, openNutrition, readDay,
+  recipeCatalogLockTimeout,
   resetAttempts, seedFoods,
   setProfile, shiftDay, signInMemberUi,
 } from './nutrition-support';
@@ -674,8 +675,10 @@ test.describe('with dishes in the catalog', () => {
   test.beforeAll(async ({}, testInfo) => {
     // The suite of the diets may hold the catalog for some minutes.
     test.setTimeout(600_000);
-    release = await holdRecipeCatalog(testInfo.signal);
-    const dishes = ways.flatMap(([occasion, count]) => (
+    const lockWait = recipeCatalogLockTimeout(testInfo.timeout);
+    try {
+      release = await holdRecipeCatalog(lockWait.signal);
+      const dishes = ways.flatMap(([occasion, count]) => (
       Array.from({ length: count }, (_, index) => ({ occasion, index, id: randomUUID() }))
     ));
     const foods = await seedFoods(dishes.map(({ occasion, index }) => ({
@@ -711,7 +714,10 @@ test.describe('with dishes in the catalog', () => {
     } finally {
       await client.end();
     }
-    ids = dishes.map(({ id }) => id);
+      ids = dishes.map(({ id }) => id);
+    } finally {
+      lockWait.cancel();
+    }
   });
 
   test.afterAll(async () => {
