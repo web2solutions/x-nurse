@@ -84,4 +84,15 @@ describe('workflow of the package (035/FR-005, AC-005.2)', () => {
       .forEach(({ run }) => expect(run ?? '').not.toContain('${{')));
     expect(source).not.toContain('secrets.');
   });
+
+  it('035/T-018 publishes the attestation that the server checks, and the server accepts only this file on main', () => {
+    const publish = file.jobs.publish!.steps.at(-1)!.run!;
+    const server = readFileSync('infra/server/release.sh', 'utf8');
+    ['.tar.zst', '.tar.zst.sha256', '.tar.zst.sigstore.json'].forEach((ending) => {
+      expect(publish).toContain(`"package/xnurse-$COMMIT${ending}"`);
+    });
+    expect(server).toContain('"$package" "$package.sha256" "$package.sigstore.json"');
+    expect(server).toContain('--signer-workflow "$repository/.github/workflows/release-package.yml"');
+    expect(server).toContain('--source-ref refs/heads/main --deny-self-hosted-runners');
+  });
 });
