@@ -138,7 +138,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     await application.stop();
   });
 
-  it('027/AC-001.2 refuses public professional sign-up and invites a customer address', async () => {
+  it('025/AC-015.1 refuses public professional sign-up and invites a customer address', async () => {
     const signUp = (address: string) => call('POST', '/v1/professional/sign-up', undefined, {
       ...registration, email: address,
     });
@@ -178,7 +178,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect(sent.slice(taken).some(({ Text }) => Text.includes('confirmar#'))).toBe(true);
   });
 
-  it('027/AC-006.1 signs in as a customer and waits for the approval', async () => {
+  it('021/AC-020.1 signs in as a customer and waits for the approval', async () => {
     expect((await call('POST', '/v1/app/auth/confirm', undefined, {
       token: linkToken('confirmar'),
     })).status).toBe(200);
@@ -393,7 +393,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     })).status).toBe(403);
   });
 
-  it('027/AC-002.1 AC-002.2 a customer request stays pending and a second request is refused', async () => {
+  it('033 a customer request stays pending and a second request is refused', async () => {
     const requester = await customer('pedido@example.com');
     const body = {
       name: 'Rita Alves',
@@ -419,7 +419,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await call('POST', '/v1/app/professional/request', requester, body)).status).toBe(409);
   });
 
-  it('027/AC-004.1 attaches an invitation when the customer confirms the address', async () => {
+  it('032/FR-001 attaches an invitation when the customer confirms the address', async () => {
     const address = 'elisa@example.com';
     const signUp = (name: string) => call('POST', '/v1/admin/professional-invitations', support, {
       email: address,
@@ -529,7 +529,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect(sent.at(-1)!.Text).not.toContain('/profissional/senha');
   });
 
-  it('032/FR-001 attaches an expired invitation after the customer confirms the address', async () => {
+  it('025/FR-015 refuses an expired invitation until the operator resends it', async () => {
     const address = 'expired-invite@example.com';
     expect((await call('POST', '/v1/admin/professional-invitations', support, {
       email: address,
@@ -546,6 +546,10 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       { replacements: { email: address } },
     );
     const access = await customer(address);
+    expect((await call('GET', '/v1/professional/me', access)).status).toBe(404);
+    expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {
+      email: address,
+    })).status).toBe(202);
     expect((await call('GET', '/v1/professional/me', access)).status).toBe(200);
   });
 });

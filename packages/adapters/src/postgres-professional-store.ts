@@ -240,7 +240,8 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
           AND a.email = p.email
           AND a.email_confirmed_at IS NOT NULL
           AND p.account_id IS NULL
-          AND p.link_hash IS NOT NULL`,
+          AND p.link_hash IS NOT NULL
+          AND p.link_expires_at > now()`,
       { accountId },
     );
   }
@@ -254,7 +255,8 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
         WHERE a.email = p.email
           AND a.email_confirmed_at IS NOT NULL
           AND p.account_id IS NULL
-          AND p.link_hash IS NOT NULL`,
+          AND p.link_hash IS NOT NULL
+          AND p.link_expires_at > now()`,
       {},
     );
   }

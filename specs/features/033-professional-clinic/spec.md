@@ -155,7 +155,7 @@ An approved professional opens the dashboard, the patient list, and the patient 
 - The member and the professional may edit the same record. The last successful write is the stored value. The history names who wrote.
 - An empty granted section shows the illustrated empty state and, when writing is allowed, the form to add the first record.
 - Suspension closes the clinic and refuses writes (021/FR-021).
-- Reload keeps the customer session (021/FR-030).
+- Reload keeps the customer session (032/FR-002, 021/FR-020).
 
 ## 11. Open questions
 

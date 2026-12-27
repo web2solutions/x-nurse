@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, describe, expect, mock, spyOn, test,
+  afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiClient } from '@x-nurse/contracts';
@@ -79,8 +79,10 @@ const password = 'correct horse battery';
 
 async function useEnglishLocale(accessToken?: string) {
   const { LocaleChoice } = await import('@x-nurse/i18n');
+  const { default: FormatLocale } = await import('./format');
   if (accessToken) await client.saveLanguage(accessToken, { language: 'en' });
   localStorage.setItem(LocaleChoice.storageKey, 'en');
+  FormatLocale.set('en');
 }
 
 const gisUrl = 'data:text/javascript,void%200';
@@ -150,10 +152,19 @@ async function press(
 }
 
 async function signInAtEntrar(email: string) {
+  // start() leaves the seed member cookies in the jar (032/FR-002). A signed-in
+  // restore would fetch that account language and overwrite the English choice.
+  server.clearBrowserCookies();
+  server.connectBrowser();
   await useEnglishLocale();
   const page = await mount('/entrar');
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
+  await page.until(
+    () => [...page.host.querySelectorAll('button')]
+      .some((node) => node.textContent?.trim() === 'Sign in'),
+    'Sign-in form stayed in Portuguese.',
+  );
   await page.button('Sign in');
   await page.act(async () => { await FrontEndCoverage.pause(400); });
   return page;
@@ -195,6 +206,15 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     client = new ApiClient(server.origin, fetch);
     server.connectBrowser();
   }, 300_000);
+
+  beforeEach(async () => {
+    const { LocaleChoice } = await import('@x-nurse/i18n');
+    const { default: FormatLocale } = await import('./format');
+    server.clearBrowserCookies();
+    server.connectBrowser();
+    localStorage.setItem(LocaleChoice.storageKey, 'pt');
+    FormatLocale.set('pt');
+  });
 
   afterAll(async () => {
     Object.entries(saved).forEach(([key, value]) => {

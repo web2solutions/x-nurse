@@ -153,14 +153,12 @@ export default class ProfessionalAccounts {
     });
     if (result === 'customer_email') {
       await this.#mail(() => this.#ports.mailer.sendProfessionalEmailInUse(email));
-    } else if (result === 'registered') {
-      await this.#sendCustomerInvite(email);
     } else {
-      await this.requestLink(email);
+      await this.#sendCustomerInvite(email);
     }
   }
 
-  /** Sends the invitation again while the professional has not set a password (025/FR-015). */
+  /** Sends the invitation again while the customer account is not attached (025/FR-015). */
   async resend(operator: OperatorContext, address: string): Promise<boolean> {
     const email = ProfessionalAccounts.#email(address);
     if (!await this.#allowed(operator, `professional:${email}:resend`)) {
