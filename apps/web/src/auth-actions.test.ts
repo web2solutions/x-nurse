@@ -128,7 +128,7 @@ async function useEnglishLocale(accessToken?: string) {
   localStorage.setItem(LocaleChoice.storageKey, 'en');
 }
 
-/** Clears the harness jar only. Server sign-out would revoke the refresh cookie kept in a snapshot. */
+/** Harness jar only; server sign-out revokes a snapshotted refresh cookie. */
 function clearBrowserCookiesOnly(): void {
   server.clearBrowserCookies();
 }
