@@ -50,5 +50,3 @@ T-007 uses an in-process sparse TF-IDF cosine index over the verified silver cat
 Use a security-invoker projection of encrypted profiles under the existing account row policy. It has no independent storage. Member deletion cascades and revocation makes the projection empty in the same transaction. The exporter never reads this projection. Keep all customer data out of shared training and retrieval. Additional health classes require equivalent erasure tests before exposure.
 
 Materialize the release's JSON files at their existing seed paths. Pin them with tools/lake/promotion.json. Verify every byte before the seed runs locally or on the hosted runner. Never promote a changed JSON input without its validated release manifest.
-
-Only the hosted seed passes `--strict`, which refuses a file that the release does not cover. Everywhere else the check lists those files and continues (FR-024).

@@ -120,7 +120,7 @@ seed_inputs=(
 
 # 034/FR-018. The release descriptor triggers refresh but cannot hash itself.
 seed_inputs+=(tools/lake/promotion.json)
-bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/lake/src/export.ts --verify --strict
+bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/lake/src/export.ts --verify
 
 digest() {
   if command -v sha256sum >/dev/null 2>&1; then

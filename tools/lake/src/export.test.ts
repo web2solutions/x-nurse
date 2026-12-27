@@ -9,13 +9,9 @@ test('034/T-002 AC-002.3 only a local isolated database is accepted', () => {
   expect(LocalCatalog.check('postgres://127.0.0.1/local').pathname).toBe('/local');
 });
 
-test('034/T-006 AC-024.1 data without a release enters development, and never the hosted database', async () => {
-  const names = await LocalCatalog.unpromoted({});
-  expect(names).toContain('tools/seed/data/diet-recipes.json');
-  expect(names).toContain('seed/lake-derivations.json');
-  expect(await LocalCatalog.unpromoted({ 'seed/gone.json': 'x' })).toContain('seed/gone.json');
-  await expect(LocalCatalog.verifyPromotion(false, {})).resolves.toBeUndefined();
-  await expect(LocalCatalog.verifyPromotion(true, {})).rejects.toThrow('Seed differs');
+test('034/T-006 AC-018.1 promoted files match the hosted artifact', async () => {
+  await expect(LocalCatalog.verifyPromotion()).resolves.toBeUndefined();
+  await expect(LocalCatalog.verifyPromotion({})).rejects.toThrow();
 });
 
 test('034/T-002 FR-002 refuses a missing envelope key before connecting', async () => {

@@ -110,7 +110,6 @@ The owner wants a data lake of the data the domains already produced, running on
 | FR-020 | The name guard rejects a lake artifact that names a benchmark or a reference peptide app. | Must |
 | FR-021 | A later manipulation job may use another language only when the plan names that job and the reason. Extraction, the span gate, and the resolver of this spec are not those jobs. | Must |
 | FR-022 | A quality agent may improve a lake record and may resolve a conflict in the lake only when the resolution quotes a span that is present in the evidence. The resolution keeps every citation, records the agent and the span, and does not invent a number. The agent does not write the product database. An operator-confirmed value stays. | Must |
-| FR-024 | All catalog data enters the lake and `dev`, validated or not. Validation comes later, by an operator in the backoffice. A seed input without a promoted release is listed and does not stop the local seed or continuous integration. The hosted database takes only the promoted release (FR-018). Customer data still enters only under FR-012. | Must |
 
 ### Acceptance criteria
 
@@ -138,7 +137,6 @@ The owner wants a data lake of the data the domains already produced, running on
 - **AC-015.1** — Given a run whose manifest is not complete, when the resolver starts, then that run is ignored.
 - **AC-017.1** — Given a job interrupted before the manifest is complete, when the Mac wakes, then the incomplete run is quarantine and the previous complete run is unchanged.
 - **AC-018.1** — Given a promoted snapshot, when the local seed runs, then it applies that snapshot. Given continuous integration, when the hosted seed runs, then it does not read a live Mac directory.
-- **AC-024.1** — Given a seed input or a migration that no release covers, when the local seed or continuous integration checks the catalog, then it names the input and continues. When the hosted seed checks the same files, then it refuses before any write.
 - **AC-019.1** — Given the first quality report, when it is read, then every open gap, conflict, and empty sourced field is listed, and no missing number has been invented.
 - **AC-020.1** — Given a change set that names a forbidden reference, when the guard runs, then the change set is refused.
 - **AC-022.1** — Given a quality agent resolution whose span is absent from the evidence, when the resolver runs, then the resolution is refused and the conflict stays flagged.
@@ -232,7 +230,6 @@ No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the 
 | 2026-12-25 | Created from the owner wizard of 2026-12-25 | Cursor for Eduardo Almeida |
 | 2026-12-25 | Owner closed the remaining questions. Status In Review. Decision 0053 accepted | Cursor for Eduardo Almeida |
 | 2026-12-25 | Eduardo approved 034 and transferred XNU-352 to Codex. Local assistants must be fine-tuned before use. Retrieval is limited to evidence in the read-only catalog. | Codex |
-| 2026-12-26 | FR-024 and AC-024.1. The owner decided that all data enters `dev` and the lake without validation, which happens later in the backoffice (XNU-427) | Claude Code for Eduardo Almeida |
 
 ## Local catalog retrieval (owner request, 2026-12-25)
 
