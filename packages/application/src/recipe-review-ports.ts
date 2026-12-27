@@ -48,6 +48,7 @@ export type LastDecision = {
   id: string;
   decision: RecipeReviewDecision | 'undo';
   operatorId: string;
+  at: Date;
   /** The revision that the decision left. */
   revision: number;
   before: RecipeMoment;

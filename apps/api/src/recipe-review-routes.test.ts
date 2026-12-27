@@ -244,7 +244,11 @@ describe('the recipe review routes (037)', () => {
       revision: (await read(2)).revision, decision: 'refuse', note: 'Repete outro prato.',
     });
     expect(await menu()).toEqual([]);
-    const back = await client.adminUndoRecipe(editor, idOf(2), refused.revision);
+    expect(await failure(client.adminUndoRecipe(editor, idOf(2), refused.revision)))
+      .toMatchObject({ status: 409, code: 'changed' });
+    const back = await client.adminDecideRecipe(editor, idOf(2), {
+      revision: refused.revision, decision: 'approve',
+    });
     expect(await menu()).toHaveLength(6);
     await client.adminDecideRecipe(editor, idOf(2), {
       revision: back.revision,

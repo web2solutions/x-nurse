@@ -193,6 +193,8 @@ export function writeAddress({ filter, recipe }: RecipeAddress): string {
     const value = filter[key];
     if (value) query.set(names[key], value);
   });
+  // Every state is a choice too: an address with nothing opens the filter used last.
+  if (!filter.state) query.set(names.state, 'todas');
   if (recipe !== null) query.set('receita', recipe);
   return `?${query.toString()}`;
 }

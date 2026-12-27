@@ -56,6 +56,7 @@ describe('the recipe review on Postgres (037)', () => {
   let dir: string;
   let review: RecipeReview;
   let refreshed: string[];
+  let later: number;
 
   const run = async (
     recipes: object[] = catalog,
@@ -135,9 +136,10 @@ describe('the recipe review on Postgres (037)', () => {
          AS n (nutrient, value)`,
     );
     refreshed = [];
+    later = 0;
     review = new RecipeReview(
       new PostgresRecipeReviewStore(database),
-      { now: () => new Date() },
+      { now: () => new Date(Date.now() + later) },
       { next: () => crypto.randomUUID() },
       {
         confirm: async (scope) => {
@@ -206,10 +208,13 @@ describe('the recipe review on Postgres (037)', () => {
     expect(refreshed).toEqual(['catalog']);
   });
 
-  it('037/AC-009.1 undoes the last decision, once, for who took it', async () => {
+  it('037/AC-009.1 undoes the last decision, once, in time, for who took it', async () => {
     await run();
-    const saved = value(await decide('7', 'refuse'));
+    const saved = value(await decide('7', 'correct'));
     expect((await review.undo(as(other), idOf('7'), saved.revision)).status).toBe('conflict');
+    later = 16_000;
+    expect((await review.undo(as(), idOf('7'), saved.revision)).status).toBe('conflict');
+    later = 0;
     const undone = value(await review.undo(as(), idOf('7'), saved.revision));
     expect(undone.state).toBe('reread');
     expect(await listed()).toContain('prato-7');
@@ -217,11 +222,21 @@ describe('the recipe review on Postgres (037)', () => {
     const { history } = await read('7');
     expect(history.map(({ kind, undone: gone, operator }) => [kind, gone, operator])).toEqual([
       ['undo', false, 'editor@example.com'],
-      ['refuse', true, 'editor@example.com'],
+      ['correct', true, 'editor@example.com'],
       ['arrived', false, null],
     ]);
     // An undone decision does not count for the import.
     expect(await run([...day, dash])).toMatchObject({ retired: 1 });
+  });
+
+  it('037/FR-009 a refusal is not undone, and an approval of it is', async () => {
+    await run();
+    // A refusal asked for a confirmation. Approving brings the recipe back.
+    const refused = value(await decide('7', 'refuse'));
+    expect((await review.undo(as(), idOf('7'), refused.revision)).status).toBe('conflict');
+    value(await decide('7', 'approve'));
+    const taken = value(await review.undo(as(), idOf('7'), refused.revision + 1));
+    expect(taken.state).toBe('refused');
   });
 
   it('037/AC-011.1 puts another dish in the menu, keeps it, and gives the place back', async () => {
@@ -232,15 +247,16 @@ describe('the recipe review on Postgres (037)', () => {
     const wrong = { diet: 'vegana', dayKind: 'rest', recipeId: idOf('8') };
     expect(await decide('2', 'refuse', [wrong]))
       .toMatchObject({ status: 'refused', code: 'replacement' });
-    const saved = value(await decide('2', 'refuse', [{ ...wrong, recipeId: idOf('7') }]));
+    value(await decide('2', 'refuse', [{ ...wrong, recipeId: idOf('7') }]));
     expect(await mealOfMenu()).toBe('prato-7');
     await run();
     expect(await mealOfMenu()).toBe('prato-7');
-    expect(await review.undo(as(), idOf('2'), saved.revision)).toMatchObject({ status: 'ok' });
+    const back = value(await decide('2', 'approve'));
     expect(await mealOfMenu()).toBe('prato-2');
     expect(await rows('SELECT 1 FROM diet_menu_replacements')).toHaveLength(0);
-
-    await decide('2', 'refuse', [{ ...wrong, recipeId: idOf('7') }]);
+    // Undoing that approval gives the place to the other dish again.
+    value(await review.undo(as(), idOf('2'), back.revision));
+    expect(await mealOfMenu()).toBe('prato-7');
     await decide('2', 'approve');
     expect(await mealOfMenu()).toBe('prato-2');
     // Without a choice, the place waits for the dish.
@@ -352,6 +368,9 @@ describe('the recipe review on Postgres (037)', () => {
     const versions = () => rows('SELECT id, fingerprint FROM recipe_versions ORDER BY id');
     const before = await versions();
     await database.query(`UPDATE catalog_recipes SET retired = true WHERE id = '${idOf('7')}'`);
+    value(await decide('7', 'approve'));
+    await expect(migration.down(context)).rejects.toThrow('Operators already reviewed recipes.');
+    await database.query('TRUNCATE recipe_decisions');
     await migration.down(context);
     await migration.up(context);
     expect(await versions()).toEqual(before);

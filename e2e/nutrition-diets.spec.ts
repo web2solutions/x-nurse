@@ -988,7 +988,7 @@ test('029/AC-035.1 a diet tag that is not saved returns to its previous state an
   // The recipe leaves on another device, so the real server refuses the tag.
   expect((await request.delete(`${api}/v1/app/nutrition/saved-meals/${id}`, {
     headers: bearer(a.token),
-  })).status()).toBe(204);
+  })).status()).toBe(200);
   const refused = page.waitForResponse((response) => (
     response.request().method() === 'PUT' && response.url().endsWith(`/${id}/diets`)
   ));

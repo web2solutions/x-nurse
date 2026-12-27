@@ -179,7 +179,7 @@ export function RecipesPage() {
   useEffect(() => {
     if (search === '') {
       const last = stored(lastAddress);
-      go({ search: last === null || last === '?' ? '?estado=reread' : last }, { replace: true });
+      go({ search: last ?? '?estado=reread' }, { replace: true });
     }
   }, [search, go]);
 
@@ -603,7 +603,7 @@ export function RecipesPage() {
           onConfirm={(replacements) => noted((note) => {
             void save(t('Receita recusada.', 'Recipe refused.'), (one) => api.adminDecideRecipe(token, one.id, {
               revision: one.revision, decision: 'refuse', note, replacements,
-            }), true, true);
+            }), false, true);
           })}
         />
       ) : null}

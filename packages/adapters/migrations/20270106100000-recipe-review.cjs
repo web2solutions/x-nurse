@@ -135,7 +135,15 @@ module.exports = {
     await fill(context.sequelize);
   },
 
+  /** The code before this migration works beside the tables, so they go only when empty of work. */
   async down({ context }) {
+    const [[{ kept }]] = await context.sequelize.query(
+      `SELECT EXISTS (SELECT 1 FROM recipe_decisions)
+           OR EXISTS (SELECT 1 FROM recipe_versions WHERE written_by IS NOT NULL) AS kept`,
+    );
+    if (kept) {
+      throw new Error('Operators already reviewed recipes. Keep these tables, or back them up and empty them first.');
+    }
     await context.sequelize.query(`REVOKE ALL ON ${written}, diet_pages FROM app_operator`);
     for (const table of news.split(', ').reverse()) {
       await context.sequelize.query(`DROP TABLE ${table}`);

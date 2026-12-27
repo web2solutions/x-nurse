@@ -17,6 +17,9 @@ export const recipeReviewStates: readonly ShownReviewState[] = [
   'reread', 'waiting', 'correct', 'blocked', 'approved', 'refused', 'retired',
 ];
 
+/** Six seconds on the screen, and the time that a slow connection takes (FR-009). */
+const undoMs = 15_000;
+
 type Saved = { revision: number; state: ShownReviewState };
 
 type Changed = { result: RecipeReviewOutcome<Saved>; change?: RecipeChange };
@@ -202,15 +205,16 @@ export default class RecipeReview {
     });
   }
 
-  /** Takes back the last decision, by who took it, while nothing came after it (FR-009). */
+  /** Takes back an approval or a correction, by who saved it, while it is the last (FR-009). */
   undo(
     operator: OperatorContext,
     id: string,
     revision: number,
   ): Promise<RecipeReviewOutcome<Saved>> {
     return this.#write(operator, id, revision, (_desk, _recipe, last) => (
-      last === null || last.decision === 'undo' || last.revision !== revision
-        || last.operatorId !== operator.operatorId
+      last === null || !['approve', 'correct'].includes(last.decision)
+        || last.revision !== revision || last.operatorId !== operator.operatorId
+        || this.#clock.now().getTime() - last.at.getTime() > undoMs
         ? { status: 'conflict', code: 'changed' }
         : {
           standing: last.before.standing,

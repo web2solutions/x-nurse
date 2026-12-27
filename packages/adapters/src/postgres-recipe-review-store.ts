@@ -69,15 +69,22 @@ export default class PostgresRecipeReviewStore implements RecipeReviewStore {
     return this.#asOperator(async (tables) => {
       await tables.lock();
       const reviews = await tables.reviews();
-      const [last] = await tables.query<Omit<LastDecision, 'before'> & { before: string }>(
-        `SELECT id, decision, operator_id AS "operatorId", revision, before::text AS before
+      const [last] = await tables.query<Omit<LastDecision, 'before' | 'at'> & {
+        before: string; at: Date | string;
+      }>(
+        `SELECT id, decision, operator_id AS "operatorId", revision, before::text AS before,
+                decided_at AS at
          FROM recipe_decisions WHERE recipe_id = :recipeId ORDER BY revision DESC LIMIT 1`,
         { recipeId },
       );
       const { result, change } = work(
         await PostgresRecipeReviewStore.#book(tables, reviews),
         last === undefined
-          ? null : { ...last, before: JSON.parse(last.before) as LastDecision['before'] },
+          ? null : {
+            ...last,
+            at: new Date(last.at),
+            before: JSON.parse(last.before) as LastDecision['before'],
+          },
       );
       if (change !== undefined) {
         await PostgresRecipeReviewStore.#write(tables, reviews.get(recipeId)!, change);

@@ -4,6 +4,7 @@ import type {
 import { Barcode, OwnFood, type LoggedNutrientValues } from '@x-nurse/domain';
 import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
 import { withAccount } from './group-access';
+import PlanLock from './plan-lock';
 
 type OwnFoodRow = {
   id: string;
@@ -219,7 +220,7 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
   }
 
   async restoreMeal(memberId: string, meal: SavedMeal, ties: MealTies): Promise<boolean> {
-    return withAccount(this.#sequelize, memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       if (!await this.#insertMeal(transaction, memberId, meal)) {
         const own = await this.#run(
           transaction,
@@ -275,7 +276,7 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
   }
 
   async deleteMeal(memberId: string, id: string): Promise<MealTies | null> {
-    return withAccount(this.#sequelize, memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const mine = { id, memberId };
       const found = await this.#run(
         transaction,

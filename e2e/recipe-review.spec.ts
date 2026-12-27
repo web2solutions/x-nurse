@@ -443,7 +443,7 @@ test('037/AC-010.1 037/AC-011.1 037/AC-015.1 037/AC-020.1 a refusal names the me
   const client = await db();
   try {
     const { rows } = await client.query<{ target: string; before: object; after: object }>(
-      `SELECT target, before_values AS before, after_values AS after
+      `SELECT target, before_values::jsonb AS before, after_values::jsonb AS after
          FROM audit_events WHERE action = 'recipes:review'
          AND target IN ($1, 'menu:low-carb:rest:post-training')
          AND occurred_at > now() - interval '2 minutes'
