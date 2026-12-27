@@ -131,7 +131,7 @@ let releaseCatalog: (() => Promise<void>) | null = null;
 test.beforeAll(async ({}, testInfo) => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(300_000);
-  const lockWait = recipeCatalogLockTimeout(testInfo.timeout);
+  const lockWait = recipeCatalogLockTimeout(testInfo);
   try {
     releaseCatalog = await holdRecipeCatalog(lockWait.signal);
     const names = new Set(recipes.flatMap((recipe) => (

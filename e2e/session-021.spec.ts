@@ -16,7 +16,7 @@ const glance = { width: 1280, height: 800 };
 test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
   // The wait for the suite of the diet catalog is part of this time.
   test.setTimeout(600_000);
-  const lockWait = recipeCatalogLockTimeout(test.info().timeout);
+  const lockWait = recipeCatalogLockTimeout(test.info());
   let releaseCatalog: (() => Promise<void>) | undefined;
   try {
     releaseCatalog = await holdRecipeCatalog(lockWait.signal);

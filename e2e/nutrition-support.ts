@@ -297,18 +297,29 @@ function severPgClient(client: Db): void {
   client.end().catch(() => undefined);
 }
 
-/** Arms abort for `holdRecipeCatalog` from a Playwright hook or test timeout. */
-export function recipeCatalogLockTimeout(timeoutMs: number): {
+type CatalogLockPlaywrightTimeout = {
+  timeout: number;
+  _deadline?: () => { deadline: number };
+};
+
+/** Arms abort for `holdRecipeCatalog` from the remaining Playwright hook or test time. */
+export function recipeCatalogLockTimeout(testInfo: CatalogLockPlaywrightTimeout): {
   signal: AbortSignal;
   cancel: () => void;
 } {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    throw new Error('Expected a positive catalog lock timeout.');
+  // Playwright 1.65: internal deadline = remaining hook/test time (monotonic).
+  // eslint-disable-next-line no-underscore-dangle
+  const playwrightDeadline = testInfo._deadline?.().deadline;
+  const remainingMs = playwrightDeadline !== undefined
+    ? Math.floor(playwrightDeadline - performance.now())
+    : testInfo.timeout;
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+    throw new Error('Playwright left no time to wait for the recipe catalog lock.');
   }
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort(new Error('Recipe catalog lock wait timed out.'));
-  }, timeoutMs);
+  }, remainingMs);
   return {
     signal: controller.signal,
     cancel: () => clearTimeout(timer),
@@ -358,11 +369,11 @@ export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Pro
     if (!abandoned) severPgClient(client);
     throw error;
   }
-  if (onAbort) signal?.removeEventListener('abort', onAbort);
   let released = false;
   return async () => {
     if (released) return;
     released = true;
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
     await dropSession();
   };
 }
