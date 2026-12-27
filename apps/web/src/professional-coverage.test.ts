@@ -101,10 +101,15 @@ describe('024/FR-006 professional area against the live API', () => {
       /Confidential records|Registros confidenciais/u,
     );
     const section = host.querySelector('[data-testid="professional-suggest"]');
-    const field = section?.querySelector('input');
+    const fields = section?.querySelectorAll('input');
     const send = section?.querySelector('button');
-    if (!field || !send) throw new Error('Missing professional suggestion controls.');
-    await act(async () => { FrontEndCoverage.writeField(field, 'Review at next appointment'); });
+    if (!fields || fields.length < 2 || !send) {
+      throw new Error('Missing professional suggestion controls.');
+    }
+    await act(async () => {
+      FrontEndCoverage.writeField(fields[0]!, 'BPC-157');
+      FrontEndCoverage.writeField(fields[1]!, 'Review at next appointment');
+    });
     await act(async () => { send.click(); });
     await FrontEndCoverage.waitUntilText(host, act, /Suggestion sent|Sugestão enviada/u);
     expect(section?.textContent).toMatch(/It has not been accepted|Ainda não foi aceita/u);

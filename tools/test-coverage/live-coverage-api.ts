@@ -1137,49 +1137,49 @@ export default class LiveCoverageApi {
     if (invited.status !== 202) {
       throw new Error(`Coverage professional invite failed: ${invited.status}`);
     }
-    const mail = JSON.parse(this.sent.at(-1) ?? '{}') as { Text?: string };
-    const link = /senha#([\w-]+)/u.exec(mail.Text ?? '');
-    if (!link?.[1]) throw new Error('Coverage professional mail had no password token.');
-    const saved = await this.call('POST', '/v1/professional/password', undefined, {
-      token: link[1], password: 'correct horse battery',
-    });
-    if (saved.status !== 204) {
-      throw new Error(`Coverage professional password failed: ${saved.status}`);
+    const credentials = {
+      email: this.professionalEmail,
+      password: 'correct horse battery',
+      timeZone: 'UTC',
+    };
+    const before = this.sent.length;
+    const signedUp = await this.call('POST', '/v1/app/auth/sign-up', undefined, credentials);
+    if (signedUp.status !== 202) {
+      throw new Error(`Coverage professional sign-up failed: ${signedUp.status}`);
     }
-    const started = await this.call('POST', '/v1/professional/auth/sign-in', undefined, {
-      email: this.professionalEmail, password: 'correct horse battery',
-    });
-    const enroll = await started.json() as { status?: string; ticket?: string; secret?: string };
-    if (enroll.status !== 'enroll' || !enroll.ticket || !enroll.secret) {
-      throw new Error('Coverage professional sign-in did not start enrollment.');
-    }
-    this.professionalSecret = enroll.secret;
-    const enrolled = await this.call('POST', '/v1/professional/auth/enroll', undefined, {
-      ticket: enroll.ticket,
-      code: await this.professionalCode(),
-    });
-    const session = await enrolled.json() as { token?: string };
-    if (!session.token) throw new Error('Coverage professional enrollment returned no token.');
-    this.professionalToken = session.token;
-    const listed = await this.call(
-      'GET',
-      '/v1/admin/professionals?status=pending',
-      this.operatorToken,
+    const confirmMail = JSON.parse(this.sent[before] ?? '{}') as { Text?: string };
+    const confirmLink = /confirmar#([\w-]+)/u.exec(confirmMail.Text ?? '');
+    if (!confirmLink?.[1]) throw new Error('Coverage professional confirm mail had no token.');
+    const emailConfirmed = await this.call(
+      'POST',
+      '/v1/app/auth/confirm',
+      undefined,
+      { token: confirmLink[1] },
     );
-    const pending = await listed.json() as { professionals?: { id?: string }[] };
-    const professionalId = pending.professionals?.[0]?.id;
-    if (listed.status !== 200 || !professionalId) {
-      throw new Error(`Coverage professional list failed: ${listed.status}`);
+    if (emailConfirmed.status !== 200) {
+      throw new Error(`Coverage professional confirm failed: ${emailConfirmed.status}`);
     }
-    const decided = await this.call(
-      'PUT',
-      `/v1/admin/professionals/${professionalId}/decision`,
-      this.operatorToken,
-      { status: 'approved', checked: registration },
+    await this.database?.query(
+      `UPDATE professional_accounts AS p
+          SET account_id = a.id,
+              status = 'approved',
+              decided_at = now()
+         FROM accounts AS a
+        WHERE a.email = p.email AND p.email = :email`,
+      { replacements: { email: this.professionalEmail } },
     );
-    if (decided.status !== 200) {
-      throw new Error(`Coverage professional approval failed: ${decided.status}`);
+    const approved = await this.database?.query(
+      'SELECT status FROM professional_accounts WHERE email = :email',
+      { replacements: { email: this.professionalEmail } },
+    );
+    const row = (approved?.[0] as { status: string }[] | undefined)?.[0];
+    if (row?.status !== 'approved') {
+      throw new Error('Coverage professional approval link failed.');
     }
+    const signed = await this.call('POST', '/v1/app/auth/sign-in', undefined, credentials);
+    const body = await signed.json() as { accessToken?: string };
+    if (!body.accessToken) throw new Error('Coverage professional sign-in returned no access token.');
+    this.professionalToken = body.accessToken;
     const grant = await this.call('POST', '/v1/app/nutrition/professionals', this.memberToken, {
       sections: ['diary', 'plan', 'record'], periodDays: 90,
     });
