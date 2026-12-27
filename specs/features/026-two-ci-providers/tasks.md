@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-27
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | T-008 | README audit | FR-008 / AC-008.1 | T-003, T-007 | `tools/readme/src/readme.test.ts` |
 | T-009 | Owner enables the mirror, then creates the variable `CI_PROVIDER` | FR-002, FR-003, FR-009 | T-010 | Manual run of `CI` is green and its cost is in the README; the variable is created last |
 | T-010 | Owner configures the credentials; turn the CircleCI decision on | FR-004, NFR-004 | Merge to `main` | The context has the `main` restriction; `provider-switch` default is `true`; a push to `main` shows the decision while the variable does not exist |
+| T-011 | Stop at the first failure: suites, slices, and the run (XNU-446) | FR-011 / AC-011.1, AC-011.2 | T-002 | `provider-parity.test.ts`, `circleci-parity.test.ts`, `smarter-browser.test.ts`, `selection.test.ts`; runs [52036196212](https://github.com/web2solutions/x-nurse/actions/runs/52036196212), [52041872530](https://github.com/web2solutions/x-nurse/actions/runs/52041872530) and [52041873220](https://github.com/web2solutions/x-nurse/actions/runs/52041873220), each with a failure made on purpose |
 
 ## Progress
 
@@ -29,6 +30,7 @@
 - [x] T-008
 - [ ] T-009 — after T-010; only the owner can enable the workflow and create the variable
 - [ ] T-010 — before T-009, so that both providers never run the `main`-only jobs of one commit
+- [x] T-011
 
 ## Done when
 
