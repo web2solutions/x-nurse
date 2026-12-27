@@ -23,7 +23,7 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Peptídeos' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
 /**

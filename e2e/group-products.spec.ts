@@ -25,7 +25,7 @@ async function signInOperator(page: Page, email: string) {
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Blends' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo\/blends$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/blends$/u);
 }
 
 /** The public catalog entries right now: name and slug of each. */

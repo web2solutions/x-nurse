@@ -25,7 +25,7 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Peptídeos' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
 async function openProduct(page: Page, slug: string, name: string, tab?: string) {
@@ -192,7 +192,7 @@ test('FR-031 support can open a product without a provenance denial', async ({ p
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Peptídeos' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
   await openProduct(page, product.slug, product.name);
   await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);

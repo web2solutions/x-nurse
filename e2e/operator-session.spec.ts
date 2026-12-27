@@ -80,7 +80,7 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   await Promise.all([
     checkedNavigation, loadedCatalog, loadedCategories, loadedImportRuns, loadedProvenanceIssues,
   ]);
-  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
   expect(sessionChecks).toBeGreaterThan(beforeNavigation);
 
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });

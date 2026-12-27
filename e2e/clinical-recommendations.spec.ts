@@ -388,7 +388,7 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Peptídeos' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
   await page.getByRole('searchbox', { name: 'Buscar neste catálogo' })
     .fill(`Produto do formulário ${suffix}`);
   await page.getByRole('link', { name: `Produto do formulário ${suffix}` }).click();
@@ -891,7 +891,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
   };
   const openProduct = async () => {
     await page.getByRole('link', { name: 'Peptídeos' }).first().click();
-    await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+    await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
     await page.getByRole('searchbox', { name: 'Buscar neste catálogo' })
       .fill(`Produto da restauração ${suffix}`);
     await page.getByRole('link', { name: `Produto da restauração ${suffix}` }).click();

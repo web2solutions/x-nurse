@@ -22,7 +22,7 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Peptídeos' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
 /** Creates the category the product needs and fills the new-product form up to the summaries. */
@@ -223,7 +223,7 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
 
   // 009/FR-019: each product type has its own catalog, including blends.
   await page.getByRole('link', { name: 'Blends' }).click();
-  await expect(page).toHaveURL(/\/catalogo\/blends$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/blends$/u);
   await page.getByLabel('Buscar neste catálogo').fill(`Product blend ${suffix}`);
   await expect(page.getByTestId('catalog-table').getByRole('link')).toHaveText([`Product blend ${suffix}`]);
 });
