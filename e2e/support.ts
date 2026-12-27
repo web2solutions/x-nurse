@@ -185,16 +185,17 @@ const allowedClientStorageKeys = new Set([
 /** Serialized local and session storage with only {@link allowedClientStorageKeys} removed. */
 export async function serializedSensitiveClientStorage(page: Page): Promise<string> {
   return page.evaluate((allowed) => {
-    const bag: Record<string, string> = {};
-    for (const storage of [localStorage, sessionStorage]) {
-      for (let index = 0; index < storage.length; index += 1) {
-        const key = storage.key(index);
-        if (key && !allowed.includes(key)) {
-          bag[key] = storage.getItem(key) ?? '';
-        }
-      }
-    }
-    return JSON.stringify(bag);
+    const sensitive = (storage: Storage): Record<string, string> => (
+      Object.fromEntries(
+        Object.keys(storage)
+          .filter((key) => !allowed.includes(key))
+          .map((key) => [key, storage.getItem(key) ?? '']),
+      )
+    );
+    return JSON.stringify({
+      ...sensitive(localStorage),
+      ...sensitive(sessionStorage),
+    });
   }, [...allowedClientStorageKeys]);
 }
 
