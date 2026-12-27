@@ -83,7 +83,7 @@ What the import does for each recipe:
 | No decision of an operator | The state comes from the file. It is published when the file has a review and no rule is broken |
 | Same version as the last one that the file brought | Nothing changes, also when an operator edited the recipe since |
 | A version that an operator already decided about | The state of that decision |
-| Any other version | It waits. Members keep the earlier approved one |
+| Any other version | It waits. Members keep the version that they had, approved or to read again |
 | Not in the file, last decision approve | Stays, and is reported |
 | Not in the file, otherwise | Retired |
 
