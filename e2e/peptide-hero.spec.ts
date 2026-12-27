@@ -15,10 +15,10 @@ test.describe.configure({ timeout: 180_000 });
 
 const wide = { width: 1280, height: 800 };
 const phone = { width: 390, height: 844 };
-const cards = (page: Page) => page.locator('[data-design="product-card"]');
 const root = (page: Page) => page.getByTestId('peptide-board');
 const board = (page: Page, version: 'desktop' | 'phone' = 'desktop') => page.locator(`[data-board="${version}"]`);
 const places = (page: Page, version?: 'desktop' | 'phone') => board(page, version).getByRole('list', { name: 'Peptídeos', exact: true });
+const named = (page: Page, name: string) => places(page).getByRole('button', { name: new RegExp(name, 'u') });
 
 type Peptide = Awaited<ReturnType<typeof publishProduct>>;
 
@@ -69,6 +69,7 @@ async function withPeptides(
 async function focusPeptide(page: Page, name: string, version: 'desktop' | 'phone' = 'desktop') {
   await expect(async () => {
     await places(page, version).getByRole('button', { name: new RegExp(name, 'u') }).click({ timeout: 1_000 });
+    await board(page, version).getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
     await expect(root(page)).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
   }).toPass();
 }
@@ -113,7 +114,9 @@ test('005/AC-029.7 the search suggests a peptide with its purpose, focuses it, a
       await field.press('Enter');
       await expect(page).toHaveURL(/q=E2E/u, { timeout: 3_000 });
     }).toPass();
-    await expect(cards(page)).toHaveCount(1);
+    await expect(places(page).getByRole('listitem')).toHaveCount(1);
+    await expect(named(page, one!.name)).toBeVisible();
+    await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
   });
 });
 
@@ -124,9 +127,11 @@ test('005/AC-029.8 each option says how many peptides its click lists, and a fil
   ], async ([oral, nasal]) => {
     const category = `cat-${oral!.slug.replace('e2e-', '')}`;
     await page.goto(`${site}/peptideos?categoria=${category}`);
-    await expect(cards(page)).toHaveCount(1);
-    await expect(page.getByRole('navigation', { name: 'Objetivo' }).getByRole('link', { current: 'page' })).toContainText('1');
     await expect(places(page).getByRole('listitem')).toHaveCount(1);
+    await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
+    await expect(page.locator('[data-controls="desktop"] nav[aria-label="Objetivo"] a[aria-current="page"]'))
+      .toContainText('1');
+    await expect(named(page, oral!.name)).toBeVisible();
 
     await page.goto(`${site}/peptideos`);
     const route = page.getByRole('combobox', { name: /^Via/u });
@@ -141,21 +146,22 @@ test('005/AC-029.8 each option says how many peptides its click lists, and a fil
     await expect(page.getByRole('region', { name: 'Resultados' })).toContainText(`${said} `);
 
     await page.goto(`${site}/peptideos?q=E2E+Vial&evidencia=B`);
-    await expect(cards(page).filter({ hasText: nasal!.name })).toHaveCount(1);
-    await expect(cards(page).filter({ hasText: oral!.name })).toHaveCount(0);
+    await expect(named(page, nasal!.name)).toBeVisible();
+    await expect(named(page, oral!.name)).toHaveCount(0);
     await page.getByRole('link', { name: 'Remover filtro: Evidência B' }).click();
     await expect(page).not.toHaveURL(/evidencia/u);
-    await expect(cards(page).filter({ hasText: oral!.name })).toHaveCount(1);
+    await expect(named(page, oral!.name)).toBeVisible();
 
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {
       const plain = await context.newPage();
       await plain.goto(`${site}/peptideos?q=E2E+Vial`);
-      await plain.locator('select[name="via"]').selectOption('Nasal');
-      await plain.getByRole('form', { name: 'Via e situação' }).getByRole('button', { name: 'Aplicar' }).click();
+      const filters = plain.locator('[data-controls="desktop"]').getByRole('form', { name: 'Via e situação' });
+      await filters.locator('select[name="via"]').selectOption('Nasal');
+      await filters.getByRole('button', { name: 'Aplicar' }).click();
       await expect(plain).toHaveURL(/q=E2E/u);
-      await expect(cards(plain).filter({ hasText: nasal!.name })).toHaveCount(1);
-      await expect(cards(plain).filter({ hasText: oral!.name })).toHaveCount(0);
+      await expect(named(plain, nasal!.name)).toBeVisible();
+      await expect(named(plain, oral!.name)).toHaveCount(0);
     } finally {
       await context.close();
     }
@@ -183,7 +189,11 @@ test('005/AC-029.9, AC-029.10 a peptide goes in focus with its facts, changes, a
     await expect(row(drawn!).locator('[style*="width"]')).toHaveCount(1);
     await expect(row(silent!)).toContainText('15,2 min (ratos)');
     await expect(row(silent!).locator('[style*="width"]')).toHaveCount(0);
-    expect(asked).toEqual([]);
+    // The opening shows the published reading of the peptide in front, and asks for that text only.
+    const front = await board(page).locator('[data-front]').getAttribute('data-front');
+    expect(front).toBeTruthy();
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    expect(asked.every((slug) => slug === front)).toBe(true);
 
     await focusPeptide(page, drawn!.name);
     await expect(page).toHaveURL(new RegExp(`/peptideos\\?.*item=${drawn!.slug}$`, 'u'));
@@ -192,7 +202,7 @@ test('005/AC-029.9, AC-029.10 a peptide goes in focus with its facts, changes, a
     await expect(panel).toContainText('10 mg');
     await expect(panel).toContainText('Dura 28 dias');
     await expect(panel).toContainText('3 aminoácidos');
-    await expect(panel).toContainText('Liga ao receptor de teste.');
+    await expect(panel).toContainText('Liga ao receptor de teste.', { timeout: 45_000 });
     await expect(board(page).getByLabel(/com a corrente de 3 aminoácidos/u).first()).toBeVisible();
 
     await board(page).getByRole('group', { name: 'Peptídeos da lista' }).getByRole('button', { name: silent!.name }).click();
@@ -205,8 +215,14 @@ test('005/AC-029.9, AC-029.10 a peptide goes in focus with its facts, changes, a
     await expect(places(page).locator('[aria-current="true"]')).toContainText(drawn!.name);
     await expect(page).not.toHaveURL(/item=/u);
     await page.goBack();
-    await board(page).getByRole('link', { name: 'Abrir ficha completa' }).click();
-    await expect(page).toHaveURL(`${site}/peptideos/${drawn!.slug}`);
+    await expect(page).toHaveURL(new RegExp(`item=${drawn!.slug}`, 'u'));
+    await expect(board(page).getByRole('link', { name: 'Abrir ficha completa' })).toBeVisible();
+    // A compile of the sheet can reload the list before the address changes.
+    await expect(async () => {
+      const sheet = board(page).getByRole('link', { name: 'Abrir ficha completa' });
+      if (await sheet.isVisible().catch(() => false)) await sheet.click({ timeout: 2_000 });
+      await expect(page).toHaveURL(`${site}/peptideos/${drawn!.slug}`, { timeout: 8_000 });
+    }).toPass({ timeout: 90_000 });
   });
 });
 

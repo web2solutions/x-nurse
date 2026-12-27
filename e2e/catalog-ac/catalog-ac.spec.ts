@@ -135,13 +135,14 @@ test('005/AC-002.1 three published peptides and one draft list three items with 
     // result count and the links are deterministic. The hero heading counts every
     // published peptide and is global by design; only its shape is asserted here.
     await page.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(`Contagem ${tag}`)}`);
-    await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos/u })).toBeVisible();
-    const results = page.getByRole('region', { name: 'Resultados' });
-    await expect(results.getByText('3 itens', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos?/u })).toBeVisible();
+    const rows = page.getByRole('list', { name: 'Peptídeos', exact: true });
+    await expect(rows.getByRole('listitem')).toHaveCount(3);
     await Promise.all(published.map((product) => (
-      expect(results.getByRole('link', { name: new RegExp(product.name, 'u') })).toBeVisible()
+      expect(rows.getByRole('button', { name: new RegExp(product.name, 'u') })).toBeVisible()
     )));
-    await expect(results.getByText(draft.name)).toHaveCount(0);
+    await expect(page.getByText(draft.name)).toHaveCount(0);
+    await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
   } finally {
     await Promise.all(published.map((product) => product.archive()));
     await draft.archive();
@@ -171,15 +172,17 @@ test('005/AC-002.3 the category filter lists only its products and the address c
 
   try {
     await page.goto(`${ptSite(site, '/peptideos')}`);
-    const purpose = page.getByRole('navigation', { name: 'Objetivo' }).getByRole('link', { name: /Categoria cat-filtro-a/u });
+    const purpose = page.locator('[data-controls="desktop"] nav[aria-label="Objetivo"]')
+      .getByRole('link', { name: /Categoria cat-filtro-a/u });
     await expect(async () => {
       await purpose.click({ timeout: 1_000 });
       await expect(page).toHaveURL(new RegExp(`[?&]categoria=${first.slug}`, 'u'), { timeout: 1_000 });
     }).toPass();
     await expect(page).toHaveURL(new RegExp(`[?&]categoria=${first.slug}`, 'u'));
-    await expect(page.locator('section[aria-label="Resultados"]')).toContainText('2 itens');
+    const rows = page.getByRole('list', { name: 'Peptídeos', exact: true });
+    await expect(rows.getByRole('listitem')).toHaveCount(2);
     await Promise.all(inFirst.map((product) => (
-      expect(page.getByRole('link', { name: new RegExp(product.name, 'u') })).toBeVisible()
+      expect(rows.getByRole('button', { name: new RegExp(product.name, 'u') })).toBeVisible()
     )));
     await expect(page.getByText(inSecond.name)).toHaveCount(0);
   } finally {

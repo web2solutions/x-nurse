@@ -35,18 +35,21 @@ export type CatalogQuery = {
   palco: string;
 };
 
-export type View = 'grade' | 'tabela' | 'colateral';
+export type View = 'grade' | 'tabela' | 'colateral' | 'lista';
 
 export const harmBase = '/controle-de-danos';
+export const peptideBase = '/peptideos';
 
 /** The view of a list whose address names none: harm control is read by collateral. */
 export const defaultView = (base: string): View => {
   const path = base.split('?')[0] ?? base;
-  return path === harmBase
-    || path.endsWith('/controle-de-danos')
-    || path.endsWith('/harm-control')
-    ? 'colateral'
-    : 'grade';
+  if (path === harmBase || path.endsWith('/controle-de-danos') || path.endsWith('/harm-control')) {
+    return 'colateral';
+  }
+  if (path === peptideBase || path.endsWith('/peptideos') || path.endsWith('/peptides')) {
+    return 'lista';
+  }
+  return 'grade';
 };
 
 export type SortKey = 'nome' | 'evidencia' | 'meia-vida' | 'massa';
@@ -123,7 +126,7 @@ export function readQuery(params: CatalogParams, base = ''): CatalogQuery {
     uso: first(params.uso),
     tipo: isKind(tipo) ? tipo : '',
     ordem: isSort(ordem) ? ordem : 'nome',
-    vista: vista === 'grade' || vista === 'tabela' ? vista : own,
+    vista: vista === 'grade' || vista === 'tabela' || vista === own ? vista : own,
     item: first(params.item),
     frente: first(params.frente),
     palco: first(params.palco),

@@ -5,7 +5,9 @@ export type FoodDietWrite = {
   diets: readonly string[];
 };
 
-/** Writes the reviewed diets of each food. A food left out of the review has none (023/FR-004). */
+/** Writes the reviewed diets of each named food.
+ * A food left out of the write keeps its review (023/FR-004).
+ */
 export default class PostgresFoodDietStore {
   readonly #sequelize: Sequelize;
 
@@ -23,12 +25,10 @@ export default class PostgresFoodDietStore {
                   ARRAY(SELECT jsonb_array_elements_text(v.diets)) AS diets
            FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v("sourceId" text, diets jsonb)
            JOIN food_source_ids s ON s.source_id = v."sourceId"
-         ), next AS (
-           SELECT f.id, r.diets FROM foods f LEFT JOIN reviewed r ON r.food_id = f.id
          )
-         UPDATE foods AS f SET diets = next.diets
-         FROM next
-         WHERE next.id = f.id AND f.diets IS DISTINCT FROM next.diets`,
+         UPDATE foods AS f SET diets = reviewed.diets
+         FROM reviewed
+         WHERE reviewed.food_id = f.id AND f.diets IS DISTINCT FROM reviewed.diets`,
         { replacements: { rows: JSON.stringify(rows) }, transaction },
       );
     });

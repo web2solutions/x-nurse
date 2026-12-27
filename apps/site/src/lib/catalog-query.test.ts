@@ -73,9 +73,11 @@ describe('C1–C8: public catalog query', () => {
       frente: '',
       palco: '',
     });
-    expect(queryHref('/peptideos', readQuery({ item: 'bpc-157' }))).toBe('/peptideos?item=bpc-157');
+    expect(queryHref('/peptideos', readQuery({ item: 'bpc-157' }, '/peptideos'))).toBe('/peptideos?item=bpc-157');
     expect(readQuery({ ordem: 'preco', vista: 'lista' })).toMatchObject({ ordem: 'nome', vista: 'grade' });
-    expect(queryHref('/peptideos', readQuery({}))).toBe('/peptideos');
+    expect(readQuery({}, '/peptideos').vista).toBe('lista');
+    expect(queryHref('/peptideos', readQuery({}, '/peptideos'))).toBe('/peptideos');
+    expect(queryHref('/peptideos', readQuery({ vista: 'grade' }, '/peptideos'))).toBe('/peptideos?vista=grade');
     // 023/AC-008.5: harm control opens by collateral, and names any other view.
     const harm = '/controle-de-danos';
     expect(readQuery({}, harm).vista).toBe('colateral');

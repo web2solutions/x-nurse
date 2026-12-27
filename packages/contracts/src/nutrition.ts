@@ -1016,6 +1016,8 @@ export const foodPageSchema = z.object({
   duplicateName: z.boolean().optional(),
   /** Ingredient scientific names a source stated. Empty when none were stored. */
   ingredientScientificNames: z.array(z.string()).default([]),
+  /** Diets the food was reviewed as fitting. Null without a review (023/FR-004). */
+  diets: z.array(z.string()).nullable().default(null),
 });
 
 /** Energy and macronutrients in 100 g. */

@@ -226,13 +226,8 @@ describe('024/FR-006 public site pages against the live API', () => {
       await act(async () => { root.render(inPortuguese(view)); });
       const comparison = host.querySelector('[data-testid="suggested-pairs"] a');
       expect(comparison?.textContent).toMatch(/BPC-157 vs TB-500/u);
-<<<<<<< HEAD
       expect(comparison?.getAttribute('href')).toBe('/pt/peptides/compare/bpc-157-vs-tb-500');
-      expect(host.querySelector('h1')?.textContent).toContain('Peptídeos');
-=======
-      expect(comparison?.getAttribute('href')).toBe('/peptideos/comparar/bpc-157-vs-tb-500');
       expect(host.querySelector('h1')?.textContent).toMatch(/peptídeos?/iu);
->>>>>>> 66737ffe (fix(005): match the peptide heading and the skin test fixtures)
       expect(host.querySelectorAll('dl[aria-label="Números do catálogo"] dt').length).toBe(4);
       expect(host.textContent).toContain('2 publicados');
       await operator.adminRemovePair(api.operatorToken, category, pair.id);

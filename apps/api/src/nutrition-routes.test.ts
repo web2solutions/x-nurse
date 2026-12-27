@@ -1573,10 +1573,12 @@ describe('nutrition routes (008/T-103)', () => {
         listed: boolean;
         namePt: string;
         fields: { field: string; values: { kind: string; value: number }[] }[];
+        diets: string[] | null;
       };
       expect(pageBody.noindex).toBe(true);
       expect(pageBody.listed).toBe(false);
       expect(pageBody.namePt).toBe('Arroz branco');
+      expect(pageBody).toMatchObject({ diets: null });
       expect(JSON.stringify(pageBody)).not.toContain('source');
       const bank = await call('GET', '/v1/public/alimentos?q=Arroz');
       expect(bank.status).toBe(200);
@@ -1602,6 +1604,21 @@ describe('nutrition routes (008/T-103)', () => {
         diets: null,
       }]);
       expect(JSON.stringify(bankBody)).not.toContain('source');
+      await rig.database.query(
+        `INSERT INTO diet_pages (slug, name, summary, body, sort)
+         VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem carne.', 1)`,
+      );
+      const notes = await call('GET', '/v1/public/dietas');
+      expect(notes.status).toBe(200);
+      expect(await notes.json()).toEqual({
+        diets: [{ slug: 'vegana', name: 'Vegana', summary: 'Sem animal.' }],
+      });
+      await rig.database.query(
+        "UPDATE foods SET diets = ARRAY['vegana'] WHERE id = :id",
+        { replacements: { id: foodId } },
+      );
+      expect(await (await call('GET', `/v1/public/alimentos/${foodId}`)).json())
+        .toMatchObject({ diets: ['vegana'] });
       expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);
       expect(await (await call('GET', '/v1/public/nutrition/sitemap')).json())
         .toEqual({ entries: [] });

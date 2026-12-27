@@ -36,6 +36,8 @@ export type PublicFoodPageModel =
     readonly duplicateName: boolean;
     /** Ingredient scientific names a source stated. Empty when none were stored. */
     readonly ingredientScientificNames: readonly string[];
+    /** Diets the food was reviewed as fitting. Null without a review (023/FR-004). */
+    readonly diets: readonly string[] | null;
   };
 
 /**
@@ -81,6 +83,7 @@ export default class PublicFoodPage {
       glycemicCommunity: food.isConfirmed('glycemicIndex') && food.glycemicCommunity,
       duplicateName: food.flags.includes('duplicate-name'),
       ingredientScientificNames: food.ingredientScientificNames,
+      diets: food.diets,
     };
   }
 
@@ -144,6 +147,7 @@ export default class PublicFoodPage {
       glycemicCommunity: food.glycemicCommunity,
       duplicateName: food.flags.includes('duplicate-name'),
       ingredientScientificNames: food.ingredientScientificNames,
+      diets: food.diets,
     };
   }
 

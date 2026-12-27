@@ -100,7 +100,7 @@ const products = [
   peptide('Creme', { categoryId: 'gone', facts: { primaryRoute: 'topical' } }),
 ];
 const source = { products, categories, summaryOf: ({ name }: Product) => `Texto de ${name}` };
-const read = (params: Record<string, string> = {}) => readQuery(params, 'grade');
+const read = (params: Record<string, string> = {}) => readQuery(params, '/peptideos');
 const names = (found: readonly Product[]) => found.map(({ name }) => name);
 
 describe('the purposes of the peptide list (005/AC-029.8)', () => {

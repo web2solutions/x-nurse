@@ -13,10 +13,11 @@ import { ListChoice } from './list-choice';
  * foods behind it.
  */
 export function FoodControls({
-  query, foods, groups, diets, notes,
+  query, foods, groups, diets, notes, notesFailed = false,
 }: {
   foods: FoodSuggestion[];
   query: FoodQuery; groups: FoodOption[]; diets: FoodOption[]; notes: DietNote[];
+  notesFailed?: boolean;
 }) {
   const noteOf = new Map(notes.map((note) => [note.slug, note]));
   const listed = diets.flatMap(({ value }) => noteOf.get(value) ?? []);
@@ -44,6 +45,9 @@ export function FoodControls({
             <ListChoice {...row} />
             {row.name === 'dieta' && listed.length > 0 ? (
               <DietInfo label="O que é cada dieta" notes={listed} className="absolute -top-3.5 right-0" />
+            ) : null}
+            {row.name === 'dieta' && notesFailed ? (
+              <p className="mt-1 text-xs text-muted">As dietas não puderam ser lidas.</p>
             ) : null}
           </div>
         ))}

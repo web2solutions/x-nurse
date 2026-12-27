@@ -79,11 +79,11 @@
         "Outros",
         "Suplementos"
       ],
-      "description": "One of the thirteen FR-001 categories. An unknown import category becomes Outros and is flagged",
+      "description": "One of the fourteen FR-001 categories. An unknown import category becomes Outros and is flagged",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "One of the thirteen FR-001 categories. An unknown import category becomes Outros and is flagged"
+        "rule": "One of the fourteen FR-001 categories. An unknown import category becomes Outros and is flagged"
       }
     },
     "servingUnit": {

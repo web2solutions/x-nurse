@@ -128,7 +128,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     params: Record<string, string> = {},
   ) => {
     const { PeptideBoard } = await import('./components/guides/peptide-board');
-    const query = readQuery(params, 'grade');
+    const query = readQuery(params, '/peptideos');
     const host = await mount(createElement(PeptideBoard, { rows: list, query, searched }));
     return {
       host,
@@ -294,7 +294,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
   test('an empty result has no board', async () => {
     const { PeptideBoard } = await import('./components/guides/peptide-board');
     const host = await mount(createElement(PeptideBoard, {
-      rows: [], query: readQuery({}, 'grade'), searched: null,
+      rows: [], query: readQuery({}, '/peptideos'), searched: null,
     }));
     expect(host.children).toHaveLength(0);
   });
@@ -305,7 +305,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
       value, label, count: value ? 1 : null, href: `/peptideos?via=${value}`, chosen: !value,
     });
     const host = await mount(createElement(PeptideControls, {
-      query: readQuery({ evidencia: 'A' }, 'grade'),
+      query: readQuery({ evidencia: 'A' }, '/peptideos'),
       peptides: [{
         id: 'p-1', name: 'Peptídeo 1', group: 'Pele e estética', keywords: '', detail: '',
       }],

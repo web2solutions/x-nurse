@@ -17,8 +17,13 @@ test('the compare tray collects published products and opens the side-by-side pa
   });
   try {
     await page.goto(`${ptSite(site, '/peptideos')}?q=E2E+Vial`);
-    await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
-    await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
+    const opening = page.locator('[data-board="desktop"]');
+    const front = (name: string) => opening.getByRole('list', { name: 'Peptídeos', exact: true })
+      .getByRole('button', { name: new RegExp(name, 'u') }).click();
+    await front(first.name);
+    await opening.getByRole('button', { name: `Comparar ${first.name}` }).click();
+    await front(second.name);
+    await opening.getByRole('button', { name: `Comparar ${second.name}` }).click();
     const tray = page.getByRole('complementary', { name: 'Comparação' });
     await expect(tray).toContainText('2/4');
     await tray.getByRole('link', { name: 'Comparar agora' }).click();

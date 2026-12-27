@@ -38,11 +38,14 @@ describe('public food diets (023/FR-004, T-029)', () => {
       ]);
       expect(await read()).toEqual({ Tofu: ['vegana', 'low-carb'], Bala: [], Novo: null });
 
-      // An empty review clears nothing; a food that left the review has none.
+      // An empty review clears nothing; a later write updates only the foods it names.
       await store.apply([]);
       expect((await read()).Tofu).toEqual(['vegana', 'low-carb']);
       await store.apply([{ sourceId: 'novo', diets: ['paleo'] }]);
-      expect(await read()).toEqual({ Tofu: null, Bala: null, Novo: ['paleo'] });
+      expect(await read()).toEqual({ Tofu: ['vegana', 'low-carb'], Bala: [], Novo: ['paleo'] });
+      expect((await new PostgresFoodStore(database).publicReader().findById(
+        (await new PostgresFoodStore(database).listPublic('Novo'))[0]!.id,
+      ))?.diets).toEqual(['paleo']);
     } finally {
       await database.close();
     }

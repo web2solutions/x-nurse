@@ -17,11 +17,13 @@ test('005/FR-002, 009/FR-009: catalog context exposes real result counts and cat
     sealedShelfDays: null, reconstitutedShelfDays: null,
   });
   try {
-    const response = await page.goto(`${ptSite(site, '/peptideos')}`);
+    const response = await page.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(product.name)}`);
     expect(response?.status()).toBe(200);
     await expect(page.locator('[data-design="public-catalog"]')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos/u })).toBeVisible();
-    await expect(page.getByRole('link', { name: new RegExp(product.name, 'u') })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos?/u })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Peptídeos', exact: true })
+      .getByRole('button', { name: new RegExp(product.name, 'u') })).toBeVisible();
+    await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
     await expect(page.getByText(/publicados?$/u).first()).toBeVisible();
     const explorer = page.getByText(/Explore por categoria/u);
     await expect(explorer).toBeVisible();

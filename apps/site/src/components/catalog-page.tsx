@@ -3,7 +3,7 @@ import type { Locale } from '@x-nurse/i18n';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  ArrowDownAZ, LayoutGrid, ListTree, Search, SlidersHorizontal, Table2,
+  ArrowDownAZ, LayoutGrid, List, ListTree, Search, SlidersHorizontal, Table2,
 } from 'lucide-react';
 import {
   Badge, EmptyState, PageHeader, buttonVariants, cn,
@@ -448,9 +448,42 @@ export async function CatalogPage({ type, params }: {
                 })}
               </nav>
               <nav aria-label={siteSay(locale, 'Modo de exibição')} className="flex gap-1">
-                {harm ? <Link href={to({ vista: 'colateral' })} className={chip(query.vista === 'colateral')} aria-current={query.vista === 'colateral' ? 'true' : undefined}><ListTree className="size-3.5" aria-hidden />{siteSay(locale, 'Por colateral')}</Link> : null}
-                <Link href={to({ vista: 'grade' })} className={chip(query.vista === 'grade')} aria-current={query.vista === 'grade' ? 'true' : undefined}><LayoutGrid className="size-3.5" aria-hidden />{siteSay(locale, 'Grade')}</Link>
-                <Link href={to({ vista: 'tabela' })} className={chip(query.vista === 'tabela')} aria-current={query.vista === 'tabela' ? 'true' : undefined}><Table2 className="size-3.5" aria-hidden />{siteSay(locale, 'Tabela')}</Link>
+                {harm ? (
+                  <Link
+                    href={to({ vista: 'colateral' })}
+                    className={chip(query.vista === 'colateral')}
+                    aria-current={query.vista === 'colateral' ? 'true' : undefined}
+                  >
+                    <ListTree className="size-3.5" aria-hidden />
+                    {siteSay(locale, 'Por colateral')}
+                  </Link>
+                ) : null}
+                {peptide ? (
+                  <Link
+                    href={to({ vista: 'lista' })}
+                    className={chip(query.vista === 'lista')}
+                    aria-current={query.vista === 'lista' ? 'true' : undefined}
+                  >
+                    <List className="size-3.5" aria-hidden />
+                    {siteSay(locale, 'Lista')}
+                  </Link>
+                ) : null}
+                <Link
+                  href={to({ vista: 'grade' })}
+                  className={chip(query.vista === 'grade')}
+                  aria-current={query.vista === 'grade' ? 'true' : undefined}
+                >
+                  <LayoutGrid className="size-3.5" aria-hidden />
+                  {siteSay(locale, 'Grade')}
+                </Link>
+                <Link
+                  href={to({ vista: 'tabela' })}
+                  className={chip(query.vista === 'tabela')}
+                  aria-current={query.vista === 'tabela' ? 'true' : undefined}
+                >
+                  <Table2 className="size-3.5" aria-hidden />
+                  {siteSay(locale, 'Tabela')}
+                </Link>
               </nav>
             </div>
           </div>

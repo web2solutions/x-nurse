@@ -36,6 +36,10 @@ describe('foods classified by diet (023/FR-004, AC-004.2)', () => {
     expect(limitsOf.size).toBe(8);
   });
 
+  it('reviews every food the public list seeds (023/AC-004.2)', () => {
+    expect([...bySource.keys()].sort()).toEqual(rows.map((row) => row.sourceId).sort());
+  });
+
   it('fits no food in a diet that leaves it out, and no doubt is read as a fit', () => {
     const broken = rows.flatMap((row, index) => {
       const { name, category, doubts = {} } = file.foods[index]!;

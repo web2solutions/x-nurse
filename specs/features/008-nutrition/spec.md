@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 - **Related:** decision 0007, 001-mvp-domain, 002-platform-backend, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training, 015-food-catalog-corrections, 017-keto-foods, 019-hosted-catalog-seed, 023-controle-de-danos, Linear XNU-312, Linear XNU-348
 
 Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "008 Nutrition"). Implementation follows the prerequisites in plan §10.
@@ -76,7 +76,7 @@ A member needs a food diary and a daily target computed from their own measureme
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | The shared food catalog has a Portuguese name and an English name, either of which may be absent and is then a gap rather than a translation. Per 100 g it stores calories, protein, carbohydrate, fat, collagen, vitamins A, C, E, K, D, B1, B2, B3, B5, B6, B9, and B12, and the minerals iron, zinc, manganese, magnesium, calcium, phosphorus, potassium, sodium, selenium, and copper. Per 100 g it stores the amino acids leucine, isoleucine, valine, threonine, lysine, methionine, phenylalanine, tryptophan, histidine, tyrosine, glycine, arginine, and citrulline. The category is one of Carnes, Laticínios, Grãos, Frutas, Vegetais, Leguminosas, Oleaginosas, Óleos e Gorduras, Bebidas, Doces, Frutos do Mar, Outros, or Suplementos. The serving unit is `g`, `scoop`, or `unit`, plus the serving size in grams. A null nutrient stays null. A zero stays zero. | Must |
+| FR-001 | The shared food catalog has a Portuguese name and an English name, either of which may be absent and is then a gap rather than a translation. Per 100 g it stores calories, protein, carbohydrate, fat, collagen, vitamins A, C, E, K, D, B1, B2, B3, B5, B6, B9, and B12, and the minerals iron, zinc, manganese, magnesium, calcium, phosphorus, potassium, sodium, selenium, and copper. Per 100 g it stores the amino acids leucine, isoleucine, valine, threonine, lysine, methionine, phenylalanine, tryptophan, histidine, tyrosine, glycine, arginine, and citrulline. The category is one of Carnes, Ovos, Laticínios, Grãos, Frutas, Vegetais, Leguminosas, Oleaginosas, Óleos e Gorduras, Bebidas, Doces, Frutos do Mar, Outros, or Suplementos. The serving unit is `g`, `scoop`, or `unit`, plus the serving size in grams. A null nutrient stays null. A zero stays zero. | Must |
 | FR-002 | The eaten quantity is stored in grams, at most three decimal places. Display units are g, oz, lb, scoop, and unit. One ounce is 28.349523125 g. One pound is 453.59237 g. A scoop or unit entry is refused while the serving size is missing or still the marked default. A mass entry is allowed. Grams are what the diary stores. | Must |
 | FR-003 | A diary entry belongs to one member and one local day. It stores the food, the grams, and the nutrients scaled from the working per-100 g values at save time. A later catalog edit does not change that entry. The member edits or deletes their own entry. The entry may name a meal, a time, and an own food, and it can be written for a past day (014/FR-001 to FR-004, FR-012). | Must |
 | FR-004 | Amino acids and collagen are stored and shown as detail. They are not added to protein. | Must |
@@ -290,3 +290,4 @@ The owner approved the 2026-12-25 amendment. The defaults that close it are: the
 | 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
 | 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |
 | 2026-12-26 | Amendment (XNU-396, XNU-445): the diet marks of FR-014 follow the review of 023/FR-004, and FR-014 with AC-014.8 reads 100 g against one stated reference profile. The owner asked for a single profile, for its sex and age on the screen, for the account as the way to personal values, and for a source with authority in nutrition, which kept the Dietary Reference Intakes. Approved on 2026-12-26. | Claude Code for Eduardo Almeida |
+| 2026-12-27 | Amendment (XNU-448): FR-001. Ovos is a category of the shared food catalog, as 023/AC-002.9 already names that group. Status stays Implementing. | Grok Build for Eduardo Almeida |

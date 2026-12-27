@@ -260,11 +260,9 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         ) : null}
         {(page.duplicateName ?? listed?.duplicateName) ? <NamesakeNotice locale={locale} /> : null}
         <GlycemicValue food={page} locale={locale} />
-        {listed ? (
-          <>
-            <DietMarks diets={listed.diets} locale={locale} />
-            {listed.diets?.length ? <p className="mt-1.5 text-xs text-muted">{siteSay(locale, portionNote)}</p> : null}
-          </>
+        <DietMarks diets={page.diets} locale={locale} />
+        {page.diets?.length ? (
+          <p className="mt-1.5 text-xs text-muted">{siteSay(locale, portionNote)}</p>
         ) : null}
         <div className="mt-2 flex flex-wrap gap-2">
           {page.nameGaps.map((gap) => (
@@ -448,7 +446,14 @@ function FoodTable({ list, locale }: { list: PublicFoodSummary[]; locale: Locale
 export async function NutritionFoodList({ params }: { params: FoodParams }) {
   const locale = await requestLocale();
   const query = readFoodQuery(params);
-  const [bank, notes] = await Promise.all([catalog.publicFoods(), catalog.publicDiets()]);
+  const bank = await catalog.publicFoods();
+  let notes: Awaited<ReturnType<typeof catalog.publicDiets>> = [];
+  let notesFailed = false;
+  try {
+    notes = await catalog.publicDiets();
+  } catch {
+    notesFailed = true;
+  }
   if (bank.length === 0) notFound();
   const matched = query.q ? await catalog.publicFoods(query.q) : bank;
   const list = narrowFoods(matched, query);
@@ -480,6 +485,7 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
           groups={groups}
           diets={diets}
           notes={notes}
+          notesFailed={notesFailed}
         />
         <ActiveFoodFilters filters={filters} clear={publicClear} />
         <FoodBoard

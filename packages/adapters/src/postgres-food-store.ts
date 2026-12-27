@@ -32,6 +32,7 @@ type FoodRow = {
   scientific_name: string | null;
   glycemic_index: string | number | null;
   glycemic_rank: string | null;
+  diets: string[] | string | null;
 };
 
 type NutrientRow = {
@@ -61,7 +62,8 @@ type ConfirmationRow = {
 
 const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_unit,
   serving_size_grams, serving_marked_default, snapshot_serving_unit,
-  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index, glycemic_rank`;
+  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index, glycemic_rank,
+  diets`;
 
 /** Lower case with the Portuguese accents removed, on either side of a comparison. */
 const plain = (expression: string): string => (
@@ -679,6 +681,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
       glycemicCommunity: row.glycemic_rank === 'community',
       ingredientScientificNames,
+      diets: row.diets === null ? null : TextArray.read(row.diets),
       leftoverPharmacopoeia: supplement || LeftoverPharmacopoeiaFood.matches(sourceIds),
     });
   }
