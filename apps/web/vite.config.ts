@@ -26,6 +26,16 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify(googleClientId),
       'import.meta.env.VITE_GOOGLE_GIS_URL': JSON.stringify(googleGisUrl),
     },
+    build: {
+      // 032 live copy pushed the customer entry over Workbox's 2 MiB precache limit.
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            return id.includes('live-copy') ? 'live-copy' : undefined;
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
