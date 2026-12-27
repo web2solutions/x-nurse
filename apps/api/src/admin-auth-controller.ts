@@ -1,5 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import type { AttemptLimits, OperatorSignIn, OperatorSession } from '@x-nurse/application';
-import { adminEnrollRequestSchema, adminRemoveFactorRequestSchema, adminSignInRequestSchema } from '@x-nurse/contracts';
+import {
+  adminEnrollRequestSchema, adminRemoveFactorRequestSchema, adminSignInRequestSchema,
+  operatorCsrfCookieName,
+} from '@x-nurse/contracts';
 import {
   addressOf, rateLimited, type ApiRequest, type ApiResponse,
 } from './router';
@@ -13,6 +17,7 @@ const fail = (status: number, code: string): ApiResponse => ({
 export const operatorRenewCookie = '__Host-xn_op_renew';
 
 const cookieBase = 'Path=/; HttpOnly; Secure; SameSite=Strict';
+const markerBase = 'Path=/; Secure; SameSite=Strict';
 
 /**
  * Operator sign-in routes (003/FR-002, FR-033). The access token is a random bearer value kept
@@ -75,7 +80,7 @@ export default class AdminAuthController {
     const renewal = AdminAuthController.#cookie(request);
     const session = renewal ? await this.#operators.renew(renewal) : null;
     if (!session) {
-      return { ...fail(401, 'session_ended'), headers: { 'set-cookie': AdminAuthController.#clearCookie() } };
+      return { ...fail(401, 'session_ended'), headers: { 'set-cookie': AdminAuthController.#clearCookies() } };
     }
     return AdminAuthController.#issued(session);
   }
@@ -112,12 +117,13 @@ export default class AdminAuthController {
     const token = AdminAuthController.#bearer(request);
     const renewal = AdminAuthController.#cookie(request);
     const origin = AdminAuthController.#origin(request);
-    if (token) {
-      await this.#operators.signOut(token, origin);
-    } else if (renewal) {
+    if (renewal) {
       await this.#operators.signOutRenewal(renewal, origin);
     }
-    return { status: 204, body: null, headers: { 'set-cookie': AdminAuthController.#clearCookie() } };
+    if (token) {
+      await this.#operators.signOut(token, origin);
+    }
+    return { status: 204, body: null, headers: { 'set-cookie': AdminAuthController.#clearCookies() } };
   }
 
   static #issued(session: OperatorSession | { status: string }): ApiResponse {
@@ -128,15 +134,24 @@ export default class AdminAuthController {
     if (!renewal) {
       return { status: 200, body };
     }
+    const csrfToken = randomUUID();
     return {
       status: 200,
-      body,
-      headers: { 'set-cookie': `${operatorRenewCookie}=${renewal}; ${cookieBase}` },
+      body: { ...body, csrfToken },
+      headers: {
+        'set-cookie': [
+          `${operatorRenewCookie}=${renewal}; ${cookieBase}`,
+          `${operatorCsrfCookieName}=${csrfToken}; ${markerBase}`,
+        ],
+      },
     };
   }
 
-  static #clearCookie(): string {
-    return `${operatorRenewCookie}=; ${cookieBase}; Max-Age=0`;
+  static #clearCookies(): string[] {
+    return [
+      `${operatorRenewCookie}=; ${cookieBase}; Max-Age=0`,
+      `${operatorCsrfCookieName}=; ${markerBase}; Max-Age=0`,
+    ];
   }
 
   static #cookie(request: ApiRequest): string | null {

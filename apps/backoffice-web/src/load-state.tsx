@@ -33,7 +33,7 @@ export function DeskSkeleton({
   label, rows = 8, bar = true,
 }: { label: string; rows?: number; bar?: boolean }) {
   return (
-    <div className="space-y-3" role="status" aria-label={label} data-testid="desk-skeleton">
+    <div className="space-y-3" aria-busy="true" aria-label={label} data-testid="desk-skeleton">
       {bar ? <LoadBar label={label} /> : null}
       <div className="flex flex-wrap gap-2">
         <Skeleton className="h-8 w-28" />
@@ -55,7 +55,7 @@ export function PanelSkeleton({ label }: { label: string }) {
   return (
     <div
       className="space-y-3 rounded-xl border border-border bg-card p-4"
-      role="status"
+      aria-busy="true"
       aria-label={label}
       data-testid="panel-skeleton"
     >
@@ -71,7 +71,7 @@ export function PanelSkeleton({ label }: { label: string }) {
 /** Skeleton of the signed-in shell while the session renews. */
 export function SessionSkeleton({ label }: { label: string }) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]" role="status" aria-label={label} data-testid="session-skeleton">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]" aria-busy="true" aria-label={label} data-testid="session-skeleton">
       <aside aria-hidden className="hidden h-dvh flex-col gap-3 border-r border-border bg-surface p-4 lg:flex">
         <Skeleton className="h-8 w-28" />
         <Skeleton className="h-9 w-full" />

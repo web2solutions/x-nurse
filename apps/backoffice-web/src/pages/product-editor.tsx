@@ -585,7 +585,14 @@ export function ProductEditorPage() {
     event.preventDefault();
     const input = read(event.currentTarget, guideValues, product);
     if ((product?.type ?? chosenType ?? presetType) === 'peptide') {
-      input.reconstitution = reconstitutionPayload(prepRows);
+      const nextPrep = reconstitutionPayload(prepRows);
+      const storedPrep = product?.guide && typeof product.guide === 'object'
+        ? Reflect.get(product.guide, 'reconstitution')
+        : undefined;
+      // An untouched empty form must not turn a stored null into an empty list (005/AC-019.1).
+      if (nextPrep.length > 0 || Array.isArray(storedPrep)) {
+        input.reconstitution = nextPrep;
+      }
       input.syringe = syringePayload(syringe);
     }
     const savedType = product?.type ?? chosenType ?? presetType;
@@ -697,7 +704,8 @@ export function ProductEditorPage() {
     if (location.hash !== `#${tab}`) {
       go(`${location.pathname}${location.search}#${tab}`, { replace: true });
     }
-  }, [go, invalid, location.hash, location.pathname, location.search]);
+    // Jump when a refusal names a field. A later tab click stays on the tab the operator chose.
+  }, [go, invalid, location.pathname, location.search]);
 
   const trailType = product?.type ?? (presetType || null);
   const trailDomain = trailType ? domainOfType(trailType) : null;
@@ -741,8 +749,9 @@ export function ProductEditorPage() {
   ));
   const currentCategory = categories.filter((category) => category.id === product?.categoryId);
   let categoryChoices = categories;
-  if (sheetType && domainProducts.length > 0) {
-    categoryChoices = categoriesForDomain(categories, domainProducts, product?.categoryId ?? null);
+  // A new product must be able to use a category that has no product yet.
+  if (product && sheetType && domainProducts.length > 0) {
+    categoryChoices = categoriesForDomain(categories, domainProducts, product.categoryId);
   } else if (product) {
     categoryChoices = currentCategory;
   }

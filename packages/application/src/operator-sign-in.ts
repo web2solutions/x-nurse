@@ -194,7 +194,14 @@ export default class OperatorSignIn {
     }
     const renewalHash = tokens.hash(renewal);
     const found = await store.findRenewal(renewalHash);
-    if (!found || found.ended) {
+    if (!found) {
+      const spent = store.findSpentRenewal ? await store.findSpentRenewal(renewalHash) : null;
+      if (spent && store.endSessionById) {
+        await store.endSessionById(spent.sessionId, clock.now());
+      }
+      return null;
+    }
+    if (found.ended) {
       return null;
     }
     const now = clock.now();
@@ -218,6 +225,9 @@ export default class OperatorSignIn {
       tokens.hash(nextRenewal),
       now,
     )) {
+      if (store.endSessionById) {
+        await store.endSessionById(found.sessionId, now);
+      }
       return null;
     }
     return {
@@ -236,8 +246,13 @@ export default class OperatorSignIn {
     if (!store.findRenewal) {
       return;
     }
-    const found = await store.findRenewal(tokens.hash(renewal));
+    const renewalHash = tokens.hash(renewal);
+    const found = await store.findRenewal(renewalHash);
     if (!found || found.ended) {
+      const spent = store.findSpentRenewal ? await store.findSpentRenewal(renewalHash) : null;
+      if (spent && store.endSessionById) {
+        await store.endSessionById(spent.sessionId, this.#ports.clock.now());
+      }
       return;
     }
     const operator = await store.findById(found.operatorId);

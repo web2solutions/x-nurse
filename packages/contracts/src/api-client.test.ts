@@ -231,11 +231,19 @@ describe('api client', () => {
     const replies: [number, unknown][] = [
       [200, { status: 'code_required' }],
       [200, {
-        status: 'signed_in', token: 't', email: 'root@example.com', roles: ['super admin'],
+        status: 'signed_in',
+        token: 't',
+        email: 'root@example.com',
+        roles: ['super admin'],
+        csrfToken: 'op-csrf',
       }],
       [200, { email: 'root@example.com', roles: ['super admin'] }],
       [200, {
-        status: 'signed_in', token: 't2', email: 'root@example.com', roles: ['super admin'],
+        status: 'signed_in',
+        token: 't2',
+        email: 'root@example.com',
+        roles: ['super admin'],
+        csrfToken: 'op-csrf-2',
       }],
       [204, null],
       [401, { code: 'session_ended', fields: [] }],
@@ -260,7 +268,9 @@ describe('api client', () => {
       'http://api.test/v1/admin/auth/sign-out',
       'http://api.test/v1/admin/me',
     ]);
+    expect((calls[3]!.init!.headers as Record<string, string>)['x-csrf-token']).toBe('op-csrf');
     expect((calls[4]!.init!.headers as Record<string, string>).authorization).toBe('Bearer t');
+    expect((calls[4]!.init!.headers as Record<string, string>)['x-csrf-token']).toBe('op-csrf-2');
   });
 });
 

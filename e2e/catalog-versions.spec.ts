@@ -38,7 +38,6 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
   await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
@@ -78,6 +77,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
 
+  await openSheetTab(page, 'Proveniência');
   await expect(page.getByTestId('product-history-list')).toHaveCount(0);
   await expect(page.getByText('Ainda não publicado.')).toBeVisible();
   await publish(page, request, 1);
@@ -101,6 +101,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await visitor.reload();
   await expect(visitor.getByText('8 horas', { exact: true }).first()).toBeVisible();
   await expect(visitor.getByText('4 horas', { exact: true })).toHaveCount(0);
+  await openSheetTab(page, 'Proveniência');
   const history = page.getByTestId('product-history-list');
   await expect(history.getByText('Versão 2')).toBeVisible();
   await expect(history.getByText('Versão 1')).toBeVisible();
@@ -133,6 +134,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
 
   // Publishing the restored draft keeps version 3; the publications hold all three versions.
   await publish(page, request, 3);
+  await openSheetTab(page, 'Proveniência');
   await expect(history.getByRole('listitem')).toHaveCount(3);
   await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -185,7 +187,7 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
   const types = ['peptide', 'steroid', 'SARM', 'supplement', 'supply', 'blend'];
   await types.reduce(async (previous, type) => {
     await previous;
-    await page.getByRole('link', { name: 'Novo produto' }).first().click();
+    await page.goto(`${backoffice}/catalogo/novo`);
     const name = `Product ${type} ${suffix}`;
     await page.getByLabel('Nome', { exact: true }).fill(name);
     await page.getByLabel('Slug', { exact: true }).fill(`product-${type.toLowerCase()}-${suffix}`);
@@ -216,13 +218,21 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
       expect((await refused.json() as { fields: string[] }).fields).toContain('type');
     }
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    await expect(field).toHaveValue(type);
+    const typeLabel = {
+      peptide: 'Peptídeo',
+      steroid: 'Esteroide',
+      SARM: 'SARM',
+      supplement: 'Suplemento',
+      supply: 'Insumo',
+      blend: 'Blend',
+    }[type];
+    await expect(page.locator('p').filter({ hasText: 'Tipo' }).filter({ hasText: typeLabel })).toBeVisible();
     await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
     await page.getByRole('link', { name: 'Peptídeos' }).first().click();
   }, Promise.resolve());
 
   // 009/FR-019: each product type has its own catalog, including blends.
-  await page.getByRole('link', { name: 'Blends' }).click();
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Blends' }).click();
   await expect(page).toHaveURL(/\/farmacologia\/blends$/u);
   await page.getByLabel('Buscar neste catálogo').fill(`Product blend ${suffix}`);
   await expect(page.getByTestId('catalog-table').getByRole('link')).toHaveText([`Product blend ${suffix}`]);

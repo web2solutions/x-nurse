@@ -82,7 +82,7 @@ test('XNU-157 affiliate side: link, click, commission at sign-up, payout request
   expect(unknown.status()).toBe(204);
 
   // Finance approves the commission; the balance becomes available.
-  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Painel' }).click();
+  await page.getByRole('navigation', { name: 'Principal' }).locator('a[href="/painel"]').click();
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Afiliados' }).click();
   await page.getByTestId(`affiliate-row-${code}`).click();
   const detail = page.getByTestId('affiliate-detail');

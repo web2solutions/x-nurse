@@ -72,8 +72,8 @@ export function OfficeSessionProvider({ children }: { children: ReactNode }) {
     };
   }, [start]);
   const signOut = useCallback(async () => {
+    await api.adminSignOut(token ?? undefined).catch(() => undefined);
     if (token) {
-      await api.adminSignOut(token).catch(() => undefined);
       sessionEndedToast(false);
     }
     setSession(null);

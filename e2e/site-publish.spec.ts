@@ -39,8 +39,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('');
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
+  await expect(page.getByLabel('Tipo', { exact: true })).toHaveCount(0);
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
   await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');

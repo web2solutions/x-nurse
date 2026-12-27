@@ -45,6 +45,7 @@ export {
   confirmRequestSchema,
   confirmResponseSchema,
   csrfCookieName,
+  operatorCsrfCookieName,
   csrfHeaderName,
   forgotPasswordRequestSchema,
   forgotPasswordResponseSchema,

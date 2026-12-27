@@ -410,6 +410,8 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       await click(host, `${row} button[aria-label="Abrir linha"]`);
       await press(host, 'Edição');
       expect(field(host, id(`muscle-${exercise.id}`)).readOnly).toBe(true);
+      await press(host, 'Lançamento');
+      await waitFor(host, id('launch-state'));
       expect(host.querySelector(id('launch-toggle'))).toBeNull();
       expect(host.querySelector(id(`retire-exercise-${exercise.id}`))).toBeNull();
     }, support);

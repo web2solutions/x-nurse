@@ -530,7 +530,14 @@ describe('api composition root', () => {
       const issued = enrolled.headers.getSetCookie().find((cookie) => cookie.startsWith('__Host-xn_op_renew='));
       expect(issued).toContain('HttpOnly');
       const renewal = issued?.split(';')[0] ?? '';
-      const renewed = await post('/v1/admin/auth/renew', {}, { cookie: renewal });
+      const marker = enrolled.headers.getSetCookie()
+        .find((cookie) => cookie.startsWith('__Host-xn_op_csrf='))?.split(';')[0] ?? '';
+      expect(marker).toContain('__Host-xn_op_csrf=');
+      expect((await post('/v1/admin/auth/renew', {}, { cookie: renewal })).status).toBe(403);
+      const renewed = await post('/v1/admin/auth/renew', {}, {
+        cookie: `${renewal}; ${marker}`,
+        'x-csrf-token': marker.slice('__Host-xn_op_csrf='.length),
+      });
       expect(renewed.status).toBe(200);
       const next = await renewed.json() as { token: string };
       expect(next.token).not.toBe(session.token);
@@ -538,6 +545,8 @@ describe('api composition root', () => {
         .toBe(401);
       const rotated = renewed.headers.getSetCookie().find((cookie) => cookie.startsWith('__Host-xn_op_renew='));
       expect(rotated?.split(';')[0]).not.toBe(renewal);
+      const rotatedMarker = renewed.headers.getSetCookie()
+        .find((cookie) => cookie.startsWith('__Host-xn_op_csrf='))?.split(';')[0] ?? '';
 
       const bearer = { authorization: `Bearer ${next.token}` };
       const me = await fetch(`${base}/v1/admin/me`, { headers: bearer });
@@ -546,13 +555,44 @@ describe('api composition root', () => {
       expect((await post('/v1/admin/auth/sign-in', credentials)).status).toBe(200);
       const signedOut = await post('/v1/admin/auth/sign-out', {}, {
         ...bearer,
-        cookie: rotated?.split(';')[0] ?? '',
+        cookie: `${rotated?.split(';')[0] ?? ''}; ${rotatedMarker}`,
+        'x-csrf-token': rotatedMarker.slice('__Host-xn_op_csrf='.length),
       });
       expect(signedOut.status).toBe(204);
       expect(signedOut.headers.getSetCookie().some((cookie) => cookie.startsWith('__Host-xn_op_renew=;'))).toBe(true);
       expect((await post('/v1/admin/auth/sign-out', {})).status).toBe(204);
       expect((await fetch(`${base}/v1/admin/me`, { headers: bearer })).status).toBe(401);
-      expect((await post('/v1/admin/auth/renew', {}, { cookie: rotated?.split(';')[0] ?? '' })).status).toBe(401);
+      expect((await post('/v1/admin/auth/renew', {}, {
+        cookie: `${rotated?.split(';')[0] ?? ''}; ${rotatedMarker}`,
+        'x-csrf-token': rotatedMarker.slice('__Host-xn_op_csrf='.length),
+      })).status).toBe(401);
+
+      const again = await post('/v1/admin/auth/sign-in', {
+        ...credentials,
+        code: totp(enroll.secret, new Date(Date.now() + 30_000)),
+      });
+      expect(again.status).toBe(200);
+      const againRenewal = again.headers.getSetCookie()
+        .find((cookie) => cookie.startsWith('__Host-xn_op_renew='))?.split(';')[0] ?? '';
+      const againMarker = again.headers.getSetCookie()
+        .find((cookie) => cookie.startsWith('__Host-xn_op_csrf='))?.split(';')[0] ?? '';
+      const againSession = await again.json() as { token: string };
+      const againRenewed = await post('/v1/admin/auth/renew', {}, {
+        cookie: `${againRenewal}; ${againMarker}`,
+        'x-csrf-token': againMarker.slice('__Host-xn_op_csrf='.length),
+      });
+      expect(againRenewed.status).toBe(200);
+      const live = await againRenewed.json() as { token: string };
+      const liveMarker = againRenewed.headers.getSetCookie()
+        .find((cookie) => cookie.startsWith('__Host-xn_op_csrf='))?.split(';')[0] ?? '';
+      expect((await post('/v1/admin/auth/renew', {}, {
+        cookie: `${againRenewal}; ${liveMarker}`,
+        'x-csrf-token': liveMarker.slice('__Host-xn_op_csrf='.length),
+      })).status).toBe(401);
+      expect((await fetch(`${base}/v1/admin/me`, {
+        headers: { authorization: `Bearer ${live.token}` },
+      })).status).toBe(401);
+      expect(againSession.token).not.toBe(live.token);
 
       const [audit] = await database.query(
         "SELECT origin FROM audit_events WHERE action = 'operator_second_factor_enrolled'",

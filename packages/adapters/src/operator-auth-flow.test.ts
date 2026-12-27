@@ -172,6 +172,7 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     expect(renewed?.token).not.toBe(opened.token);
     await expect(signIn.session(opened.token)).resolves.toBeNull();
     await expect(signIn.renew(opened.renewal)).resolves.toBeNull();
+    await expect(signIn.session(renewed?.token ?? '')).resolves.toBeNull();
     now = new Date(now.getTime() + 30 * minute);
     await expect(signIn.renew(renewed?.renewal ?? '')).resolves.toBeNull();
   });

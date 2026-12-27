@@ -97,7 +97,7 @@ test('XNU-67 affiliate finance decides commissions and payouts (AC-017.1)', asyn
 
   // The decisions are stored: leave and come back.
   await page.keyboard.press('Escape');
-  await nav.getByRole('link', { name: 'Painel' }).click();
+  await nav.locator('a[href="/painel"]').click();
   await nav.getByRole('link', { name: 'Afiliados' }).click();
   await page.getByTestId(`affiliate-row-${code}`).click();
   await expect(page.getByTestId(`payout-${ids.requested}`)).toContainText('Motivo: Conta bancária divergente');

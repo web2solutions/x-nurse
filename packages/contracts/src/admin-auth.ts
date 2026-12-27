@@ -28,6 +28,7 @@ export const adminSessionSchema = z.object({
   token: z.string().min(1),
   email: z.string(),
   roles: z.array(z.string()),
+  csrfToken: z.string().min(1).optional(),
 });
 
 export const adminSignInResponseSchema = z.discriminatedUnion('status', [

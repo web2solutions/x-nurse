@@ -203,6 +203,7 @@ test('each role sees only its areas, and an area outside the role shows the deni
   // Support reads training without the save, retire or launch controls (catalog:write).
   await page.getByRole('link', { name: 'Exercícios', exact: true }).click();
   await expect(page.getByTestId('training-read-only')).toBeVisible();
+  await page.getByRole('tab', { name: 'Lançamento', exact: true }).click();
   await expect(page.getByTestId('launch-state')).toBeVisible();
   await expect(page.getByTestId('launch-toggle')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Salvar|Aposentar/u })).toHaveCount(0);
@@ -249,8 +250,7 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Visual ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-visual-${suffix}`);
-  await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('');
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
+  await expect(page.getByLabel('Tipo', { exact: true })).toHaveCount(0);
   await page.getByLabel('Categoria').selectOption({ label: categoryPt });
   await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');

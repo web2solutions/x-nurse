@@ -280,12 +280,12 @@ export async function signInCatalogEditorUi(page: Page, email: string): Promise<
   }
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Alimentos' }).first().click();
-  await expect(page).toHaveURL(/\/alimentos$/u);
+  await expect(page).toHaveURL(/\/nutricao\/alimentos$/u);
 }
 
 /** The food desk pages 25 rows. A named row is found by search (009/FR-019). */
 export async function findFood(page: Page, name: string, foodId: string): Promise<void> {
-  await page.getByLabel('Buscar por nome em português ou inglês').fill(name);
+  await page.getByLabel('Buscar', { exact: true }).fill(name);
   await expect(page.getByTestId(`food-row-${foodId}`)).toBeVisible();
 }
 

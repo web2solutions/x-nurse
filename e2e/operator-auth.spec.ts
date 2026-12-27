@@ -128,6 +128,7 @@ test('an operator enrolls a second factor, signs in with a fresh code, and a reu
       { action: 'operator_sign_in', result: 'allowed' },
       { action: 'operator_sign_out', result: 'allowed' },
       { action: 'operator_sign_in', result: 'allowed' },
+      { action: 'operator_sign_out', result: 'allowed' },
       { action: 'operator_sign_in', result: 'rejected' },
     ]);
   } finally {
