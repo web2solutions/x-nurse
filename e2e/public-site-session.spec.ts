@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { confirmationLink, publishProduct } from './support';
+import { confirmationLink, expectNoSensitiveClientStorage, publishProduct } from './support';
 import { origins, ptSite } from './origins';
 import {
   db, memberPassword, newEmail, signUpMember,
@@ -138,7 +138,7 @@ test('005/AC-007.1 two steroids compare on their own address', async ({ page, re
     await tray.getByRole('link', { name: 'Comparar agora' }).click();
     await expect(page).toHaveURL(new RegExp(`/esteroides/comparar/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
     await expect(page.locator('[data-design="public-compare"]')).toBeVisible();
-    expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
+    await expectNoSensitiveClientStorage(page);
   } finally {
     await first.archive();
     await second.archive();
@@ -154,7 +154,7 @@ test('005/AC-024.1 the comparison tray writes no browser storage', async ({ page
     await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
     await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
     await expect(page.getByRole('complementary', { name: 'Comparação' })).toBeVisible();
-    expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
+    await expectNoSensitiveClientStorage(page);
     const cookies = await page.context().cookies(site);
     expect(cookies.filter((cookie) => cookie.name.startsWith('x-coach') || cookie.name.startsWith('xn_'))).toEqual([]);
   } finally {

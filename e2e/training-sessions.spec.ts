@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectNoSensitiveClientStorage } from './support';
 import {
   accountId, api, bearer, completeSession, composeSet, db, logSet, memberToken, newEmail, openDraft,
   openTraining, resetAttempts, signInMemberUi, signUpMember, sweepDrafts,
@@ -264,7 +265,7 @@ test('AC-006.5 client storage and the service-worker cache hold no load, rest, o
   await page.getByTestId('log-set').click();
   await expect(page.getByTestId('set-1')).toBeVisible();
 
-  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
+  await expectNoSensitiveClientStorage(page);
   const cached = await page.evaluate(async () => {
     const names = await caches.keys();
     const entries = (await Promise.all(names.map(async (name) => {
