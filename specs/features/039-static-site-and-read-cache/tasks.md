@@ -15,6 +15,12 @@
 | T-006.1 | Slow statements of the catalog and of the foods: a guide is opened once for each row (XNU-497) | NFR-001 | T-001 | Store tests; `EXPLAIN` before and after: 294 ms to 50 ms over 503 products |
 | T-007 | Stress test before and after | NFR-001 | T-006 | Numbers in this file |
 
+## Findings
+
+| Finding | Mitigation |
+| --- | --- |
+| A page made inside the call that forgets the tags showed the former content (AC-002.1) | Two calls, `{ tags }` and then `{ changed }`; `e2e/site-cache/static-pages.spec.ts` publishes and reads the page |
+
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task

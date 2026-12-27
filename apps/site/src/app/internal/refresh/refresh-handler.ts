@@ -1,4 +1,4 @@
-import { contentGroups, siteCallSchema } from '@x-nurse/contracts';
+import { siteCallSchema } from '@x-nurse/contracts';
 import type StaticPages from '../../../lib/pages/static-pages';
 
 /**
@@ -71,13 +71,11 @@ export type RefreshSinks = {
 const refused = (status: number) => new Response(null, { status });
 
 /** One page or all of them, on the word of an operator (039/FR-003). */
-async function generate(target: string, { revalidate, pages }: RefreshSinks): Promise<Response> {
+async function generate(target: string, pages: RefreshPages | null): Promise<Response> {
   if (!pages) return Response.json({ code: 'pages_off' }, { status: 409 });
   if (target !== 'all' && !(await pages.list()).includes(target)) {
     return Response.json({ code: 'not_found' }, { status: 404 });
   }
-  // The operator asks because something is old, so no read that was kept answers now.
-  contentGroups.forEach(revalidate);
   if (target === 'all') {
     return await pages.all('operator') ? refused(202)
       : Response.json({ code: 'running' }, { status: 409 });
@@ -109,11 +107,15 @@ export default async function handleRefresh(
     return Response.json(pages
       ? { kept: true, ...pages.state(), addresses: await pages.list() } : { kept: false });
   }
-  if ('generate' in asked.data) return generate(asked.data.generate, sinks);
-  asked.data.tags.forEach(sinks.revalidate);
+  if ('generate' in asked.data) return generate(asked.data.generate, sinks.pages);
+  if ('tags' in asked.data) {
+    // Next forgets them after this answer, so a page made here would still show the old content.
+    asked.data.tags.forEach(sinks.revalidate);
+    return refused(204);
+  }
   try {
     // The answer is the confirmation of the backoffice, so the pages come before it.
-    await sinks.pages?.changed(asked.data.tags);
+    await sinks.pages?.changed(asked.data.changed);
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'unknown error';
     return Response.json({ code: 'page_failed', reason }, { status: 502 });

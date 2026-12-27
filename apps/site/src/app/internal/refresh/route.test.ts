@@ -2,7 +2,7 @@ import {
   afterEach, beforeEach, describe, expect, it,
 } from 'bun:test';
 import { createHmac } from 'node:crypto';
-import handleRefresh from './refresh-handler';
+import handleRefresh, { type RefreshPages } from './refresh-handler';
 
 const secrets = ['site-refresh-secret-0000000000000001', 'site-refresh-secret-0000000000000002'];
 
@@ -44,6 +44,27 @@ describe('POST /internal/refresh', () => {
     const answer = await call(body, sign(secrets[0] ?? '', at, body), at, revalidated);
     expect(answer.status).toBe(204);
     expect(revalidated).toEqual(['catalog', 'editorial:term']);
+  });
+
+  it('makes the pages only in a call of its own (039/AC-002.1)', async () => {
+    const made: (readonly string[])[] = [];
+    const pages = { changed: async (groups: readonly string[]) => { made.push(groups); } };
+    const send = (body: string) => {
+      const at = now();
+      return handleRefresh(new Request('http://site.test/internal/refresh', {
+        method: 'POST',
+        headers: { 'x-timestamp': at, 'x-signature': sign(secrets[0]!, at, body) },
+        body,
+      }), {
+        revalidate: (tag) => { revalidated.push(tag); },
+        pages: pages as unknown as RefreshPages,
+      });
+    };
+    expect((await send('{"tags":["catalog"]}')).status).toBe(204);
+    expect(made).toEqual([]);
+    expect((await send('{"changed":["catalog"]}')).status).toBe(204);
+    expect(made).toEqual([['catalog']]);
+    expect(revalidated).toEqual(['catalog']);
   });
 
   it('accepts the previous rotation secret and refuses a foreign one', async () => {

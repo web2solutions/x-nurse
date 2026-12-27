@@ -12,6 +12,7 @@ import {
   DevicePush, GuideRecommendations, NutritionReminderRun, OperatorSignIn, ReadCache, SiteRefresh,
   type AuthPorts,
 } from '@x-nurse/application';
+import { contentGroups } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import type ApiConfig from './api-config';
 import CustomerGate from './customer-gate';
@@ -161,6 +162,8 @@ export default class SharedServices {
       fetchImpl,
       config.siteInternalOrigins,
       config.siteRefreshSecrets,
+      undefined,
+      contentGroups,
     );
     // The signed site refresh between a public-content write and its confirmation (002/FR-024):
     // one call to each instance of the site, and a retry queue the sweep drains as app_job.

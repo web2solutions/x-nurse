@@ -27,7 +27,10 @@ export const siteRefreshStatusSchema = z.object({
 
 /** One signed call from the API to the site (002/FR-024, 039/FR-003). */
 export const siteCallSchema = z.union([
+  /** The instance forgets its reads. It forgets them when the call ends, and not before. */
   z.object({ tags: z.array(z.string().min(1).max(256)) }).strict(),
+  /** Makes the pages of changed content, in a call of its own after every instance forgot. */
+  z.object({ changed: z.array(z.string().min(1).max(256)) }).strict(),
   /** `all`, or the address of one page. */
   z.object({ generate: z.union([z.literal('all'), z.string().regex(/^\//u).max(300)]) }).strict(),
   z.object({ state: z.literal(true) }).strict(),

@@ -2,7 +2,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SiteCaller, SitePagesGenerator, SitePagesOutcome } from '@x-nurse/application';
 
 /** One of the bodies that `siteCallSchema` of the contracts accepts. */
-type SiteCall = { tags: string[] } | { generate: string } | { state: true };
+type SiteCall = { tags: string[] } | { changed: string[] } | { generate: string } | { state: true };
+
+type Failure = { origin: string; reason: string };
 
 export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -29,11 +31,15 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
 
   readonly #timeoutMs: number;
 
+  /** Every content group of the site, for the pages that an operator asks for. */
+  readonly #groups: readonly string[];
+
   constructor(
     fetchImpl: HttpFetch,
     origins: readonly string[],
     secrets: readonly string[],
     timeoutMs = 10_000,
+    groups: readonly string[] = [],
   ) {
     if (origins.length === 0) {
       throw new Error('HttpSiteCaller needs at least one site address.');
@@ -47,20 +53,21 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
     this.#signSecret = newest;
     this.#secrets = secrets;
     this.#timeoutMs = timeoutMs;
+    this.#groups = groups;
   }
 
-  /** Every instance forgets the reads of the scope; the one that keeps the pages makes them. */
+  /**
+   * Every instance forgets the reads of the scope, and then the first one, which keeps the pages,
+   * makes them. These are two calls: Next forgets only when a call ends (039/AC-002.1).
+   */
   async call(scope: string): Promise<void> {
-    const failures = await Promise.all(this.#origins.map(async (origin) => {
-      try {
-        const answer = await this.#send(origin, { tags: [scope] });
-        return answer.status === 204 ? [] : [`${origin}: site refresh answered ${answer.status}`];
-      } catch (error) {
-        return [`${origin}: ${error instanceof Error ? error.message : 'unknown error'}`];
-      }
-    }));
-    if (failures.flat().length > 0) {
-      throw new Error(failures.flat().join('; '));
+    const failures = await this.#forget([scope]);
+    const [first] = this.#origins;
+    if (!failures.some(({ origin }) => origin === first)) {
+      failures.push(...await this.#confirmed(first!, { changed: [scope] }));
+    }
+    if (failures.length > 0) {
+      throw new Error(failures.map(({ origin, reason }) => `${origin}: ${reason}`).join('; '));
     }
   }
 
@@ -73,12 +80,29 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
 
   /** Makes `all` pages, or one (039/FR-003). */
   async generate(target: string): Promise<SitePagesOutcome> {
+    // The operator asks because something is old, so no read that was kept answers now.
+    await this.#forget(this.#groups);
     const answer = await this.#send(this.#origins[0]!, { generate: target }, 60_000);
     if (answer.status === 202 || answer.status === 204) return { status: 'ok' };
     if (answer.status === 404) return { status: 'not_found' };
     const { code } = await answer.json().catch(() => ({})) as { code?: string };
     const known = ['running', 'pages_off', 'page_failed'] as const;
     return { status: 'conflict', code: known.find((one) => one === code) ?? 'site_unavailable' };
+  }
+
+  async #forget(tags: readonly string[]): Promise<Failure[]> {
+    const calls = this.#origins.map((origin) => this.#confirmed(origin, { tags: [...tags] }));
+    return (await Promise.all(calls)).flat();
+  }
+
+  /** The failure of a call that must end with a 204, or nothing. */
+  async #confirmed(origin: string, call: SiteCall): Promise<Failure[]> {
+    try {
+      const { status } = await this.#send(origin, call);
+      return status === 204 ? [] : [{ origin, reason: `site refresh answered ${status}` }];
+    } catch (error) {
+      return [{ origin, reason: error instanceof Error ? error.message : 'unknown error' }];
+    }
   }
 
   #send(origin: string, call: SiteCall, timeoutMs = this.#timeoutMs): Promise<Response> {

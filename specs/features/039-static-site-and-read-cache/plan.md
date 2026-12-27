@@ -37,7 +37,8 @@ No new table. The pages and the state of the last generation are files of the si
 
 ## 5. Interfaces and contracts
 
-- `POST /internal/refresh` of the site: `{ tags }` as before, and also `{ generate: "all" | "/address" }`; `GET` gives the state.
+- `POST /internal/refresh` of the site: `{ tags }` as before, `{ changed }` makes the pages of the changed content, and `{ generate: "all" | "/address" }` makes them by hand; `{ state }` gives the state.
+- The API sends `{ tags }` first and `{ changed }` in a second call. Next forgets a tag only when the call that names it ends, so pages made inside that same call came from the former reads.
   Both are signed.
 - `GET /v1/admin/site-pages`, `POST /v1/admin/site-pages` (`{ scope: "all" | "page" | "cache", path? }`).
 - Settings: `REDIS_URL` and `READ_CACHE_SECONDS` of the API; `SITE_PAGES_DIR` of the site. Without the first and the
