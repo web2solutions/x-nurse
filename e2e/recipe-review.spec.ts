@@ -40,6 +40,11 @@ const file = (name: string) => (
 const json = <T>(name: string): T => JSON.parse(readFileSync(file(name), 'utf8')) as T;
 const { recipes } = json<{ recipes: Recipe[] }>('diet-recipes');
 const menus = json<{ diet: string; dayKind: string; occasion: string; recipeSlug: string }[]>('diet-menus');
+type DietPage = {
+  slug: string;
+  limits: { maxCarbohydrate: number | null; maxSodium: number | null };
+};
+const dietPages = json<DietPage[]>('diets');
 const named = (name: string): Recipe => recipes.find((one) => one.name === name)!;
 const inMenu = new Set(menus.map(({ recipeSlug }) => recipeSlug));
 /** Approved together, and in no menu. */
@@ -49,6 +54,7 @@ const free = recipes.filter(({ slug, review }) => review === 'bulk' && !inMenu.h
 function importCatalog(
   list: readonly object[] = recipes,
   days: readonly object[] = menus,
+  pages: readonly object[] = dietPages,
 ): string {
   const dir = mkdtempSync(join(tmpdir(), 'xn-review-'));
   try {
@@ -56,10 +62,12 @@ function importCatalog(
     writeFileSync(path, JSON.stringify({ format: 2, recipes: list }));
     const menuPath = join(dir, 'menus.json');
     writeFileSync(menuPath, JSON.stringify(days));
+    const dietsPath = join(dir, 'diets.json');
+    writeFileSync(dietsPath, JSON.stringify(pages));
     const { stdout, stderr, status } = spawnSync(
       process.execPath,
       new EngineeringProcess().cliArguments('packages/adapters/src/diet-catalog-cli.ts', [
-        file('diets'), path, menuPath,
+        dietsPath, path, menuPath,
       ]),
       { env: process.env, stdio: 'pipe', encoding: 'utf8' },
     );
@@ -324,6 +332,52 @@ test('037 section 10 a food that leaves the catalog hides neither the recipe nor
   await expect(page.getByTestId('recipe-points')).toContainText('Alimento fora do catálogo');
   await expect(page.getByTestId('recipe-points')).toContainText(food);
   await expect(page.getByTestId('recipe-decision').getByRole('button', { name: 'Aprovar' })).toBeDisabled();
+});
+
+test('037 section 10 a tighter diet limit hides neither the published recipe nor its place in Receitas', async ({ page, request }) => {
+  const published = extra({
+    name: 'Prato publicado com limite novo e2e',
+    reviewedBy: 'Maria Souza',
+    reviewedOn: '2026-12-24',
+    review: 'bulk',
+  });
+  const waiting = extra({ name: 'Prato novo com limite novo e2e' });
+  const days = menus.map((slot) => (
+    slot.diet === 'vegana' && slot.dayKind === 'training' && slot.occasion === 'meal'
+      ? { ...slot, recipeSlug: published.slug } : slot
+  ));
+  importCatalog([...recipes, published, waiting], days);
+  const a = await member(request, 'review-diet-limit');
+  expect(await listed(request, a.token, published)).not.toBeNull();
+  expect(await listed(request, a.token, waiting)).toBeNull();
+
+  const strict = dietPages.map((one) => (
+    one.slug === 'vegana'
+      ? { ...one, limits: { ...one.limits, maxCarbohydrate: 1 } }
+      : one
+  ));
+  importCatalog([...recipes, published, waiting], days, strict);
+
+  expect(await listed(request, a.token, published)).not.toBeNull();
+  expect(await listed(request, a.token, waiting)).toBeNull();
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/vegana');
+  await expect(page.getByTestId('diet-menus')).toContainText(published.name);
+  await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
+
+  await office(page, `?estado=reread&receita=${published.id}`);
+  await opened(page, published.name);
+  await expect(page.getByTestId('recipe-visible')).toHaveText('Membros veem');
+  await expect(page.getByTestId('recipe-points')).toContainText('Não cabe na dieta Vegana');
+  await expect(page.getByTestId('recipe-points')).toContainText('Passa do limite de carboidrato, ou falta o valor.');
+  await expect(page.getByTestId('recipe-decision').getByRole('button', { name: 'Aprovar' })).toBeDisabled();
+
+  // The session lives in memory, so a full navigation signs in again.
+  await office(page, `?estado=blocked&receita=${waiting.id}`);
+  await opened(page, waiting.name);
+  await expect(page.getByTestId('recipe-visible')).toHaveText('Membros não veem');
+  await expect(page.getByTestId('recipe-points')).toContainText('Não cabe na dieta Vegana');
 });
 
 test('037/AC-003.1 a search without accents finds the food, and the address keeps it', async ({ page }) => {
