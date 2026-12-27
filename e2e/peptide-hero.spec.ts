@@ -65,6 +65,25 @@ async function withPeptides(
   }
 }
 
+/** One category, so a parallel E2E Vial cannot push these rows off the first page. */
+async function together(products: Peptide[]): Promise<string> {
+  const [first, ...rest] = products;
+  const category = `cat-${first!.slug.replace(/^e2e-/u, '')}`;
+  if (!rest.length) return category;
+  const client = await db();
+  try {
+    await client.query(
+      `UPDATE products SET category_id = (
+         SELECT category_id FROM products WHERE slug = $1
+       ) WHERE slug = ANY($2::text[])`,
+      [first!.slug, rest.map((one) => one.slug)],
+    );
+  } finally {
+    await client.end();
+  }
+  return category;
+}
+
 /** Puts a peptide of the opening in focus. A press made before React starts is lost. */
 async function focusPeptide(page: Page, name: string, version: 'desktop' | 'phone' = 'desktop') {
   await expect(async () => {
@@ -125,13 +144,13 @@ test('005/AC-029.8 each option says how many peptides its click lists, and a fil
     { facts: { primaryRoute: 'oral', evidenceGrade: 'A' } },
     { facts: { primaryRoute: 'nasal', evidenceGrade: 'B' } },
   ], async ([oral, nasal]) => {
-    const category = `cat-${oral!.slug.replace('e2e-', '')}`;
-    await page.goto(`${site}/peptideos?categoria=${category}`);
+    await page.goto(`${site}/peptideos?categoria=cat-${oral!.slug.replace('e2e-', '')}`);
     await expect(places(page).getByRole('listitem')).toHaveCount(1);
     await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
     await expect(page.locator('[data-controls="desktop"] nav[aria-label="Objetivo"] a[aria-current="page"]'))
       .toContainText('1');
     await expect(named(page, oral!.name)).toBeVisible();
+    const category = await together([oral!, nasal!]);
 
     await page.goto(`${site}/peptideos`);
     const route = page.getByRole('combobox', { name: /^Via/u });
@@ -145,7 +164,7 @@ test('005/AC-029.8 each option says how many peptides its click lists, and a fil
     await expect(page.getByRole('heading', { level: 1 })).toContainText(String(said));
     await expect(page.getByRole('region', { name: 'Resultados' })).toContainText(`${said} `);
 
-    await page.goto(`${site}/peptideos?q=E2E+Vial&evidencia=B`);
+    await page.goto(`${site}/peptideos?categoria=${category}&evidencia=B`);
     await expect(named(page, nasal!.name)).toBeVisible();
     await expect(named(page, oral!.name)).toHaveCount(0);
     await page.getByRole('link', { name: 'Remover filtro: Evidência B' }).click();
@@ -155,11 +174,11 @@ test('005/AC-029.8 each option says how many peptides its click lists, and a fil
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {
       const plain = await context.newPage();
-      await plain.goto(`${site}/peptideos?q=E2E+Vial`);
+      await plain.goto(`${site}/peptideos?categoria=${category}`);
       const filters = plain.locator('[data-controls="desktop"]').getByRole('form', { name: 'Via e situação' });
       await filters.locator('select[name="via"]').selectOption('Nasal');
       await filters.getByRole('button', { name: 'Aplicar' }).click();
-      await expect(plain).toHaveURL(/q=E2E/u);
+      await expect(plain).toHaveURL(new RegExp(`categoria=${category}`, 'u'));
       await expect(named(plain, nasal!.name)).toBeVisible();
       await expect(named(plain, oral!.name)).toHaveCount(0);
     } finally {
@@ -183,7 +202,8 @@ test('005/AC-029.9, AC-029.10 a peptide goes in focus with its facts, changes, a
       const slug = /\/peptideos\/texto\/([\w-]+)$/u.exec(sent.url())?.[1];
       if (slug && sent.resourceType() === 'fetch') asked.push(slug);
     });
-    await page.goto(`${site}/peptideos?q=E2E+Vial`);
+    const category = await together([drawn!, silent!]);
+    await page.goto(`${site}/peptideos?categoria=${category}`);
     const row = (one: Peptide) => places(page).getByRole('listitem').filter({ hasText: one.name });
     await expect(row(drawn!)).toContainText('2–3 h');
     await expect(row(drawn!).locator('[style*="width"]')).toHaveCount(1);

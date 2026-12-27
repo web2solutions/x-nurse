@@ -150,7 +150,18 @@ test('005/AC-024.1 the comparison tray writes no browser storage', async ({ page
   const first = await publishProduct(request, noShelf);
   const second = await publishProduct(request, noShelf);
   try {
-    await page.goto(`${ptSite(site, '/peptideos')}?q=E2E+Vial`);
+    const client = await db();
+    try {
+      await client.query(
+        `UPDATE products SET category_id = (
+           SELECT category_id FROM products WHERE slug = $1
+         ) WHERE slug = $2`,
+        [first.slug, second.slug],
+      );
+    } finally {
+      await client.end();
+    }
+    await page.goto(`${ptSite(site, '/peptideos')}?categoria=cat-${first.slug.replace(/^e2e-/u, '')}`);
     const opening = page.locator('[data-board="desktop"]');
     const front = (name: string) => opening.getByRole('list', { name: 'Peptídeos', exact: true })
       .getByRole('button', { name: new RegExp(name, 'u') }).click();
