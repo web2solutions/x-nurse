@@ -160,18 +160,15 @@ async function signInAtEntrar(email: string) {
 
 async function openProfessionalPatients(email: string) {
   const login = await signInAtEntrar(email);
-  const jar = server.snapshotBrowserCookies();
-  try {
-    const patients = login.host.querySelector('a[href="/pacientes"]');
-    if (patients instanceof HTMLElement) {
-      await login.act(async () => { patients.click(); });
-      await login.find('a[href^="/pacientes/"]');
-      return login;
-    }
-  } finally {
-    await login.close();
-    server.restoreBrowserCookies(jar);
+  const patients = login.host.querySelector('a[href="/pacientes"]');
+  if (patients instanceof HTMLElement) {
+    await login.act(async () => { patients.click(); });
+    await login.find('a[href^="/pacientes/"]');
+    return login;
   }
+  const jar = server.snapshotBrowserCookies();
+  await login.close();
+  server.restoreBrowserCookies(jar);
   const page = await openPatients();
   await page.find('a[href^="/pacientes/"]');
   return page;
