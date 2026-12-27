@@ -76,6 +76,7 @@ export function SiteHeader({
             <Link
               key={l.href}
               href={l.href}
+              aria-current={path.startsWith(l.href) ? 'page' : undefined}
               className={cn(
                 'whitespace-nowrap rounded-lg px-2 py-1.5 text-sm transition-colors',
                 path.startsWith(l.href)
@@ -121,6 +122,7 @@ export function SiteHeader({
             <Link
               key={l.href}
               href={l.href}
+              aria-current={path.startsWith(l.href) ? 'page' : undefined}
               onClick={() => setOpen(false)}
               className="block rounded-lg px-3 py-2.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
             >

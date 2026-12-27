@@ -16,6 +16,12 @@ import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 
 const api = new LiveCoverageApi();
 
+mock.module('server-only', () => ({}));
+
+mock.module('./lib/site-request-locale', () => ({
+  requestLocale: async () => 'pt' as const,
+}));
+
 mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),
 }));
