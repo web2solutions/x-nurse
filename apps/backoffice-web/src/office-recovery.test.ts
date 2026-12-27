@@ -201,6 +201,8 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
     expect(before).toHaveLength(1);
     await visit('/catalogo', createElement(CatalogPage), async (host) => {
       await waitFor(host, id('review-approve'));
+      // The list still loading would show the same message before the review is refused.
+      await FrontEndCoverage.waitUntilSettled(host, act);
       await staleSession(async () => {
         await click(host, id('review-approve'));
         await acceptWrite();
