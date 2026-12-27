@@ -3,7 +3,7 @@ import {
 } from 'bun:test';
 import { harmControlPaths, nutritionPaths, trainingPaths } from '@x-nurse/contracts';
 import {
-  cacheTagsFor, catalog, SELF_REVALIDATE_SECONDS,
+  cacheTagsFor, catalog, forBrowser, SELF_REVALIDATE_SECONDS, type Product,
 } from './catalog';
 
 // 005/T-026: every cached public read carries the refresh scope its backoffice write
@@ -95,5 +95,18 @@ describe('public read cache gate', () => {
     expect(calls).toHaveLength(1);
     const headers = new Headers(calls[0]?.init?.headers);
     expect(headers.has('x-vercel-protection-bypass')).toBe(false);
+  });
+});
+
+describe('forBrowser (023/FR-008)', () => {
+  it('leaves the field of the private notes on the server, and keeps the rest', () => {
+    const product = {
+      slug: 'tudca', name: 'TUDCA', profile: { productClass: 'bile acid', sourceNotes: null },
+    } as unknown as Product;
+    const [shown] = forBrowser([product]);
+    expect(JSON.stringify(shown)).toBe(
+      '{"slug":"tudca","name":"TUDCA","profile":{"productClass":"bile acid"}}',
+    );
+    expect(product.profile).toHaveProperty('sourceNotes');
   });
 });

@@ -64,6 +64,17 @@ export function localText(texts: Product['texts'], kind: 'summary' | 'descriptio
   return texts[kind]?.pt ?? texts[kind]?.en ?? '';
 }
 
+/**
+ * The products as the browser gets them (023/FR-008): the page carries what a component of the
+ * browser receives, and the field of the private notes does not belong there, not even empty.
+ */
+export function forBrowser(products: readonly Product[]): Product[] {
+  return products.map((product) => {
+    const { sourceNotes, ...profile } = product.profile;
+    return { ...product, profile: profile as Product['profile'] };
+  });
+}
+
 /** The category name, or the explicit gap when the guide states none. */
 export function categoryName(categories: Category[], id: string | null): string {
   if (!id) return 'Não consta no guia';

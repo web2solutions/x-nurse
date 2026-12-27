@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { catalog, type ProductType } from '../lib/catalog';
+import { catalog, forBrowser, type ProductType } from '../lib/catalog';
 import { suggestedPairs } from '../lib/editorial';
 import { harmCatalog } from '../lib/harm-control';
 import { CatalogList } from './catalog-list';
@@ -24,8 +24,8 @@ export async function CatalogPage({ type }: { type: ProductType }) {
   return (
     <CatalogList
       type={type}
-      domain={domain}
-      products={products}
+      domain={domain && { ...domain, items: forBrowser(domain.items) }}
+      products={forBrowser(products)}
       categories={categories}
       stacks={stacks}
       pairs={pairs}
