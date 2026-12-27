@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-26
 - **Related:** 008 (nutrition), 014 (nutrition follow-up), 015 (food catalog corrections), 016 (personal trainer), 017 (ketogenic foods), 006 (seed), constitution VI, XNU-219
 
 > The owner asked on 2026-12-19 for recipes divided by diet, a page that explains each
@@ -121,7 +121,7 @@ them. Spec 025 may show a diet as a prescription suggestion that the member has 
 | FR-011 | The member can tag an own recipe with one or more of the ten diets, and can clear those tags. A tag does not change the recipe's foods or grams. | Must |
 | FR-012 | On a training day, when an active diet is set, Hoje shows that diet's pre-training recipes and its post-training recipes as separate shortcuts. Name order must not hide one of those two occasions. The shortcut does not log food. | Must |
 | FR-013 | Diet pages, catalog recipes, menus, the active diet, diet tags, and copied recipes belong to the rules of section 9. The export and the deletion of 008/FR-015 include the member's active diet, eating window, diet tags, and copied recipes. | Must |
-| FR-014 | The seed writes the ten diet pages, the catalog recipes, and the menus from committed files. A second run changes nothing the member or the catalog already holds, except a catalog text or ingredient list that the committed file changed. Production still refuses test accounts (006/FR-014). | Must |
+| FR-014 | The seed writes the ten diet pages, the catalog recipes, and the menus from committed files. A second run changes nothing the member or the catalog already holds, except a catalog text or ingredient list that the committed file changed. After an operator decided about a recipe, 037/FR-017 to 037/FR-019 say what the seed may change in it. Production still refuses test accounts (006/FR-014). | Must |
 | FR-015 | If a recipe needs a food the catalog does not hold, that food is added under the published-nutrient rules of 015 and 017 before the recipe is published. A food that fails those rules is not invented, and the recipe is not published with a missing ingredient. | Must |
 
 ### Acceptance criteria
@@ -243,3 +243,4 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-24 | Amended by spec 029: the copy action of FR-010 is named Copiar para as minhas receitas, and the notice of FR-002 says only what is true of each screen. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Owner answer in the 2026-12-24 session: "Sim, 020 está Done; feche XNU-219". Spec 020 stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Added AC-006.4 so a published menu meets the 1,200 kcal floor and the scale, or is absent. | Cursor for Eduardo Almeida |
+| 2026-12-26 | Amended by spec 037, approved by the owner: the seed does not undo what an operator decided about a recipe (FR-014). | Claude Code for Eduardo Almeida |
