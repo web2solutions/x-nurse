@@ -274,6 +274,43 @@ test('033 granted record write keeps existing sleep and note when only hunger ch
     .toMatchObject({ hunger: 4, sleepHours: 8, note });
 });
 
+test('033 record today hydration failure offers retry', async ({ browser, request }) => {
+  const owner = await member(request, 'clinic-record-hydration');
+  const proEmail = newEmail('clinic-record-hydration-pro');
+  const proToken = await readyProfessional(request, proEmail, 'Record Hydration Pro');
+  const { today } = await readDay(request, owner.token);
+  const hydrationFrom = shiftDay(today, -6);
+
+  const grantsPath = `${api}/v1/app/nutrition/professionals`;
+  const invited = await (await request.post(grantsPath, {
+    headers: bearer(owner.token),
+    data: { sections: ['record'], periodDays: 90 },
+  })).json() as { token: string; grant: { id: string } };
+  await request.post(`${api}/v1/professional/invitations`, {
+    headers: bearer(proToken), data: { token: invited.token },
+  });
+  await request.put(`${grantsPath}/${invited.grant.id}/confirmation`, {
+    headers: bearer(owner.token), data: {},
+  });
+
+  const page = await (await browser.newContext()).newPage();
+  let failTodayHydration = true;
+  await page.route(`**/v1/professional/people/**/record?from=${hydrationFrom}`, async (route) => {
+    if (failTodayHydration && route.request().method() === 'GET') {
+      failTodayHydration = false;
+      await route.abort('failed');
+      return;
+    }
+    await route.continue();
+  });
+  await signInProfessionalUi(page, proEmail);
+  await page.goto(`/pacientes/${invited.grant.id}`);
+  await page.getByRole('tab', { name: 'Daily check-in' }).click();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByTestId('granted-record-write')).toBeVisible({ timeout: 20_000 });
+});
+
 test('033 record write remounts on a past week without wiping today', async ({ browser, request }) => {
   const owner = await member(request, 'clinic-record-week');
   const proEmail = newEmail('clinic-record-week-pro');

@@ -44,6 +44,7 @@ afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true
 test('024/T-004 T-011 only slice zero snapshots the pristine stamped site for legal refresh', () => {
   const { site, archive, run } = fixture();
   expect(run('e2e-main', '1').status).toBe(0);
+  expect(run('e2e-main (2)', '1').status).toBe(0);
   expect(existsSync(archive)).toBe(false);
   const saved = run('e2e-main', '0');
   expect(saved.status, saved.stderr).toBe(0);

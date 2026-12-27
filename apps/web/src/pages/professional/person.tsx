@@ -63,7 +63,8 @@ export function ProfessionalPersonPage() {
     refetchOnReconnect: false,
   });
   const gone = (people.isSuccess && person === undefined) || codeOf(view.error) === 'not_found';
-  const failed = people.isError || view.isError;
+  const failed = people.isError || view.isError
+    || (section === 'record' && todayRecord.isError);
   const open = (next: GrantSectionValue) => {
     setFrom(undefined);
     setChosen(next);
@@ -82,7 +83,17 @@ export function ProfessionalPersonPage() {
       return (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
           <p>{codeOf(people.error ?? view.error) === 'session_ended' ? say('Your session ended. Sign out and sign in again.') : say('Could not open this part.')}</p>
-          <Button size="sm" variant="outline" onClick={() => { (people.isError ? people : view).refetch().catch(() => undefined); }}>{say('Try again')}</Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (people.isError) people.refetch().catch(() => undefined);
+              if (view.isError) view.refetch().catch(() => undefined);
+              if (todayRecord.isError) todayRecord.refetch().catch(() => undefined);
+            }}
+          >
+            {say('Try again')}
+          </Button>
         </div>
       );
     }

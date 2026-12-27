@@ -7,6 +7,7 @@ import path from 'node:path';
 import cwdGitEnv from '../../affected/src/git-env.ts';
 
 const LEGAL = 'e2e/legal-acceptance.spec.ts';
+const PROOF_CAPTURE = 'e2e/clinic-proof-capture.spec.ts';
 const MAIN = /^e2e\/[\w.-]+\.spec\.ts$/u;
 const ISOLATED: Record<string, RegExp> = {
   'e2e-site-cache': /^e2e\/site-cache\/[\w.-]+\.spec\.ts$/u,
@@ -143,7 +144,9 @@ export default class SmarterBrowser {
       env: cwdGitEnv(),
     }).split('\0').filter(Boolean);
     if (suite === 'e2e-main') {
-      return files.filter((file) => MAIN.test(file) && file !== LEGAL).sort();
+      return files
+        .filter((file) => MAIN.test(file) && file !== LEGAL && file !== PROOF_CAPTURE)
+        .sort();
     }
     if (suite === 'e2e-legal') return files.filter((file) => file === LEGAL);
     const pattern = ISOLATED[suite];
