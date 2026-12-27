@@ -28,7 +28,7 @@ returned="$state/nftables.returned"
 return_seconds="${FIREWALL_RETURN_SECONDS:-300}"
 packages=(
   age ca-certificates certbot curl fail2ban jq nftables nginx openssh-server postfix postgresql-16
-  python3-systemd rclone sudo unattended-upgrades unzip
+  python3-systemd rclone sudo unattended-upgrades unzip zstd
 )
 changes=0
 

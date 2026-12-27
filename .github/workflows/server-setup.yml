@@ -1,17 +1,11 @@
 # 035/AC-002.1, AC-016.1, AC-016.2 (T-004, T-037): the server setup, run twice, and the instances of the
-# product, released under load, in a disposable Ubuntu 24.04 on x86_64. It is not a gate of `dev`: it
-# runs only when the setup, the start of the API, or the Bun version changes. It uses no secret.
+# product, released under load, in a disposable Ubuntu 24.04 on x86_64. A person
+# starts it, because it takes minutes of a runner: the author runs the two scripts on their machine
+# before the pull request, and `bun run test` checks what needs no container. It uses no secret.
 name: Server setup
 
 on:
-  push:
-    paths:
-      - infra/server/**
-      - apps/api/src/application.ts
-      - apps/api/src/elysia-server.ts
-      - apps/api/src/serve.ts
-      - .bun-version
-      - .github/workflows/server-setup.yml
+  workflow_dispatch:
 
 permissions: {}
 

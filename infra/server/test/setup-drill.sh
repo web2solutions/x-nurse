@@ -37,7 +37,7 @@ snapshot() {
 start_server
 docker run -d --name "$name-client" --network "$name" "$image" sleep infinity >/dev/null
 
-server shellcheck -S warning -x --source-path=/repo /repo/infra/server/{setup,backup,instances}.sh /repo/infra/server/test/{lab,setup-drill,instances-drill}.sh
+server shellcheck -S warning -x --source-path=/repo /repo/infra/server/{setup,backup,instances,package,release-gate}.sh /repo/infra/server/test/{lab,setup-drill,instances-drill}.sh
 pass "shellcheck"
 client ssh-keygen -q -t ed25519 -N '' -C owner -f /root/key
 client cat /root/key.pub | docker exec -i "$name-server" bash -c 'mkdir -p -m 700 /root/.ssh

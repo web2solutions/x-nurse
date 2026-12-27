@@ -32,7 +32,17 @@ run_pm2() {
   shift
   (cd / && runuser -u "xnurse-$service" -- env -i PATH=/usr/bin:/bin "HOME=/var/lib/xnurse-$service" \
     "PM2_HOME=/var/lib/xnurse-$service/pm2" PM2_DISCRETE_MODE=true NO_COLOR=1 \
-    ${values[@]+"${values[@]}"} "$bun" "$pm2" "$@")
+    ${values[@]+"${values[@]}"} timeout 120 "$bun" "$pm2" "$@")
+}
+
+# A command of PM2 that finds no PM2 starts one of its own, outside systemd, and the two then block
+# each other. So nothing here calls PM2 before the one of the service listens.
+require_services() {
+  local service
+  for service in api site; do
+    ss -Hxl | grep -qF "/var/lib/xnurse-$service/pm2/rpc.sock" \
+      || fail "xnurse-$service is not running: systemctl status xnurse-$service"
+  done
 }
 
 # setting RELEASE SERVICE FIELD
@@ -135,6 +145,7 @@ cmd_check() {
 }
 
 [ "$(id -u)" -eq 0 ] || fail "run it as root" 2
+case "${1:-}" in try | reload | check) require_services ;; esac
 case "${1:-}" in
   try) shift; cmd_try "$@" ;;
   reload) cmd_reload ;;

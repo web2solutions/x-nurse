@@ -13,7 +13,7 @@ instances() { server /repo/infra/server/instances.sh "$@" 2>&1; }
 # A start of the services takes seconds. The check itself asks for instances that stay up.
 until_ready() {
   local answer
-  for _ in 1 2 3 4 5 6; do if answer="$(instances check)"; then break; fi; sleep 2; done
+  for _ in $(seq 15); do if answer="$(instances check)"; then break; fi; sleep 2; done
   echo "$answer"
 }
 current() { server ln -sfn "/opt/xnurse/releases/$1" /opt/xnurse/current; }
@@ -25,21 +25,31 @@ ids() { # ids SERVICE: the process ids of its instances
 }
 
 echo "== build"
+# The product comes from the package of the release (T-017), built from the working tree. The commit
+# is an example, and so are the addresses: the drill opens no page of them.
+commit="$(printf 'a%.0s' $(seq 40))"
 docker volume create "$name" >/dev/null
 (cd "$root" && git ls-files -co --exclude-standard -z | COPYFILE_DISABLE=1 tar --no-xattrs --null -T - -cf - 2>/dev/null) \
-  | docker run --rm -i -v "$name:/release" oven/bun:"$(cat "$root/.bun-version")" sh -c 'cat > /release/source.tar'
-docker run --rm -v "$name:/release" oven/bun:"$(cat "$root/.bun-version")" \
-  bash -c 'mv /release/source.tar / && tar xf /source.tar -C /tmp infra/server/test/build-release.sh 2>/dev/null \
-    && bash /tmp/infra/server/test/build-release.sh' &
+  | docker run --rm -i -v "$name:/package" -e VITE_API_URL=https://api.example.test \
+    -e VITE_SITE_URL=https://example.test -e VITE_BASE=/app/ -e NEXT_PUBLIC_API_URL=https://api.example.test \
+    -e NEXT_PUBLIC_APP_URL=https://example.test/app -e NEXT_PUBLIC_SITE_URL=https://example.test \
+    oven/bun:"$(cat "$root/.bun-version")" bash -c "set -e
+      { apt-get -qq update && apt-get -qq install -y zstd; } >/dev/null 2>&1
+      mkdir /source && tar -C /source -xf - && /source/infra/server/package.sh /source $commit /package >/tmp/log 2>&1 \
+        || { tail -n 30 /tmp/log; exit 1; }
+      tail -n 1 /tmp/log" &
 build=$!
-start_server --sysctl net.ipv4.tcp_migrate_req=1 -v "$name:/opt/xnurse/releases/first:ro"
+start_server --sysctl net.ipv4.tcp_migrate_req=1 -v "$name:/package:ro"
 started
 server bash -c 'mkdir -p -m 700 /root/.ssh && ssh-keygen -q -t ed25519 -N "" -f /tmp/key && cp /tmp/key.pub /root/.ssh/authorized_keys'
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
 expect "enabled" "$(server systemctl is-enabled xnurse-api xnurse-site | sort -u)" "both units start with the server"
 expect "inactive" "$(server systemctl is-active xnurse-api || true)" "nothing runs before the first release"
 wait "$build" || fail "the product was not built"
-pass "the product was built"
+server bash -c "cd /package && sha256sum --check --quiet --strict xnurse-$commit.tar.zst.sha256 \
+  && tar --zstd -C /opt/xnurse/releases -xf xnurse-$commit.tar.zst && cd /opt/xnurse/releases \
+  && grep -qx $commit $commit/RELEASE && mv $commit first && ls -l /package | grep zst"
+pass "the package was built, matches its checksum, and names its commit"
 
 # The secrets are made in the container and never printed.
 server bash -c 'set -e
@@ -71,8 +81,10 @@ SECURITY_MAIL_TO=owner@example.test"
   printf "%s\n" APP_ENV=production API_ORIGIN=http://127.0.0.1:8788 "SITE_REFRESH_SECRET=$refresh" > /etc/xnurse/site.env
   set -a; . /etc/xnurse/migrate.env; set +a
   export PATH=/opt/xnurse/bun/current:$PATH HOME=/root
-  cd /opt/xnurse/releases/first && bun run db:migrate >/dev/null 2>&1'
-pass "the database has its migrations"
+  echo "a name that no record has" > /etc/xnurse/name-guard; export NAME_GUARD_FILE=/etc/xnurse/name-guard
+  cd /opt/xnurse/releases/first && { bun run db:migrate && bun run seed; } > /tmp/seed.log 2>&1 || { tail -n 20 /tmp/seed.log; exit 1; }'
+expect "true" "$(server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select (count(*) > 300)::text from products'")" \
+  "the package migrates the database and loads the catalog, without a development dependency"
 # The other versions are the same product. `broken` ends when it starts, `mute` never answers.
 server bash -c 'cd /opt/xnurse/releases && for version in second broken mute; do
     mkdir "$version" && for entry in first/* first/.[a-z]*; do ln -s "../$entry" "$version/"; done
@@ -85,6 +97,8 @@ server bash -c 'cd /opt/xnurse/releases && for version in second broken mute; do
 
 echo "== first start"
 current first
+expect "is not running" "$(instances check || true)" "the check starts no PM2 of its own"
+if server ls /var/lib/xnurse-api >/dev/null 2>&1; then fail "the check starts no PM2 of its own"; fi
 server systemctl start xnurse-api xnurse-site
 expect "every instance runs first" "$(until_ready)" "two instances of the API and one of the site answer through nginx"
 

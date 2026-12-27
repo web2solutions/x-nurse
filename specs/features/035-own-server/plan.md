@@ -103,8 +103,8 @@ on the machine only.
 
 **Test.** `infra/server/test/setup-drill.sh` runs the setup in a disposable Ubuntu 24.04 with systemd, from an
 SSH client in another container, in about two minutes. It compares every file, package, user, rule, and service
-before and after the second run. `.github/workflows/server-setup.yml` runs it on x86_64 for each change of
-`infra/server`. A container shares the memory and the kernel settings of its host, so the swap and the
+before and after the second run. The author runs it before a pull request. `.github/workflows/server-setup.yml` runs
+it on x86_64, by hand, because it takes minutes of a runner. A container shares the memory and the kernel settings of its host, so the swap and the
 values of `sysctl` are not covered there: T-005 checks them on the server.
 
 **Cloud firewall, the first barrier.**
@@ -320,6 +320,19 @@ the production dependencies, the built API, site, app, and backoffice, and
 `breached-passwords.sha1.txt`. The repository is public, so the job fails when a secret or an
 address is found in it. The gates themselves do not change.
 
+| Part | Work |
+| --- | --- |
+| `infra/server/release-gate.sh` | Refuses a commit that is not on `main`, or that no provider verified with every gate (AC-005.1) |
+| `infra/server/package.sh` | Builds the three web parts, installs the production dependencies, scans the result, and packs it with its checksum |
+| `tools/release/src/package-scan.ts` | Refuses a secret, a settings file, a server address, and a package without its built pages |
+| `release-package.yml` | Three jobs. Only `publish` can write, and it runs no code of the repository. It signs the attestation and publishes a prerelease named `package-<commit>` |
+
+The workflow runs only from the copy on `main`, and the server accepts only an attestation of that copy (T-018).
+The workflow itself is first proven after `dev` reaches `main`, because GitHub starts by hand only what is on the
+default branch. Until then the drill of T-037 builds the same package from the working tree, checks it, and
+runs the product from it. `VITE_GOOGLE_CLIENT_ID` is a repository variable, set with T-024: without it the app does not
+offer the Google sign-in.
+
 **Release.** On the server, `sudo xnurse-release <commit> <sha256>`:
 
 1. Take a lock. Refuse with less than 5 GB free.
@@ -534,12 +547,12 @@ queue. The product starts with one site instance and two of the API.
 
 | Case | Result |
 | --- | --- |
-| A release while 20 visitors send GET and POST through nginx, for 60 s | 299,868 answered, none failed. An earlier run: 373,614, none failed |
+| A release while 20 visitors send GET and POST through nginx, for 60 s | 190,606 answered, none failed. Two earlier runs: 299,868 and 373,614, none failed |
 | A POST of 35 s that started before the release | Answered by the former instance |
 | A request that never ends | Cut after the limit of 45 s. The new version already answers during the wait |
 | One of the two API instances killed | The other answers, and a new one starts by itself |
 | A version that ends when it starts, and one that never answers | `try` refuses both, and the instances in use do not change |
-| The broken version reloaded on purpose, then the return | PM2 reports success, `check` fails, and the former version is back in 7 s |
+| The broken version reloaded on purpose, then the return | PM2 reports success, `check` fails, and the former version is back in 7 to 12 s |
 | `systemctl stop` with an open request | The request is answered |
 | Memory, without visitors | 211 MB for the API with PM2, 102 MB for the site with PM2 |
 
@@ -557,6 +570,8 @@ What the tests decided:
 - **A new version of Bun needs a stop.** PM2 starts the instances with the Bun it runs with. `try` refuses such a
   release. The administrator runs `setup.sh`, moves `current`, and restarts the two services, at an hour with
   few visitors. T-018 writes the command.
+- **No command calls PM2 before its service listens.** A command of PM2 that finds none starts another one outside
+  `systemd`, and both stop answering. `instances.sh` looks for the socket of the service first.
 - **The version is not in the health answer,** which is public. `check` reads the directory that each process has open.
 
 **Memory for 4 GB.** Two API instances of 400 MB, one site instance of 700 MB, two PM2 of about 60 MB,
@@ -651,7 +666,7 @@ needs E. G needs all of them. H needs G.
 
 | Point | Where it is settled |
 | --- | --- |
-| Size of the package, and whether the seed needs development dependencies | Phase B, first build |
+| Size of the package, and whether the seed needs development dependencies | It does not: checked on 2026-12-27 with the package. 134 MB compressed |
 | Rights the migrations need from the owner role | `CREATEROLE` and `BYPASSRLS`: checked on 2026-12-26 in PostgreSQL 16 |
 | Whether the site build needs a running API | It does not: checked on 2026-12-26 with no API |
 | Memory of the two Bun processes under load | Phase E |
