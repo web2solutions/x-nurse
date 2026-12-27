@@ -18,15 +18,12 @@ import Access, {
 import {
   actionNames, commands, guardedActions, isAction,
 } from '../../../infra/server/panel/actions.ts';
-import { translate } from '../../../infra/server/panel/client/deploy.ts';
-import { appsOf, servicesOf } from '../../../infra/server/panel/client/overview.ts';
+import { translate } from '../../../infra/server/panel/client/release-words.ts';
+import { appsOf, servicesOf } from '../../../infra/server/panel/client/states.ts';
 import { cacheView, pagesView } from '../../../infra/server/panel/site.ts';
 import {
   databaseView, query, readBackups, type Reading,
 } from '../../../infra/server/panel/database.ts';
-import Explorer, {
-  askOf, readCsv, reading as readOnly, rowsQuery, wordsOf,
-} from '../../../infra/server/panel/explorer.ts';
 import Hub from '../../../infra/server/panel/hub.ts';
 import {
   coreUse, diskUse, memoryUse, processView, type Snapshot,
@@ -43,7 +40,7 @@ import { readLines, readSteps } from '../../../infra/server/panel/release.ts';
 import FileStore from '../../../infra/server/panel/store.ts';
 import TrafficLog, { readRequest } from '../../../infra/server/panel/traffic.ts';
 import type {
-  NginxView, QueryView, RowsView, StructureView, Traffic,
+  NginxView, QueryView, Traffic,
 } from '../../../infra/server/panel/views.ts';
 
 const origin = 'https://painel.x-coach.app';
@@ -270,15 +267,16 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       access: around.access,
       email: () => around.world.account?.email ?? '',
       drawing: (text) => `<svg>${text.length}</svg>`,
-      snapshot: async () => ({}) as Snapshot,
+      read: async () => ({ at: 1, changed: {} }),
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
-      explore: async (ask) => ({ ok: true, value: ask.kind }),
+      ask: async (ask) => ({ ok: true, value: ask.kind }),
+      tail: async (source, _stop, onLines) => { onLines([source]); },
+      data: async (target) => new Response(target, { headers: { 'content-type': 'text/plain' } }),
       load: async (token, size) => {
         orders.push([token, size]);
         return token === 'right' ? { status: size === undefined ? 200 : 202, message: '', load: null }
           : { status: 403, message: 'refused', load: null };
       },
-      configuration: async () => [{ name: 'nginx.conf', text: 'worker' }],
       file: (name) => `${name} {{mensagem}}|{{link}}{{email}}{{passo}}{{desenho}}`,
       log: (text) => { logs.push(text); },
     });
@@ -420,16 +418,34 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     expect(asked).toEqual(['reload-api', 'stop-api']);
     const results = sent.map((text) => (JSON.parse(text) as { ok: boolean }).ok);
     expect(results).toEqual([true, false, true]);
-    await send({ type: 'explore', id: 7, ask: { kind: 'sql', text: "SELECT 'Ana'" } });
-    await send({ type: 'explore', id: 8, ask: { kind: 'drop' } });
-    expect(sent.slice(-2).map((text) => JSON.parse(text) as unknown)).toEqual([
-      { type: 'explored', id: 7, told: { ok: true, value: 'sql' } },
-      { type: 'explored', id: 8, told: { ok: false, message: 'O pedido não é válido.' } },
-    ]);
+    panel.websocket.open(socket);
+    await send({
+      type: 'ask',
+      id: 7,
+      ask: {
+        kind: 'log', source: 'api', find: 'Ana', level: 'all', before: null, around: null,
+      },
+    });
+    await send({ type: 'ask', id: 8, ask: { kind: 'drop' } });
+    await send({ type: 'ask', id: 9, ask: { kind: 'data' } });
+    await send({ type: 'tail', source: 'nginx' });
+    await send({ type: 'tail', source: '/etc/passwd' });
+    const told = sent.slice(-4).map((text) => JSON.parse(text) as { told?: { value?: string } });
+    expect(told).toEqual([
+      { type: 'told', id: 7, told: { ok: true, value: 'log' } },
+      { type: 'told', id: 8, told: { ok: false, message: 'O pedido não é válido.' } },
+      { type: 'told', id: 9, told: { ok: true, value: expect.stringMatching(/^\/dados\/[\da-f]{48}\/$/u) } },
+      { type: 'lines', source: 'nginx', lines: ['nginx'] },
+    ] as unknown as typeof told);
     expect(logs.join()).not.toContain('Ana');
+    const frame = told[2]!.told!.value!;
+    const data = await panel.fetch(new Request(`${origin}${frame}api/tables`), { upgrade: () => false });
+    expect(await data!.text()).toBe('/dados/api/tables');
     world.now += 31 * minute;
     await send({ type: 'alive' });
     expect(closed).toEqual([4401]);
+    // The address of the data tool ends with the session (040/AC-008.2).
+    expect((await panel.fetch(new Request(`${origin}${frame}`), { upgrade: () => false }))!.status).toBe(404);
   });
 });
 
@@ -439,9 +455,10 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
       (guardedActions as readonly string[]).includes(name)))).toBe(true);
     expect(isAction('restart')).toBe(false);
     expect(isAction(undefined)).toBe(false);
-    actionNames.forEach((name) => commands[name].forEach(([program]) => {
-      expect(program).toStartWith('/');
-    }));
+    Object.values(commands).flat().forEach(([program]) => expect(program).toStartWith('/'));
+    // The rest is done by the agent itself, without a command of the system.
+    expect(actionNames.filter((name) => !(name in commands)))
+      .toEqual(['load-start', 'ci-start', 'origin-close', 'origin-open']);
     expect(commands['reload-site'][0]!.slice(-3)).toEqual([
       '/usr/local/lib/xnurse/instances.sh', 'reload', 'site',
     ]);
@@ -479,29 +496,42 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
     expect(coreUse([], [core(1, 1)])).toEqual([]);
   });
 
-  it('reads once for every page, and not at all without one', async () => {
-    let reads = 0;
-    const hub = new Hub(async () => { reads += 1; return {} as Snapshot; });
+  it('reads once for every page, sends only what changed, and nothing without a page (040/AC-001.3)', async () => {
+    const asked: string[][] = [];
+    let version = 1;
+    const hub = new Hub(async (follow, seen) => {
+      asked.push(follow);
+      return { at: 5, changed: seen.host === version ? {} : { host: { version, value: version } } };
+    });
     await Bun.sleep(20);
-    expect(reads).toBe(0);
-    const sent: string[] = [];
-    const pages = [1, 2].map(() => ({ send: (text: string) => { sent.push(text); } }));
-    pages.forEach((page) => hub.join(page));
+    expect(asked).toEqual([]);
+    const sent: unknown[] = [];
+    const pages = [1, 2].map(() => ({ send: (text: string) => { sent.push(JSON.parse(text)); } }));
+    pages.forEach((page) => hub.follow(page, ['host']));
     await Bun.sleep(20);
-    expect([reads, sent.length]).toEqual([1, 2]);
+    const state = { type: 'state', at: 5, topics: { host: 1 } };
+    expect([asked, sent]).toEqual([[['host']], [state, state]]);
+    await Bun.sleep(1100);
+    expect([asked.length, sent.length]).toEqual([2, 2]);
+    hub.follow(pages[0]!, []);
+    version = 2;
+    await Bun.sleep(1100);
+    expect(sent.slice(2)).toEqual([{ ...state, topics: { host: 2 } }]);
     pages.forEach((page) => hub.leave(page));
-    await Bun.sleep(2100);
-    const after = reads;
-    await Bun.sleep(2100);
-    expect(reads).toBe(after);
+    await Bun.sleep(1100);
+    const after = asked.length;
+    await Bun.sleep(1100);
+    expect(asked).toHaveLength(after);
   });
 
-  it('tells the pages that the server does not answer', async () => {
+  it('tells the pages once that the server does not answer', async () => {
     const hub = new Hub(async () => { throw new Error('no agent'); });
-    const page = { send: (text: string) => { expect(text).toBe('{"type":"unavailable"}'); hub.leave(page); } };
-    hub.join(page);
-    await Bun.sleep(20);
-    expect.assertions(1);
+    const sent: string[] = [];
+    const page = { send: (text: string) => { sent.push(text); } };
+    hub.follow(page, ['host']);
+    await Bun.sleep(1100);
+    hub.leave(page);
+    expect(sent).toEqual(['{"type":"unavailable"}']);
   });
 });
 
@@ -675,8 +705,14 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     const now = Date.parse('2026-12-27T11:00:00Z');
     const world = (change: object = {}, published = true) => ({
       at: now,
+      uptime: {},
       host: {
-        cpuPercent: 3, perCore: [3], load: [0, 0, 0], memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 }, disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
+        bootedAt: now - minute,
+        cpuPercent: 3,
+        perCore: [3],
+        load: [0, 0, 0],
+        memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 },
+        disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
       },
       processes: ['api', 'api', 'site'].map((service) => ({ service, status: 'online' })),
       services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'cache', 'mail', 'guard', 'firewall']
@@ -714,28 +750,28 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       mailWaiting: 0,
       ...change,
     }) as unknown as Snapshot;
-    const tones = (view: Snapshot) => [...appsOf(view), ...servicesOf(view)]
+    const tones = (view: Snapshot) => [...appsOf(view, view.at), ...servicesOf(view, view.at)]
       .filter(({ state }) => state[1] !== 'good').map(({ name, state }) => `${name}: ${state[0]}`);
     expect(tones(world())).toEqual([]);
-    expect(appsOf(world()).map(({ address }) => address)).toEqual([
+    expect(appsOf(world(), now).map(({ address }) => address)).toEqual([
       'https://x-coach.app/', 'https://x-coach.app/app/', 'https://api.x-coach.app/v1/health',
       'https://office.x-coach.app/', 'https://painel.x-coach.app/',
     ]);
-    const services = { ...world().services, api: 'inactive', mail: 'failed' };
-    expect(tones(world({ services }))).toEqual(['API: Parado', 'E-mail do servidor: Parado']);
-    expect(tones(world({ processes: [] }))).toEqual(['Site: Parado', 'API: Parado']);
-    expect(tones(world({}, false))).toHaveLength(4);
-    expect(appsOf(world({}, false)).slice(0, 4).every(({ open }) => !open)).toBe(true);
+    const down = { api: { up: false }, mail: { up: false } };
+    expect(tones(world({ uptime: down }))).toEqual(['API: Fora do ar', 'E-mail do servidor: Fora do ar']);
+    // Until everything was read once, the page says that it waits.
+    expect(tones(world({ uptime: undefined }))).toEqual([]);
+    // No address is on, the panel's own included.
+    expect(tones(world({}, false))).toHaveLength(5);
+    expect(appsOf(world({}, false), now).every(({ address }) => address === undefined)).toBe(true);
     expect(tones(world({ release: { ...world().release, current: null } }))[0])
       .toBe('Site: Sem versão instalada');
-    expect(tones(world({ database: null, backup: null, jobs: { active: 8, failed: ['device-alerts'] } })))
-      .toEqual(['PostgreSQL: Não responde', 'Cópia do banco: Sem cópia recente',
-        'Tarefas agendadas: 1 com falha']);
+    expect(tones(world({ backup: null, jobs: { active: 8, failed: ['device-alerts'] } })))
+      .toEqual(['Cópia do banco: Atrasada', 'Tarefas agendadas: 1 falhou']);
     const failed = { ...world().pages, failures: [{ path: '/peptideos', reason: 'the page is empty' }] };
-    expect(tones(world({ cache: null, pages: failed })))
-      .toEqual(['Páginas do site: 1 com falha', 'Redis: Não responde']);
+    expect(tones(world({ pages: failed }))).toEqual(['Páginas do site: 1 falha']);
     // A version from before the pages works as it did.
-    expect(tones(world({ pages: null }))).toEqual(['Páginas do site: Ainda não usadas']);
+    expect(tones(world({ pages: null }))).toEqual(['Páginas do site: Versão antiga']);
   });
 
   it('039/FR-001, FR-006 — reads the state of the pages and the counters of the cache', () => {
@@ -946,89 +982,5 @@ describe('slow statements and fields that explain themselves (035/AC-017.11, AC-
     ['/', '/peptideos', '/_next/static/chunks/a.b.js', '/icon.svg', '/sitemap.xml', '/robots.txt',
       '/manifest.webmanifest', '/guia/log', '/catalog-art/a.png'].forEach((name) => (
       expect(refused.test(name)).toBe(false)));
-  });
-});
-
-describe('the data of the product, only to read (035/AC-017.15)', () => {
-  const shape = (...open: boolean[]): StructureView => ({
-    name: 'foods',
-    rows: 2,
-    bytes: 1,
-    open: true,
-    indexes: [],
-    constraints: [],
-    columns: open.map((each, index) => ({
-      name: `c${index}`, type: 'text', empty: true, byDefault: null, key: index === 1, open: each,
-    })),
-  });
-  const rows = {
-    kind: 'rows', table: 'foods', page: 0, sort: null, down: false, find: '',
-  } as const;
-
-  it('takes only known questions', () => {
-    expect(askOf({ ...rows, other: 1 })).toEqual(rows);
-    expect(askOf({ kind: 'sql', text: 'SELECT 1' })).toEqual({ kind: 'sql', text: 'SELECT 1' });
-    [null, 'rows', { kind: 'drop' }, { kind: 'structure', table: 'a"; DROP' }, { ...rows, page: -1 },
-      { ...rows, page: 1.5 }, { ...rows, sort: 'a b' }, { ...rows, down: 'yes' }, { ...rows, find: 'x'.repeat(201) },
-      { kind: 'sql', text: ' ' }, { kind: 'sql', text: 'x'.repeat(8001) }].forEach((wrong) => (
-      expect(askOf(wrong)).toBeNull()));
-  });
-
-  it('asks only the open columns, by the key, one page at a time', () => {
-    const sql = rowsQuery({ ...rows, page: 2 }, shape(true, true, false))!;
-    expect(sql).toContain('ORDER BY "foods"."c1" LIMIT 51 OFFSET 100');
-    expect(sql).not.toContain('c2');
-    expect(rowsQuery({ ...rows, sort: 'c0', down: true }, shape(true))!).toContain('"foods"."c0" DESC');
-    expect(rowsQuery({ ...rows, sort: 'c1' }, shape(true, false))).toBeNull();
-    expect(rowsQuery(rows, shape(false, false))).toBeNull();
-  });
-
-  it('puts what the owner types in the statement without a character that could end it', () => {
-    const typed = "'; DROP TABLE foods; --$do$";
-    expect(rowsQuery({ ...rows, find: typed }, shape(true))).not.toContain('DROP');
-    const sql = readOnly(typed, 10);
-    expect(sql).not.toContain('DROP');
-    expect(sql).toContain(Buffer.from(typed).toString('base64'));
-    expect(sql).toStartWith('BEGIN READ ONLY;');
-  });
-
-  it('reads the rows of psql, with commas, quotes, new lines, and what is missing', () => {
-    expect(readCsv('a,b\n"x, ""y""\nz",\u0002\n,1\n')).toEqual([
-      ['a', 'b'], ['x, "y"\nz', null], ['', '1'],
-    ]);
-  });
-
-  it('says in words why the database refused', () => {
-    expect(wordsOf('ERROR:  permission denied for table profiles')).toContain('dados de pessoas');
-    expect(wordsOf('ERROR:  canceling statement due to statement timeout')).toContain('5 segundos');
-    expect(wordsOf('ERROR:  cannot open multi-query plan as cursor')).toContain('só dá para ler');
-    expect(wordsOf('ERROR:  column "x" does not exist\nLINE 1')).toBe('O PostgreSQL recusou: column "x" does not exist');
-    expect(wordsOf('')).toBe('O banco não respondeu.');
-  });
-
-  it('reads rows as the visitor, one question at a time, and never as the administrator', async () => {
-    const asked: string[][] = [];
-    let running = 0;
-    const run = async (command: readonly string[]) => {
-      running += 1;
-      expect(running).toBe(1);
-      asked.push([...command]);
-      await Bun.sleep(1);
-      running -= 1;
-      return command[0] === 'admin' ? { code: 0, text: JSON.stringify(shape(true)) }
-        : { code: 0, text: `c0\n${'x\n'.repeat(51)}` };
-    };
-    const explorer = new Explorer(run, (sql) => ['admin', sql]);
-    const [told, free] = await Promise.all([
-      explorer.tell(rows), explorer.tell({ kind: 'sql', text: 'SELECT 1' })]);
-    expect(told).toMatchObject({ ok: true, value: { columns: ['c0'], more: true } });
-    expect(((told as { value: RowsView }).value).rows).toHaveLength(50);
-    expect(free).toMatchObject({ ok: true, value: { more: false } });
-    expect(asked.filter(([name]) => name === 'admin')).toHaveLength(1);
-    asked.filter(([name]) => name !== 'admin').forEach((command) => (
-      expect(command).toContain('--reuid=xnurse-viewer')));
-    const broken = new Explorer(async () => ({ code: 1, text: '' }), (sql) => [sql]);
-    expect(await broken.tell({ kind: 'tables' })).toEqual({ ok: false, message: 'O banco não respondeu.' });
-    expect((await broken.tell(rows)).ok).toBe(false);
   });
 });

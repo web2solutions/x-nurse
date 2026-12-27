@@ -4,7 +4,7 @@ import {
   nodeHmacSha1, PostgresAlertsStore, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresCatalogStore, PostgresFileStore, PostgresOperatorStore, PostgresRecommendationStore,
   PostgresReminderStore, PostgresScheduledNews, PostgresSiteRefreshQueue,
-  RandomTokens, RedisCacheStore, SmtpMailer, SystemClock,
+  RandomTokens, RedisCacheStore, type RequestTrace, SmtpMailer, SystemClock,
   UuidSource, WebPushSender,
 } from '@x-nurse/adapters';
 import {
@@ -24,6 +24,7 @@ export type SharedServicesInput = {
   readonly database: Sequelize;
   readonly fetchImpl: HttpFetch;
   readonly nameGuard: PublicNameGuard | null;
+  readonly trace?: RequestTrace | null;
 };
 
 /** The adapters and use cases that more than one module needs, made once (decision 0059). */
@@ -35,6 +36,9 @@ export default class SharedServices {
   readonly fetchImpl: HttpFetch;
 
   readonly nameGuard: PublicNameGuard | null;
+
+  /** Writes one record of the product in the log of the process, as JSON. */
+  readonly writeLog: (record: object) => void;
 
   readonly clock: SystemClock;
 
@@ -83,15 +87,20 @@ export default class SharedServices {
   readonly saveAudit: (row: Parameters<PostgresAuditStore['audit']>[0]) => Promise<void>;
 
   constructor({
-    config, database, fetchImpl, nameGuard,
+    config, database, fetchImpl, nameGuard, trace = null,
   }: SharedServicesInput) {
+    this.writeLog = (record) => {
+      const line = JSON.stringify(record);
+      if (trace) { trace.log(line); } else { process.stderr.write(`${line}\n`); }
+    };
     this.config = config;
     this.database = database;
     this.fetchImpl = fetchImpl;
     this.nameGuard = nameGuard;
     const clock = new SystemClock();
     this.clock = clock;
-    const mailer = SharedServices.#mailer(config, fetchImpl);
+    const plain = SharedServices.#mailer(config, fetchImpl);
+    const mailer = trace?.mailer(plain) ?? plain;
     this.mailer = mailer;
     this.ports = {
       store: new PostgresAuthStore(database),
@@ -107,7 +116,7 @@ export default class SharedServices {
         emailChange: (token) => `${config.appOrigin}/confirmar-email#${token}`,
       },
       // Operational records (002/FR-032) go to the process log as JSON; no secrets inside.
-      logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
+      logs: { write: this.writeLog },
       breached: bundledBreachedPasswords(),
       ...(config.google
         ? {

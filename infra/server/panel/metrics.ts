@@ -26,6 +26,9 @@ export type HostView = {
   load: number[];
   memory: { totalBytes: number; usedBytes: number; processBytes: number };
   disks: VolumeView[];
+  /** Null in the first reading. */
+  network: { inPerSecond: number; outPerSecond: number } | null;
+  bootedAt: number;
 };
 
 export type Snapshot = {
@@ -97,6 +100,16 @@ export function memoryUse(text: string): { totalBytes: number; usedBytes: number
   );
   const totalBytes = field('MemTotal');
   return { totalBytes, usedBytes: Math.max(0, totalBytes - field('MemAvailable')) };
+}
+
+/** The bytes that came and went, from `/proc/net/dev`, without the ones of the server to itself. */
+export function networkUse(text: string): { received: number; sent: number } {
+  return text.split('\n').flatMap((line) => {
+    const [name = '', rest] = line.split(':');
+    return rest === undefined || name.trim() === 'lo' ? [] : [rest.trim().split(/\s+/u).map(Number)];
+  }).reduce((sum, values) => ({
+    received: sum.received + (values[0] ?? 0), sent: sum.sent + (values[8] ?? 0),
+  }), { received: 0, sent: 0 });
 }
 
 type Times = {

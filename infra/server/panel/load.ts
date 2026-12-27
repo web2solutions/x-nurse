@@ -1,9 +1,8 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import type { LoadLine } from './load-steps.ts';
-import {
-  orderOf, sizeOf, type Key, type LoadSize,
-} from './order.ts';
+import { sizeOf, type LoadSize } from './load-sizes.ts';
+import { orderOf, type Key } from './order.ts';
 import { readLines } from './release.ts';
 import type { LoadRun, LoadView } from './views.ts';
 
@@ -82,6 +81,16 @@ export default class Load {
       return { status: 409, message: 'another test is running', load: null };
     }
     return this.#start(order.run, size);
+  }
+
+  /** The owner starts a test from the panel, with no CI (040/FR-014). */
+  begin(value: unknown): LoadReply {
+    const size = sizeOf(value);
+    if (size === null) {
+      return { status: 400, message: 'O tamanho não é um dos que existem.', load: null };
+    }
+    return this.#now === null ? this.#start('', size)
+      : { status: 409, message: 'Outro teste está em andamento.', load: null };
   }
 
   #start(job: string, size: LoadSize): LoadReply {

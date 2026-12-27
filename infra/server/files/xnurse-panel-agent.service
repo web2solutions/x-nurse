@@ -8,15 +8,15 @@ Description=X-Nurse panel agent
 Group=xnurse-panel
 RuntimeDirectory=xnurse-panel
 RuntimeDirectoryMode=0750
-# The results of the stress tests.
-StateDirectory=xnurse-load
+# The results of the stress tests, and the history of the panel (040/FR-002).
+StateDirectory=xnurse-load xnurse-panel-agent
 StateDirectoryMode=0700
 UMask=0007
 ExecStart=/opt/xnurse/bun/current/bun /usr/local/lib/xnurse/panel/agent.js
 Restart=always
 RestartSec=2
-MemoryMax=200M
-TasksMax=64
+MemoryMax=350M
+TasksMax=128
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -25,10 +25,11 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
-# The network is only for the counters of nginx, on this host.
-RestrictAddressFamilies=AF_UNIX AF_INET
+# The network is only for this host: the counters of nginx, the health of the product, and its resolver.
+# The firewall of the server is behind AF_NETLINK (040/FR-011).
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
 IPAddressDeny=any
-IPAddressAllow=127.0.0.1
+IPAddressAllow=127.0.0.0/8
 
 [Install]
 WantedBy=multi-user.target

@@ -139,3 +139,5 @@ export type { VapidConfig } from './web-push-sender';
 export { default as PostgresPrescriptionStore } from './postgres-prescription-store';
 export { default as PostgresPrescriptionAcceptance } from './postgres-prescription-acceptance';
 export { default as SuggestionBodyCodec } from './suggestion-body-codec';
+export { default as RequestTrace } from './request-trace';
+export type { RequestTraceOptions } from './request-trace';

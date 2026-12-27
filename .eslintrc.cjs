@@ -50,10 +50,20 @@ module.exports = {
   overrides: [
     {
       // Tool entry points use explicit extensions without a bundler's module resolution.
-      files: ['tools/*/src/**/*.ts', 'infra/**/*.ts'],
+      files: ['tools/*/src/**/*.ts', 'infra/**/*.ts', 'infra/**/*.tsx'],
       rules: {
-        'import/extensions': ['error', 'ignorePackages', { ts: 'always', mjs: 'always' }],
+        'import/extensions': ['error', 'ignorePackages', { ts: 'always', tsx: 'always', mjs: 'always' }],
       },
+    },
+    {
+      // The page of the panel has a lockfile of its own, and shares the types of its server (decision 0069).
+      files: ['infra/server/panel/client/**', 'tools/tooling/src/server-panel.test.ts'],
+      rules: { 'import/no-relative-packages': 'off' },
+    },
+    {
+      // Sentences of the screen inside JSX.
+      files: ['infra/server/panel/client/**/*.tsx'],
+      rules: { 'max-len': ['error', 120, { ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true, ignorePattern: '="' }] },
     },
     {
       files: [

@@ -3,6 +3,7 @@
   "include": [
     "infra/**/*.mjs",
     "infra/**/*.ts",
+    "infra/**/*.tsx",
     "apps/*/src/**/*.ts",
     "apps/backoffice-web/middleware.js",
     "packages/*/src/**/*.ts",

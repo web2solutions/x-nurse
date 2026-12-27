@@ -105,7 +105,7 @@ describe('server setup (035/FR-002)', () => {
   it('035/NFR-004 keeps no address, key, or account in its files', () => {
     files.forEach((file) => {
       // The address of the machine itself, and the sender of the messages, are public.
-      const text = read(file).replace(/127\.0\.0\.[012]|no-reply@x-coach\.app/gu, '');
+      const text = read(file).replace(/127\.0\.0\.(?:[012]|53)\b|no-reply@x-coach\.app/gu, '');
       expect(text, file).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/u);
       expect(text, file).not.toMatch(/PRIVATE KEY|ssh-(?:rsa|ed25519) AAAA|AGE-SECRET-KEY/u);
       expect(text, file).not.toMatch(/[\w.]+@[\w-]+\.(?:com|app|net)\b/u);

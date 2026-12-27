@@ -110,6 +110,9 @@ export default class ApiConfig {
    */
   readonly apiLogFile: string | undefined;
 
+  /** Where the lines of each request and error go, or null to write none (038). */
+  readonly trace: { readonly version: string; readonly file: string | undefined } | null;
+
   /**
    * The one header the host in front of the API sets to the client address, in lower case
    * (002/FR-021). Null when nothing is in front: the socket address is the client then. Set it
@@ -236,6 +239,11 @@ export default class ApiConfig {
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
+    const production = env.APP_ENV === 'production' || env.NODE_ENV === 'production';
+    this.trace = production || env.API_TRACE_FILE?.trim() ? Object.freeze({
+      version: env.RELEASE_ID?.trim().replace(/-try$/u, '') || 'local',
+      file: env.API_TRACE_FILE?.trim() || undefined,
+    }) : null;
     const addressHeader = env.CLIENT_ADDRESS_HEADER?.trim().toLowerCase() ?? '';
     if (!/^[a-z0-9-]*$/u.test(addressHeader)) {
       throw new Error('CLIENT_ADDRESS_HEADER must be one header name.');

@@ -111,7 +111,7 @@ export type {
   StackSummary, StackView, StackWriteReport,
 } from './stack-ports';
 // The idempotent write of decision 0019 item 8; apps reach it through the use-case layer.
-export { idempotencyHeader, runOnce } from '@x-nurse/domain';
+export { BackendError, idempotencyHeader, runOnce } from '@x-nurse/domain';
 export type { IdempotencyDeps, IdempotencyOutcome } from '@x-nurse/domain';
 export { default as InventoryKeeper } from './inventory-keeper';
 export { default as ItemProposal, labelPhotoContentTypes } from './item-proposal';

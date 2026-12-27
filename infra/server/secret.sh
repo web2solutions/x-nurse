@@ -28,6 +28,12 @@ case "$name" in
     rm /etc/xnurse/api.env.new
     echo "the API reads it at its next start: systemctl reload-or-restart xnurse-api"
     ;;
-  *) fail "usage: secret.sh RESEND_API_KEY | GOOGLE_CLIENT_ID | GOOGLE_CLIENT_SECRET" 2 ;;
+  # The keys of the panel (040/FR-012, FR-014). Only its program that reaches the internet gets them.
+  LINEAR_API_KEY | GITHUB_ACTIONS_KEY)
+    case "$name" in LINEAR*) file=linear ;; *) file=github ;; esac
+    printf '%s\n' "$value" > "/etc/xnurse/$file.key"
+    systemctl restart xnurse-panel-outside
+    ;;
+  *) fail "usage: secret.sh RESEND_API_KEY | GOOGLE_CLIENT_ID | GOOGLE_CLIENT_SECRET | LINEAR_API_KEY | GITHUB_ACTIONS_KEY" 2 ;;
 esac
 echo "$name: kept"

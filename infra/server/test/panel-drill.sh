@@ -12,6 +12,7 @@ bun=/opt/xnurse/bun/current/bun
 site=/etc/letsencrypt/live/painel.x-coach.app
 
 start_server --sysctl net.ipv4.tcp_migrate_req=1 -p 127.0.0.1::443
+docker run -d --name "$name-client" --network "$name" "$image" sleep infinity >/dev/null
 started
 server bash -c 'mkdir -p -m 700 /root/.ssh && ssh-keygen -q -t ed25519 -N "" -f /tmp/key && cp /tmp/key.pub /root/.ssh/authorized_keys'
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
@@ -58,6 +59,18 @@ server bash -c 'set -e
   echo "127.0.0.1 painel.x-coach.app" >> /etc/hosts'
 docker exec -d "$name-server" "$bun" /repo/infra/server/test/sign-order.ts
 
+# Linear and GitHub (040/FR-012, FR-014). The keys arrive as the ones of the owner, by the input.
+docker exec -d "$name-server" "$bun" /repo/infra/server/test/stand-in/outside.ts
+server bash -c 'set -e
+  for unit in outside agent; do mkdir -p "/etc/systemd/system/xnurse-panel-$unit.service.d"; done
+  printf "[Service]\nEnvironment=OUTSIDE_LINEAR=http://127.0.0.1:8098/linear OUTSIDE_GITHUB=http://127.0.0.1:8098/github\n" \
+    > /etc/systemd/system/xnurse-panel-outside.service.d/drill.conf
+  printf "[Service]\nEnvironment=TICKETS_EVERY=5\n" > /etc/systemd/system/xnurse-panel-agent.service.d/drill.conf
+  systemctl daemon-reload
+  systemctl restart xnurse-panel-agent
+  printf lin_api_example_of_the_drill | /usr/local/sbin/xnurse-secret LINEAR_API_KEY
+  printf ghp_example_of_the_drill | /usr/local/sbin/xnurse-secret GITHUB_ACTIONS_KEY' > /dev/null
+
 # Two versions of the stand-in, with the PM2 files of the product.
 server bash -c 'set -e
   for version in first second; do
@@ -76,7 +89,7 @@ server bash -c 'set -e
   ln -sfn /opt/xnurse/releases/first /opt/xnurse/former
   systemctl start xnurse-api xnurse-site'
 
-expect "active" "$(server systemctl is-active xnurse-panel xnurse-panel-agent | sort -u)" "the panel and its agent run"
+expect "active" "$(server systemctl is-active xnurse-panel xnurse-panel-agent xnurse-panel-outside xnurse-pg-view | sort -u)" "the four programs of the panel run"
 listen="$(server ss -Hltn 'sport = :8090')"
 expect "127.0.0.1:8090" "$listen" "the panel listens on the local address"
 if server runuser -u xnurse-api -- curl -s --unix-socket /run/xnurse-panel/agent.sock http://agent/snapshot > /dev/null; then
@@ -90,6 +103,9 @@ pin="$(server bash -c "openssl x509 -in $site/fullchain.pem -pubkey -noout | ope
 password="$(openssl rand -hex 12)"
 link="$(server /usr/local/sbin/xnurse-panel-link owner@example.test)"
 
+# What lasts for five minutes becomes an issue, so this problem begins now (040/AC-012.1).
+server systemctl stop postfix@-
+
 server "$bun" /repo/infra/server/test/load.mjs 60 10 > "/tmp/$name.load" &
 visitors=$!
 cd "$root"
@@ -99,7 +115,9 @@ wait "$visitors"
 
 log="$(server journalctl -u xnurse-panel -u xnurse-panel-agent --no-pager -o cat)"
 expect "action stop-api asked" "$log" "the journal has the actions"
-if server grep -rq "$password" /var/lib/xnurse-panel; then fail "the password is kept"; fi
+case "$log$(server cat /tmp/outside.json)" in *_example_of_the_drill*) fail "a key was written" ;; esac
+expect "chain input" "$(server nft list table inet xnurse_guard)" "the firewall has the table of the panel"
+if server grep -rq "$password" /var/lib/xnurse-panel /var/lib/xnurse-panel-agent; then fail "the password is kept"; fi
 case "$log" in *"$password"* | *"${link#*#}"*) fail "the journal has a secret" ;; esac
 expect "Currently failed" "$(server fail2ban-client status xnurse-panel)" "fail2ban reads the panel"
 server systemctl restart xnurse-panel

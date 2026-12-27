@@ -6,14 +6,15 @@ import Access, {
   visitor, type Entry, type Pairing, type Refusal,
 } from './access.ts';
 import { guardedActions, isAction } from './actions.ts';
-import { askOf } from './explorer.ts';
-import Hub from './hub.ts';
+import {
+  askOf, isSource, type Ask, type Told,
+} from './asks.ts';
+import DataTool, { base as dataBase, type DataPorts } from './data-tool.ts';
+import Hub, { type Read } from './hub.ts';
 import type { LoadReply } from './load.ts';
-import type { Snapshot } from './metrics.ts';
 import FileStore from './store.ts';
-import type { Ask, Told } from './views.ts';
 
-type Client = { token: string; address: string };
+type Client = { token: string; address: string; real: string };
 type Reply = { ok: boolean; message: string };
 
 export type PanelPorts = {
@@ -22,13 +23,15 @@ export type PanelPorts = {
   email: () => string;
   /** The drawing that the phone reads, as SVG. */
   drawing: (text: string) => string;
-  snapshot: () => Promise<Snapshot>;
-  explore: (ask: Ask) => Promise<Told>;
+  /** The topics that changed. `owners` are the addresses with an open session. */
+  read: (follow: string[], seen: Record<string, number>, owners: string[]) => ReturnType<Read>;
+  ask: (ask: Ask) => Promise<Told>;
+  /** The new lines of a log, until the end of `stop`. */
+  tail: (source: string, stop: AbortSignal, onLines: (lines: unknown) => void) => Promise<void>;
+  data: DataPorts['ask'];
   /** An order of the CI (035/AC-017.17). Without a size it asks for the state. */
   load: (token: string, size?: unknown) => Promise<LoadReply>;
   act: (name: string, settings?: unknown) => Promise<Reply>;
-  /** The files of nginx in use, to read. */
-  configuration: () => Promise<{ name: string; text: string }[]>;
   file: (name: string) => string;
   log: (text: string) => void;
 };
@@ -37,7 +40,8 @@ const cookie = '__Host-xnurse-panel';
 const headers = {
   'cache-control': 'no-store',
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; "
-    + "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    + "connect-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; form-action 'self'; "
+    + "frame-ancestors 'none'; base-uri 'none'",
   // With `no-referrer` the browser sends no origin with the forms, and they would be refused.
   'referrer-policy': 'same-origin',
   'strict-transport-security': 'max-age=63072000',
@@ -59,6 +63,7 @@ const assets: Readonly<Record<string, string>> = {
   '/painel.css': 'text/css; charset=utf-8',
   '/painel.js': 'text/javascript; charset=utf-8',
   '/criar.js': 'text/javascript; charset=utf-8',
+  '/icone.svg': 'image/svg+xml',
 };
 const safe = (text: string): string => text
   .replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
@@ -69,16 +74,32 @@ export default class Panel {
 
   readonly #hub: Hub;
 
+  readonly #data: DataTool;
+
+  /** The open pages, with the address of each, and the log that each reads live. */
+  readonly #pages = new Map<ServerWebSocket<Client>, AbortController | null>();
+
   constructor(ports: PanelPorts) {
     this.#ports = ports;
-    this.#hub = new Hub(ports.snapshot);
+    this.#hub = new Hub((follow, seen) => ports.read(
+      follow,
+      seen,
+      [...new Set([...this.#pages.keys()].map(({ data }) => data.real))],
+    ));
+    this.#data = new DataTool({
+      ask: ports.data, open: (token) => ports.access.open(token, false), origin: ports.origin,
+    });
   }
 
   readonly websocket = {
-    // A query of the owner has at most 8000 letters (AC-017.15).
     maxPayloadLength: 40_000,
-    open: (socket: ServerWebSocket<Client>) => { this.#hub.join(socket); },
-    close: (socket: ServerWebSocket<Client>) => { this.#hub.leave(socket); },
+    perMessageDeflate: true,
+    open: (socket: ServerWebSocket<Client>) => { this.#pages.set(socket, null); },
+    close: (socket: ServerWebSocket<Client>) => {
+      this.#hub.leave(socket);
+      this.#pages.get(socket)?.abort();
+      this.#pages.delete(socket);
+    },
     message: (socket: ServerWebSocket<Client>, text: string | Buffer) => (
       this.#message(socket, String(text))
     ),
@@ -92,6 +113,9 @@ export default class Panel {
     if (pathname === '/carga') {
       return this.#order(request);
     }
+    if (pathname.startsWith(dataBase)) {
+      return this.#data.fetch(request);
+    }
     const token = Panel.#token(request);
     const own = request.headers.get('origin') === this.#ports.origin;
     if (pathname === '/vivo') {
@@ -99,7 +123,8 @@ export default class Panel {
         return Panel.#answer('', 403);
       }
       const address = Panel.#address(request);
-      return server.upgrade(request, { data: { token, address } })
+      const real = request.headers.get('x-real-ip') ?? '';
+      return server.upgrade(request, { data: { token, address, real } })
         ? undefined : Panel.#answer('', 400);
     }
     if (request.method === 'POST') {
@@ -227,7 +252,7 @@ export default class Panel {
     const { token, address } = socket.data;
     let message: {
       type?: unknown; action?: unknown; code?: unknown; settings?: unknown; ask?: unknown;
-      id?: unknown;
+      id?: unknown; topics?: unknown; source?: unknown;
     };
     try {
       message = Object(JSON.parse(text)) as typeof message;
@@ -239,20 +264,23 @@ export default class Panel {
       socket.close(4401);
       return;
     }
-    if (message.type === 'configuration') {
-      const files = await this.#ports.configuration().catch(() => []);
-      socket.send(JSON.stringify({ type: 'configuration', files }));
+    if (message.type === 'follow') {
+      const { topics } = message;
+      this.#hub.follow(socket, Array.isArray(topics)
+        ? topics.filter((each): each is string => typeof each === 'string').slice(0, 40) : []);
       return;
     }
-    if (message.type === 'explore') {
+    if (message.type === 'tail') {
+      this.#tail(socket, message.source);
+      return;
+    }
+    if (message.type === 'ask') {
       const ask = askOf(message.ask);
-      // The kind and the table, and never what the owner typed.
-      this.#ports.log(`explore ${ask === null ? 'refused' : ask.kind} ${ask && 'table' in ask ? ask.table : ''}`.trim());
-      const told: Told = ask === null ? { ok: false, message: 'O pedido não é válido.' }
-        : await this.#ports.explore(ask).catch(() => ({
-          ok: false as const, message: 'O servidor não respondeu.',
-        }));
-      socket.send(JSON.stringify({ type: 'explored', id: Number(message.id), told }));
+      const told = ask === null ? { ok: false as const, message: 'O pedido não é válido.' }
+        : await this.#tell(ask, token);
+      if (this.#pages.has(socket)) {
+        socket.send(JSON.stringify({ type: 'told', id: Number(message.id), told }));
+      }
       return;
     }
     if (message.type !== 'action' || !isAction(message.action)) {
@@ -272,6 +300,36 @@ export default class Panel {
     answer(await this.#ports.act(action, message.settings).catch(() => ({
       ok: false, message: 'O servidor não respondeu. Veja o estado antes de repetir.',
     })));
+  }
+
+  async #tell(ask: Ask, token: string): Promise<Told> {
+    // The kind, and never what the owner typed.
+    if (ask.kind !== 'history') {
+      this.#ports.log(`ask ${ask.kind}`);
+    }
+    try {
+      const told = await this.#ports.ask(ask);
+      return ask.kind === 'data' && told.ok
+        ? { ok: true, value: await this.#data.begin(token) } : told;
+    } catch {
+      return { ok: false, message: 'O servidor não respondeu.' };
+    }
+  }
+
+  /** One log for each page. Another one, or none, ends the former. */
+  #tail(socket: ServerWebSocket<Client>, source: unknown): void {
+    this.#pages.get(socket)?.abort();
+    if (!isSource(source) || !this.#pages.has(socket)) {
+      this.#pages.set(socket, null);
+      return;
+    }
+    const stop = new AbortController();
+    this.#pages.set(socket, stop);
+    this.#ports.tail(source, stop.signal, (lines) => {
+      if (!stop.signal.aborted) {
+        socket.send(JSON.stringify({ type: 'lines', source, lines }));
+      }
+    }).catch(() => {});
   }
 
   #account(message: string, status = 200): Response {
@@ -340,18 +398,33 @@ if (import.meta.main) {
     drawing: (text) => spawnSync('/usr/bin/qrencode', ['-t', 'SVG', '-o', '-', '-m', '2'], {
       input: text, encoding: 'utf8',
     }).stdout.replace(/^[\s\S]*?(?=<svg)/u, ''),
-    snapshot: () => agent('/snapshot', 'GET') as Promise<Snapshot>,
+    read: (follow, seen, owners) => agent('/read', 'POST', { follow, seen, owners }) as ReturnType<Read>,
+    tail: async (source, stop, onLines) => {
+      const answer = await fetch('http://agent/tail', {
+        method: 'POST', unix: '/run/xnurse-panel/agent.sock', body: JSON.stringify({ source }), signal: stop,
+      });
+      let rest = '';
+      const words = new TextDecoder();
+      // eslint-disable-next-line no-restricted-syntax
+      for await (const part of answer.body as unknown as AsyncIterable<Uint8Array>) {
+        const lines = `${rest}${words.decode(part, { stream: true })}`.split('\n');
+        rest = lines.pop() ?? '';
+        lines.forEach((line) => onLines(JSON.parse(line)));
+      }
+    },
+    data: (target, request) => fetch(`http://data${target}`, {
+      ...request, unix: '/run/xnurse-pg-view/http.sock',
+    }),
     act: (name, settings) => agent(`/actions/${name}`, 'POST', settings) as Promise<Reply>,
-    explore: (ask) => agent('/explore', 'POST', ask) as Promise<Told>,
+    ask: (ask) => agent('/ask', 'POST', ask) as Promise<Told>,
     load: (token, size) => agent('/load', 'POST', { token, size }) as Promise<LoadReply>,
-    configuration: () => agent('/nginx', 'GET') as Promise<{ name: string; text: string }[]>,
     file: (name) => readFileSync(path.join(directory, name), 'utf8'),
     log: (text) => { process.stdout.write(`${text}\n`); },
   });
   Bun.serve({
     hostname: '127.0.0.1',
     port: 8090,
-    maxRequestBodySize: 4096,
+    maxRequestBodySize: 65_536,
     fetch: (request: Request, server: Server<Client>) => panel.fetch(request, server),
     websocket: panel.websocket,
   });

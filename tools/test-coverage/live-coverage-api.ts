@@ -418,7 +418,9 @@ export default class LiveCoverageApi {
     const site = Bun.serve({
       hostname: '127.0.0.1',
       port: 0,
-      fetch: (request) => handleRefresh(request, (tag) => { tags.add(tag); }),
+      fetch: (request) => handleRefresh(request, {
+        revalidate: (tag) => { tags.add(tag); }, pages: null,
+      }),
     });
     this.refreshUrl = new URL('/internal/refresh', site.url);
     process.env.SITE_REFRESH_SECRET = env.SITE_REFRESH_SECRET;

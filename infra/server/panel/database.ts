@@ -71,3 +71,25 @@ export async function readBackups(directory: string): Promise<BackupView[]> {
   )));
   return found.flat();
 }
+
+/** The user of the system and the role of the database share a name, so no password exists. */
+export const viewer = 'xnurse-viewer';
+
+/**
+ * 040/FR-008: the role of pg-view. It enters as a visitor of the product: it is a member of
+ * `app_public`, so the grants and the row policies of the product decide what it reads.
+ */
+export const prepareReader = `
+DO $do$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${viewer}') THEN
+    CREATE ROLE "${viewer}" LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+  END IF;
+  ALTER ROLE "${viewer}" CONNECTION LIMIT 6;
+  ALTER ROLE "${viewer}" SET default_transaction_read_only = on;
+  ALTER ROLE "${viewer}" SET statement_timeout = '10s';
+  ALTER ROLE "${viewer}" SET lock_timeout = '1s';
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_public')
+    AND NOT pg_has_role('${viewer}', 'app_public', 'member') THEN
+    GRANT app_public TO "${viewer}";
+  END IF;
+END $do$`;

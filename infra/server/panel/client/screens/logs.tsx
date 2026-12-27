@@ -1,0 +1,413 @@
+import {
+  useEffect, useMemo, useRef, useState,
+} from 'react';
+import type { ErrorRecord, LogRecord, TraceRecord } from '../../faults.ts';
+import { logSources, type LogSource } from '../../log-sources.ts';
+import type { LogLevel, LogLine, LogView } from '../../logs.ts';
+import {
+  live, useAsk, useLive, useNow,
+} from '../live.ts';
+import {
+  Card, Chip, Dialog, Empty, Loading, Tabs,
+} from '../parts.tsx';
+import {
+  exact, lasting, many, moment, short, speed,
+} from '../words.ts';
+
+const words = {
+  query: 'Consulta',
+  call: 'Chamada',
+  mail: 'E-mail',
+  case: 'Regra',
+} as const;
+const shownLive = 1000;
+
+/** 038/FR-015: the steps of one request, with the slowest and the one that failed. */
+export function Trace({ code }: { code: string }) {
+  const { value, problem, busy } = useAsk<LogRecord[]>({ kind: 'trace', code });
+  const trace = value?.find((each): each is TraceRecord => each.kind === 'trace');
+  const errors = value?.filter((each): each is ErrorRecord => each.kind === 'error') ?? [];
+  const slowest = trace?.steps.reduce((most, step) => Math.max(most, step.ms), 0) ?? 0;
+  return (
+    <section aria-label="Passo a passo" className="stack">
+      <h3>
+        Passo a passo <code>{code}</code>
+      </h3>
+      {busy && !value ? <Loading /> : null}
+      {problem ? <p className="subtle">{problem}</p> : null}
+      {errors.map((error) => (
+        <div key={`${error.at}${error.place}`} className="error">
+          <strong>
+            {error.name} <code>{error.code}</code>
+          </strong>
+          <p>{error.message}</p>
+          <p className="subtle breakable">{error.place}</p>
+          {error.causes.map((cause) => (
+            <p key={`${cause.name}${cause.place}`} className="subtle breakable">
+              Causa: {cause.name} {cause.code}. {cause.message} {cause.place}
+            </p>
+          ))}
+        </div>
+      ))}
+      {trace ? (
+        <>
+          <p>
+            {trace.route}: {trace.status} em {speed(trace.ms)}, versão{' '}
+            {short(trace.version)}
+          </p>
+          {trace.steps.length === 0 ? (
+            <p className="subtle">Respondeu sem consultar nada.</p>
+          ) : (
+            <ol className="steps">
+              {trace.steps.map((step, index) => (
+                <li
+                  key={`${step.startMs}${index}`}
+                  data-tone={(step.code && 'bad') || (step.ms === slowest && 'warn') || 'calm'}
+                >
+                  <span>{words[step.what]}</span>
+                  <span className="breakable">{step.name}</span>
+                  <span className="track">
+                    <i
+                      style={{
+                        left: `${(step.startMs / Math.max(1, trace.ms)) * 100}%`,
+                        width: `${Math.max(0.5, (step.ms / Math.max(1, trace.ms)) * 100)}%`,
+                      }}
+                    />
+                  </span>
+                  <strong>
+                    {speed(step.ms)}
+                    {step.code ? `, falhou: ${step.code}` : ''}
+                  </strong>
+                </li>
+              ))}
+            </ol>
+          )}
+          {trace.more > 0 ? <p className="subtle">E mais {trace.more} passos.</p> : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Around({
+  line,
+  source,
+  onClose,
+}: {
+  line: LogLine;
+  source: LogSource;
+  onClose: () => void;
+}) {
+  const { value, busy } = useAsk<LogView>({
+    kind: 'log',
+    source,
+    find: '',
+    level: 'all',
+    before: null,
+    around: line.at,
+  });
+  const code = /"request":"([\w-]{8,64})"/u.exec(line.text)?.[1];
+  return (
+    <Dialog
+      wide
+      title={`${logSources[source].name}, ${line.at ? exact(line.at) : 'sem hora'}`}
+      onClose={onClose}
+    >
+      <div className="stack">
+        <pre className="whole">{line.text}</pre>
+        {code ? <Trace code={code} /> : null}
+        <h3>Trinta segundos antes e depois</h3>
+        {busy ? <Loading /> : null}
+        <div className="log">
+          {value?.lines.map((each) => (
+            <p key={each.id} data-tone={each.level} data-now={each.id === line.id || undefined}>
+              <time>{each.at ? exact(each.at) : ''}</time>
+              <span>{each.text}</span>
+            </p>
+          ))}
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+function Faults() {
+  const { faults } = useLive('faults');
+  const now = useNow();
+  const [code, setCode] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Card
+      title="Erros da API"
+      wide
+      chip={
+        faults ? (
+          <Chip tone={faults.some(({ incidentAt }) => incidentAt !== null) ? 'bad' : 'good'}>
+            {faults.some(({ incidentAt }) => incidentAt !== null)
+              ? 'Incidente aberto'
+              : 'Nenhum incidente'}
+          </Chip>
+        ) : null
+      }
+    >
+      <form
+        className="filters"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (code.trim()) {
+            setOpen(code.trim());
+          }
+        }}
+      >
+        <label>
+          Código que o cliente viu na tela
+          <input value={code} onChange={({ target }) => setCode(target.value)} />
+        </label>
+        <button type="submit">Abrir pedido</button>
+      </form>
+      {!faults ? <Loading /> : null}
+      {faults?.length === 0 ? (
+        <Empty>
+          Nenhum erro guardado. Eles passam a chegar com a primeira versão que os escreve.
+        </Empty>
+      ) : null}
+      {faults && faults.length > 0 ? (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Erro</th>
+                <th>Rota</th>
+                <th>Vezes</th>
+                <th>Última</th>
+                <th>Versões</th>
+                <th>Pedido</th>
+              </tr>
+            </thead>
+            <tbody>
+              {faults.map((fault) => (
+                <tr key={fault.key}>
+                  <td>
+                    <strong>{fault.name}</strong>{' '}
+                    {fault.incidentAt ? <Chip tone="bad">Incidente</Chip> : null}
+                    <span className="subtle breakable">
+                      {fault.message} {fault.place}
+                    </span>
+                  </td>
+                  <td>{fault.route}</td>
+                  <td>{fault.count}</td>
+                  <td>há {lasting(now - fault.lastAt)}</td>
+                  <td>
+                    {short(fault.firstVersion)}
+                    {fault.lastVersion === fault.firstVersion
+                      ? ''
+                      : ` a ${short(fault.lastVersion)}`}
+                  </td>
+                  <td>
+                    {fault.requests[0] ? (
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => setOpen(fault.requests[0]!)}
+                      >
+                        Ver passo a passo
+                      </button>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {open ? (
+        <Dialog wide title="Pedido" onClose={() => setOpen(null)}>
+          <Trace code={open} />
+        </Dialog>
+      ) : null}
+    </Card>
+  );
+}
+
+export function LogReader({ first, only = false }: { first: LogSource; only?: boolean }) {
+  const [source, setSource] = useState<LogSource>(first);
+  const [level, setLevel] = useState<LogLevel>('all');
+  const [text, setText] = useState('');
+  const [find, setFind] = useState('');
+  const [before, setBefore] = useState<string | null>(null);
+  const [older, setOlder] = useState<LogLine[]>([]);
+  const [fresh, setFresh] = useState<LogLine[]>([]);
+  const [following, setFollowing] = useState(true);
+  const [chosen, setChosen] = useState<LogLine | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const { value, busy, problem } = useAsk<LogView>({
+    kind: 'log',
+    source,
+    find,
+    level,
+    before,
+    around: null,
+  });
+  const clear = () => {
+    setBefore(null);
+    setOlder([]);
+    setFresh([]);
+  };
+  useEffect(
+    () => live.tail(source, (lines) => setFresh((former) => [...former, ...lines].slice(-shownLive))),
+    [source],
+  );
+  const wanted = (line: LogLine) => (level === 'all' || line.level === 'error' || line.level === level)
+    && line.text.toLowerCase().includes(find.trim().toLowerCase());
+  const lines = useMemo(() => {
+    const seen = new Set<string>();
+    return [...(value?.lines ?? []), ...older, ...fresh.filter(wanted)].filter(
+      ({ id }) => !seen.has(id) && Boolean(seen.add(id)),
+    );
+  }, [value, older, fresh, level, find]);
+  useEffect(() => {
+    if (following && box.current) {
+      box.current.scrollTop = box.current.scrollHeight;
+    }
+  }, [lines, following]);
+  const save = () => {
+    const file = URL.createObjectURL(
+      new Blob(
+        [
+          lines
+            .map(
+              (line) => `${line.at ? new Date(line.at).toISOString() : ''} ${line.level} ${line.from} ${line.text}`,
+            )
+            .join('\n'),
+        ],
+        { type: 'text/plain' },
+      ),
+    );
+    Object.assign(document.createElement('a'), { href: file, download: `${source}.log` }).click();
+    URL.revokeObjectURL(file);
+  };
+  return (
+    <>
+      {only ? null : (
+        <Tabs
+          label="De quem"
+          value={source}
+          onChange={(next) => {
+            setSource(next);
+            clear();
+          }}
+          options={(Object.keys(logSources) as LogSource[]).map((key) => ({
+            value: key,
+            name: logSources[key].name,
+          }))}
+        />
+      )}
+      <form
+        className="filters"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setFind(text);
+          clear();
+        }}
+      >
+        <label>
+          Procurar no log
+          <input type="search" value={text} onChange={({ target }) => setText(target.value)} />
+        </label>
+        <label>
+          Mostrar
+          <select
+            value={level}
+            onChange={({ target }) => {
+              setLevel(target.value as LogLevel);
+              clear();
+            }}
+          >
+            <option value="all">Tudo</option>
+            <option value="warning">Avisos e erros</option>
+            <option value="error">Só erros</option>
+          </select>
+        </label>
+        <button type="submit">Procurar</button>
+        <button
+          type="button"
+          className="quiet"
+          aria-pressed={following}
+          onClick={() => setFollowing(!following)}
+        >
+          {following ? 'Pausar' : 'Seguir ao vivo'}
+        </button>
+        <button type="button" className="quiet" disabled={lines.length === 0} onClick={save}>
+          Baixar
+        </button>
+      </form>
+      {problem ? <Empty>{problem}</Empty> : null}
+      <div
+        ref={box}
+        className="log"
+        role="log"
+        aria-label={`Log de ${logSources[source].name}`}
+        aria-busy={busy}
+        tabIndex={0}
+        onWheel={() => {
+          if (following) {
+            setFollowing(false);
+          }
+        }}
+      >
+        {value?.more ? (
+          <button
+            type="button"
+            className="small"
+            disabled={busy}
+            onClick={() => {
+              setFollowing(false);
+              setOlder([...(value.lines ?? []), ...older]);
+              setBefore(value.lines[0]?.id ?? null);
+            }}
+          >
+            Linhas mais antigas
+          </button>
+        ) : null}
+        {lines.length === 0 && !busy ? (
+          <Empty>{find || level !== 'all' ? 'Nenhuma linha assim.' : 'Este log está vazio.'}</Empty>
+        ) : null}
+        {lines.map((line) => (
+          <p key={line.id} data-tone={line.level}>
+            <time>{line.at ? exact(line.at) : ''}</time>
+            <button
+              type="button"
+              title="Ver inteira, com o que veio antes e depois"
+              onClick={() => setChosen(line)}
+            >
+              {line.text}
+            </button>
+          </p>
+        ))}
+      </div>
+      <p className="subtle">
+        {many(lines.length, 'linha', 'linhas')}
+        {lines[0]?.at ? `, desde ${moment(lines[0].at)}` : ''}. Senhas, chaves, e-mails e parâmetros
+        de links já saem escondidos.
+      </p>
+      {chosen ? <Around line={chosen} source={source} onClose={() => setChosen(null)} /> : null}
+    </>
+  );
+}
+
+export default function Logs() {
+  const wanted = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('de');
+  return (
+    <>
+      <Card title="Ao vivo" wide>
+        <LogReader
+          first={wanted !== null && wanted in logSources ? (wanted as LogSource) : 'api'}
+        />
+      </Card>
+      <Faults />
+    </>
+  );
+}

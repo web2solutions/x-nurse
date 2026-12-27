@@ -1,11 +1,7 @@
-import type { Snapshot } from '../metrics.ts';
-import type { ReleaseEvent, Waiting } from '../release.ts';
-import { formatTime } from './charts.ts';
-import {
-  at, moment, newChip, newRow, setChip, setRows, setText, short,
-} from './screen.ts';
+import type { Waiting } from '../release.ts';
+import type { Tone } from './words.ts';
 
-const waiting: Readonly<Record<Waiting, readonly [string, string, string]>> = {
+export const waiting: Readonly<Record<Waiting, readonly [string, Tone, string]>> = {
   current: ['Em dia', 'good', 'A versão mais nova da main está em uso.'],
   building: ['Esperando o GitHub', 'warn', 'O CI ainda não publicou o pacote desta versão.'],
   ready: ['Pronta', 'warn', 'O deploy automático está pausado. Use "Instalar agora".'],
@@ -43,43 +39,4 @@ const steps: readonly (readonly [RegExp, string])[] = [
 export function translate(text: string): string {
   const [pattern, words] = steps.find(([each]) => each.test(text)) ?? [];
   return pattern ? text.replace(pattern, words!) : text;
-}
-
-function resultOf({ code, kind }: ReleaseEvent): readonly [string, string] {
-  if (code === 0) {
-    return [kind === 'return' ? 'Voltou' : 'Instalada', 'good'];
-  }
-  return code === 4 ? ['Fora do ar', 'bad'] : ['Falhou', 'bad'];
-}
-
-export function showDeploy({ release, at: now }: Snapshot): void {
-  const {
-    current, former, since, automatic, newest, running, history,
-  } = release;
-  setText('release', current === null ? 'Nenhuma versão instalada'
-    : `Em uso: ${short(current)}, há ${formatTime(now - (since ?? now))}`);
-  setText('deploy-current', short(current));
-  setText('deploy-since', current === null ? 'O primeiro deploy ainda não aconteceu.'
-    : `Há ${formatTime(now - (since ?? now))}`);
-  setText('former', `Anterior: ${short(former)}`);
-  setText('deploy-newest', newest === null ? 'ainda não consultada' : short(newest.commit));
-  const [state, tone, words] = newest === null
-    ? ['Sem consulta', 'warn', 'O servidor consulta o GitHub a cada minuto.'] as const
-    : waiting[newest.state];
-  setChip(at('deploy-state'), running ? 'Em andamento' : state, running ? 'warn' : tone);
-  setText('deploy-words', running
-    ? `Instalando ${short(running.commit)} há ${formatTime(now - running.at)}.` : words);
-  setText('deploy-looked', newest === null ? '' : `Última consulta: ${moment(newest.at)}`);
-  setText('automatic', `Deploy automático: ${automatic ? 'ligado' : 'pausado'}`);
-  const toggle = at<HTMLButtonElement>('toggle-update');
-  toggle.dataset.action = automatic ? 'update-off' : 'update-on';
-  toggle.textContent = automatic ? 'Pausar deploy' : 'Ligar deploy';
-  setRows(at('deploy-steps'), release.steps.slice().reverse()
-    .map((step) => newRow([moment(step.at), translate(step.text)])));
-  at('no-step').hidden = release.steps.length > 0;
-  setRows(at('deploy-history'), history.map((event) => newRow([
-    moment(event.at), short(event.commit), newChip(...resultOf(event)),
-    `${event.seconds} s`, translate(event.text),
-  ])));
-  at('no-history').hidden = history.length > 0;
 }

@@ -16,9 +16,8 @@ import {
   isBad, stepOf, stepsUpTo, within, type Answer,
 } from '../../../infra/server/panel/load-steps.ts';
 import type { Snapshot } from '../../../infra/server/panel/metrics.ts';
-import {
-  mostVisitors, orderOf, sizeOf, stepSeconds,
-} from '../../../infra/server/panel/order.ts';
+import { mostVisitors, sizeOf, stepSeconds } from '../../../infra/server/panel/load-sizes.ts';
+import { orderOf } from '../../../infra/server/panel/order.ts';
 import type { LoadRun, LoadStep } from '../../../infra/server/panel/views.ts';
 
 const now = 1_800_000_000_000;

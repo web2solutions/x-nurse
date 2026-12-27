@@ -121,6 +121,7 @@ describe('public search', () => {
         macros: null,
         scientificName: null,
         glycemicIndex: null,
+        aliases: [],
         diets: [],
       }],
     });

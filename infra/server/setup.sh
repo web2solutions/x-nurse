@@ -27,7 +27,7 @@ pending="$state/nftables.pending"
 returned="$state/nftables.returned"
 return_seconds="${FIREWALL_RETURN_SECONDS:-300}"
 packages=(
-  age ca-certificates certbot curl fail2ban git jq nftables nginx openssh-server postfix postgresql-16
+  age ca-certificates certbot curl fail2ban geoip-bin geoip-database git jq nftables nginx openssh-server postfix postgresql-16
   python3-systemd qrencode rclone redis-server sudo unattended-upgrades unzip zstd
 )
 changes=0
@@ -130,6 +130,8 @@ create_directories() {
   directory /var/lib/xnurse/downloads 700 root:root
   # nginx passes through to the generated pages (039/FR-001). It cannot list what is there.
   directory /var/lib/xnurse-site 711 xnurse-site:xnurse-site
+  # The workers of nginx open their logs again after a rotation (040/FR-009).
+  directory /var/log/xnurse 750 root:www-data
   directory "$state" 700 root:root
 }
 
@@ -185,21 +187,28 @@ install_pm2() {
   local version target
   version="$(jq -er .dependencies.pm2 "$here/pm2/package.json")"
   target="/opt/xnurse/pm2/$version-$(sha256sum < "$here/pm2/bun.lock" | cut -c 1-8)"
-  if ! cmp -s "$here/pm2/bun.lock" "$target/bun.lock"; then
-    # bun.lock holds the checksum of every package. No script of a package runs.
-    cp "$here/pm2/package.json" "$here/pm2/bun.lock" "$work"
-    (cd "$work" && HOME="$work" /opt/xnurse/bun/current/bun install --frozen-lockfile --production \
-      --ignore-scripts --linker hoisted --backend copyfile --cache-dir "$work/cache" >/dev/null 2>&1) \
-      || fail "PM2 was not installed"
-    rm -rf "$target"
-    directory "$target" 755 root:root
-    cp -r "$work/node_modules" "$target/"
-    chown -R root:root "$target"
-    # The lockfile comes last: without it, the next run installs again.
-    put "$work/bun.lock" "$target/bun.lock"
-    changed "PM2 $version"
-  fi
+  install_packages_of "$here/pm2" "$target" "PM2 $version"
   link "$target" /opt/xnurse/pm2/current
+}
+
+# install_packages_of SOURCE TARGET WORDS: the packages of one lockfile, which holds the checksum of each.
+# No script of a package runs.
+install_packages_of() {
+  local place
+  place="$work/packages-$(basename "$1")"
+  if cmp -s "$1/bun.lock" "$2/bun.lock"; then return; fi
+  mkdir "$place"
+  cp "$1/package.json" "$1/bun.lock" "$place"
+  (cd "$place" && HOME="$place" /opt/xnurse/bun/current/bun install --frozen-lockfile --production \
+    --ignore-scripts --linker hoisted --backend copyfile --cache-dir "$place/cache" >/dev/null 2>&1) \
+    || fail "$3 was not installed"
+  rm -rf "$2"
+  directory "$2" 755 root:root
+  cp -r "$place/node_modules" "$2/"
+  chown -R root:root "$2"
+  # The lockfile comes last: without it, the next run installs again.
+  put "$place/bun.lock" "$2/bun.lock"
+  changed "$3"
 }
 
 set_system() {
@@ -209,6 +218,7 @@ set_system() {
   fi
   put "$files/sysctl.conf" /etc/sysctl.d/60-xnurse.conf
   activate sysctl /etc/sysctl.d/60-xnurse.conf -- systemctl restart systemd-sysctl
+  put "$files/requests-log.conf" /etc/logrotate.d/xnurse
   put "$files/journald.conf" /etc/systemd/journald.conf.d/xnurse.conf
   activate journald /etc/systemd/journald.conf.d/xnurse.conf -- systemctl restart systemd-journald
   put "$files/apt-upgrades.conf" /etc/apt/apt.conf.d/60xnurse-upgrades
@@ -267,37 +277,76 @@ set_cache() {
     -- sh -c 'systemctl daemon-reload && systemctl restart redis-server'
 }
 
-# The panel (T-038) stays outside PM2 and outside the releases: it answers while the product is down, and
-# no release replaces it. Bun makes one file of each program, so nothing is installed for it.
+# The panel (T-038, 040) stays outside PM2 and outside the releases: it answers while the product is down, and
+# no release replaces it. Bun makes one file of each program. Only its page has packages, which stay in it.
 set_panel() {
   local name target=/usr/local/lib/xnurse/panel units=() programs=()
-  for name in panel agent load-generator client/painel client/criar; do
+  local services=(xnurse-panel-outside xnurse-pg-view xnurse-panel-agent xnurse-panel)
+  install_packages_of "$here/panel/client" /opt/xnurse/panel-page "the packages of the panel"
+  for name in panel agent outside load-generator client/painel client/criar; do
     build_panel "$name"
     programs+=("$target/${name##*/}.js")
   done
-  for name in entrar.html criar.html celular.html conta.html painel.html painel.css; do put "$here/panel/$name" "$target/$name"; done
-  for name in xnurse-panel-agent xnurse-panel; do
-    put "$files/$name.service" "/etc/systemd/system/$name.service"
+  for name in entrar.html criar.html celular.html conta.html painel.html painel.css icone.svg; do put "$here/panel/$name" "$target/$name"; done
+  put "$files/guard.nft" /usr/local/lib/xnurse/guard.nft
+  # The agent makes the table again within a minute, and closes again who was closed.
+  activate guard /usr/local/lib/xnurse/guard.nft -- sh -c 'nft delete table inet xnurse_guard 2>/dev/null || true'
+  # Empty until the owner sends a key (secret.sh).
+  for name in linear github; do
+    if [ ! -e "/etc/xnurse/$name.key" ]; then
+      install -m 600 /dev/null "/etc/xnurse/$name.key"
+      changed "/etc/xnurse/$name.key"
+    fi
+  done
+  set_data_tool
+  for name in "${services[@]}"; do
+    sed "s|/pg-view/VERSION|/pg-view/$(basename "$(readlink /opt/xnurse/pg-view/current)")|" "$files/$name.service" > "$work/$name.service"
+    put "$work/$name.service" "/etc/systemd/system/$name.service"
     units+=("/etc/systemd/system/$name.service")
   done
   activate panel-units "${units[@]}" -- systemctl daemon-reload
-  for name in xnurse-panel-agent xnurse-panel; do
+  for name in "${services[@]}"; do
     if ! systemctl --quiet is-enabled "$name"; then
       systemctl --quiet enable "$name"
       changed "$name starts with the server"
     fi
   done
-  activate panel "${units[@]}" "${programs[@]}" -- systemctl restart xnurse-panel-agent xnurse-panel
+  activate pg-view /etc/systemd/system/xnurse-pg-view.service /opt/xnurse/pg-view/current/complete -- systemctl restart xnurse-pg-view
+  activate panel "${units[@]}" "${programs[@]}" -- systemctl restart xnurse-panel-outside xnurse-panel-agent xnurse-panel
+}
+
+# 040/FR-008: the tool of the Data screen. The panel works without it, so a registry that does not answer
+# does not stop the setup of the server: the next run tries again.
+set_data_tool() {
+  local found
+  directory /opt/xnurse/pg-view 755 root:root
+  if found="$("$here/pg-view.sh" /opt/xnurse/pg-view)"; then
+    directory "$found/app/.data" 755 root:root
+    link "$found" /opt/xnurse/pg-view/current
+  elif [ ! -e /opt/xnurse/pg-view/current/complete ]; then
+    fail "pg-view was not brought: run setup.sh again"
+  else
+    echo "pg-view: the former version stays in use" >&2
+  fi
 }
 
 # build_panel NAME: Bun makes one file of a program of the panel. It writes the paths of the sources there,
-# so they are relative: another copy of the repository then makes the same file.
+# so they are relative: another copy of the repository then makes the same file. The page is built beside
+# its packages, and without its comments.
 build_panel() {
-  local file="${1##*/}.js"
-  (cd "$here" && /opt/xnurse/bun/current/bun build "panel/$1.ts" --minify-syntax --target \
-    "$(case "$1" in client/*) echo browser ;; *) echo bun ;; esac)" \
-    --outfile "$work/panel/$file") > "$work/bundle.log" 2>&1 \
-    || { cat "$work/bundle.log" >&2; fail "$1 of the panel was not built"; }
+  local file="${1##*/}.js" source="$1.ts" options=(--minify-syntax --target bun)
+  if [[ "$1" == client/* ]]; then
+    options=(--production --target browser)
+    [ -e "$here/panel/$source" ] || source="$1.tsx"
+    if [ ! -d "$work/page" ]; then
+      mkdir "$work/page"
+      tar -C "$here/panel" --exclude=node_modules -cf - . | tar -C "$work/page" -xf -
+      cp -r /opt/xnurse/panel-page/node_modules "$work/page/client/"
+    fi
+    (cd "$work/page" && /opt/xnurse/bun/current/bun build "$source" "${options[@]}" --outfile "$work/panel/$file")
+  else
+    (cd "$here" && /opt/xnurse/bun/current/bun build "panel/$source" "${options[@]}" --outfile "$work/panel/$file")
+  fi > "$work/bundle.log" 2>&1 || { cat "$work/bundle.log" >&2; fail "$1 of the panel was not built"; }
   put "$work/panel/$file" "/usr/local/lib/xnurse/panel/$file"
 }
 
@@ -325,6 +374,7 @@ set_nginx() {
   done
   link /opt/xnurse/current/apps/web/dist /opt/xnurse/public/app
   # fail2ban does not start without the file that it reads.
+  [ -e /var/log/xnurse/requests.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/xnurse/requests.log
   [ -e /var/log/nginx/xnurse.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/nginx/xnurse.log
   nginx -tq
   activate nginx "${targets[@]}" -- systemctl reload-or-restart nginx

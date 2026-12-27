@@ -1,4 +1,6 @@
-import { ApiLogin, createSequelize, type SequelizePool } from '@x-nurse/adapters';
+import {
+  ApiLogin, createSequelize, RequestTrace, type SequelizePool,
+} from '@x-nurse/adapters';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ClientAddress from './client-address';
@@ -45,6 +47,9 @@ export default class Application {
   /** Every route, for the checks that read them all (039/AC-007.3). */
   readonly routes: readonly Route[];
 
+  /** The log of requests and errors, or null outside production (038). */
+  readonly trace: RequestTrace | null;
+
   readonly #shared: SharedServices;
 
   readonly #database: Sequelize;
@@ -56,17 +61,26 @@ export default class Application {
 
   constructor(env: Env, options: ApplicationOptions = {}) {
     this.config = new ApiConfig(env);
-    this.#database = (options.open ?? createSequelize)(
+    const { trace } = this.config;
+    const file = trace?.file === undefined ? null : new RequestLog(trace.file);
+    this.trace = trace && new RequestTrace({
+      version: trace.version,
+      write: (line) => { if (file) { file.write(line); } else { process.stdout.write(`${line}\n`); } },
+    });
+    const database = (options.open ?? createSequelize)(
       this.config.databaseUrl,
       { max: this.config.databasePoolMax },
     );
+    this.#database = this.trace?.database(database) ?? database;
+    const fetchImpl = options.fetch ?? fetch;
     const shared = new SharedServices({
       config: this.config,
       database: this.#database,
-      fetchImpl: options.fetch ?? fetch,
+      fetchImpl: this.trace?.fetch(fetchImpl) ?? fetchImpl,
+      trace: this.trace,
       nameGuard: PublicNameGuard.load(env, env.HOME),
     });
-    this.server = Application.#webServer(shared);
+    this.server = Application.#webServer(shared, this.trace);
     this.#shared = shared;
     const content = new ContentRoutes(shared.readCache, shared.siteRefresh);
     this.routes = Application.#modules(shared).flatMap((module) => content.wrap(module.routes()));
@@ -136,11 +150,13 @@ export default class Application {
     ];
   }
 
-  static #webServer({ config, mailer }: SharedServices): Server {
+  static #webServer({ config, mailer }: SharedServices, trace: RequestTrace | null): Server {
     const owner = config.mail.mode === 'smtp' ? config.mail.securityTo : 'security@x-nurse.local';
     const file = config.apiLogFile;
     const requests = file === undefined ? undefined : new RequestLog(file);
     const log = requests && ((line: string) => requests.write(line));
+    // In production nothing is written beside the lines of the trace (038/FR-013).
+    const report = log ?? (trace ? ((line: string) => trace.log(line)) : undefined);
     return new ElysiaServer(new RequestPipeline({
       router: new Router(),
       allowedOrigins: config.allowedOrigins,
@@ -149,7 +165,9 @@ export default class Application {
         config.accessTokenSecret,
         (alert, reference) => mailer.sendSecurityAlert(owner, alert, reference),
       ),
-      ...(log ? { log, report: log } : {}),
+      ...(log ? { log } : {}),
+      ...(report ? { report } : {}),
+      ...(trace ? { trace } : {}),
     }));
   }
 }
