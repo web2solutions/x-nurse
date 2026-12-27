@@ -157,7 +157,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
   test('014/FR-046 compares by 100 g and household measure and removes a column', async () => {
     await api.addFoodMeasure(live.memberToken, { ...foodRef(rice), label: 'Concha', grams: 50 });
     await api.addFoodMeasure(live.memberToken, { ...foodRef(rice), label: 'Prato', grams: 200 });
-    await visit('/nutricao/alimentos', async (host) => {
+    await visit('/nutricao/alimentos?parte=catalogo', async (host) => {
       await fill(host, id('foods-search'), 'Arroz');
       await click(host, id(`food-compare-${rice}`));
       expect(control(host, id('compare-open')).hasAttribute('disabled')).toBe(true);
@@ -352,7 +352,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     await api.saveDietTags(live.memberToken, own, { diets: ['vegana'] });
     const mine = async () => (await api.foodShelf(live.memberToken)).savedMeals
       .find((meal) => meal.id === own);
-    await visit('/nutricao/alimentos', async (host) => {
+    await visit('/nutricao/alimentos?parte=catalogo', async (host) => {
       await waitFor(host, id('recipe-new'));
       await press(host, 'Receitas');
       await click(host, '[aria-label="Excluir Marmita de hoje"]');
@@ -644,7 +644,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       const saved = (await dayView()).entries.find((item) => item.ownFoodId === created.ownFoodId);
       expect(saved).toMatchObject({ foodName: 'Iogurte revisado', grams: 120 });
     });
-    await visit('/nutricao/alimentos', async (host) => {
+    await visit('/nutricao/alimentos?parte=catalogo', async (host) => {
       await waitFor(host, id('foods-search'));
       await press(host, 'Meus');
       const favorite = id(`nutrition-favorite-${created.ownFoodId}`);
@@ -764,7 +764,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
         avoided: avoided.some(({ ownFoodId }) => ownFoodId === own.ownFoodId),
       };
     };
-    await visit('/nutricao/alimentos', async (host) => {
+    await visit('/nutricao/alimentos?parte=catalogo', async (host) => {
       // The notice of an earlier write may still be open, so the newest one is pressed.
       const pressUndo = async () => {
         const newest = [...host.querySelectorAll('button')]
@@ -804,7 +804,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
 
   test('029/FR-030 a food at home is marked and taken back in the kitchen', async () => {
     const home = async () => (await api.homeFoods(live.memberToken)).foods.map(({ name }) => name);
-    await visit('/nutricao/alimentos', async (host) => {
+    await visit('/nutricao/alimentos?parte=catalogo', async (host) => {
       await click(host, id('kitchen-line'));
       await fill(host, id('pantry-search'), 'Milho');
       const tile = id(`pantry-${corn}`);
@@ -915,26 +915,24 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     await api.updateNutritionSettings(token, { goal: 'maintain' });
     await api.updateNutritionProfile(token, { ...base, biologicalSex: 'other', heightCm: null });
     try {
+      await visit('/nutricao/avaliacao?parte=medidas', async (host) => {
+        await click(host, id('method-jp3'));
+        await FrontEndCoverage.waitUntilText(host, act, /Informe o sexo biológico em Minha meta/u);
+      });
       await visit('/nutricao/avaliacao', async (host) => {
         const missing = await waitFor(host, id('nutrition-missing'));
         expect(missing.textContent).toContain('altura');
         expect(missing.textContent).toContain('Sem um deles');
         expect(host.querySelector(id('nutrition-target'))).toBeNull();
-        await click(host, id('settings-goal-gain-muscle'));
-        const preview = await waitFor(host, id('target-preview'));
-        expect(preview.textContent).toContain('quando os seus dados estiverem completos');
-        await click(host, id('target-discard'));
-        await press(host, 'Medidas');
-        await click(host, id('method-jp3'));
-        await FrontEndCoverage.waitUntilText(host, act, /Informe o sexo biológico em Meta/u);
-        await press(host, 'Meta');
+        // The control has nothing to show before the data is there.
+        expect(host.querySelector(id('goal-control'))).toBeNull();
         await click(host, id('data-sex'));
         await press(control(host, id('assessment-data')), 'Masculino');
         await fill(host, id('data-height'), '181');
         await fill(host, id('data-weight'), '80.5');
         await submitDecimal(host, 'data-save');
-        const source = await waitFor(host, id('nutrition-weight-source'));
-        expect(source.textContent).toContain('80,5 kg');
+        // The screen changes places once the target exists, so the whole page is read.
+        await FrontEndCoverage.waitUntilText(host, act, /Peso de .*: 80,5 kg/u);
         expect(host.querySelector(id('nutrition-missing'))).toBeNull();
         const before = await api.nutritionTarget(token);
         expect(before.profile).toMatchObject({ heightCm: 181, biologicalSex: 'male' });
@@ -981,10 +979,13 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       await submitDecimal(host, 'measurement-save');
       await untilGone(host, id('body-fat-manual'));
       expect((await api.nutritionMeasurement(token)).manualBodyFatPercent).toBeNull();
-      await press(host, 'Ficha');
+    });
+    await visit('/nutricao/avaliacao?parte=ficha', async (host) => {
       const form = await waitFor(host, id('assessment-record'));
+      await click(form, id('assessment-open-allergies'));
       await press(form, 'Leite');
       await press(form, 'Leite');
+      await click(form, id('assessment-open-restrictions'));
       await press(form, 'Sem glúten');
       await click(form, id('assessment-save'));
       await FrontEndCoverage.waitUntilText(host, act, /Ficha salva/u);
@@ -1069,7 +1070,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
         hunger: 2, energy: 4, digestion: 3, sleepHours: 7.5, note,
       });
     });
-    await visit('/nutricao/evolucao?dias=7', async (host) => {
+    await visit('/nutricao/evolucao?dias=7&parte=marcas', async (host) => {
       const facts = await waitFor(host, id('evolution-check-in'));
       expect(facts.textContent).toContain(note);
       expect(facts.textContent).toContain('Boa (4 de 5)');
@@ -1090,7 +1091,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     const yesterday = shiftDay(today, -1);
     const range = () => api.nutritionEvolution(live.memberToken, { days: 7 });
     const text = 'Primeira corrida do mês';
-    await visit('/nutricao/evolucao?dias=7', async (host) => {
+    await visit('/nutricao/evolucao?dias=7&parte=marcas', async (host) => {
       await click(host, id('weight-goal-open'));
       await fill(host, id('weight-goal'), '76.5');
       await submitDecimal(host, 'weight-goal-save');
@@ -1176,7 +1177,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     });
     await visit('/nutricao/evolucao?dias=7', async (host) => {
       const measures = await waitFor(host, id('evolution-measures'));
-      expect(measures.textContent).toContain('Dobras cutâneas');
+      expect(measures.textContent).toContain('Peitoral9,0 mm');
       expect(control(host, id('evolution-fat')).textContent).toContain('18,0%');
       await press(host, 'Exames');
       const labs = await waitFor(host, id('evolution-labs'));
@@ -1196,9 +1197,9 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       expect(control(host, id('chosen-day')).dataset.day).toBe(today);
       await press(host, 'Meta');
       await click(host, id('grain-week'));
-      expect(control(host, id('intake-chosen')).textContent).toContain('média de');
+      expect(control(host, id('intake-chosen')).textContent).toContain('quando terminar');
       await click(host, id('grain-day'));
-      expect(control(host, id('intake-chosen')).textContent).not.toContain('média de');
+      expect(control(host, id('intake-chosen')).textContent).not.toContain('quando terminar');
       await press(host, 'Qualidade da dieta');
       await click(host, id('scope-day'));
       const quality = control(host, id('evolution-nutrients'));
@@ -1228,7 +1229,8 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       await press(form, 'Aplicar');
       await waitFor(host, `${id('chosen-day')}[data-day="${end}"]`);
       expect(control(host, id('evolution-range')).textContent).not.toBe(initial);
-      expect(control(host, id('tile-energy')).textContent).toContain('0 de 3 dias');
+      // A range with no record has no card of energy.
+      expect(host.querySelector(id('tile-energy'))).toBeNull();
       expect(control(host, id('evolution-csv')).hasAttribute('disabled')).toBe(true);
       expect(control(host, id('evolution-measures')).textContent).toContain('Medidas');
       await key(control(host, id('timeline')), 'Home');
@@ -1257,7 +1259,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     };
     await retry(
       '/nutricao/avaliacao',
-      /Não foi possível abrir a sua avaliação/u,
+      /Não foi possível abrir os seus dados/u,
       'target-form',
     );
     await retry(
@@ -1277,7 +1279,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     const before = await dayView();
     try {
       live.connectBrowser('refuse-reads');
-      await visit('/nutricao/alimentos', async (host) => {
+      await visit('/nutricao/alimentos?parte=catalogo', async (host) => {
         const problem = /Não foi possível abrir o que você guardou/u;
         await FrontEndCoverage.waitUntilText(host, act, problem);
         live.connectBrowser();

@@ -126,7 +126,7 @@ test('AC-006.1 and AC-006.2 a new goal keeps yesterday, and an older day has no 
   await signInMemberUi(page, a.email);
   await page.goto('/nutricao/avaliacao');
   const saved = page.waitForResponse((response) => response.url().includes('/nutrition/settings') && response.request().method() === 'PUT');
-  await page.getByText('Perder gordura').click();
+  await page.getByTestId('settings-goal-lose-fat').click();
   await page.getByTestId('target-save').click();
   expect((await saved).ok()).toBe(true);
   const changed = (await readDay(request, a.token)).target!.calories;

@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { Lock, Plus } from 'lucide-react';
+import {
+  Check, ChevronDown, Lock, Plus,
+} from 'lucide-react';
 import type { AssessmentInput, AssessmentView } from '@x-nurse/contracts';
-import { Button, Field, RichText } from '@x-nurse/ui';
+import {
+  Button, Field, RichText, cn,
+} from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatDay } from '../../format';
 import { withSuggestion } from './assessment-data';
@@ -12,17 +16,26 @@ import { useAssessment, type Writer } from './use-nutrition';
 
 const topics = ['reason', 'history', 'allergies', 'restrictions', 'routine'] as const;
 
+type Topic = (typeof topics)[number];
+
 function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) {
   const [draft, setDraft] = useState<Partial<AssessmentInput>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const valueOf = (topic: keyof AssessmentInput) => draft[topic] ?? stored[topic];
+  const [open, setOpen] = useState<Topic | null>(
+    () => topics.find((topic) => stored[topic].trim() === '') ?? null,
+  );
+  const answered = topics.filter((topic) => valueOf(topic).trim() !== '').length;
   const changed = topics.some((topic) => valueOf(topic) !== stored[topic]);
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const { updatedOn, ...answers } = stored;
     const problem = await run(async (token) => {
       await api.saveNutritionAssessment(token, { ...answers, ...draft });
-      return 'Ficha salva';
+      return {
+        text: 'Ficha salva',
+        undo: async (bearer) => { await api.saveNutritionAssessment(bearer, answers); },
+      };
     });
     setFailure(problem);
     if (problem === null) {
@@ -35,14 +48,32 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
       <Section
         title="Sua ficha"
         testId="assessment-record"
-        note={stored.updatedOn === null ? 'Responda o que quiser, na ordem que quiser.' : `Atualizada em ${formatDay(stored.updatedOn)}`}
+        note={`${answered} de ${topics.length} respondidas. ${stored.updatedOn === null ? 'Responda o que quiser, na ordem que quiser.' : `Atualizada em ${formatDay(stored.updatedOn)}.`}`}
       >
-        <div className="grid gap-x-6 gap-y-6 lg:grid-cols-2">
+        <ul className="space-y-2">
           {topics.map((topic) => {
             const { label, hint, suggestions } = assessmentCopy.record[topic];
+            const answer = valueOf(topic).trim();
             return (
-              <div key={topic} className={topic === 'reason' ? 'space-y-2 lg:col-span-2' : 'space-y-2'}>
-                <Field label={label} hint={hint}>
+              <li key={topic} className="rounded-xl border border-border">
+                <button
+                  type="button"
+                  aria-expanded={open === topic}
+                  data-testid={`assessment-open-${topic}`}
+                  onClick={() => setOpen(open === topic ? null : topic)}
+                  className="flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-3 text-left hover:bg-elevated"
+                >
+                  <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-full border [&_svg]:size-4', answer === '' ? 'border-input' : 'border-transparent bg-success text-accent-foreground')}>
+                    {answer === '' ? null : <Check />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{label}</span>
+                    {open === topic ? null : <span className="block truncate text-sm text-muted">{answer === '' ? hint : answer}</span>}
+                  </span>
+                  <ChevronDown aria-hidden className={cn('size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none', open === topic && 'rotate-180')} />
+                </button>
+                <div hidden={open !== topic} className="space-y-2 px-4 pb-4">
+                <Field label={hint}>
                   {(id) => (
                     <RichText
                       id={id}
@@ -75,13 +106,14 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
                   <p className="text-xs text-muted">
                     {assessmentCopy.allergens}
                     {' '}
-                    <Link to="/nutricao/alimentos" className="font-medium text-primary-text underline underline-offset-2">Abrir Alimentos</Link>
+                    <Link to="/nutricao/alimentos?parte=evitar" className="font-medium text-primary-text underline underline-offset-2">Abrir Cozinha</Link>
                   </p>
                 ) : null}
-              </div>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
         {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-4">
           <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 text-xs text-muted">

@@ -3,17 +3,19 @@ import { Link } from 'react-router';
 import type { EvolutionView, NutritionDayView } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import { formatNumber, formatNutrient } from '../../format';
-import { nutrientName } from '../../nutrients';
+import { isSummed, nutrientName } from '../../nutrients';
 import { seriesColors } from './chart';
 import { evolutionCopy, missingNames } from './copy';
 import {
   Choice, DayTag, Nothing, Section, type PartProps,
 } from './evolution-parts';
+import { useFoodShelf } from './use-nutrition';
 
 type Nutrient = EvolutionView['nutrients'][number];
 
-type Line = Pick<Nutrient, 'key' | 'unit' | 'known' | 'foods' | 'reference' | 'sources'> & {
+type Line = Pick<Nutrient, 'key' | 'unit' | 'known' | 'foods' | 'sources'> & {
   value: number | null;
+  reference: Pick<NonNullable<Nutrient['reference']>, 'amount'> | null;
 };
 
 /** From a hundred up, a decimal says nothing. */
@@ -63,15 +65,25 @@ export function QualityPart({ view, chosen, day }: PartProps & {
   const [scope, setScope] = useState<'range' | 'day'>('range');
   const [all, setAll] = useState(false);
   const eaten = day?.localDay === chosen ? day.nutrients : [];
-  const byDay = new Map(eaten.map((one) => [one.key, one]));
+  const amounts: Readonly<Record<string, number>> = useFoodShelf().data?.reference.amounts ?? {};
   const lines: Line[] = scope === 'range'
     ? view.nutrients.map((one) => ({ ...one, value: one.mean }))
-    : view.nutrients.flatMap((one) => {
-      const found = byDay.get(one.key);
-      return found === undefined ? [] : [{
-        ...one, value: found.total, known: found.known, foods: found.foods, sources: [],
-      }];
+    : eaten.filter(({ key }) => isSummed(key)).map((one) => {
+      // A day of today alone has no line in the range, so its reference comes from the member.
+      const daily = amounts[one.key];
+      return {
+        ...one,
+        value: one.total,
+        reference: view.nutrients.find(({ key }) => key === one.key)?.reference
+          ?? (daily === undefined ? null : { amount: daily }),
+        sources: [],
+      };
     });
+  // Today is still open and enters no mean (029/AC-052.1), so the empty part says it.
+  const onlyToday = view.days.some(({ intake }) => intake !== null) && view.variety.entries === 0;
+  const nothing = onlyToday
+    ? 'O dia de hoje entra na média amanhã. Escolha Dia escolhido para ver o que já foi registrado.'
+    : 'Nenhum alimento registrado neste período.';
   const compared = lines.filter(({ reference }) => reference !== null);
   const others = lines.filter(({ reference }) => reference === null);
   const shown = compared.length === 0 || all ? lines : compared;
@@ -97,7 +109,7 @@ export function QualityPart({ view, chosen, day }: PartProps & {
             <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">Completar ficha</Link>
           </p>
         )}
-        {lines.length === 0 ? <Nothing>{scope === 'day' ? 'Nenhum alimento registrado neste dia.' : 'Nenhum alimento registrado neste período.'}</Nothing> : (
+        {lines.length === 0 ? <Nothing>{scope === 'day' ? 'Nenhum alimento registrado neste dia.' : nothing}</Nothing> : (
           <ul className={cn('grid divide-y divide-border gap-x-8 lg:grid-cols-2 lg:divide-y-0')}>
             {shown.map((line) => <NutrientRow key={line.key} line={line} />)}
           </ul>
@@ -114,7 +126,7 @@ export function QualityPart({ view, chosen, day }: PartProps & {
         note={`${view.variety.foods} ${view.variety.foods === 1 ? 'alimento diferente' : 'alimentos diferentes'} em ${view.variety.entries} registros do período.`}
         testId="evolution-variety"
       >
-        {groups.length === 0 ? <Nothing>Nenhum alimento registrado neste período.</Nothing> : (
+        {groups.length === 0 ? <Nothing>{onlyToday ? 'O dia de hoje entra na variedade amanhã.' : nothing}</Nothing> : (
           <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {groups.map(({ category, entries }) => (
               <li key={category ?? 'own'} className="text-sm">

@@ -46,7 +46,6 @@ async function openKitchen(page: Page, email: string): Promise<void> {
   await signInMemberUi(page, email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-alimentos').click();
-  await page.getByRole('tab', { name: 'Em casa' }).click();
   await expect(page.getByTestId('kitchen-answer')).toBeVisible();
 }
 
@@ -71,7 +70,6 @@ test('029/AC-030.1 the last missing food puts the dish first, and it stays after
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-alimentos').click();
-  await page.getByTestId('kitchen-line').click();
   await expect(page.getByRole('tab', { name: 'Em casa' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('kitchen-answer')).toHaveText('O que você tem em casa?');
   await have(page, 'Ovo de Galinha');
@@ -89,7 +87,7 @@ test('029/AC-030.1 the last missing food puts the dish first, and it stays after
   expect(await atHome(request, a.token))
     .toEqual(['Azeite de Oliva', 'Ovo de Galinha', 'Queijo minas frescal', 'Tomate']);
 
-  await page.reload();
+  await page.goto('/nutricao/alimentos?parte=catalogo');
   await expect(page.getByTestId('kitchen-line')).toContainText('Dá para fazer 1 prato agora');
   await page.getByTestId('kitchen-line').click();
   await expect(page.getByTestId('pantry-count')).toHaveText('4 alimentos');
@@ -171,7 +169,6 @@ test('029/FR-030 a saved meal and any food of the catalog count, and an avoided 
     headers, data: { ...ref(couscous), avoided: true },
   })).status()).toBe(204);
   await page.reload();
-  await page.getByRole('tab', { name: 'Em casa' }).click();
   await expect(page.getByTestId('kitchen-dishes').getByRole('heading', { level: 4 }).first()).toBeVisible();
   await expect(meal).toHaveCount(0);
 });

@@ -115,7 +115,12 @@ export function NutritionAccessPage() {
       return <p role="status" className="text-sm text-muted">Abrindo a lista…</p>;
     }
     return grants.data.length === 0
-      ? <Nothing>Nenhum profissional vê os seus dados.</Nothing>
+      ? (
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-input p-4">
+          <p className="min-w-48 flex-1 text-sm text-muted">Convide um profissional e escolha o que ele pode ler.</p>
+          <Button onClick={() => setParams({ parte: 'convite' }, { replace: true })}>Convidar profissional</Button>
+        </div>
+      )
       : (
         <div className="grid gap-4 lg:grid-cols-2">
           {grants.data.map((grant) => (

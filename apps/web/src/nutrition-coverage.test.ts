@@ -168,7 +168,7 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     expect(recipe.host.querySelector('[data-testid="catalog-recipe-copied"]')).not.toBeNull();
     await recipe.close();
 
-    const foods = await mount('/nutricao/alimentos');
+    const foods = await mount('/nutricao/alimentos?parte=catalogo');
     const recipesTab = [...foods.host.querySelectorAll('[role="tab"], button')]
       .find((node) => (node.textContent ?? '').trim() === 'Receitas');
     await foods.act(async () => {
@@ -367,7 +367,7 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
       await FrontEndCoverage.waitUntilSelector(recipe.host, recipe.act, '[data-testid="recipe-plan-save"]:not(:disabled)');
       await recipe.close();
 
-      const foods = await mount('/nutricao/alimentos');
+      const foods = await mount('/nutricao/alimentos?parte=catalogo');
       api.connectBrowser('refuse-reads');
       await foods.act(async () => {
         click(named(foods.host, 'Receitas'));

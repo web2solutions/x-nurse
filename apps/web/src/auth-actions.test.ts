@@ -459,7 +459,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     }
     const access = await mount('/nutricao/acessos');
     try {
-      await access.text(/Nenhum profissional vê os seus dados/u);
+      await access.text(/Nenhum profissional lê os seus dados/u);
       expect(await access.act(() => client.nutritionGrants(token))).toEqual([]);
     } finally {
       await access.close();

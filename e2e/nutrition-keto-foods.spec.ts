@@ -85,6 +85,7 @@ const idOf = (name: Name): string => {
 
 async function openSheet(page: Page, name: Name): Promise<void> {
   await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByRole('tab', { name: 'Catálogo' }).click();
   await page.getByTestId('foods-search').fill(name);
   await page.getByTestId(`nutrition-food-${idOf(name)}`).click();
   await expect(page.getByTestId(`food-sheet-${idOf(name)}`)).toBeVisible();

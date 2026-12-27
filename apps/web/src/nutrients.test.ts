@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { nutrientSheet } from './nutrients';
+import { isSummed, nutrientSheet } from './nutrients';
 
 const value = (per100: Record<string, number | null>, catalog: boolean, key: string) => (
   nutrientSheet(per100, catalog).flatMap(({ lines }) => lines).find((line) => line.key === key)
@@ -22,4 +22,9 @@ describe('the sheet of a food (014/AC-046.3)', () => {
     expect(value(none, true, 'iron')!.per100).toBe(0);
     expect(value(none, false, 'sodium')!.per100).toBe(0);
   });
+});
+
+test('029/AC-052.1 a chosen day has the nutrients that the evolution sums', () => {
+  const day = ['protein', 'collagen', 'vitaminA', 'vitaminE', 'fiber', 'selenium', 'iron'];
+  expect(day.filter(isSummed)).toEqual(['vitaminE', 'fiber', 'selenium', 'iron']);
 });

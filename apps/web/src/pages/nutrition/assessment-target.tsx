@@ -1,5 +1,5 @@
 import {
-  useEffect, useState, type CSSProperties, type FormEvent,
+  useEffect, useState, type CSSProperties, type FormEvent, type ReactNode, type SyntheticEvent,
 } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type {
@@ -14,79 +14,68 @@ import { api } from '../../api';
 import { formatDay, formatKg, formatNumber } from '../../format';
 import { failureText } from './amounts';
 import {
-  macrosOf, recordedText, settingsPatch, type TargetDraft, type TargetField,
+  macrosOf, movedTo, recordedText, settingsPatch, wholeGoal, type TargetDraft, type TargetField,
 } from './assessment-data';
 import {
   assessmentCopy, macroNames, missingNames, weightSources,
 } from './copy';
 import { Section, signed } from './evolution-parts';
+import { GoalControl } from './goal-control';
 import { useTargetPreview, type Writer } from './use-nutrition';
 
 type Computed = NonNullable<TargetView['target']>;
 
 const barColor = { protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success' } as const;
 
-const goals = ['lose-fat', 'maintain', 'gain-muscle'] as const;
-
 const missingText = (missing: readonly string[]) => (
   `Complete: ${missing.map((key) => missingNames[key] ?? key).join(', ')}.`
 );
 
-/** The recorded target, with where each number comes from (008/FR-005, FR-007). */
-function CurrentTarget({ view, target }: { view: TargetView; target: Computed }) {
-  const weightKg = view.weightKg ?? 0;
+/** The browser cannot point at a refused field that is closed away, so its group opens. */
+const openOnInvalid = (event: SyntheticEvent<HTMLDetailsElement>) => {
+  // eslint-disable-next-line no-param-reassign
+  event.currentTarget.open = true;
+};
+
+const more = 'cursor-pointer rounded font-medium text-primary-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus';
+
+/** The target in force, by macronutrient. */
+function Macros({ target, weightKg }: { target: Computed; weightKg: number }) {
+  return (
+    <ul className="space-y-2 text-sm">
+      {macrosOf(target).map(({ macro, grams, share }) => (
+        <li key={macro} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2">
+          <span className={cn('size-2.5 rounded-full', barColor[macro])} aria-hidden />
+          <span>
+            {`${macroNames[macro]} `}
+            <span className="font-medium tabular-nums">{`${formatNumber(grams)} g`}</span>
+          </span>
+          <span className="text-xs tabular-nums text-muted">{`${formatNumber(share * 100, 0)}% · ${formatNumber(grams / weightKg)} g/kg`}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The calculation line by line, for the goal on the screen (008/FR-005, FR-007). */
+function Steps({ view, target }: { view: TargetView; target: Computed }) {
   const { settings } = view;
   const steps = [
-    { label: 'Taxa basal', text: `${formatNumber(view.basalRate ?? 0)} kcal`, testId: 'nutrition-basal' },
+    { label: 'Taxa basal, o gasto em repouso', text: `${formatNumber(view.basalRate ?? 0)} kcal`, testId: 'nutrition-basal' },
     { label: 'Fator de atividade', text: `× ${formatNumber(settings.factor, 2)}` },
     { label: 'Gasto estimado', text: `${formatNumber(target.dayCalories - settings.adjustmentKcal, 0)} kcal` },
     { label: `Ajuste: ${assessmentCopy.goals[settings.goal].name.toLowerCase()}`, text: `${signed(settings.adjustmentKcal, 0)} kcal` },
+    { label: 'Energia do dia', text: `${formatNumber(target.dayCalories, 0)} kcal` },
   ];
   return (
-    <Section title="Meta atual" testId="nutrition-target">
-      <div data-testid="nutrition-target-macros" className="space-y-4">
-        <p>
-          <span className="text-4xl font-semibold tabular-nums">{formatNumber(target.dayCalories, 0)}</span>
-          <span className="text-sm text-muted"> kcal por dia</span>
-        </p>
-        <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-          {macrosOf(target).filter(({ share }) => share > 0).map(({ macro, share }) => (
-            <span key={macro} className={barColor[macro]} style={{ width: `${share * 100}%` }} />
-          ))}
+    <dl className="space-y-1.5 text-sm" data-testid="target-steps">
+      {steps.map((step) => (
+        <div key={step.label} className="flex items-baseline justify-between gap-3">
+          <dt className="text-muted">{step.label}</dt>
+          <dd className="tabular-nums" data-testid={step.testId}>{step.text}</dd>
         </div>
-        <ul className="space-y-2 text-sm">
-          {macrosOf(target).map(({ macro, grams, share }) => (
-            <li key={macro} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2">
-              <span className={cn('size-2.5 rounded-full', barColor[macro])} aria-hidden />
-              <span>
-                {`${macroNames[macro]} `}
-                <span className="font-medium tabular-nums">{`${formatNumber(grams)} g`}</span>
-              </span>
-              <span className="text-xs tabular-nums text-muted">{`${formatNumber(share * 100, 0)}% · ${formatNumber(grams / weightKg)} g/kg`}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      {target.inconsistent ? (
-        <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning" data-testid="nutrition-inconsistent">
-          Proteína e gordura já passam da energia do dia, e o carboidrato ficou em zero.
-          Reduza uma delas.
-        </p>
-      ) : null}
-      <dl className="space-y-1.5 border-t border-border pt-4 text-sm">
-        {steps.map((step) => (
-          <div key={step.label} className="flex items-baseline justify-between gap-3">
-            <dt className="text-muted">{step.label}</dt>
-            <dd className="tabular-nums" data-testid={step.testId}>{step.text}</dd>
-          </div>
-        ))}
-      </dl>
-      {view.weightDay === null || view.weightSource === null ? null : (
-        <p className="text-xs text-muted" data-testid="nutrition-weight-source">
-          {`Peso de ${formatDay(view.weightDay)}: ${formatKg(weightKg)}, registrado em ${weightSources[view.weightSource]}.`}
-        </p>
-      )}
-    </Section>
+      ))}
+    </dl>
   );
 }
 
@@ -100,7 +89,30 @@ const recordedData = (profile: ProfileView): Data => ({
   weight: '',
 });
 
-/** Everything the target reads about the member, asked for in one place (014/AC-040.3). */
+const inputs = [
+  { field: 'sex', needs: 'biologicalSex' },
+  { field: 'birthDay', needs: 'dateOfBirth' },
+  { field: 'height', needs: 'height' },
+  { field: 'weight', needs: 'weight' },
+  { field: 'activity', needs: null },
+] as const satisfies readonly { field: keyof Data; needs: string | null }[];
+
+/** What is recorded, in a line, while the fields stay closed. */
+function recordedLine(view: TargetView): string {
+  const { profile, weightKg } = view;
+  return [
+    ...(profile.biologicalSex === null ? [] : [assessmentCopy.sexes[profile.biologicalSex]]),
+    ...(profile.birthDay === null ? [] : [`nascimento ${formatDay(profile.birthDay)}`]),
+    ...(profile.heightCm === null ? [] : [`${formatNumber(profile.heightCm, 0)} cm`]),
+    ...(weightKg === null ? [] : [formatKg(weightKg)]),
+    ...(profile.activity === null ? [] : [assessmentCopy.levels[profile.activity].toLowerCase()]),
+  ].join(' · ');
+}
+
+/**
+ * What the target reads about the member. Only what is missing is asked, with its reason; the
+ * rest stays one step away (029/FR-062, 014/AC-040.3).
+ */
 function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
   const [draft, setDraft] = useState<Partial<Data>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -110,7 +122,11 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
     .some((field) => data[field] !== recorded[field]);
   const profileChanged = changed && (['sex', 'birthDay', 'height', 'activity'] as const)
     .some((field) => data[field] !== recorded[field]);
-  const asked = (key: string) => (view.missing.includes(key) ? { error: 'Falta para calcular a meta.' } : {});
+  const asked = inputs.filter(({ needs }) => needs !== null && view.missing.includes(needs));
+  const others = inputs.filter((one) => !asked.includes(one));
+  const why = (key: keyof typeof assessmentCopy.reasons) => (
+    view.missing.includes(key) ? { hint: assessmentCopy.reasons[key] } : {}
+  );
   const set = (field: keyof Data) => (event: { target: { value: string } }) => (
     setDraft({ ...draft, [field]: event.target.value })
   );
@@ -136,54 +152,78 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
       setDraft((now) => (now === draft ? {} : now));
     }
   };
+  const fields: Record<keyof Data, ReactNode> = {
+    sex: (
+      <Field key="sex" label="Sexo biológico" {...why('biologicalSex')}>
+        {(id) => (
+          <span className="relative block">
+            <Choice id={id} data-testid="data-sex" value={data.sex} onChange={set('sex')}>
+              <option value="">Não informado</option>
+              {Object.entries(assessmentCopy.sexes)
+                .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Choice>
+            <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted" aria-hidden />
+          </span>
+        )}
+      </Field>
+    ),
+    birthDay: (
+      <Field key="birthDay" label="Data de nascimento" {...why('dateOfBirth')}>
+        {(id) => <DayField id={id} data-testid="data-birth" value={data.birthDay} onChange={set('birthDay')} />}
+      </Field>
+    ),
+    height: (
+      <Field key="height" label="Altura (cm)" {...why('height')}>
+        {(id) => <Input id={id} type="number" inputMode="decimal" min="50" max="300" step="0.1" data-testid="data-height" value={data.height} onChange={set('height')} />}
+      </Field>
+    ),
+    weight: (
+      <Field key="weight" label="Peso de hoje (kg)" {...why('weight')} {...(view.weightKg === null || view.weightDay === null ? {} : { hint: `Último: ${formatKg(view.weightKg)} em ${formatDay(view.weightDay)}` })}>
+        {(id) => <Input id={id} type="number" inputMode="decimal" min="1" max="700" step="0.1" data-testid="data-weight" placeholder={view.weightKg === null ? undefined : formatNumber(view.weightKg)} value={data.weight} onChange={set('weight')} />}
+      </Field>
+    ),
+    activity: (
+      <Field key="activity" label="Nível de atividade" {...(view.settings.factorEdited ? { hint: 'O fator foi editado e não segue o nível.' } : {})}>
+        {(id) => (
+          <span className="relative block">
+            <Choice id={id} data-testid="settings-activity" value={data.activity} onChange={set('activity')}>
+              <option value="">Não informado</option>
+              {Object.entries(assessmentCopy.levels)
+                .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Choice>
+            <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted" aria-hidden />
+          </span>
+        )}
+      </Field>
+    ),
+  };
+  const line = recordedLine(view);
   return (
     <form onSubmit={(event) => { save(event).catch(() => undefined); }}>
-      <Section title="Seus dados" testId="assessment-data" note="Os mesmos do seu perfil. Mudar aqui muda lá.">
-        {view.missing.length === 0 ? null : (
-          <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm" data-testid="nutrition-missing">
-            {missingText(view.missing)}
-            {view.profile.biologicalSex === 'other' ? ` ${assessmentCopy.sexNeeded}` : ''}
-          </p>
+      <Section title={asked.length === 0 ? 'Seus dados' : 'Falta para a sua meta'} testId="assessment-data" note="Os mesmos do seu perfil. Mudar aqui muda lá.">
+        {asked.length === 0 ? null : (
+          <>
+            <p className="text-sm" data-testid="nutrition-missing">
+              {missingText(view.missing)}
+              {view.profile.biologicalSex === 'other' ? ` ${assessmentCopy.sexNeeded}` : ''}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2" data-testid="data-asked">
+              {asked.map(({ field }) => fields[field])}
+            </div>
+          </>
         )}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Field label="Sexo biológico" {...asked('biologicalSex')}>
-            {(id) => (
-              <span className="relative block">
-                <Choice id={id} data-testid="data-sex" value={data.sex} onChange={set('sex')}>
-                  <option value="">Não informado</option>
-                  {Object.entries(assessmentCopy.sexes)
-                    .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </Choice>
-                <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted" aria-hidden />
-              </span>
-            )}
-          </Field>
-          <Field label="Data de nascimento" {...asked('dateOfBirth')}>
-            {(id) => <DayField id={id} data-testid="data-birth" value={data.birthDay} onChange={set('birthDay')} />}
-          </Field>
-          <Field label="Altura (cm)" {...asked('height')}>
-            {(id) => <Input id={id} type="number" inputMode="decimal" min="50" max="300" step="0.1" data-testid="data-height" value={data.height} onChange={set('height')} />}
-          </Field>
-          <Field label="Peso de hoje (kg)" {...asked('weight')} {...(view.weightKg === null || view.weightDay === null ? {} : { hint: `Último: ${formatKg(view.weightKg)} em ${formatDay(view.weightDay)}` })}>
-            {(id) => <Input id={id} type="number" inputMode="decimal" min="1" max="700" step="0.1" data-testid="data-weight" placeholder={view.weightKg === null ? undefined : formatNumber(view.weightKg)} value={data.weight} onChange={set('weight')} />}
-          </Field>
-          <Field label="Nível de atividade" {...(view.settings.factorEdited ? { hint: 'O fator foi editado e não segue o nível.' } : {})}>
-            {(id) => (
-              <span className="relative block">
-                <Choice id={id} data-testid="settings-activity" value={data.activity} onChange={set('activity')}>
-                  <option value="">Não informado</option>
-                  {Object.entries(assessmentCopy.levels)
-                    .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </Choice>
-                <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted" aria-hidden />
-              </span>
-            )}
-          </Field>
-          <div className="sm:pt-[1.625rem]">
-            <Button type="submit" variant={view.missing.length === 0 ? 'secondary' : 'default'} data-testid="data-save" disabled={busy || !changed}>Salvar dados</Button>
+        <details className="text-sm" data-testid="data-others" onInvalidCapture={openOnInvalid}>
+          <summary className={more}>{line === '' ? 'Outros dados' : `Mudar: ${line}`}</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {others.map(({ field }) => fields[field])}
           </div>
-        </div>
+        </details>
         {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
+        {asked.length === 0 && !changed ? null : (
+          <div className="flex justify-end">
+            <Button type="submit" data-testid="data-save" disabled={busy || !changed}>Salvar dados</Button>
+          </div>
+        )}
       </Section>
     </form>
   );
@@ -238,13 +278,13 @@ type FineField = {
   min: string;
   max: string;
   step: string;
-  /** The ends of the slider. A number past them can still be typed. */
-  slide: readonly [number, number];
+  /** The ends of the slider; null when the goal control moves it. More can still be typed. */
+  slide: readonly [number, number] | null;
 };
 
 const fine: readonly FineField[] = [
   {
-    field: 'adjustmentKcal', label: 'Energia a mais ou a menos (kcal)', hint: 'À esquerda reduz, à direita aumenta. Trocar o objetivo traz o número dele.', testId: 'settings-adjustment', min: '-2000', max: '2000', step: '1', slide: [-1000, 1000],
+    field: 'adjustmentKcal', label: 'Energia a mais ou a menos (kcal)', hint: 'O mesmo valor do controle da meta, com o número exato.', testId: 'settings-adjustment', min: '-2000', max: '2000', step: '1', slide: null,
   },
   {
     field: 'proteinRatePerKg', label: 'Proteína (g por kg de peso)', hint: 'Quanto mais, menos sobra para o carboidrato.', testId: 'settings-protein-rate', min: '0.1', max: '10', step: '0.1', slide: [0.8, 3],
@@ -264,24 +304,24 @@ const fine: readonly FineField[] = [
 function FineControl({ item, value, onChange }: {
   item: FineField; value: string; onChange: (value: string) => void;
 }) {
-  const [from, to] = item.slide;
+  const [from, to] = item.slide ?? [0, 1];
   const at = Math.min(to, Math.max(from, Number(value) || 0));
   return (
     <Field label={item.label} hint={item.hint}>
       {(id) => (
         <span className="flex items-center gap-3">
-          <input
+          {item.slide === null ? null : <input
             type="range"
             aria-label={`${item.label}, controle deslizante`}
             className="size-slider h-10 min-w-0 flex-1 cursor-pointer"
             data-testid={`${item.testId}-slide`}
             min={from}
             max={to}
-            step={item.field === 'adjustmentKcal' ? 25 : item.step}
+            step={item.step}
             value={at}
             style={{ '--filled': `${((at - from) / (to - from)) * 100}%` } as CSSProperties}
             onChange={(event) => onChange(event.target.value)}
-          />
+          />}
           <Input
             id={id}
             type="number"
@@ -318,15 +358,15 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
   const preview = useTargetPreview(
     settled === '' ? null : JSON.parse(settled) as SettingsPatchInput,
   );
-  const goal = draft.goal ?? view.settings.goal;
   const tried = patch === null ? undefined : preview.data;
+  // What the screen computes from: the goal being tried once it was read, or else the stored one.
+  const base = tried?.target ? tried : view;
   const shown: SettingsView = tried?.settings ?? view.settings;
-  // The energy step belongs to the goal, so a new goal brings its own. The other numbers stay.
-  const chooseGoal = (id: SettingsView['goal']) => {
-    const kept = { ...draft, goal: id };
-    delete kept.adjustmentKcal;
-    setDraft(kept);
-  };
+  const expenditure = base.target === null
+    ? null : base.target.dayCalories - base.settings.adjustmentKcal;
+  const typed = Number(draft.adjustmentKcal ?? shown.adjustmentKcal);
+  const change = Number.isInteger(typed) && Math.abs(typed) <= 2000
+    ? typed : base.settings.adjustmentKcal;
   const clear = () => {
     setDraft({});
     setFailure(null);
@@ -338,7 +378,11 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
     }
     const problem = await run(async (token) => {
       await api.updateNutritionSettings(token, patch);
-      return 'Meta salva. Ela vale a partir de hoje.';
+      const before = wholeGoal(view.settings);
+      return {
+        text: 'Meta salva. Ela vale a partir de hoje.',
+        undo: async (bearer) => { await api.updateNutritionSettings(bearer, before); },
+      };
     });
     setFailure(problem);
     if (problem === null) {
@@ -348,33 +392,18 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
   };
   return (
     <form onSubmit={(event) => { save(event).catch(() => undefined); }}>
-      <Section title="Objetivo e ajustes" testId="target-form" note="Escolha e veja a nova meta antes de salvar. Dias anteriores não mudam.">
-        <fieldset className="grid gap-2 sm:grid-cols-3">
-          <legend className="sr-only">Objetivo</legend>
-          {goals.map((id) => (
-            <label
-              key={id}
-              className={cn(
-                'cursor-pointer rounded-lg border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-focus',
-                goal === id ? 'border-primary bg-primary/10' : 'border-border hover:border-input hover:bg-elevated',
-              )}
-            >
-              <input type="radio" className="sr-only" name="goal" value={id} checked={goal === id} data-testid={`settings-goal-${id}`} onChange={() => chooseGoal(id)} />
-              <span className="block text-sm font-medium">{assessmentCopy.goals[id].name}</span>
-              <span className="mt-0.5 block text-xs text-muted">{assessmentCopy.goals[id].note}</span>
-            </label>
-          ))}
-        </fieldset>
-        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-          {fine.map((item) => (
-            <FineControl
-              key={item.field}
-              item={item}
-              value={draft[item.field] ?? recordedText(shown, item.field)}
-              onChange={(value) => setDraft({ ...draft, [item.field]: value })}
-            />
-          ))}
-        </div>
+      <Section title={view.target === null ? 'Ajustes da meta' : 'Sua meta'} testId="target-form" note={view.target === null ? 'Entram na conta quando os seus dados estiverem completos.' : 'Mexa e veja antes de salvar. Vale a partir de hoje: os dias anteriores não mudam.'}>
+        {base.target === null || expenditure === null ? null : (
+          <GoalControl
+            basalRate={view.basalRate ?? 0}
+            expenditure={expenditure}
+            change={change}
+            stored={view.settings}
+            target={base.target}
+            waiting={patch !== null && (preview.isFetching || tried === undefined)}
+            onMove={(next) => setDraft(movedTo(draft, next, view.settings))}
+          />
+        )}
         <div aria-live="polite" className="space-y-3">
           {patch !== null && preview.isError ? <p role="alert" className="text-sm text-danger">{failureText(preview.error)}</p> : null}
           {tried === undefined ? null : (
@@ -386,6 +415,20 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
             </div>
           )}
         </div>
+        {tried !== undefined || view.target === null ? null : (
+          <div data-testid="nutrition-target">
+            <div data-testid="nutrition-target-macros">
+              <span className="sr-only">{`Meta atual: ${formatNumber(view.target.dayCalories, 0)} kcal por dia`}</span>
+              <Macros target={view.target} weightKg={view.weightKg ?? 1} />
+            </div>
+            {view.target.inconsistent ? (
+              <p className="mt-3 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning" data-testid="nutrition-inconsistent">
+                Proteína e gordura já passam da energia do dia, e o carboidrato ficou em zero.
+                Reduza uma delas.
+              </p>
+            ) : null}
+          </div>
+        )}
         {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
         {patch === null ? null : (
           <div className="flex flex-wrap justify-end gap-2">
@@ -393,27 +436,40 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
             <Button type="submit" data-testid="target-save" disabled={busy}>Salvar meta</Button>
           </div>
         )}
+        <details className="border-t border-border pt-4 text-sm" data-testid="target-fine" onInvalidCapture={openOnInvalid}>
+          <summary className={more}>Ajuste fino e a conta, linha por linha</summary>
+          <div className="mt-4 space-y-6">
+            {base.target === null ? null : <Steps view={base} target={base.target} />}
+            {view.weightDay === null || view.weightSource === null ? null : (
+              <p className="text-xs text-muted" data-testid="nutrition-weight-source">
+                {`Peso de ${formatDay(view.weightDay)}: ${formatKg(view.weightKg ?? 0)}, registrado em ${weightSources[view.weightSource]}.`}
+              </p>
+            )}
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              {fine.map((item) => (
+                <FineControl
+                  key={item.field}
+                  item={item}
+                  value={draft[item.field] ?? recordedText(shown, item.field)}
+                  onChange={(value) => setDraft({ ...draft, [item.field]: value })}
+                />
+              ))}
+            </div>
+          </div>
+        </details>
       </Section>
     </form>
   );
 }
 
-/** The data, the recorded target, and the change the member tries (014/FR-040). */
+/** One control for the goal, and the data it reads (029/FR-060 to FR-062). */
 export function TargetPart({ view, ...writer }: { view: TargetView } & Writer) {
-  return view.target === null ? (
+  const data = <MemberData view={view} {...writer} />;
+  const form = <TargetForm view={view} {...writer} />;
+  return (
     <div className="space-y-4">
-      <MemberData view={view} {...writer} />
-      <TargetForm view={view} {...writer} />
-    </div>
-  ) : (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <div className="space-y-4">
-        <TargetForm view={view} {...writer} />
-        <MemberData view={view} {...writer} />
-      </div>
-      <div className="order-first lg:sticky lg:top-20 lg:order-last">
-        <CurrentTarget view={view} target={view.target} />
-      </div>
+      {view.target === null ? data : form}
+      {view.target === null ? form : data}
     </div>
   );
 }

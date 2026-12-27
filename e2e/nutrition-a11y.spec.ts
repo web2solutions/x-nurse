@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedDietCatalog } from './diet-catalog-seed';
 import {
-  createOperator, db, logMeal, member, openLogger, pickFood, resetAttempts, seedFood,
-  signInCatalogEditorUi, signInMemberUi, site,
+  createOperator, db, holdRecipeCatalog, logMeal, member, openLogger, pickFood, resetAttempts,
+  seedFood, signInCatalogEditorUi, signInMemberUi, site,
 } from './nutrition-support';
 
 // 008/T-035 (NFR-004): the automated half of the WCAG 2.1 AA check of the nutrition screens —
 // every form control has an accessible name, every button has one, and each screen has one
-// top-level heading. Covers the member screens (diary, foods, and the parts of Avaliação), the
+// top-level heading. Covers the member screens (diary, foods, and the parts of Minha meta), the
 // backoffice food editor including the provenance panel, and the public site food page. The
 // manual half is the review note in the spec folder.
 
@@ -18,6 +19,9 @@ const memberScreens = [
   '/nutricao/plano?parte=dia',
   '/nutricao/plano?parte=compras',
   '/nutricao/alimentos',
+  '/nutricao/alimentos?parte=catalogo',
+  '/nutricao/alimentos?parte=receitas',
+  '/nutricao/evolucao',
   '/nutricao/avaliacao',
   '/nutricao/avaliacao?parte=medidas',
   '/nutricao/avaliacao?parte=ficha',
@@ -26,6 +30,19 @@ const memberScreens = [
   '/nutricao/dietas/vegana?parte=texto',
   '/nutricao/acessos',
 ];
+
+let release: (() => Promise<void>) | undefined;
+
+// The diet page needs its diet, and no other suite may be counted on to write it.
+test.beforeAll(async () => {
+  test.setTimeout(600_000);
+  release = await holdRecipeCatalog();
+  await seedDietCatalog();
+});
+
+test.afterAll(async () => {
+  await release?.();
+});
 
 async function assertChrome(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -92,7 +109,7 @@ test('WCAG automated check of the nutrition screens', async ({ page, request }) 
   await assertChrome(page);
 
   // 014/NFR-002: the sheet of a food and the recipe form.
-  await page.goto('/nutricao/alimentos');
+  await page.goto('/nutricao/alimentos?parte=catalogo');
   await page.getByTestId('foods-search').fill('Acessibilidade e2e');
   await page.getByTestId(`nutrition-food-${foodId}`).click();
   await expect(page.getByTestId(`food-sheet-${foodId}`)).toBeVisible();

@@ -577,7 +577,7 @@ test('029/AC-047.2 029/AC-047.3 the game waits for the foods to avoid, and drops
   // Back in the same visit, with the earlier list still in memory: it is not offered either.
   const [marked] = await idsNow();
   await page.evaluate(() => { document.body.dataset.visit = 'same'; });
-  await page.getByRole('navigation', { name: 'Nutrição' }).getByRole('link', { name: 'Acessos' }).click();
+  await page.getByRole('navigation', { name: 'Nutrição' }).getByRole('link', { name: 'Quem vê' }).click();
   await expect(game).toHaveCount(0);
   await avoid(marked!);
   state = 'refuse';
@@ -1051,8 +1051,8 @@ test('029/FR-001 the tab of an inner page stays marked', async ({ page, request 
   await openNutrition(page);
   const marked = page.getByRole('navigation', { name: 'Nutrição' }).locator('[aria-current]');
   const marks = [
-    ['/nutricao', 'Hoje'], ['/nutricao/dietas', 'Dietas'], ['/nutricao/dietas/vegana', 'Dietas'],
-    [`/nutricao/receitas/${recipe.id}`, 'Alimentos'], ['/nutricao/acessos', 'Acessos'],
+    ['/nutricao', 'Agora'], ['/nutricao/dietas', 'Dietas'], ['/nutricao/dietas/vegana', 'Dietas'],
+    [`/nutricao/receitas/${recipe.id}`, 'Cozinha'], ['/nutricao/acessos', 'Quem vê'],
   ] as const;
   await marks.reduce<Promise<void>>(async (before, [path, tab]) => {
     await before;

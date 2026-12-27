@@ -383,7 +383,7 @@ export function NutritionCatalogRecipePage() {
             </Button>
             {copied ? (
               <p className="text-sm" data-testid="catalog-recipe-copied">
-                A cópia está em Alimentos, na aba Receitas, e pode ser editada.
+                A cópia está em Cozinha, na parte Receitas, e pode ser editada.
               </p>
             ) : null}
           </div>

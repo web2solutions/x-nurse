@@ -9,6 +9,7 @@ import {
 } from './chart';
 import { angleNames, measureNames } from './copy';
 import { photoPair, shortDay, type Photo } from './evolution-data';
+import { MeasureMap } from './measure-map';
 import {
   Choice, DayTag, Nothing, Section, signed, type PartProps,
 } from './evolution-parts';
@@ -66,18 +67,6 @@ function Photos({ photos, view, chosen }: {
   );
 }
 
-const seriesOf = (view: EvolutionView, keys: readonly string[]): Series[] => (
-  keys.map((key) => ({
-    name: measureNames[key]!,
-    color: seriesColors[0],
-    dots: true,
-    points: view.measurements.flatMap(({ localDay, values }) => {
-      const value = values[key];
-      return typeof value === 'number' ? [{ day: localDay, value }] : [];
-    }),
-  })).filter(({ points }) => points.length > 0)
-);
-
 /** Value on the chosen day and the change since the first record of the range. */
 function Readings({ series, chosen, unit }: {
   series: readonly Series[]; chosen: string; unit: string;
@@ -108,8 +97,6 @@ export function BodyPart({
   photos: readonly Photo[];
 }) {
   const range = view.summary;
-  const around = seriesOf(view, circumferences);
-  const folds = seriesOf(view, skinfolds);
   const fat: Series[] = formulas.map((formula, index) => ({
     name: formulaLabels[formula]!,
     color: seriesColors[index]!,
@@ -123,6 +110,20 @@ export function BodyPart({
     view.measurements.some(({ values }) => typeof values[key] === 'number')
   ));
   const record = <Link to="/nutricao/avaliacao?parte=medidas" className={linkStyle}>Registrar medidas</Link>;
+  if (photos.length === 0 && measures.length === 0 && fat.length === 0) {
+    return (
+      <Section title="Corpo" testId="evolution-body-empty">
+        <Nothing>
+          Fotos, medidas e gordura corporal aparecem aqui.
+          {' '}
+          {record}
+          {' ou '}
+          <Link to="/progresso" className={linkStyle}>adicionar uma foto</Link>
+          .
+        </Nothing>
+      </Section>
+    );
+  }
   return (
     <>
       <Photos photos={photos} view={view} chosen={chosen} />
@@ -135,26 +136,7 @@ export function BodyPart({
           </Nothing>
         ) : (
           <>
-            {around.length === 0 ? null : (
-              <>
-                {/* One scale each: a centimetre of the neck and one of the hip both show. */}
-                <div className="grid gap-x-6 gap-y-4 md:grid-cols-2 2xl:grid-cols-3">
-                  {around.map((one) => (
-                    <div key={one.name} className="space-y-2">
-                      <h3 className="text-sm font-medium">{`${one.name} (cm)`}</h3>
-                      <LineChart label={one.name} range={range} series={[one]} chosen={chosen} onChoose={onChoose} format={(value) => `${formatNumber(value)} cm`} className="h-28" />
-                    </div>
-                  ))}
-                </div>
-                <Readings series={around} chosen={chosen} unit="cm" />
-              </>
-            )}
-            {folds.length === 0 ? null : (
-              <>
-                <h3 className="text-sm font-medium">Dobras cutâneas</h3>
-                <Readings series={folds} chosen={chosen} unit="mm" />
-              </>
-            )}
+            <MeasureMap view={view} chosen={chosen} onChoose={onChoose} fields={measures} />
             <DataTable
               caption="Medidas do período"
               head={['Dia', ...measures.map((key) => `${measureNames[key]} (${key.slice(-2).toLowerCase()})`)]}

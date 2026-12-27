@@ -19,7 +19,8 @@ test.beforeEach(async () => {
 
 async function openFoods(page: Page): Promise<void> {
   await page.getByTestId('nutrition-nav-alimentos').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Alimentos' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cozinha' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Catálogo' }).click();
 }
 
 async function findFood(page: Page, id: string, name: string): Promise<void> {
@@ -276,7 +277,7 @@ test('NFR-002 at 375 px the foods screen and the comparison have no side scroll'
   const a = await member(request, 'foods-phone');
   await page.setViewportSize({ width: 375, height: 812 });
   await signInMemberUi(page, a.email);
-  await page.goto('/nutricao/alimentos');
+  await page.goto('/nutricao/alimentos?parte=catalogo');
   await findFood(page, ids[0]!, names[0]!);
   await page.getByTestId(`food-compare-${ids[0]}`).click();
   await findFood(page, ids[1]!, names[1]!);

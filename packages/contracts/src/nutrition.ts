@@ -264,7 +264,9 @@ export const nutritionGoalsInputSchema = z.object({
 export const timelineNoteInputSchema = z.object({ localDay, text: text(200).min(1) });
 
 export const settingsPatchSchema = z.object({
-  factor: z.number().positive().max(2.5).optional(),
+  /** Null goes back to the factor of the activity level. */
+  factor: z.number().positive().max(2.5).nullable()
+    .optional(),
   goal: z.enum(nutritionGoals).optional(),
   adjustmentKcal: z.number().int().min(-2_000).max(2_000)
     .optional(),

@@ -200,8 +200,7 @@ check alongside the receipt check to avoid spending the undo window on serial re
 ## Choices of D5, Cozinha
 
 - **Place.** The foods at home are the first tab of Alimentos, "Em casa". The page takes the name
-  Cozinha and opens on it in T-060, with the other tabs. Until then Catálogo stays the first
-  screen, and a line on it says how many dishes can be cooked now.
+  Cozinha and opens on it since T-060. A line on Catálogo says how many dishes can be cooked now.
 - **What is a dish.** The same as in Agora: the catalog recipes and the saved meals of the member,
   without a dish that has an avoided food, a food that left the catalog, or an unknown energy.
 - **Diet.** The dishes follow the active diet, and the screen says so. One button shows every diet.
@@ -230,3 +229,56 @@ check alongside the receipt check to avoid spending the undo window on serial re
   its turn, so none is lost and each undo gives back the right meal. The tray keeps one height, so
   the spaces do not move when a dish is picked up (AC-021.1).
 - **Migration.** The start of the window is in `20270107110000`, after the last one of `dev`.
+
+## Choices of D6
+
+**Resultado**
+
+- **Today in the means.** The server leaves the open day out of every mean: the period, the weeks,
+  the weekdays, the meals, the nutrients, the variety, and the observed expenditure (FR-052). The
+  screen counts the finished days of the period. The CSV and the day itself still show today.
+- **First sentence.** It uses the first and the last weight of the period, as recorded. It says the
+  change and the distance to the target weight, and it never says if that is good or bad. With no
+  weight, or with one, it asks for the next one in place. A second weight on the same day would
+  replace the first, so then it sends the member to Progresso, where the day is chosen.
+- **One day.** The weight line is above the tabs, so the chosen day is in every part.
+- **State of a day.** Each state has its own shape beside its color.
+- **Measurements.** The body figure and a list choose one measurement. The change is since the
+  record before it, and the chart shows that measurement alone.
+- **Nothing recorded.** A number that has no record has no card, and an empty Corpo is one card.
+- **Undo.** Writing a mark and removing one can both be undone.
+
+**Minha meta**
+
+- **The control.** It moves in steps of 25 kcal, from the basal rate, rounded up to a step, to
+  500 kcal above the expenditure, or to the stored goal when that is higher. Below zero the goal is
+  Perder gordura, at zero Manter, above zero Ganhar músculo, each with its own protein and fat of
+  008/FR-007. The three names on the control go to the usual step of each goal, and never below the
+  basal rate.
+- **Ajuste fino.** The exact fields accept an energy below the basal rate, because a professional may
+  ask for it. The screen says so.
+- **The plate.** It draws the three macronutrients of a lunch of the tried goal, 30% of the day, as
+  one food each: tofu for protein, rice for carbohydrate, and avocado for fat, so it suits every
+  diet. The screen says that it is a drawing of proportions and not a dish to eat. It needs no
+  catalog, so it is there also when Agora has nothing to suggest.
+- **Pace.** The step of energy in seven days divided by 7,700 kcal per kilogram, the number of
+  014/FR-027. The screen says it is an estimate.
+- **What is missing.** Only the missing fields are shown, each with its reason. The others stay
+  closed, one step away.
+- **Undo of the goal.** The earlier goal returns whole. A factor that followed the level follows it
+  again: the settings accept `factor: null` for that. The weight of the day is not undone here, it is
+  corrected in Progresso.
+- **Ficha.** One question open at a time, with its answer in sight when it is closed.
+
+## Choices of the close (T-060 to T-062)
+
+- **Tabs on a phone.** Seven links in one row, each with its icon over its name. A name of two words
+  takes two lines, so nothing slides and nothing is cut at 375 px.
+- **Medidas.** The page keeps its address and is a page of Resultado, with a way back to it. Minha
+  meta has two parts, Meta and Ficha.
+- **Cozinha.** It opens on Em casa. Each part has its own `parte`, so the catalog is one address.
+- **Addresses that moved.** `/nutricao/meta`, `/nutricao/ajustes`, and `/nutricao/medidas` open the
+  new page and keep their query.
+- **Test ids.** `nutrition-nav-*` keep the old words, so the branches of other agents still pass.
+- **Lint.** The rule reads the screens of the area. The food drawings, which have their own colors,
+  live in `packages/ui`.

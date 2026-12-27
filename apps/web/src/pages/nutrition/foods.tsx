@@ -4,6 +4,7 @@ import {
 import {
   ChevronLeft, ChevronRight, Plus, ScanBarcode, Scale, Search,
 } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import type { ShelfFood } from '@x-nurse/contracts';
 import {
   Button, Dialog, Input, Tabs, ToastViewport, Toasts,
@@ -27,16 +28,18 @@ import { useFoodSearch, useFoodShelf, useRun } from './use-nutrition';
 import { markFavorite } from './saved-meals';
 import { partOf } from './shell';
 
-type Part = 'home' | 'catalog' | 'favorites' | 'avoided' | 'own' | 'recipes';
+const parts = [
+  { id: 'casa', label: 'Em casa' },
+  { id: 'catalogo', label: 'Catálogo' },
+  { id: 'receitas', label: 'Receitas' },
+  { id: 'meus', label: 'Meus' },
+  { id: 'favoritos', label: 'Favoritos' },
+  { id: 'evitar', label: 'Evitar' },
+] as const;
 
-const parts: { id: Part; label: string }[] = [
-  { id: 'home', label: 'Em casa' },
-  { id: 'catalog', label: 'Catálogo' },
-  { id: 'recipes', label: 'Receitas' },
-  { id: 'own', label: 'Meus' },
-  { id: 'favorites', label: 'Favoritos' },
-  { id: 'avoided', label: 'Evitar' },
-];
+type Part = (typeof parts)[number]['id'];
+
+const partIds = parts.map(({ id }) => id);
 
 const maximumCompared = 4;
 
@@ -59,7 +62,9 @@ export function NutritionFoodsPage() {
   }, [token]);
   const toasts = useMemo(() => new Toasts(), []);
   const { run, busy } = useRun(toasts);
-  const [part, setPart] = useState<Part>('catalog');
+  const [params, setParams] = useSearchParams();
+  const part = partOf<Part>(params.get('parte'), partIds, 'casa');
+  const setPart = (id: string) => setParams(id === 'casa' ? {} : { parte: id }, { replace: true });
   const [recipePart, setRecipePart] = useState<'suas' | 'catalogo'>('suas');
   const [text, setText] = useState('');
   const [category, setCategory] = useState<string | null>(null);
@@ -126,7 +131,7 @@ export function NutritionFoodsPage() {
           {category}
         </Button>
       )}
-      {searching ? null : <KitchenLine activeDiet={activeDiet} onOpen={() => setPart('home')} />}
+      {searching ? null : <KitchenLine activeDiet={activeDiet} onOpen={() => setPart('casa')} />}
       {searching ? null : <CategoryGrid wide onChoose={setCategory} />}
       {searching && search.isPending ? <p role="status" className="text-sm text-muted">Buscando alimentos…</p> : null}
       {search.isError ? (
@@ -215,7 +220,7 @@ export function NutritionFoodsPage() {
     <div className="space-y-6 pb-20">
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-2 max-sm:[&_button]:px-2.5 sm:gap-3">
-        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:flex-1 sm:text-3xl">Alimentos</h1>
+        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:flex-1 sm:text-3xl">Cozinha</h1>
         <Button variant="outline" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
           <ScanBarcode className="max-sm:hidden" />
           Ler código
@@ -229,7 +234,7 @@ export function NutritionFoodsPage() {
           Receita
         </Button>
       </header>
-      <Tabs tabs={parts} value={part} onChange={setPart} label="Alimentos" />
+      <Tabs tabs={[...parts]} value={part} onChange={setPart} label="Cozinha" />
       {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
       {shelf.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
@@ -237,7 +242,7 @@ export function NutritionFoodsPage() {
           <Button size="sm" variant="outline" onClick={() => { shelf.refetch().catch(() => undefined); }}>Tentar de novo</Button>
         </div>
       ) : null}
-      {part === 'home' ? (
+      {part === 'casa' ? (
         <Kitchen
           activeDiet={activeDiet}
           shelf={shelf.data}
@@ -248,16 +253,16 @@ export function NutritionFoodsPage() {
           })}
         />
       ) : null}
-      {part === 'catalog' ? catalog : null}
-      {part === 'favorites' ? kept(shelf.data?.favorites, 'Toque na estrela de um alimento para guardá-lo aqui.') : null}
-      {part === 'own' ? kept(shelf.data?.ownFoods, 'Cadastre pelo rótulo o que você usa sempre.') : null}
-      {part === 'avoided' ? (
+      {part === 'catalogo' ? catalog : null}
+      {part === 'favoritos' ? kept(shelf.data?.favorites, 'Toque na estrela de um alimento para guardá-lo aqui.') : null}
+      {part === 'meus' ? kept(shelf.data?.ownFoods, 'Cadastre pelo rótulo o que você usa sempre.') : null}
+      {part === 'evitar' ? (
         <>
           <p className="text-sm text-muted" data-testid="allergen-notice">{foodsCopy.allergens}</p>
           {kept(shelf.data?.avoided, 'Abra um alimento e toque em Evitar. Ele aparece sinalizado quando você for registrar.')}
         </>
       ) : null}
-      {part === 'recipes' ? (
+      {part === 'receitas' ? (
         <>
           <Tabs
             tabs={[{ id: 'suas', label: 'Suas' }, { id: 'catalogo', label: 'Catálogo' }]}

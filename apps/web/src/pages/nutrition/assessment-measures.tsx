@@ -40,7 +40,7 @@ function Guide({
     return (
       <Nothing>
         {`${assessmentCopy.methodNeedsSex} `}
-        <Link to="/nutricao/avaliacao" className={linkStyle}>Abrir Meta</Link>
+        <Link to="/nutricao/avaliacao" className={linkStyle}>Abrir Minha meta</Link>
       </Nothing>
     );
   }
@@ -57,7 +57,17 @@ function Guide({
         ...(percentChanged
           ? { manualBodyFatPercent: percent === '' ? null : Number(percent) } : {}),
       });
-      return 'Medidas salvas';
+      return {
+        text: 'Medidas salvas',
+        undo: async (bearer) => {
+          await api.saveNutritionMeasurement(bearer, {
+            values: Object.fromEntries(Object.keys(values).map((field) => (
+              [field, stored.values[field] ?? null]
+            ))),
+            ...(percentChanged ? { manualBodyFatPercent: stored.manualBodyFatPercent } : {}),
+          });
+        },
+      };
     });
     setFailure(problem);
     if (problem === null) {
@@ -168,7 +178,7 @@ function MeasureHistory() {
     <Section
       title="Histórico de medidas"
       testId="measurement-history"
-      actions={rows.length === 0 ? undefined : <Link to="/nutricao/evolucao?dias=365" className={cn('text-sm', linkStyle)}>Ver em Evolução</Link>}
+      actions={rows.length === 0 ? undefined : <Link to="/nutricao/evolucao?dias=365" className={cn('text-sm', linkStyle)}>Ver em Resultado</Link>}
     >
       {history.isError ? <p role="alert" className="text-sm text-danger">Não foi possível abrir o histórico. Recarregue a página.</p> : null}
       {history.isSuccess && rows.length === 0

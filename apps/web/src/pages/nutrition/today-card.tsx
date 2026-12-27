@@ -49,7 +49,7 @@ export function NutritionTodayCard() {
         </dl>
         <div className="grid grid-cols-2 gap-2">
           <Link to="/nutricao" className={buttonVariants({ size: 'sm' })}>Registrar</Link>
-          <Link to="/nutricao/evolucao" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}>Evolução</Link>
+          <Link to="/nutricao/evolucao" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}>Resultado</Link>
         </div>
       </CardContent>
     </Card>

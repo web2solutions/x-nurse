@@ -158,10 +158,13 @@ export function NutritionPlanPage() {
   const close = () => setOpen(null);
   const free = days.reduce((sum, one) => sum + freeMeals(one, today).length, 0);
   const title = free === 0 ? '' : `: ${mealCount(free)} ${free === 1 ? 'livre' : 'livres'}`;
-  // The week on the screen is not the one that was asked for, until that one arrives.
-  const still = busy || query.isPlaceholderData;
+  // Another week was asked for and has not arrived. A day of the week on the screen changes only
+  // the address, so a tap on it, or on a meal right after it, still counts.
+  const away = query.isPlaceholderData
+    && !days.some(({ localDay }) => localDay === (wanted ?? today));
+  const still = busy || away;
   const place = (localDay: string, slot: MealSlot) => {
-    if (held === null || query.isPlaceholderData) {
+    if (held === null || away) {
       return;
     }
     setHeld(null);
@@ -266,7 +269,7 @@ export function NutritionPlanPage() {
           )
         )}
       >
-        <div aria-busy={query.isPlaceholderData} className="flex flex-col gap-6">
+        <div aria-busy={away} className="flex flex-col gap-6">
           {part === 'semana' ? (
             <>
               {free === 0 && !days.some(({ localDay }) => isOpenDay(localDay, today)) ? null : (
@@ -290,7 +293,7 @@ export function NutritionPlanPage() {
                 held={held}
                 onPlace={place}
                 onEdit={(localDay, slot) => {
-                  if (query.isPlaceholderData) {
+                  if (away) {
                     return;
                   }
                   setClosed(null);
@@ -303,7 +306,7 @@ export function NutritionPlanPage() {
             <PlanDayPanel
               day={day}
               today={today}
-              still={query.isPlaceholderData}
+              still={away}
               held={held}
               onPlace={(slot) => place(day.localDay, slot)}
               onEdit={(slot) => setOpen({ view: 'meal', day: day.localDay, slot })}

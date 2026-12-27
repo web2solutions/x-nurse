@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router';
+import { ChevronLeft } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
 import {
   Button, Tabs, ToastViewport, Toasts,
 } from '@x-nurse/ui';
@@ -8,15 +9,20 @@ import { MeasuresPart } from './assessment-measures';
 import { RecordPart } from './assessment-record';
 import { TargetPart } from './assessment-target';
 import { Notice } from './notice';
+import { partOf } from './shell';
 import { useRun, useTarget } from './use-nutrition';
 
 const parts = [
   { id: 'meta', label: 'Meta' },
-  { id: 'medidas', label: 'Medidas' },
   { id: 'ficha', label: 'Ficha' },
 ] as const;
 
-type Part = (typeof parts)[number]['id'];
+type Part = (typeof parts)[number]['id'] | 'medidas';
+
+/** The goal is one tab, and the measures are a page of Resultado (029/FR-002). */
+function partFrom(asked: string | null): Part {
+  return asked === 'medidas' ? asked : partOf(asked, parts.map(({ id }) => id), 'meta');
+}
 
 /** The member's data, target, measurements, and own words, in one place (014/FR-040). */
 export function NutritionAssessmentPage() {
@@ -24,7 +30,7 @@ export function NutritionAssessmentPage() {
   const writer = useRun(toasts);
   const target = useTarget();
   const [params, setParams] = useSearchParams();
-  const part: Part = parts.find(({ id }) => id === params.get('parte'))?.id ?? 'meta';
+  const part = partFrom(params.get('parte'));
   const body = () => {
     if (part === 'ficha') {
       return <RecordPart {...writer} />;
@@ -32,13 +38,13 @@ export function NutritionAssessmentPage() {
     if (target.isError) {
       return (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-          <p>Não foi possível abrir a sua avaliação.</p>
+          <p>Não foi possível abrir os seus dados.</p>
           <Button size="sm" variant="outline" onClick={() => { target.refetch().catch(() => undefined); }}>Tentar de novo</Button>
         </div>
       );
     }
     if (target.data === undefined) {
-      return <p role="status" className="text-sm text-muted">Abrindo a avaliação…</p>;
+      return <p role="status" className="text-sm text-muted">Abrindo os seus dados…</p>;
     }
     return part === 'meta'
       ? <TargetPart view={target.data} {...writer} />
@@ -47,8 +53,20 @@ export function NutritionAssessmentPage() {
   return (
     <div className="space-y-6 pb-10">
       <NutritionNav />
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Avaliação</h1>
-      <Tabs tabs={[...parts]} value={part} onChange={(id) => setParams(id === 'meta' ? {} : { parte: id }, { replace: true })} label="Avaliação" />
+      {part === 'medidas' ? (
+        <div className="space-y-2">
+          <Link to="/nutricao/evolucao" className="inline-flex items-center gap-1 text-sm font-medium text-primary-text underline-offset-2 hover:underline">
+            <ChevronLeft className="size-4" aria-hidden />
+            Resultado
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Medidas</h1>
+        </div>
+      ) : (
+        <>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Minha meta</h1>
+          <Tabs tabs={[...parts]} value={part} onChange={(id) => setParams(id === 'meta' ? {} : { parte: id }, { replace: true })} label="Minha meta" />
+        </>
+      )}
       {body()}
       <Notice of={part === 'ficha' ? 'record' : 'own'} />
       <ToastViewport toasts={toasts} />

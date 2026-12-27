@@ -657,7 +657,7 @@ export default class NutritionController {
   /** Drops absent keys so the optional zod fields fit the exact settings patch. */
   static #settingsPatch(input: SettingsPatchInput): NutritionSettingsPatch {
     const patch: {
-      factor?: number;
+      factor?: number | null;
       goal?: NutritionGoal;
       adjustmentKcal?: number;
       proteinRatePerKg?: number;

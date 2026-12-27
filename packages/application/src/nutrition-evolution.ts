@@ -212,9 +212,11 @@ export default class NutritionEvolution {
         options.today,
       )).summary
       : null;
-    const meals = await this.#store.mealEnergy(memberId, from, to);
-    const sources = await this.#store.nutrientSources(memberId, from, to);
-    const variety = await this.#store.variety(memberId, from, to);
+    // The open day enters no mean, so what the means are made of stops before it (029/FR-052).
+    const ended = NutritionEvolution.#lastEnded(to, options.today);
+    const meals = await this.#store.mealEnergy(memberId, from, ended);
+    const sources = await this.#store.nutrientSources(memberId, from, ended);
+    const variety = await this.#store.variety(memberId, from, ended);
     const weightGoal = await this.#goals.weightGoal(memberId);
     const profile = await this.#member.profile(memberId);
     const ageYears = profile.birthDay === null
@@ -273,7 +275,7 @@ export default class NutritionEvolution {
     const water = await this.#goals.waterByDay(memberId, from, to);
     const targets = await this.#targetsOf(memberId, { from, to });
     // A meal planned for today may still be eaten (014/FR-043).
-    const past = to < today ? to : LocalDayMath.shift(today, -1);
+    const past = NutritionEvolution.#lastEnded(to, today);
     const plan = await this.#plan.adherence(memberId, from, past);
     const totalDays = LocalDayMath.between(from, to) + 1;
     const days = Array.from({ length: totalDays }, (_unused, index): IntakeDay => {
@@ -286,7 +288,7 @@ export default class NutritionEvolution {
         waterMl: water.get(localDay) ?? null,
       };
     });
-    const series = new IntakeSeries(days);
+    const series = new IntakeSeries(days).finished(today);
     const waists = measured.flatMap(({ localDay, values }) => (
       localDay >= from && localDay <= to && typeof values.waistCm === 'number'
         ? [values.waistCm]
@@ -338,6 +340,10 @@ export default class NutritionEvolution {
       ...notes.map((note) => ({ kind: 'note' as const, ...note })),
     ];
     return marks.sort((first, second) => first.localDay.localeCompare(second.localDay));
+  }
+
+  static #lastEnded(to: string, today: string): string {
+    return to < today ? to : LocalDayMath.shift(today, -1);
   }
 
   static #amounts({

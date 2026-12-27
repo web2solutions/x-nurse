@@ -748,7 +748,7 @@ describe('nutrition routes (008/T-103)', () => {
       }, Promise.resolve());
       expect((await read(`evolution?from=${back(364)}&to=${back(0)}`)).days).toHaveLength(365);
 
-      // Fourteen logged days over 20, with the weight going down one kilogram.
+      // Fourteen ended days with a record over 20, and today. The weight goes down a kilogram.
       await send('PUT', 'profile', {
         biologicalSex: 'male', birthDay: '1996-01-15', heightCm: 180, activity: 'sedentary',
       }, 200);
@@ -757,7 +757,7 @@ describe('nutrition routes (008/T-103)', () => {
       await weights.upsert(accountId(token), back(0), 80, new Date());
       const { target } = await read('day');
       await rig.database.query(`UPDATE recorded_targets SET effective_day = '${back(10)}'`);
-      const logged = [19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 0];
+      const logged = [19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 0];
       await logged.reduce(async (previous, days) => {
         await previous;
         await send('POST', 'diary/meals', {
@@ -778,11 +778,11 @@ describe('nutrition routes (008/T-103)', () => {
 
       const view = await read('evolution?days=30&compare=1');
       const energy = view.days.at(-1).intake.calories;
+      // Today is still open, so no mean counts it and it is not compared (029/AC-052.1).
       expect(view.summary.intake).toMatchObject({
         days: 14, mean: { calories: energy }, waterDays: 1, waterMl: 1000,
       });
-      // Today is still open, so it is not compared yet.
-      expect(view.summary.adherence.compared).toBe(4);
+      expect(view.summary.adherence.compared).toBe(5);
       // The catalog mixes two units of vitamin A, so the range does not add it up.
       expect(view.nutrients.some((one: { key: string }) => one.key === 'vitaminA')).toBe(false);
       expect(view.summary.weight).toMatchObject({ changeKg: -1, spanDays: 19 });
@@ -791,7 +791,7 @@ describe('nutrition routes (008/T-103)', () => {
       expect(view.days.at(-20).target).toBeNull();
       expect(view.days.at(-1).target.calories).toBe(target.calories);
       expect(view.expenditure.kcal).toBe(Math.round(energy + 7700 / 19));
-      expect(view.meals).toContainEqual({ mealSlot: 'lunch', days: 13, calories: energy });
+      expect(view.meals).toContainEqual({ mealSlot: 'lunch', days: 14, calories: energy });
       expect(view.weekdays).toHaveLength(7);
       expect(view.weights.map((one: { mean7: number }) => one.mean7)).toEqual([81, 80]);
       expect(view.variety).toEqual({

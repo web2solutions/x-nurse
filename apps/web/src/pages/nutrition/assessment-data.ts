@@ -123,3 +123,70 @@ export function withSuggestion(text: string, suggestion: string): string {
   const clean = text.trimEnd();
   return clean === '' ? suggestion : `${clean}, ${suggestion}`;
 }
+
+/** The usual step of energy of each goal (008/FR-007). */
+export const goalSteps = {
+  'lose-fat': -500, maintain: 0, 'gain-muscle': 300,
+} as const satisfies Record<SettingsView['goal'], number>;
+
+/** One step of the goal control, in kcal. */
+export const controlStep = 25;
+
+const highestGain = 500;
+/** The least change that the settings accept (008). */
+const leastChange = -2000;
+
+/**
+ * The ends of the goal control, as a change of the expenditure. The low end keeps the day at the
+ * basal rate or above it (029/FR-061); the high end holds a stored goal that is above the usual.
+ */
+export function controlRange(basalRate: number, expenditure: number, stored: number) {
+  const stepped = (value: number) => Math.ceil(value / controlStep) * controlStep + 0;
+  const low = Math.max(leastChange, stepped(basalRate - expenditure));
+  return { low, high: Math.max(low, highestGain, stepped(stored)) };
+}
+
+export function goalOfChange(change: number): SettingsView['goal'] {
+  if (change === 0) {
+    return 'maintain';
+  }
+  return change < 0 ? 'lose-fat' : 'gain-muscle';
+}
+
+/** Kilograms in a week, from 7,700 kcal for each one (014/FR-027). */
+export const weeklyPace = (change: number): number => (change * 7) / 7700;
+
+/**
+ * The draft after the control moves. Back on the stored change it is as if it had not moved; the
+ * other numbers that the member typed stay.
+ */
+export function movedTo(draft: TargetDraft, change: number, current: SettingsView): TargetDraft {
+  const kept = { ...draft };
+  delete kept.goal;
+  delete kept.adjustmentKcal;
+  if (change === current.adjustmentKcal) {
+    return kept;
+  }
+  const goal = goalOfChange(change);
+  return {
+    ...kept, adjustmentKcal: String(change), ...(goal === current.goal ? {} : { goal }),
+  };
+}
+
+/** The whole goal as it was, so an undo leaves nothing of the new one (029/FR-005). */
+export const wholeGoal = (settings: SettingsView): SettingsPatchInput => ({
+  goal: settings.goal,
+  adjustmentKcal: settings.adjustmentKcal,
+  proteinRatePerKg: settings.proteinRatePerKg,
+  fatShare: settings.fatShare,
+  factor: settings.factorEdited ? settings.factor : null,
+});
+
+const lunchShare = 0.3;
+
+/** The three macronutrients of a lunch, drawn as one food each; it is not a dish. */
+export const macroPlate = (target: Target) => [
+  { foodName: 'Tofu', category: null, grams: target.proteinGrams * lunchShare * 4 },
+  { foodName: 'Arroz', category: null, grams: target.carbohydrateGrams * lunchShare * 3 },
+  { foodName: 'Abacate', category: null, grams: target.fatGrams * lunchShare * 5 },
+].filter(({ grams }) => grams > 0);

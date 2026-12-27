@@ -306,7 +306,7 @@ export function ProgressPage() {
       <PageHeader
         title="Progresso"
         description="Peso e fotos de evolução de cada membro do grupo."
-        actions={<Link to="/nutricao/evolucao" className={buttonVariants({ variant: 'outline' })}>Ver na Evolução</Link>}
+        actions={<Link to="/nutricao/evolucao" className={buttonVariants({ variant: 'outline' })}>Ver no Resultado</Link>}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>

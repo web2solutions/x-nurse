@@ -475,7 +475,22 @@ export function NutritionDietPage() {
     <div className="space-y-6 pb-20">
       <NutritionNav />
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
-      {page === null ? <p role="status" className="text-sm text-muted">Abrindo a dieta…</p> : (
+      {page === null ? (
+        <div className="space-y-3">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dieta</h1>
+          {failure === null ? <p role="status" className="text-sm text-muted">Abrindo a dieta…</p> : (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setFailure(null);
+                load();
+              }}
+            >
+              Tentar de novo
+            </Button>
+          )}
+        </div>
+      ) : (
         <Shell
           label="Dieta"
           tabs={tabs}

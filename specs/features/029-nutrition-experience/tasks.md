@@ -112,15 +112,15 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-047
 - [x] T-048
 - [x] T-049
-- [ ] T-050
-- [ ] T-051
-- [ ] T-052
-- [ ] T-053
-- [ ] T-054
+- [x] T-050
+- [x] T-051
+- [x] T-052
+- [x] T-053
+- [x] T-054
 - [x] T-055
-- [ ] T-060
+- [x] T-060
 - [ ] T-061
-- [ ] T-062
+- [x] T-062
 - [x] T-063
 - [x] T-064
 - [x] T-065
@@ -272,3 +272,32 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 - AC-005.1 and AC-005.2. Reproduce the stale button and repeat the two real
   device flows in Chromium against the API and isolated PostgreSQL. Keep the
   six-second undo window, the actual second write and all persistence checks.
+
+## Visual review of D6
+
+| Screen | Finding | Mitigation |
+| --- | --- | --- |
+| Resultado | The mean of the period counted today, which is still open | The server leaves it out of every mean (AC-052.1) |
+| Resultado | A mark typed while the last one was saving was erased | The field keeps what was typed after the save began |
+| Resultado | On a phone Marcas was a second row of tabs, and at desktop its address opened an empty part | One row of tabs; with room for the marks beside the parts, that address opens Corpo |
+| Resultado | A new member saw a wall of empty cards | A number with no record has no card, and an empty Corpo is one card |
+| Resultado | In the list of measurements the value covered the name | One column until there is room for two |
+| Minha meta | The usual step of losing fat could pass the basal rate | It stops at the end of the control (AC-061.1) |
+| Ficha | Five blank text boxes | One question open at a time, with the answer in sight when it is closed |
+| Quem vê | With no access the screen only said that nobody reads | It offers the invitation |
+| Dietas | A diet that did not open said "Abrindo" forever, with no title | A title, and a button to try again |
+| `nutrition-a11y` | It passed only after another suite wrote the diets | It writes its own catalog |
+| Qualidade | A member who logged only today read that nothing was logged, and the chosen day was empty | The text says that today enters the mean tomorrow, and the chosen day shows its foods |
+| Resultado | With a measure already saved, no link led to Medidas | A button in the header, always there |
+| Resultado | The CSV was closed for a member who logged only today | It opens with any logged day |
+| Qualidade | A member without sex or birth date in the record read that the chosen day had no food | Every nutrient of the day is shown, with no comparison when there is no reference |
+| Semana | A tap on a meal right after a tap on a day was lost while the address changed | A day of the week on the screen no longer blocks its meals |
+
+## Open after the close
+
+| Open | Why | Next step |
+| --- | --- | --- |
+| T-061 | Keyboard, 375 px, 200% zoom, reduced motion, and names are tested. A person has not read the seven tabs with a screen reader | The owner or a tester does it with VoiceOver. A finding becomes an issue |
+| T-043 | The review of every food by diet is XNU-396, on `claude/food-shelves` | It lands with its own pull request. The strip reads the stored limits until then |
+| T-026 | The hosted database is not touched without the owner's request | It waits for that request |
+| `apps/web/public/food` | The photographs have no reader left | They stay until the owner agrees to remove them |

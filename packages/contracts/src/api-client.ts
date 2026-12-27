@@ -2335,8 +2335,9 @@ export default class ApiClient {
     );
   }
 
-  async addTimelineNote(token: string, input: TimelineNoteInput): Promise<void> {
-    await this.#post(nutritionPaths.memberMarks, input, ApiClient.#bearer(token));
+  async addTimelineNote(token: string, input: TimelineNoteInput): Promise<{ id: string }> {
+    const body = await this.#post(nutritionPaths.memberMarks, input, ApiClient.#bearer(token));
+    return z.object({ id: z.string().min(1) }).parse(body);
   }
 
   async removeTimelineNote(token: string, id: string): Promise<void> {

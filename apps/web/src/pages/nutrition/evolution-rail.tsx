@@ -130,10 +130,14 @@ function Marks({
   const [problem, setProblem] = useState<string | null>(null);
   const write = (event: FormEvent) => {
     event.preventDefault();
-    run((token) => api.addTimelineNote(token, { localDay: chosen, text: text.trim() }).then(() => 'Marco salvo'))
+    run((token) => api.addTimelineNote(token, { localDay: chosen, text: text.trim() })
+      .then(({ id }) => ({
+        text: 'Marco salvo', undo: (bearer) => api.removeTimelineNote(bearer, id),
+      })))
       .then((reason) => {
         setProblem(reason);
-        if (reason === null) setText('');
+        // What the member typed while it was saving stays.
+        if (reason === null) setText((now) => (now === text ? '' : now));
       }).catch(() => undefined);
   };
   return (
@@ -171,7 +175,15 @@ function Marks({
                     disabled={busy}
                     aria-label={`Excluir marco ${mark.text}`}
                     onClick={() => {
-                      run((token) => api.removeTimelineNote(token, mark.id).then(() => 'Marco excluído')).then(setProblem).catch(() => undefined);
+                      run((token) => api.removeTimelineNote(token, mark.id).then(() => ({
+                        text: 'Marco excluído',
+                        undo: async (bearer) => {
+                          await api.addTimelineNote(
+                            bearer,
+                            { localDay: mark.localDay, text: mark.text },
+                          );
+                        },
+                      }))).then(setProblem).catch(() => undefined);
                     }}
                   >
                     <Trash2 />

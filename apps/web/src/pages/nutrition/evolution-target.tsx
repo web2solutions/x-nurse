@@ -51,7 +51,7 @@ function Intake({
     // The target of a week covers the days that were logged, as its mean does.
     const target = metric === 'water' ? waterGoal : mean(days.flatMap((day) => {
       const one = targetOf(day, metric);
-      return day.intake === null || one === null ? [] : [one];
+      return day.intake === null || one === null || day.localDay >= view.today ? [] : [one];
     }));
     const value = metric === 'water' ? week.waterMl : week.mean?.[metric] ?? null;
     const when = `${shortDay(week.from)} a ${shortDay(week.to)}`;
@@ -88,7 +88,7 @@ function Intake({
       ) : <span className="text-xs text-muted">Média por semana</span>}
     >
       <Choice label="O que comparar" name="metric" value={metric} onChange={setMetric} options={metrics} />
-      <p className="sr-only" data-testid="intake-chosen">{current?.spoken}</p>
+      <p className="sr-only" data-testid="intake-chosen">{current?.spoken ?? 'O dia de hoje entra na semana quando terminar.'}</p>
       <ColumnChart
         columns={columns}
         color={seriesColors[0]}
@@ -110,11 +110,12 @@ function Intake({
   );
 }
 
+/** Each state has its own shape, so it is not told by color alone (029/FR-052). */
 const statusStyle: Record<DayStatus, string> = {
   inside: 'bg-success text-accent-foreground',
   outside: 'border-2 border-warning text-foreground',
-  open: 'border-2 border-accent text-foreground',
-  logged: 'bg-input text-foreground',
+  open: 'border-2 border-dashed border-accent text-foreground',
+  logged: 'rounded-full bg-input text-foreground',
   gap: 'border border-dotted border-input text-subtle',
 };
 
@@ -141,11 +142,13 @@ function Calendar({ view, chosen, onChoose }: PartProps) {
           {view.days.map((day) => (
             <span
               key={day.localDay}
+              data-testid={`calendar-${day.localDay}`}
               title={`${dayText(day.localDay, { day: 'numeric', month: 'long' })}: ${evolutionCopy.status[dayStatus(day, view.today)]}`}
               onPointerUp={() => onChoose(day.localDay)}
               className={cn(
                 'flex cursor-pointer items-center justify-center tabular-nums',
-                long ? 'size-3.5 rounded-sm' : 'size-8 rounded-md text-xs',
+                long ? 'size-3.5' : 'size-8 text-xs',
+                dayStatus(day, view.today) !== 'logged' && (long ? 'rounded-sm' : 'rounded-md'),
                 statusStyle[dayStatus(day, view.today)],
                 day.localDay === chosen && 'outline-2 outline-foreground outline-offset-1',
               )}
@@ -158,7 +161,7 @@ function Calendar({ view, chosen, onChoose }: PartProps) {
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm" data-testid="calendar-legend">
         {states.map(({ status, count }) => (
           <li key={status} className="flex items-center gap-2" data-testid={`days-${status}`}>
-            <span aria-hidden className={cn('size-3.5 rounded-sm', statusStyle[status])} />
+            <span aria-hidden className={cn('size-3.5', status === 'logged' ? '' : 'rounded-sm', statusStyle[status])} />
             <span className="font-semibold tabular-nums">{count}</span>
             <span className="text-muted">{evolutionCopy.status[status]}</span>
           </li>
@@ -177,7 +180,11 @@ function Pattern({ view }: { view: EvolutionView }) {
   return (
     <Section title="Seu padrão" note="Média de energia dos dias registrados." testId="evolution-pattern">
       {view.summary.intake.days === 0 ? (
-        <Nothing>Registre refeições para ver o padrão da semana.</Nothing>
+        <Nothing>
+          {view.days.some(({ intake }) => intake !== null)
+            ? 'O dia de hoje entra no seu padrão amanhã.'
+            : 'Registre refeições para ver o padrão da semana.'}
+        </Nothing>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-3">

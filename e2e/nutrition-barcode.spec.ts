@@ -45,7 +45,7 @@ async function ownFoods(request: Parameters<typeof readDay>[0], who: Member) {
 
 const foodsPage = async (page: Page) => {
   await openNutrition(page);
-  await page.getByRole('link', { name: 'Alimentos' }).click();
+  await page.getByRole('link', { name: 'Cozinha' }).click();
   await expect(page.getByTestId('own-food-new')).toBeVisible();
 };
 
@@ -80,7 +80,7 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-002.2 and AC-003.1 a typed code is kept, 
   expect((await readDay(request, a.token)).entries).toHaveLength(1);
 
   // Editing opens the label as it was written, with its portion and its code.
-  await page.getByRole('link', { name: 'Alimentos' }).click();
+  await page.getByRole('link', { name: 'Cozinha' }).click();
   await findCode(page, code);
   await page.getByRole('button', { name: 'O rótulo mudou' }).click();
   await expect(page.getByTestId('own-food-barcode')).toHaveValue(code);
