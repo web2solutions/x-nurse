@@ -1,9 +1,9 @@
 # Spec 011: Customer area audit and demo data density
 
-- **Status:** Approved
+- **Status:** Implementing (approved by the owner's direct order of 2026-12-12)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-12
-- **Last updated:** 2026-12-12
+- **Last updated:** 2026-12-27
 - **Related:** 001-mvp-domain, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition, 009-interface-experience; decision 0005; XNU-223
 
 > Approved by the owner's direct order of 2026-12-12 (audit the logged customer area page
@@ -146,3 +146,4 @@ None. The owner ordered the audit, the fixes and the seed enrichment directly.
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-12 | Created from the customer-area audit | Kimi (audit agent) |
+| 2026-12-27 | Status header aligned to `Implementing` to match the README index: the audit fixes and the denser demo seed are merged and proven by `e2e/customer-area-audit.spec.ts` with the pass-2 finding tables recorded in `tasks.md`; the spec is not closed (XNU-223). | Kimi |
