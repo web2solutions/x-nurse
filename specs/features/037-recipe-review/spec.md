@@ -105,7 +105,7 @@ This adds one row to the role matrix of 003 section 6.1:
 | FR-006 | What deserves attention comes before the numbers: a rule that the recipe breaks, a value close to a limit, a food without a known value, and the notes already written about it. The points listed in `recipes.md` of 029 enter as the first notes of their recipes. | Must |
 | FR-007 | The operator approves, asks for a correction, or refuses. A correction and a refusal need a note of 3 to 1,000 characters. The effect of each decision is in section 8. | Must |
 | FR-008 | A recipe that breaks a rule cannot be approved. The screen names the rule and what breaks it. | Must |
-| FR-009 | Approving and asking for a correction are saved at once, say what was saved, and can be undone for six seconds. After saving, the next recipe of the current filter opens. | Must |
+| FR-009 | Approving and asking for a correction are saved at once, say what was saved, and can be undone for six seconds on the screen. The server accepts that undo for up to 15 seconds after the decision, so that a slow connection does not lose it, and refuses it later. After saving, the next recipe of the current filter opens. | Must |
 | FR-010 | A refusal asks for confirmation. When members see the recipe, the confirmation first names each menu day that uses it and how many recipes each of its diets keeps. | Must |
 | FR-011 | For each menu day that would lose the recipe, the confirmation offers published recipes of the same occasion and diet that keep the day inside 029/FR-042, and the operator may choose one. A day left without a choice is shown to members as in review until it is complete again. | Should |
 | FR-012 | A refusal that would leave a diet without any published recipe is not accepted, and the screen names the diet. | Must |
@@ -254,3 +254,4 @@ them.
 | 2026-12-26 | Approved by the owner with every default of section 11 | Eduardo Almeida |
 | 2026-12-26 | Amended by order of the owner: the preparation is edited in the backoffice (FR-025 to FR-028). Salt was considered and left out by the owner | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner states that the reviewer has no API of its own, because it is part of the backoffice (section 3) | Claude Code for Eduardo Almeida |
+| 2026-12-26 | FR-009 states the bound of the undo on the server, which the plan already had. The six seconds on the screen do not change | Claude Code for Eduardo Almeida |

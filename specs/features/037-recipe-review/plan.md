@@ -15,7 +15,7 @@
 | IV. Traceability | Pass | Tests carry `037/AC-xxx.x` |
 | V. Explicit uncertainty | Pass | Section 11 of the spec has every default |
 | VI. Health data is sensitive | N/A | No member data. The operator is named only to operators |
-| VII. Simplicity | Pass | Member reads do not change. The review has three tables of its own |
+| VII. Simplicity | Pass | Member reads do not change. The review has four tables of its own (section 4) |
 | VIII. Decisions are recorded | Pass | Decision 0060 |
 | IX. Public artifacts stay neutral | Pass | |
 
