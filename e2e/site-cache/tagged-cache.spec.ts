@@ -12,7 +12,7 @@ import { db } from '../training-support';
 // beside the publish flow; this suite keeps it on and proves both behaviors on the real
 // cache: real backoffice screens, real API, real Postgres, production-mode site.
 
-const { backoffice, site } = origins;
+const { backoffice, site, secondSite } = origins;
 
 /** Signs in a catalog editor and lands on the catalog screen. */
 async function signIn(page: Page, email: string) {
@@ -121,5 +121,42 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
     await expect(await loadUntilRecovered()).toBe('Terceiro resumo gravado direto.');
   } finally {
     await recovered.close();
+  }
+});
+
+test('035/AC-016.3 a published page shows on every instance of the site', async ({ page, browser }) => {
+  test.skip(process.env.E2E_SITE_PRODUCTION !== '1', 'The development server runs one instance only.');
+  test.setTimeout(240_000);
+  const suffix = randomUUID().slice(0, 8);
+  const publish = async (text: string, version: number) => {
+    await page.getByLabel('Resumo (PT)').fill(text);
+    await page.getByLabel('Resumo (EN)').fill(`EN ${text}`);
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await expect(page.getByRole('status'))
+      .toHaveText(`Publicado como versão ${version}. O site já mostra esta versão.`);
+  };
+  const visitor = await browser.newPage();
+  const shownBy = async (origin: string) => {
+    await visitor.goto(`${origin}/peptideos/e2e-peptide-${suffix}`);
+    return visitor.getByTestId('product-summary').textContent();
+  };
+  try {
+    await signIn(page, createOperator('catalog editor'));
+    await startProduct(page, suffix);
+    await publish('Resumo nas duas instâncias.', 1);
+    // Each instance keeps the read in its own memory from here on.
+    expect(await shownBy(site)).toBe('Resumo nas duas instâncias.');
+    expect(await shownBy(secondSite)).toBe('Resumo nas duas instâncias.');
+    await publish('Resumo novo nas duas instâncias.', 2);
+    // One load each, well inside the 60 seconds in which a page refreshes by itself. The second
+    // instance goes first, so it cannot read a copy that the first one renewed on the disk.
+    expect(await shownBy(secondSite)).toBe('Resumo novo nas duas instâncias.');
+    expect(await shownBy(site)).toBe('Resumo novo nas duas instâncias.');
+  } finally {
+    await visitor.close();
   }
 });

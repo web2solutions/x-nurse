@@ -74,10 +74,12 @@ export default class ApiConfig {
   readonly siteOrigin: string;
 
   /**
-   * Where this API reaches the site for the signed refresh (002/FR-024, 035/FR-003). On the
-   * server it is a local address, so the call never leaves the host. Default: the public origin.
+   * Where this API reaches each instance of the site for the signed refresh (002/FR-024,
+   * 035/FR-003, AC-016.3). Every instance keeps its own cache marks, so all of them are listed. On
+   * the server they are local addresses, so the call never leaves the host. Default: the public
+   * origin, which is right only for one instance.
    */
-  readonly siteInternalOrigin: string;
+  readonly siteInternalOrigins: readonly string[];
 
   /**
    * HMAC secrets of the signed site refresh call, newest first (005/FR-019). One or two
@@ -186,9 +188,10 @@ export default class ApiConfig {
     if (!URL.canParse(siteRaw)) {
       throw new Error('SITE_URL must be the origin of the public site.');
     }
-    const siteInternalRaw = env.SITE_INTERNAL_URL?.trim() || siteRaw;
-    if (!/^https?:\/\//u.test(siteInternalRaw) || !URL.canParse(siteInternalRaw)) {
-      throw new Error('SITE_INTERNAL_URL must be the HTTP address where the API reaches the site.');
+    const siteInternal = (env.SITE_INTERNAL_URL?.trim() || siteRaw).split(',').map((url) => url.trim());
+    if (siteInternal.some((url) => !/^https?:\/\//u.test(url) || !URL.canParse(url))) {
+      throw new Error('SITE_INTERNAL_URL must list the HTTP addresses where the API reaches each '
+        + 'instance of the site, separated by commas.');
     }
     const siteSecrets = (env.SITE_REFRESH_SECRET ?? '')
       .split(',')
@@ -207,7 +210,9 @@ export default class ApiConfig {
     }
     this.ptaxUrl = ptaxRaw;
     this.siteOrigin = new URL(siteRaw).origin;
-    this.siteInternalOrigin = new URL(siteInternalRaw).origin;
+    this.siteInternalOrigins = Object.freeze([
+      ...new Set(siteInternal.map((url) => new URL(url).origin)),
+    ]);
     this.siteRefreshSecrets = Object.freeze(siteSecrets);
     this.healthFieldKeys = ApiConfig.#parseHealthFieldKeys(env.HEALTH_FIELD_KEYS ?? '');
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
