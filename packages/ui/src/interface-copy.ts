@@ -64,7 +64,10 @@ export default class InterfaceCopy {
 
   /** Document language of the current screen. Tests without a document stay Portuguese. */
   static document(): InterfaceLocale {
-    if (typeof document === 'undefined') return 'pt';
-    return InterfaceCopy.locale(document.documentElement.lang);
+    const page = (globalThis as {
+      document?: { documentElement?: { lang?: string } };
+    }).document;
+    if (page === undefined) return 'pt';
+    return InterfaceCopy.locale(page.documentElement?.lang ?? '');
   }
 }

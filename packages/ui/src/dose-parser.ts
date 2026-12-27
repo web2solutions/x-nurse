@@ -1,3 +1,5 @@
+import InterfaceCopy from './interface-copy';
+
 export type GuideScalar = string | number | null;
 
 /** An amount in micrograms, with the unit it was published in. */
@@ -6,9 +8,7 @@ export type DoseRange = { min: Dose; max: Dose; raw: string };
 
 /** Number formatting with at most `digits` decimals. Follows the document language (032/FR-003). */
 export function formatNumber(value: number, digits = 2): string {
-  const tag = (typeof document === 'undefined' || !document.documentElement.lang.toLowerCase().startsWith('en'))
-    ? 'pt-BR'
-    : 'en-GB';
+  const tag = InterfaceCopy.document() === 'en' ? 'en-GB' : 'pt-BR';
   return Number(value.toFixed(digits)).toLocaleString(tag);
 }
 
