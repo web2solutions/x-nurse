@@ -58,7 +58,7 @@ export function DayMacros({
         const goal = target?.[macro] ?? 0;
         const after = consumed[macro] + (adds ?? 0);
         const part = (grams: number) => (goal > 0 ? Math.min(100, (grams / goal) * 100) : 0);
-        const over = goal > 0 && after > goal * 1.03;
+        const over = goal > 0 && Math.round(after - goal) > 0;
         return (
           <div key={macro}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">

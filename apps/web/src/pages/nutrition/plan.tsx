@@ -1,25 +1,29 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  ChevronLeft, ChevronRight, CopyPlus, SlidersHorizontal,
+  ChevronLeft, ChevronRight, CopyPlus, SlidersHorizontal, WandSparkles,
 } from 'lucide-react';
 import type { MealSlot } from '@x-nurse/contracts';
 import {
-  Button, ToastViewport, Toasts,
+  Button, Dialog, ToastViewport, Toasts,
 } from '@x-nurse/ui';
+import { api } from '../../api';
 import { NutritionNav } from '../nutrition-hooks';
-import { dayText, shiftDay } from './amounts';
-import { planCopy } from './copy';
+import { dayText, keyOf, shiftDay } from './amounts';
+import { mealNames, planCopy } from './copy';
+import { dishName } from './dish-data';
+import { DishTray, foodsOf, type TrayDish } from './dish-tray';
 import { PlanAdjust } from './plan-adjust';
 import { PlanCopy } from './plan-copy';
 import {
-  adherenceText, canAdjust, isOpenDay, nextWeekPairs,
+  adherenceText, canAdjust, freeMeals, isOpenDay, mealCount, nextWeekPairs,
 } from './plan-data';
 import { PlanDayPanel } from './plan-day';
 import { PlanMealEditor } from './plan-meal';
 import { Shopping } from './plan-shopping';
 import { PlanWeek } from './plan-week';
-import { usePlan, useRun } from './use-nutrition';
+import { placeMeal } from './plan-write';
+import { useFoodShelf, usePlan, useRun } from './use-nutrition';
 import { Notice } from './notice';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
@@ -27,6 +31,15 @@ const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
 type Open =
   | { view: 'meal'; day: string; slot: MealSlot }
   | { view: 'copy-day' | 'copy-week' | 'adjust' };
+
+type Placing = {
+  localDay: string;
+  slot: MealSlot;
+  dish: TrayDish;
+  items: NonNullable<Awaited<ReturnType<typeof foodsOf>>>;
+  /** The foods of the dish that the member avoids. */
+  avoided: readonly string[];
+};
 
 const short = (day: string) => dayText(day, { day: 'numeric', month: 'short' });
 
@@ -41,6 +54,10 @@ export function NutritionPlanPage() {
   const [open, setOpen] = useState<Open | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [closed, setClosed] = useState<string | null>(null);
+  const [held, setHeld] = useState<TrayDish | null>(null);
+  /** A dish with a food the member avoids, waiting for them to decide (029/FR-032). */
+  const [asking, setAsking] = useState<Placing | null>(null);
+  const shelf = useFoodShelf();
   const view = query.data;
   const go = (day: string) => {
     setFailure(null);
@@ -67,6 +84,63 @@ export function NutritionPlanPage() {
   // While another week loads, the one on the screen keeps a day of its own chosen.
   const day = days.find(({ localDay }) => localDay === (wanted ?? today)) ?? days[0]!;
   const close = () => setOpen(null);
+  const free = days.reduce((sum, one) => sum + freeMeals(one, today).length, 0);
+  const title = free === 0 ? '' : `: ${mealCount(free)} ${free === 1 ? 'livre' : 'livres'}`;
+  // The week on the screen is not the one that was asked for, until that one arrives.
+  const still = busy || query.isPlaceholderData;
+  const put = (token: string, {
+    localDay, slot, dish, items,
+  }: Omit<Placing, 'avoided'>) => placeMeal(
+    token,
+    {
+      localDay,
+      mealSlot: slot,
+      items: items.map(({ foodId, ownFoodId, grams }) => ({ foodId, ownFoodId, grams })),
+      dish: { recipeId: dish.recipeId, savedMealId: dish.savedMealId, scale: 1 },
+    },
+    days.find((one) => one.localDay === localDay)?.meals.find(({ mealSlot }) => mealSlot === slot),
+    `${dishName(dish.name).dish} em ${mealNames[slot]}, ${short(localDay)}`,
+  );
+  const place = (localDay: string, slot: MealSlot) => {
+    const dish = held;
+    if (dish === null || still) {
+      return;
+    }
+    setHeld(null);
+    run(async (token) => {
+      const items = await foodsOf(token, dish);
+      if (items === null) {
+        return { text: `${dishName(dish.name).dish} tem alimento que saiu do catálogo e não foi para o plano`, undo: null };
+      }
+      const marked = new Set((shelf.data ?? await api.foodShelf(token)).avoided.map(keyOf));
+      const avoided = [...new Set(items.filter((item) => marked.has(keyOf(item)))
+        .map(({ name }) => name))];
+      const placing = {
+        localDay, slot, dish, items,
+      };
+      if (avoided.length > 0) {
+        setAsking({ ...placing, avoided });
+        return undefined;
+      }
+      return put(token, placing);
+    }).then(setFailure).catch(() => undefined);
+  };
+  const fill = () => {
+    run(async (token) => {
+      const { fillId, filled, unfilled } = await api.fillPlan(token, day.localDay);
+      const low = unfilled.filter(({ reason }) => reason === 'low-energy-day').length;
+      const without = unfilled.length - low;
+      const notes = [
+        ...(without === 0 ? [] : [`${mealCount(without)} sem prato que sirva`]),
+        ...(low === 0 ? [] : [`${mealCount(low)} em dia de jejum`]),
+      ];
+      return {
+        text: `${filled.length === 1 ? '1 refeição preenchida' : `${filled.length} refeições preenchidas`}${notes.length === 0 ? '' : `. Ficou livre: ${notes.join(', ')}`}`,
+        undo: filled.length === 0
+          ? null : async (bearer) => { await api.undoPlanFill(bearer, fillId); },
+      };
+    }).then(setFailure).catch(() => undefined);
+  };
   const thisWeek = days.some(({ localDay }) => localDay === today);
   const edited = open?.view === 'meal' ? days.find(({ localDay }) => localDay === open.day) : undefined;
   const lock = closed ?? (isOpenDay(day.localDay, today) ? null : planCopy.past);
@@ -77,7 +151,10 @@ export function NutritionPlanPage() {
     <div className="space-y-6">
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:text-3xl">Plano da semana</h1>
+        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:text-3xl" data-testid="plan-title">
+          Plano da semana
+          <span className="text-primary-text">{title}</span>
+        </h1>
         <div className="flex items-center">
           <Button variant="ghost" size="icon" className="size-10" title="Semana anterior" data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}>
             <ChevronLeft />
@@ -97,14 +174,20 @@ export function NutritionPlanPage() {
           </p>
         )}
         <div className="flex flex-wrap gap-2 xl:ml-auto">
+        {free === 0 ? null : (
+          <Button data-testid="plan-fill" disabled={still} onClick={fill}>
+            <WandSparkles />
+            Preencher o que falta
+          </Button>
+        )}
         {day.meals.length === 0 ? null : (
-          <Button variant="outline" data-testid="plan-copy" onClick={() => setOpen({ view: 'copy-day' })}>
+          <Button variant="outline" data-testid="plan-copy" disabled={still} onClick={() => setOpen({ view: 'copy-day' })}>
             <CopyPlus />
             Copiar para…
           </Button>
         )}
         {canAdjust(day, today) ? (
-          <Button variant="outline" data-testid="plan-adjust" onClick={() => setOpen({ view: 'adjust' })}>
+          <Button variant="outline" data-testid="plan-adjust" disabled={still} onClick={() => setOpen({ view: 'adjust' })}>
             <SlidersHorizontal />
             Ajustar porções
           </Button>
@@ -113,7 +196,7 @@ export function NutritionPlanPage() {
           <p className="text-sm text-muted" data-testid="plan-copy-week-closed">{planCopy.noNext}</p>
         ) : null}
         {repeat.length === 0 ? null : (
-          <Button variant="outline" data-testid="plan-copy-week" onClick={() => setOpen({ view: 'copy-week' })}>
+          <Button variant="outline" data-testid="plan-copy-week" disabled={still} onClick={() => setOpen({ view: 'copy-week' })}>
             <CopyPlus />
             Repetir na próxima
           </Button>
@@ -124,26 +207,68 @@ export function NutritionPlanPage() {
       {lock === null ? null : (
         <p role="status" data-testid="plan-lock" className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">{lock}</p>
       )}
-      <div aria-busy={query.isPlaceholderData} className="space-y-6">
-        <PlanWeek
-          days={days}
-          today={today}
-          chosen={day.localDay}
-          onChoose={go}
-          onClosed={setClosed}
-          onEdit={(localDay, slot) => {
-            setClosed(null);
-            setOpen({ view: 'meal', day: localDay, slot });
-          }}
-        />
+      <div aria-busy={query.isPlaceholderData} className="flex flex-col gap-6">
+        {/* The dish comes before its space, and close to it; a phone opens on the week. */}
+        {free === 0 && !days.some(({ localDay }) => isOpenDay(localDay, today)) ? null : (
+          <DishTray held={held} onHold={setHeld} />
+        )}
+        <div className="max-lg:-order-1">
+          <PlanWeek
+            days={days}
+            today={today}
+            chosen={day.localDay}
+            onChoose={go}
+            onClosed={setClosed}
+            held={held}
+            onPlace={place}
+            onEdit={(localDay, slot) => {
+              if (query.isPlaceholderData) {
+                return;
+              }
+              setClosed(null);
+              setOpen({ view: 'meal', day: localDay, slot });
+            }}
+          />
+        </div>
         <PlanDayPanel
           day={day}
           today={today}
+          still={query.isPlaceholderData}
+          held={held}
+          onPlace={(slot) => place(day.localDay, slot)}
           onEdit={(slot) => setOpen({ view: 'meal', day: day.localDay, slot })}
         />
         <Shopping lines={view.shopping} week={monday} run={run} onFailure={setFailure} />
       </div>
       <Notice of="own" />
+      {asking === null ? null : (
+        <Dialog
+          open
+          onClose={() => setAsking(null)}
+          title="Este prato tem alimento que você evita"
+          description={`${dishName(asking.dish.name).dish} leva ${asking.avoided.join(', ')}.`}
+        >
+          <div className="flex flex-wrap gap-2" data-testid="plan-avoided">
+            <Button
+              variant="outline"
+              data-testid="plan-avoided-other"
+              onClick={() => setAsking(null)}
+            >
+              Escolher outro prato
+            </Button>
+            <Button
+              data-testid="plan-avoided-place"
+              disabled={busy}
+              onClick={() => {
+                setAsking(null);
+                run((token) => put(token, asking)).then(setFailure).catch(() => undefined);
+              }}
+            >
+              Pôr mesmo assim
+            </Button>
+          </div>
+        </Dialog>
+      )}
       {open?.view === 'meal' && edited !== undefined ? (
         <PlanMealEditor day={edited} slot={open.slot} run={run} busy={busy} onClose={close} />
       ) : null}

@@ -6,11 +6,11 @@ site (`apps/site`, server-side) through one versioned HTTP contract under `/v1`.
 
 ## Stack
 
-- Bun runs TypeScript sources directly. Vercel runs the Bun-targeted bundle on Bun 1.4.x.
-- No web framework: routing is the project's own `Router` class (`src/router.ts`); every
-  handler is an object-oriented controller wired by constructor injection in
-  `src/modules/` (constitution XI). Elysia replaces the web server in a later step of
-  decision 0059.
+- Bun runs TypeScript sources directly.
+- Elysia over `Bun.serve` is the web server (decision 0059). Only `src/elysia-server.ts` imports it.
+  Routing is the project's own `Router` class (`src/router.ts`), and the checks around every route
+  are in `src/request-pipeline.ts`. Every handler is an object-oriented controller wired by
+  constructor injection in `src/modules/` (constitution XI).
 - Sequelize 6 on PostgreSQL (through `@x-nurse/adapters`); zod for input validation.
 - Refresh tokens travel only in `HttpOnly`, `Secure`, `SameSite=Strict` cookies; the API
   refuses to start with a database role that bypasses row-level security.
@@ -45,7 +45,8 @@ src/
 ├── serve.ts             # entrypoint: starts the Application, handles SIGINT/SIGTERM
 ├── application.ts       # life of the backend: settings, database, modules, web server
 ├── server.ts            # port of the web server: register, start, stop
-├── api-server.ts        # its node:http adapter
+├── elysia-server.ts     # its adapter: Elysia over Bun.serve
+├── request-pipeline.ts  # checks around every route: CORS, body limit, CSRF, headers, log
 ├── shared-services.ts   # adapters and use cases that more than one module needs
 ├── modules/             # one module per area: builds its controllers, returns its routes
 ├── router.ts            # method+path router with :param segments; 404/405 answers
@@ -71,6 +72,7 @@ same strings; each module binds its own to its controllers.
 All variables are documented with examples in the root `.env.example`. The API reads:
 
 - `DATABASE_URL` (never a BYPASSRLS role), `API_HOST`, `API_PORT`, `APP_ENV`.
+- `DATABASE_POOL_MAX` (optional, from 1 to 8, default 5) — the most connections one instance opens.
 - `ALLOWED_ORIGINS` — exact browser origins allowed to call the API (no wildcard).
 - `APP_ORIGIN` — customer app origin used in e-mail links.
 - `BACKOFFICE_ORIGIN` — backoffice origin used in operator invite links (003/FR-004); without it the API refuses invites.

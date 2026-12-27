@@ -153,3 +153,11 @@ it('019/AC-011.1 and 019/AC-012.1 take only the exact value on, for both switche
     });
   });
 });
+
+it('035/T-034 publishes nothing now that the API has no function to publish', () => {
+  // A web host alone would meet an older API. The refusal comes before the first install.
+  const refusal = deploy.steps[1]!;
+  expect(refusal.if).toBe(current);
+  expect(refusal.run).toContain('exit 1');
+  expect(deploy.steps.map(({ run }) => run ?? '').join('\n')).not.toContain('x-coach-api');
+});

@@ -1,4 +1,3 @@
-import type { IncomingMessage } from 'node:http';
 import { isIP } from 'node:net';
 
 /**
@@ -13,9 +12,8 @@ export default class ClientAddress {
     this.#header = header;
   }
 
-  of(request: IncomingMessage): string | undefined {
-    const declared = this.#header === null ? undefined : request.headers[this.#header];
-    const value = typeof declared === 'string' ? declared.trim() : '';
-    return isIP(value) === 0 ? request.socket.remoteAddress : value;
+  of(headers: Record<string, string>, socketAddress: string | undefined): string | undefined {
+    const value = this.#header === null ? '' : (headers[this.#header] ?? '').trim();
+    return isIP(value) === 0 ? socketAddress : value;
   }
 }

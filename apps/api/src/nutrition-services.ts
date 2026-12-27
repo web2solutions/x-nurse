@@ -22,7 +22,8 @@ import {
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
-  FoodShelf, LoggableFoods, LogMeal, MealProposal, NutritionDay, NutritionEvolution,
+  DishBook, FoodShelf, LoggableFoods, LogMeal, MealProposal, MealSuggestions, NutritionDay,
+  NutritionEvolution,
   NutritionGrants,
   NutritionMember,
   NutritionPlan, localDayIn,
@@ -77,6 +78,8 @@ export default class NutritionServices {
   readonly grants: NutritionGrants;
 
   readonly plan: NutritionPlan;
+
+  readonly suggestions: MealSuggestions;
 
   readonly evolution: NutritionEvolution;
 
@@ -150,6 +153,16 @@ export default class NutritionServices {
       foods,
       meals: this.meals,
       targets: this.days,
+      diary: this.diary,
+      newId: () => randomUUID(),
+    });
+    this.suggestions = new MealSuggestions({
+      book: new DishBook({ catalog: this.diets, shelf: this.shelfStore, foods }),
+      plans: this.plans,
+      plan: this.plan,
+      diary: this.diary,
+      targets: this.days,
+      diets: this.diets,
       newId: () => randomUUID(),
     });
     this.evolution = new NutritionEvolution({
@@ -167,6 +180,14 @@ export default class NutritionServices {
   async today(memberId: string): Promise<string> {
     const timeZone = await accountTimeZone(this.#sequelize, memberId);
     return localDayIn(timeZone)(this.#clock.now());
+  }
+
+  /** The hour of now, 0 to 23, in the account's own time zone (029/FR-010). */
+  async hourNow(memberId: string): Promise<number> {
+    const timeZone = await accountTimeZone(this.#sequelize, memberId);
+    return Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone, hour: '2-digit', hourCycle: 'h23',
+    }).format(this.#clock.now()));
   }
 
   /** Every nutrition row of the member, deleted on request (008/FR-015, 014/FR-015). */

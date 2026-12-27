@@ -10,7 +10,7 @@ import {
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { NutritionNav, useToken } from '../nutrition-hooks';
-import { keyOf, measuresOf, refOf } from './amounts';
+import { keyOf, measuresOf } from './amounts';
 import { CatalogRecipes, OwnRecipeTags } from './catalog-recipes';
 import { CodeReader } from './code-reader';
 import { foodsCopy, noFood } from './copy';
@@ -23,6 +23,7 @@ import {
   NoRecipes, RecipeEditor, RecipeList, type SavedMeal,
 } from './recipes';
 import { useFoodSearch, useFoodShelf, useRun } from './use-nutrition';
+import { markFavorite } from './saved-meals';
 
 type Part = 'catalog' | 'favorites' | 'avoided' | 'own' | 'recipes';
 
@@ -84,9 +85,8 @@ export function NutritionFoodsPage() {
             icon={<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />}
             onAdd={() => setOpen({ view: 'sheet', food })}
             onFavorite={() => {
-              run((access) => api.setFavoriteFood(access, {
-                ...refOf(food), favorite: !favorites.has(key),
-              })).then(setFailure).catch(() => undefined);
+              run((access) => markFavorite(access, food, !favorites.has(key)))
+                .then(setFailure).catch(() => undefined);
             }}
           >
             <Button

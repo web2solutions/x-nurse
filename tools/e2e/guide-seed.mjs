@@ -2,18 +2,18 @@ import PortOffset from './src/port-offset.ts';
 import EngineeringProcess from '../tooling/engineering-process.mjs';
 import '../tooling/optional-env.mjs';
 // bun run e2e:guide-seed (XNU-135, must-fix 2): proves the peptide-guide seed end to end — the
-// API boots with GUIDE_SEED on, imports seed/peptide-guide.json into an isolated database,
-// and the public site renders the imported guide. The main suite keeps GUIDE_SEED=off, so
+// release step `seed:guides` imports seed/peptide-guide.json into an isolated database, the API
+// serves it, and the public site renders it. The database of the main suite holds no guide, so
 // this proof needs a database of its own: xnurse_guide_seed_<offset>.
 //
 // 1. outside CI, derives the isolated database name from E2E_PORT_OFFSET and creates it on
 //    the server MIGRATION_DATABASE_URL names, when missing;
 // 2. applies the migrations to it;
-// 3. runs playwright.guide-seed.config.ts with the servers pointed at that database and
-//    GUIDE_SEED left on.
+// 3. seeds the committed catalog and then the guides, as a release does (035/T-035);
+// 4. runs playwright.guide-seed.config.ts with the servers pointed at that database.
 //
-// CircleCI migrates its dedicated service separately. Both paths seed the committed
-// catalog before Playwright starts the API.
+// CircleCI migrates its dedicated service separately. Both paths seed before Playwright
+// starts the API.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,7 @@ function fail(message) {
 
 // The committed catalog goes in first, as in a hosted environment: the products that own an
 // attached guide, and the collaterals with their sources (023/FR-017, FR-019). The peptides that
-// only the guide file holds are still created by the API import.
+// only the guide file holds are created by the guide import that follows.
 function runSuite(environment) {
   const target = new URL(environment.DATABASE_URL);
   const isolated = /^\/xnurse_guide_seed_\d+$/u.test(target.pathname);
@@ -49,12 +49,12 @@ function runSuite(environment) {
   const seeded = tooling.run(['tools/seed/src/seed-cli.ts'], environment);
   if (seeded.error) throw seeded.error;
   if (seeded.status !== 0) fail('Could not seed the committed catalog.');
+  tooling.step(['run', 'seed:guides'], environment);
   tooling.playwright(['test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)],
     environment);
 }
 
 const env = { ...process.env, E2E_SUITE: 'guide-seed' };
-delete env.GUIDE_SEED;
 
 if (process.env.CI) {
   runSuite(env);

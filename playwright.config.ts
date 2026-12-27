@@ -61,7 +61,6 @@ const env = {
   ATTEMPT_LIMIT_SCALE: '50',
   // 002/AC-021.2: the suite plays the proxy that sets this header; without it the socket counts.
   CLIENT_ADDRESS_HEADER: 'x-e2e-client-address',
-  GUIDE_SEED: 'off',
   // XNU-156: the API signs site refresh calls and the site verifies the signature; CI has no
   // .env, so a deterministic local-only secret keeps the signed round-trip real there too.
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET

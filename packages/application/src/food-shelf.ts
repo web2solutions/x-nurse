@@ -53,8 +53,18 @@ export type FoodMeasure = FoodRef & {
   } | null;
 };
 
+/** The diets of a saved meal, and the planned meals it is the dish of. */
+export type MealTies = {
+  readonly diets: readonly string[];
+  readonly planned: readonly {
+    readonly localDay: string; readonly mealSlot: string; readonly name: string;
+  }[];
+};
+
 export type SavedMealInput = {
   readonly name: string;
+  /** The meal was deleted and comes back, with the id and the ties it had. */
+  readonly restored?: (MealTies & { readonly id: string }) | undefined;
   readonly yieldPortions: number | null;
   readonly items: readonly (FoodRef & { readonly grams: number })[];
 };
@@ -95,9 +105,15 @@ export interface FoodShelfStore extends OwnFoodReader {
   deleteMeasure(memberId: string, id: string): Promise<boolean>;
   savedMeals(memberId: string): Promise<readonly SavedMeal[]>;
   addMeal(memberId: string, meal: SavedMeal): Promise<void>;
+  /**
+   * Writes a deleted meal again with its ties, all of it or nothing. A meal that is already back
+   * stays as it is; false when the id is not the member's.
+   */
+  restoreMeal(memberId: string, meal: SavedMeal, ties: MealTies): Promise<boolean>;
   /** Replaces a saved meal of the member; false when there is none with that id. */
   replaceMeal(memberId: string, meal: SavedMeal): Promise<boolean>;
-  deleteMeal(memberId: string, id: string): Promise<boolean>;
+  /** Deletes the meal and answers its ties; null when there is none with that id. */
+  deleteMeal(memberId: string, id: string): Promise<MealTies | null>;
 }
 
 export type LabelInput = {
@@ -266,7 +282,7 @@ export default class FoodShelf {
       return { status: 'not_found', index: gone };
     }
     const meal: SavedMeal = {
-      id: id ?? this.#newId(),
+      id: id ?? input.restored?.id ?? this.#newId(),
       name: input.name,
       yieldPortions: input.yieldPortions,
       items: input.items.map((item, index) => ({
@@ -276,15 +292,17 @@ export default class FoodShelf {
         grams: item.grams,
       })),
     };
-    if (id === null) {
+    if (id === null && input.restored === undefined) {
       await this.#shelf.addMeal(memberId, meal);
-    } else if (!(await this.#shelf.replaceMeal(memberId, meal))) {
-      return { status: 'not_found', index: null };
+      return { status: 'ok', id: meal.id };
     }
-    return { status: 'ok', id: meal.id };
+    const written = id === null
+      ? await this.#shelf.restoreMeal(memberId, meal, input.restored!)
+      : await this.#shelf.replaceMeal(memberId, meal);
+    return written ? { status: 'ok', id: meal.id } : { status: 'not_found', index: null };
   }
 
-  async deleteMeal(memberId: string, id: string): Promise<boolean> {
+  async deleteMeal(memberId: string, id: string): Promise<MealTies | null> {
     return this.#shelf.deleteMeal(memberId, id);
   }
 

@@ -242,7 +242,6 @@ async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>
     SITE_URL: origins.site,
     ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
     ATTEMPT_LIMIT_SCALE: '50',
-    GUIDE_SEED: 'off',
     MAILPIT_URL: mailpit,
     // Playwright injects this default into the main API because CI has no .env.
     // The frozen API is a second process and must receive the same secret, or boot fails.

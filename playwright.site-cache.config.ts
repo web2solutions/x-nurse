@@ -34,7 +34,6 @@ const env = {
   VITE_API_URL: origins.api,
   ALLOWED_ORIGINS: [origins.backoffice, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
-  GUIDE_SEED: 'off',
   // XNU-156: same deterministic CI-only secret as playwright.config.ts, so the API's
   // fail-closed boot (SITE_REFRESH_SECRET required) starts on every suite, not only the main
   // one; CI exports no secret of its own.

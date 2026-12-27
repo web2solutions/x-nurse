@@ -947,7 +947,7 @@ export default class LiveCoverageApi {
     const water = await this.call('POST', '/v1/app/nutrition/water', this.memberToken, {
       localDay: new Date().toISOString().slice(0, 10), millilitres: 250,
     });
-    if (water.status !== 204) {
+    if (water.status !== 201) {
       throw new Error(`Coverage water seed failed: ${water.status}`);
     }
   }

@@ -1,5 +1,5 @@
 import {
-  AesSecretBox, ArgonHasher, authorizeAccess, bundledBreachedPasswords, DiscardMailer,
+  AesSecretBox, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
   HealthFieldVault, HmacAccessIssuer, HttpGoogleIdTokenVerifier, HttpSiteCaller, MailpitMailer,
   nodeHmacSha1, PostgresAlertsStore, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresCatalogStore, PostgresFileStore, PostgresOperatorStore, PostgresRecommendationStore,
@@ -36,7 +36,7 @@ export default class SharedServices {
 
   readonly clock: SystemClock;
 
-  readonly mailer: SmtpMailer | MailpitMailer | DiscardMailer;
+  readonly mailer: SmtpMailer | MailpitMailer;
 
   readonly ports: AuthPorts;
 
@@ -131,7 +131,6 @@ export default class SharedServices {
       hasher: ports.hasher,
       tokens: ports.tokens,
       hmacSha1: nodeHmacSha1,
-      secondFactor: config.mail.mode !== 'preview',
       mailer,
     });
     this.auditStore = new PostgresAuditStore(database);
@@ -179,19 +178,13 @@ export default class SharedServices {
     ]);
   }
 
-  /** The SMTP queue, Mailpit, or the preview discard. Never more than one. */
-  static #mailer(
-    config: ApiConfig,
-    fetchImpl: HttpFetch,
-  ): SmtpMailer | MailpitMailer | DiscardMailer {
+  /** The SMTP queue or Mailpit. Never both. */
+  static #mailer(config: ApiConfig, fetchImpl: HttpFetch): SmtpMailer | MailpitMailer {
     if (config.mail.mode === 'smtp') {
       return new SmtpMailer(
         config.mail.from,
         SmtpMailer.transport(config.mail.host, config.mail.port),
       );
-    }
-    if (config.mail.mode === 'preview') {
-      return new DiscardMailer(config.mail.from);
     }
     return new MailpitMailer(config.mail.url, config.mail.from, fetchImpl);
   }
