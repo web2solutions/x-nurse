@@ -28,7 +28,7 @@ test passes through the real screen, the API, and Postgres.
 | T-021 | Migration for retirement, review, and timed steps | FR-033 | T-020 | Migration test, up and down |
 | T-022 | The importer retires what left the file (since 037, unless an operator approved it), refuses to empty a diet, and writes in one transaction | FR-033 / AC-033.1, AC-034.1 | T-021 | Seed test: a removed recipe is not listed, a second run changes nothing, and a failure writes nothing |
 | T-023 | Draft the recipes: 30 for each diet, covering the six occasions, from foods of the catalog. A recipe may serve more than one diet | FR-033, FR-034, 020/FR-003 | T-020 | The rules pass on the file, and each diet has 30 |
-| T-024 | **The owner, or a person the owner names, reviews each recipe** | FR-033 / AC-033.1 | T-023 | `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request |
+| T-024 | **The owner, or a person the owner names, reviews each recipe.** Since 037 the review happens in the backoffice, in the area Receitas | FR-033 / AC-033.1 | T-023 | First catalog: `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request. Since 037: the decision in the history of the recipe (037/FR-014) |
 | T-025 | Menus from the reviewed recipes, for training and rest days | FR-042 / AC-042.1 | T-024 | The rules pass on the file and on the seeded database |
 | T-026 | Import on the hosted database when the owner asks for it, measured again | FR-033 | T-022, T-025, owner request | Figures written in XNU-334 |
 | T-027 | Nutrition of the whole meal in the plan dialog, the logger, and the recipe, and on the cards | FR-008, FR-009 / AC-008.1, AC-009.1, AC-009.2 | T-025 | Unit for the sums and the index, and e2e in both dialogs |
