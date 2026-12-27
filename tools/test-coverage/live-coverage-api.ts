@@ -14,7 +14,7 @@ import { dryRunDatabase } from '../../packages/adapters/src/dry-run-database.ts'
 import type { Sequelize } from '../../packages/adapters/node_modules/sequelize';
 import { Application } from '../../apps/api/src/index.ts';
 import listenForTest from '../../apps/api/src/listen-for-test.ts';
-import handleRefresh from '../../apps/site/src/app/internal/refresh/refresh-handler.ts';
+import handleRefresh, { type RefreshPages } from '../../apps/site/src/app/internal/refresh/refresh-handler.ts';
 import FrontEndCoverage from './front-end-coverage.ts';
 
 const env = {
@@ -412,14 +412,17 @@ export default class LiveCoverageApi {
   }
 
   /** Run the site's signed handler over loopback for the duration of a publication. */
-  async withSiteRefresh(exercise: (tags: ReadonlySet<string>) => Promise<void>): Promise<void> {
+  async withSiteRefresh(
+    exercise: (tags: ReadonlySet<string>) => Promise<void>,
+    pages: RefreshPages | null = null,
+  ): Promise<void> {
     const previous = process.env.SITE_REFRESH_SECRET;
     const tags = new Set<string>();
     const site = Bun.serve({
       hostname: '127.0.0.1',
       port: 0,
       fetch: (request) => handleRefresh(request, {
-        revalidate: (tag) => { tags.add(tag); }, pages: null,
+        revalidate: (tag) => { tags.add(tag); }, pages,
       }),
     });
     this.refreshUrl = new URL('/internal/refresh', site.url);
