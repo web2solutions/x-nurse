@@ -205,6 +205,7 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 - Deleting an account that owns a group with other members who have accounts: the group passes to the member whose account is oldest (001/NFR-002).
 - A publication that would leave an in-use product without required data: rejected.
 - Very large audit export: generated in the background and announced when ready.
+- An undo in the recipe review that arrives after the time of 037/FR-009, or after another decision on the same recipe: refused, and the screen shows the current state.
 
 ## 11. Open questions
 

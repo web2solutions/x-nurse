@@ -81,8 +81,8 @@ All variables are documented with examples in the root `.env.example`. The API r
 - `MAIL_FROM`, `MAILPIT_URL` (local/CI), `SMTP_HOST`/`SMTP_PORT` (production: the
   mail queue of the same host, decision 0057), `SECURITY_MAIL_TO` (production: who receives the
   security alerts).
-- `SITE_URL`, `SITE_REFRESH_SECRET`, and `SITE_INTERNAL_URL` (optional: where this API reaches the
-  site, when it is not the public address).
+- `SITE_URL`, `SITE_REFRESH_SECRET`, and `SITE_INTERNAL_URL` (optional: where this API reaches
+  each instance of the site, separated by commas, when it is not the public address).
 - `JOB_SECRET` — bearer token authorizing the `/v1/jobs/*` routes.
 - `API_LOG_FILE` (optional; method, path and status only). Without it, unexpected errors go to
   standard error, without the error message.

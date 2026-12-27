@@ -153,14 +153,19 @@ describe('api config', () => {
 
   it('035/FR-003 sends the signed refresh to the internal address of the site', () => {
     const base = { ...auth, DATABASE_URL: 'postgres://x', SITE_URL: 'https://site.test' };
-    expect(new ApiConfig(base).siteInternalOrigin).toBe('https://site.test');
-    expect(new ApiConfig({ ...base, SITE_INTERNAL_URL: ' ' }).siteInternalOrigin).toBe('https://site.test');
+    expect(new ApiConfig(base).siteInternalOrigins).toEqual(['https://site.test']);
+    expect(new ApiConfig({ ...base, SITE_INTERNAL_URL: ' ' }).siteInternalOrigins).toEqual(['https://site.test']);
     const config = new ApiConfig({ ...base, SITE_INTERNAL_URL: 'http://127.0.0.1:3100/x' });
     expect(config).toMatchObject({
-      siteOrigin: 'https://site.test', siteInternalOrigin: 'http://127.0.0.1:3100',
+      siteOrigin: 'https://site.test', siteInternalOrigins: ['http://127.0.0.1:3100'],
     });
     expect(config.allowedOrigins).not.toContain('http://127.0.0.1:3100');
-    ['nope', 'file:///tmp/x', 'localhost:3100'].forEach((url) => {
+    expect(new ApiConfig({
+      ...base,
+      SITE_INTERNAL_URL: ' http://127.0.0.1:3100 , http://127.0.0.1:3101/x,http://127.0.0.1:3100/',
+    }).siteInternalOrigins).toEqual(['http://127.0.0.1:3100', 'http://127.0.0.1:3101']);
+    ['nope', 'file:///tmp/x', 'localhost:3100', 'http://127.0.0.1:3100,', ',',
+      'http://127.0.0.1:3100,nope'].forEach((url) => {
       expect(() => new ApiConfig({ ...base, SITE_INTERNAL_URL: url })).toThrow('SITE_INTERNAL_URL');
     });
   });

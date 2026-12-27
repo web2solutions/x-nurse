@@ -38,6 +38,13 @@ the recording remains intact and the patient's deletion clears it. Keep these
 checks distinct from an operator's deletion refusal. Integrated review and CI
 remain required.
 
+XNU-437 corrects T-011 (FR-014). A failed read of the call does not end its polling,
+and the next turn reads again. A poll or an opening that ends after the page is left
+raises no error and writes nothing on the page. A negotiation that fails while the call
+is not open ends it with the message of AC-014.3. A page left during the camera prompt or
+during the first read stops the camera and sends no offer. Verified by
+`e2e/session-021.spec.ts` and `appointment-access.test.ts`.
+
 - [x] T-001
 - [x] T-002
 - [x] T-003

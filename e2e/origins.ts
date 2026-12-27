@@ -38,6 +38,8 @@ export const ports = {
   // Two more APIs that e2e/guide-seed/two-starts.spec.ts starts together (035/T-035).
   firstStart: 3218 + offset,
   secondStart: 3219 + offset,
+  // The second instance of the site in the site-cache suite (035/AC-016.3).
+  secondSite: 3220 + offset,
   // The e2e Google GIS and tokeninfo stub (001/AC-001.2); never a real Google call.
   googleStub: 3215 + offset,
 };
@@ -50,5 +52,6 @@ export const origins = {
   web: local(ports.web),
   backoffice: local(ports.backoffice),
   site: local(ports.site),
+  secondSite: local(ports.secondSite),
   model: local(ports.model),
 };
