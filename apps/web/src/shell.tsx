@@ -1,3 +1,4 @@
+import AppearanceControl from '@x-nurse/ui/appearance';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -66,6 +67,7 @@ function Topbar({ pathname, items }: { pathname: string; items: NavItem[] }) {
       <span className="lg:hidden"><Logo /></span>
       <p data-testid="topbar-title" className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{screenTitle(pathname, items)}</p>
       <LanguageSelector />
+      <AppearanceControl inline />
     </>
   );
 }
