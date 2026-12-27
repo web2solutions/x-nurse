@@ -12,7 +12,7 @@
 | T-004 | Collect public evidence and resolve facts | FR-004–011, 019, 022 | T-003 | Span, identity, conflict, operator precedence and report tests |
 | T-005 | Isolate demo and consented member data | FR-002–003, 012–014 | T-002 | Real member opt-in, revocation and deletion |
 | T-006 | Verify promotion and seed | FR-018, 024 | T-004 | CI and local artifact parity, no Mac dependency; unpromoted files listed outside the hosted seed |
-| T-008 | Project remaining catalog families, port identity, follow one accepted link, write confirmed gold | FR-005, 007, 008, 018, 025 | T-004 | Go tests for silver families, chemistry match, link follow, confirmed catalog |
+| T-008 | Project remaining catalog families, port identity, follow one accepted link, write confirmed gold | FR-005, 007, 008, 018, 025 | T-004 | Go tests for silver families, catalog chemistry keys, name merge, unmerged pair gaps, link follow, confirmed catalog |
 
 ## Progress
 

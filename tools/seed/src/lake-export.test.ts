@@ -191,6 +191,10 @@ test('034/T-002 AC-025.3 group formula rows stay out of catalog JSONL', async ()
       .not.toContain('group-recommendation-secret');
     expect(await readFile(join(dir, 'guide_recommendation_sets.jsonl'), 'utf8'))
       .not.toContain('00000000-0000-4000-8000-000000000022');
+    expect(open(customerKey, await readFile(join(dir, 'customer.sealed'))))
+      .not.toContain('GroupFormulaSecret');
+    expect(open(customerKey, await readFile(join(dir, 'customer.sealed'))))
+      .not.toContain('SecretPeptide');
   } finally {
     await db.close();
     await rm(root, { recursive: true, force: true });
