@@ -6,6 +6,9 @@ import {
 
 // Spec 033: professional clinic visuals and granted writes.
 
+const tryAgain = /^(Try again|Tentar de novo)$/u;
+const previousWeek = /^(Previous week|Semana anterior)$/u;
+
 type RecordCheckIn = {
   localDay: string; hunger: number; sleepHours: number; note: string;
 };
@@ -306,8 +309,8 @@ test('033 record today hydration failure offers retry', async ({ browser, reques
   await signInProfessionalUi(page, proEmail);
   await page.goto(`/pacientes/${invited.grant.id}`);
   await page.getByRole('tab', { name: 'Daily check-in' }).click();
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: tryAgain })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: tryAgain }).click();
   await expect(page.getByTestId('granted-record-write')).toBeVisible({ timeout: 20_000 });
 });
 
@@ -351,9 +354,9 @@ test('033 record write remounts on a past week without wiping today', async ({ b
   await page.goto(`/pacientes/${invited.grant.id}`);
   await page.getByRole('tab', { name: 'Daily check-in' }).click();
   await expect(page.getByTestId('granted-record-write')).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Previous week' }).click();
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: previousWeek }).click();
+  await expect(page.getByRole('button', { name: tryAgain })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: tryAgain }).click();
   await expect(page.getByTestId('granted-record-write')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('professional-record-sleep')).toHaveValue('7.5');
   await expect(page.getByTestId('professional-record-note')).toHaveValue(note);

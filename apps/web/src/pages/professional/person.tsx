@@ -46,8 +46,14 @@ export function ProfessionalPersonPage() {
     refetchOnReconnect: false,
   });
   const memberToday = view.data?.today;
+  const visibleRecord = view.data?.content.section === 'record' ? view.data.content : undefined;
+  const todayInVisibleWeek = visibleRecord && view.data
+    ? visibleRecord.checkIns.find((one) => one.localDay === view.data.today) ?? null
+    : undefined;
+  const needsTodayFetch = section === 'record' && view.isSuccess && visibleRecord !== undefined
+    && !visibleRecord.checkIns.some((one) => one.localDay === view.data!.today);
   const todayRecord = useQuery({
-    queryKey: ['professional', 'record-today', token, id, memberToday],
+    queryKey: ['professional', 'record-today', token, id, memberToday, view.data?.from],
     queryFn: async () => {
       const opened = await api.grantedSection(token, id, 'record', shiftDay(memberToday!, -6));
       if (opened.content.section !== 'record') {
@@ -55,16 +61,25 @@ export function ProfessionalPersonPage() {
       }
       return opened.content.checkIns.find((one) => one.localDay === opened.today) ?? null;
     },
-    enabled: section === 'record' && memberToday !== undefined
+    enabled: needsTodayFetch && memberToday !== undefined
       && person?.sections.includes('record') === true,
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const todayCheckIn = (() => {
+    if (section !== 'record') return undefined;
+    if (needsTodayFetch) return todayRecord.data ?? null;
+    return todayInVisibleWeek ?? null;
+  })();
+  const recordWriteReady = section !== 'record' || (
+    view.isSuccess && visibleRecord !== undefined
+    && (!needsTodayFetch || todayRecord.isSuccess)
+  );
   const gone = (people.isSuccess && person === undefined) || codeOf(view.error) === 'not_found';
   const failed = people.isError || view.isError
-    || (section === 'record' && todayRecord.isError);
+    || (needsTodayFetch && todayRecord.isError);
   const open = (next: GrantSectionValue) => {
     setFrom(undefined);
     setChosen(next);
@@ -89,7 +104,9 @@ export function ProfessionalPersonPage() {
             onClick={() => {
               if (people.isError) people.refetch().catch(() => undefined);
               if (view.isError) view.refetch().catch(() => undefined);
-              if (todayRecord.isError) todayRecord.refetch().catch(() => undefined);
+              if (needsTodayFetch && todayRecord.isError) {
+                todayRecord.refetch().catch(() => undefined);
+              }
             }}
           >
             {say('Try again')}
@@ -115,14 +132,16 @@ export function ProfessionalPersonPage() {
           personId={id}
           token={token}
           today={today}
-          todayCheckIn={section === 'record' ? todayRecord.data ?? null : undefined}
-          recordWriteReady={section !== 'record' || todayRecord.isSuccess}
+          todayCheckIn={todayCheckIn}
+          recordWriteReady={recordWriteReady}
           writable={person?.sections.includes(section) === true}
           onWritten={() => {
             client.invalidateQueries({ queryKey: ['professional', 'section', token, id, section] })
               .catch(() => undefined);
-            client.invalidateQueries({ queryKey: ['professional', 'record-today', token, id] })
-              .catch(() => undefined);
+            if (needsTodayFetch) {
+              client.invalidateQueries({ queryKey: ['professional', 'record-today', token, id] })
+                .catch(() => undefined);
+            }
           }}
         />
       </>
