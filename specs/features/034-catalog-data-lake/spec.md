@@ -247,6 +247,7 @@ No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the 
 | 2026-12-27 | FR-025 and AC-025.4. Full public product rows enter, with news, blend components, half-life drafts, and comparison pairs. | Cursor for Eduardo Almeida |
 | 2026-12-27 | FR-025 and AC-025.4. Citations, field values, and import profiles dump every stored catalog column. | Cursor for Eduardo Almeida |
 | 2026-12-27 | Owner asked to fix every remaining review finding before merge. FR-025 stays. Group composition stays out of both dumps. | Grok for Eduardo Almeida |
+| 2026-12-27 | Eduardo approved the current FR-025 and AC-025.1–4. Public catalog rows enter with every field and state. Group composition stays out of the catalog export and out of `customer.sealed`. `customer.sealed` holds only `lake_member_projection` of members who opted in under FR-012. | Eduardo Almeida |
 
 ## Local catalog retrieval (owner request, 2026-12-25)
 
