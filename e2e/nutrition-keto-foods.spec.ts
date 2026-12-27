@@ -195,6 +195,7 @@ test('017/T-006 AC-005.2 removing both rejected IDs keeps a saved meal readable'
     const state = await client.query('SELECT retired FROM foods WHERE id = $1', [id]);
     expect(state.rows).toEqual([{ retired: true }]);
     await page.reload();
+    await page.getByRole('tab', { name: 'Refeições' }).click();
     await page.getByTestId(`diary-open-${entry!.id}`).click();
     await expect(page.getByTestId(`diary-detail-${entry!.id}`)).toContainText('Sódio 55,0 mg');
     const [saved] = (await readDay(request, account.token)).entries;

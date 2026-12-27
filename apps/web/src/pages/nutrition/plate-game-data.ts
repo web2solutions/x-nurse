@@ -61,6 +61,31 @@ export type Goal = {
   readonly key: string; readonly text: string; readonly now: string; readonly met: boolean;
 };
 
+/** Why a food stays off the plate (029/FR-047). */
+export function refusalText(
+  name: string,
+  diet: string,
+  reason: TrayFood['leaveOutReason'],
+  category: string | null,
+): string {
+  if (reason === 'unclassified' || (reason === null && category === null)) {
+    return `${name} fica fora da dieta ${diet}. Sem classificação.`;
+  }
+  if (reason === 'food') {
+    return `${name} fica fora da dieta ${diet}.`;
+  }
+  if (category !== null) {
+    return `${name} fica fora da dieta ${diet}. ${category}.`;
+  }
+  return `${name} fica fora da dieta ${diet}.`;
+}
+
+/** The names of the foods, joined and cut at the plan's limit (029/FR-047). */
+export function plateName(names: readonly string[]): string {
+  const joined = names.join(', ');
+  return joined.length <= 200 ? joined : joined.slice(0, 200);
+}
+
 /** What the plate still needs. The energy left today is a ceiling only when a meal fits in it. */
 export function goalsOf(
   meal: Meal,

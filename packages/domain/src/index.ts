@@ -310,6 +310,11 @@ export type {
 } from './own-food';
 export { default as DayBalance, balanceKeys } from './day-balance';
 export { default as DietDayEnergy } from './diet-day-energy';
+export { default as DietDay } from './diet-day';
+export type {
+  DietDayDiaryFood, DietDayDish, DietDayFood, DietDayLeftOut, DietDayLimitState,
+  DietDayResult, DietDayScaledDish, DietDayTarget,
+} from './diet-day';
 export { default as DishFit } from './dish-fit';
 export type { FittedDish, FittingDish } from './dish-fit';
 export { default as HomeKitchen } from './home-kitchen';

@@ -1931,6 +1931,21 @@ describe('nutrition routes (008/T-103)', () => {
       const fastingBody = await fastingPage.json() as { menus: { serveAt: string | null }[] };
       expect(fastingBody.menus[0]?.serveAt).toBe('15:00');
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'jejum-intermitente', fastingWindow: '16/8', windowStart: 10,
+      })).status).toBe(200);
+      const moved = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
+      const movedBody = await moved.json() as { menus: { serveAt: string | null }[] };
+      expect(movedBody.menus[0]?.serveAt).toBe('13:00');
+      expect((await call('GET', '/v1/app/nutrition/diets/vegana/day', token)).status).toBe(200);
+      const dayView = await (await call('GET', '/v1/app/nutrition/diets/vegana/day', token)).json() as {
+        target: unknown; diaryEmpty: boolean; factor: number;
+      };
+      expect(dayView.target).toBeNull();
+      expect(dayView.diaryEmpty).toBe(true);
+      expect(dayView.factor).toBe(1);
+      expect((await call('GET', '/v1/app/nutrition/diets/nope/day', token)).status).toBe(404);
+      expect((await call('GET', '/v1/app/nutrition/diets/vegana/day?day=nope', token)).status).toBe(422);
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
         dietSlug: 'nope', fastingWindow: null,
       })).status).toBe(400);
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {

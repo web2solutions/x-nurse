@@ -38,6 +38,7 @@ const parts = [
   { id: 'meta', label: 'Meta' },
   { id: 'qualidade', label: 'Qualidade da dieta' },
   { id: 'exames', label: 'Exames' },
+  { id: 'marcas', label: 'Marcas' },
 ] as const;
 
 type Part = (typeof parts)[number]['id'];
@@ -381,35 +382,61 @@ export function NutritionEvolutionPage() {
         {view === undefined && !query.isError ? <p role="status" className="text-sm text-muted">Abrindo a evolução…</p> : null}
         {view === undefined || chosen === undefined ? null : (
           <div className={cn('space-y-6 transition-opacity', query.isPlaceholderData && 'opacity-60')} aria-busy={query.isPlaceholderData}>
-            <Tiles view={view} />
-            <div className="z-20 bg-background lg:sticky lg:top-16 lg:py-2 [@media(max-height:720px)]:static">
-              <Timeline view={view} marks={marks} chosen={chosen} onChoose={choose} />
-            </div>
-            {view.weights.length === 0 ? null : (
-              <DataTable
-                caption="Peso do período"
-                label="Ver pesos em tabela"
-                head={['Dia', 'Peso', 'Média de 7 dias']}
-                rows={view.weights.map((one) => [
-                  dayText(one.localDay, { dateStyle: 'short' }), formatKg(one.weightKg), formatKg(one.mean7),
-                ])}
-              />
-            )}
+            <p className="text-sm text-muted" data-testid="evolution-strip">
+              {`${dayText(view.summary.from, { day: 'numeric', month: 'long' })} a ${dayText(view.summary.to, { day: 'numeric', month: 'long', year: 'numeric' })}`}
+            </p>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0 space-y-6">
-                <Tabs label="Partes da evolução" tabs={[...parts]} value={part} onChange={(id) => put({ parte: id })} />
-                {unread ? (
-                  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-                    <p>{part === 'corpo' ? 'Não foi possível ler as fotos.' : 'Não foi possível ler os exames.'}</p>
-                    <Button size="sm" variant="outline" onClick={() => { book.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+                <Tabs
+                  label="Partes da evolução"
+                  tabs={parts.filter((one) => one.id !== 'marcas')}
+                  value={part === 'marcas' ? 'corpo' : part}
+                  onChange={(id) => put({ parte: id })}
+                />
+                <div className="xl:hidden">
+                  <Tabs
+                    label="Marcas"
+                    tabs={[{ id: 'marcas', label: 'Marcas' }]}
+                    value={part === 'marcas' ? 'marcas' : ''}
+                    onChange={(id) => put({ parte: id })}
+                  />
+                </div>
+                {part === 'marcas' ? (
+                  <div className="xl:hidden">
+                    <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
                   </div>
-                ) : null}
-                {part === 'corpo' ? <BodyPart {...shared} photos={photos} /> : null}
-                {part === 'meta' ? <TargetPart {...shared} waterGoal={day.data?.water.goalMl ?? null} /> : null}
-                {part === 'qualidade' ? <QualityPart {...shared} day={day.data} /> : null}
-                {part === 'exames' ? <LabsPart {...shared} results={results} /> : null}
+                ) : (
+                  <>
+                    <Tiles view={view} />
+                    <div className="z-20 bg-background lg:sticky lg:top-16 lg:py-2 [@media(max-height:720px)]:static">
+                      <Timeline view={view} marks={marks} chosen={chosen} onChoose={choose} />
+                    </div>
+                    {view.weights.length === 0 ? null : (
+                      <DataTable
+                        caption="Peso do período"
+                        label="Ver pesos em tabela"
+                        head={['Dia', 'Peso', 'Média de 7 dias']}
+                        rows={view.weights.map((one) => [
+                          dayText(one.localDay, { dateStyle: 'short' }), formatKg(one.weightKg), formatKg(one.mean7),
+                        ])}
+                      />
+                    )}
+                    {unread ? (
+                      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
+                        <p>{part === 'corpo' ? 'Não foi possível ler as fotos.' : 'Não foi possível ler os exames.'}</p>
+                        <Button size="sm" variant="outline" onClick={() => { book.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+                      </div>
+                    ) : null}
+                    {part === 'corpo' ? <BodyPart {...shared} photos={photos} /> : null}
+                    {part === 'meta' ? <TargetPart {...shared} waterGoal={day.data?.water.goalMl ?? null} /> : null}
+                    {part === 'qualidade' ? <QualityPart {...shared} day={day.data} /> : null}
+                    {part === 'exames' ? <LabsPart {...shared} results={results} /> : null}
+                  </>
+                )}
               </div>
-              <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
+              <div className="hidden xl:block">
+                <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
+              </div>
             </div>
             <Notice of="own" />
           </div>

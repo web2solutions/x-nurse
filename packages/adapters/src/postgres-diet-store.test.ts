@@ -80,7 +80,12 @@ describe('diet store (020)', () => {
     expect(await store.tray(memberA, 'vegana')).toMatchObject({
       maxCarbohydrate: 30,
       foods: [{
-        foodId, foodName: 'Tofu', category: 'Outros', grams: 100, leftOut: true,
+        foodId,
+        foodName: 'Tofu',
+        category: 'Outros',
+        grams: 100,
+        leftOut: true,
+        leaveOutReason: 'category',
       }],
     });
     const listed = await store.listRecipes(memberA, { diet: 'vegana', occasion: 'meal', q: 'Tofu' });
@@ -255,6 +260,21 @@ describe('diet store (020)', () => {
       dietSlug: 'jejum-intermitente', fastingWindow: '16/8',
     });
     expect((await store.choice(memberA)).fastingLowDays).toEqual([]);
+    expect((await store.choice(memberA)).windowStart).toBe(12);
+    await store.saveChoice(memberA, {
+      dietSlug: 'jejum-intermitente', fastingWindow: '16/8', windowStart: 10,
+    });
+    expect((await store.choice(memberA)).windowStart).toBe(10);
+    await database.query(
+      `UPDATE diet_pages SET limits = '${JSON.stringify({
+        excludes: { categories: [], foods: [], except: [] },
+        maxCarbohydrate: null,
+        maxSodium: null,
+      })}' WHERE slug = 'vegana'`,
+    );
+    expect(await store.limitsOf(memberA, 'vegana')).toMatchObject({ slug: 'vegana' });
+    expect(await store.diaryFoods(memberA, '2026-12-27')).toEqual([]);
+    expect(await store.targetOf(memberA, '2026-12-27')).toBeNull();
   });
 
   it('reads the catalog food when the caller creates a temporary foods relation', async () => {

@@ -25,6 +25,7 @@ import {
 } from './recipes';
 import { useFoodSearch, useFoodShelf, useRun } from './use-nutrition';
 import { markFavorite } from './saved-meals';
+import { partOf } from './shell';
 
 type Part = 'home' | 'catalog' | 'favorites' | 'avoided' | 'own' | 'recipes';
 
@@ -59,6 +60,7 @@ export function NutritionFoodsPage() {
   const toasts = useMemo(() => new Toasts(), []);
   const { run, busy } = useRun(toasts);
   const [part, setPart] = useState<Part>('catalog');
+  const [recipePart, setRecipePart] = useState<'suas' | 'catalogo'>('suas');
   const [text, setText] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [compared, setCompared] = useState<readonly ShelfFood[]>([]);
@@ -255,24 +257,35 @@ export function NutritionFoodsPage() {
           {kept(shelf.data?.avoided, 'Abra um alimento e toque em Evitar. Ele aparece sinalizado quando você for registrar.')}
         </>
       ) : null}
-      {part === 'recipes' && !shelf.data?.savedMeals.length
-        ? <NoRecipes onNew={() => setOpen({ view: 'recipe', meal: null })} /> : null}
       {part === 'recipes' ? (
         <>
-          {shelf.data?.savedMeals.length ? <h2 className="text-xl font-semibold">Suas receitas</h2> : null}
-          <RecipeList
-            meals={shelf.data?.savedMeals ?? []}
-            run={run}
-            busy={busy}
-            onEdit={(meal) => setOpen({ view: 'recipe', meal })}
-            onFailure={setFailure}
+          <Tabs
+            tabs={[{ id: 'suas', label: 'Suas' }, { id: 'catalogo', label: 'Catálogo' }]}
+            value={recipePart}
+            onChange={(id) => setRecipePart(partOf(id, ['suas', 'catalogo'] as const, 'suas'))}
+            label="Receitas"
           />
-          <OwnRecipeTags
-            meals={shelf.data?.savedMeals ?? []}
-            run={run}
-            onFailure={setFailure}
-          />
-          <CatalogRecipes activeDiet={activeDiet} />
+          {recipePart === 'suas' && !shelf.data?.savedMeals.length
+            ? <NoRecipes onNew={() => setOpen({ view: 'recipe', meal: null })} /> : null}
+          {recipePart === 'suas' ? (
+            <>
+              {shelf.data?.savedMeals.length ? <h2 className="text-xl font-semibold">Suas receitas</h2> : null}
+              <RecipeList
+                meals={shelf.data?.savedMeals ?? []}
+                run={run}
+                busy={busy}
+                onEdit={(meal) => setOpen({ view: 'recipe', meal })}
+                onFailure={setFailure}
+              />
+              <OwnRecipeTags
+                meals={shelf.data?.savedMeals ?? []}
+                run={run}
+                onFailure={setFailure}
+              />
+            </>
+          ) : (
+            <CatalogRecipes activeDiet={activeDiet} />
+          )}
         </>
       ) : null}
       {compared.length === 0 ? null : (

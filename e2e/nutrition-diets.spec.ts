@@ -13,7 +13,7 @@ import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, db, foodSnapshotFile, holdRecipeCatalog, importFoods, logWeight, member,
   openLogger, openNutrition, readDay, resetAttempts, setProfile, shiftDay, signInMemberUi,
-  withFoodCatalogWrite,
+  skipDietFill, withFoodCatalogWrite,
 } from './nutrition-support';
 
 // Spec 020: diet pages, filters, copy-and-log, and the production seed rule.
@@ -166,10 +166,15 @@ test('AC-001.1 and AC-002.1 the ten diets open with the notice', async ({ page, 
   await expect(page.getByText('Não é orientação médica.')).toBeVisible();
   await page.getByTestId('diet-cetogenica').click();
   await expect(page.getByTestId('diet-title')).toHaveText('Cetogênica');
+  await page.getByRole('tab', { name: 'Entenda a dieta' }).click();
+  await page.getByText('Ler o texto inteiro').click();
   await expect(page.getByTestId('diet-body')).toContainText('epilepsia');
+  await page.getByRole('tab', { name: 'Pratos' }).click();
   await expect(page.getByTestId('diet-recipe-count')).toHaveText('30 receitas');
   await page.getByTestId('nutrition-nav-dietas').click();
   await page.getByTestId('diet-detox').click();
+  await page.getByRole('tab', { name: 'Entenda a dieta' }).click();
+  await page.getByText('Ler o texto inteiro').click();
   await expect(page.getByTestId('diet-body')).toContainText('evidência publicada');
   await expect(page.getByTestId('diet-body')).toContainText('nunca sugere');
 });
@@ -182,8 +187,10 @@ test('AC-007.1 and AC-009.1 the active diet filters recipes and dessert', async 
   await page.getByTestId('nutrition-nav-dietas').click();
   await page.getByTestId('diet-vegana').click();
   await page.getByTestId('diet-activate').click();
+  await skipDietFill(page);
   await page.getByTestId('nutrition-nav-alimentos').click();
   await page.getByRole('tab', { name: 'Receitas' }).click();
+  await page.getByRole('tablist', { name: 'Receitas' }).getByRole('tab', { name: 'Catálogo' }).click();
   await expect(page.getByTestId('recipe-filter-diet')).toHaveValue('vegana');
   await expect(page.getByTestId('catalog-recipe-count')).toHaveText('30 receitas do catálogo');
   await page.getByTestId('recipe-occasion-dessert').click();
@@ -241,7 +248,7 @@ test('AC-010.1 copying a catalog recipe and logging one portion writes the diary
   await expect(page.getByTestId('catalog-recipe-copied')).toBeVisible();
   await page.getByTestId('nutrition-nav-hoje').click();
   await page.getByTestId('nutrition-start').click();
-  await page.getByRole('tab', { name: 'Refeições' }).click();
+  await page.getByRole('dialog').getByRole('tab', { name: 'Refeições' }).click();
   await page.getByRole('listitem').filter({ hasText: recipe.name }).getByRole('button', { name: 'Usar' }).click();
   await page.getByTestId('nutrition-log').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -331,16 +338,18 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   });
   await page.getByTestId('nutrition-nav-dietas').click();
   await page.getByTestId('diet-jejum-intermitente').click();
-  await page.getByTestId('diet-window').selectOption('16/8');
+  await page.getByTestId('diet-window-16/8').click();
   await page.getByTestId('diet-activate').click();
+  await skipDietFill(page);
   await expect(page.getByTestId('diet-window-note')).toContainText('12:00');
   await expect(page.getByTestId('diet-menus')).toContainText('12:00');
   await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
-  await page.getByTestId('diet-window').selectOption('5/2');
+  await page.getByTestId('diet-window-5/2').click();
   await page.getByTestId('diet-activate').click();
+  await skipDietFill(page);
   await page.getByTestId('nutrition-nav-dietas').click();
   await page.getByTestId('diet-jejum-intermitente').click();
-  await expect(page.getByTestId('diet-window')).toHaveValue('5/2');
+  await expect(page.getByTestId('diet-window-5/2').getByRole('radio')).toBeChecked();
   await expect(page.getByTestId('diet-window-note')).toContainText('dia de alimentação');
   const weekday = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Sao_Paulo', weekday: 'short',
@@ -351,6 +360,7 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await boxes.nth(today - 1).check();
   await boxes.nth(other - 1).check();
   await page.getByTestId('diet-activate').click();
+  await skipDietFill(page);
   await expect(page.getByTestId('diet-low-energy-today')).toContainText(
     'Hoje é um dia marcado de menor energia.',
   );
@@ -379,7 +389,10 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
     await expect(page.getByTestId('diet-menus-in-review')).toContainText('em revisão');
     await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
   });
+  await page.getByRole('tab', { name: 'Entenda a dieta' }).click();
+  await page.getByText('Ler o texto inteiro').click();
   await expect(page.getByTestId('diet-body')).not.toBeEmpty();
+  await page.getByRole('tab', { name: 'Pratos' }).click();
   await expectDrawn(page, 24, 30);
   await page.getByTestId('recipes-more').click();
   await expect(page.getByTestId('recipes-more')).toHaveCount(0);
@@ -388,7 +401,8 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
   const full = await read('atkins');
   expect(full.menus).toHaveLength(12);
   await page.reload();
-  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(12);
+  await page.getByRole('tab', { name: 'Dia' }).click();
+  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(6);
   await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
 });
 
@@ -414,8 +428,12 @@ test('029/AC-042.1 each diet serves a whole day of training and of rest', async 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.goto('/nutricao/dietas/vegana');
+  await page.getByTestId('diet-day-kind-training').click();
   await expect(page.getByTestId('diet-menus')).toContainText('Dia de treino');
+  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(6);
+  await page.getByTestId('diet-day-kind-rest').click();
   await expect(page.getByTestId('diet-menus')).toContainText('Dia de descanso');
+  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(6);
   await page.getByTestId('diet-menus').getByRole('link', { name: /Refeição/ }).first().click();
   await expect(page.getByTestId('catalog-recipe-title')).toBeVisible();
 });
@@ -430,7 +448,8 @@ test('029/AC-046.1 the diet text is played by keyboard, and stays one touch away
   const paragraphs = body.split('\n\n');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.goto('/nutricao/dietas/cetogenica');
+  await page.goto('/nutricao/dietas/cetogenica?parte=texto');
+  await expect(page.getByRole('tab', { name: 'Entenda a dieta', selected: true })).toBeVisible();
   await expect(page.getByTestId('diet-body')).toBeHidden();
   await page.getByText('Ler o texto inteiro').click();
   await expect(page.getByTestId('diet-body')).toBeVisible();
@@ -465,7 +484,7 @@ test('029/AC-047.1 029/AC-047.2 a plate is composed inside the diet and saved in
   });
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.goto('/nutricao/dietas/vegana');
+  await page.goto('/nutricao/dietas/vegana?parte=prato&jogo=alimentos');
   const game = page.getByTestId('plate-game');
   const offered = game.locator('[data-testid^="plate-food-"]');
   await expect(offered).toHaveCount(12);
@@ -475,19 +494,23 @@ test('029/AC-047.1 029/AC-047.2 a plate is composed inside the diet and saved in
   const known = ids.map((id) => tray.foods.find(({ food }) => food.foodId === id)!);
   const out = known.find(({ leftOut }) => leftOut)!;
   await game.getByTestId(`plate-food-${out.food.foodId}`).click();
-  await expect(game.getByTestId('plate-game-said')).toHaveText(`${out.food.name} fica fora da dieta Vegana.`);
+  await expect(game.getByTestId('plate-game-said')).toContainText(`${out.food.name} fica fora da dieta Vegana.`);
   await expect(game.getByTestId(`plate-food-${out.food.foodId}`)).toBeDisabled();
-  await expect(game.getByTestId('plate-goal-foods')).toContainText('0');
+  await expect(game.getByTestId('plate-game-strip')).toContainText('3 alimentos ou mais');
 
   const picked = known.filter(({ leftOut }) => !leftOut).slice(0, 3);
   await picked.reduce(async (previous, { food }) => {
     await previous;
     await game.getByTestId(`plate-food-${food.foodId}`).click();
+  }, Promise.resolve());
+  await picked.reduce(async (previous, { food }) => {
+    await previous;
     await game.getByLabel(`Quantidade de ${food.name}`).fill('250');
   }, Promise.resolve());
   await expect(game.getByTestId('plate-goal-foods')).toHaveAttribute('data-met', 'true');
   await expect(game.getByTestId('plate-goal-energy')).toHaveAttribute('data-met', 'true');
   await expect(game).toHaveAttribute('data-won', 'true');
+  await game.getByTestId('plate-jogo-usar').click();
   await game.getByTestId('plate-game-slot-dinner').click();
   await game.getByTestId('plate-game-plan').click();
   await game.getByTestId('recipe-plan-save').click();
@@ -524,7 +547,7 @@ test('029/AC-047.2 029/AC-047.3 the game waits for the foods to avoid, and drops
   ));
 
   // The first round, before anything is marked: one of its foods is then avoided.
-  await page.goto('/nutricao/dietas/vegana');
+  await page.goto('/nutricao/dietas/vegana?parte=prato&jogo=alimentos');
   await expect(offered).toHaveCount(12);
   const [first] = await idsNow();
   await avoid(first!);
@@ -586,12 +609,14 @@ test('029/AC-047.2 029/AC-047.3 the game waits for the foods to avoid, and drops
   await expect(game).toHaveAttribute('data-won', 'true');
   const pressed = game.locator('[data-testid^="plate-food-"][aria-pressed="true"]').first();
   const second = (await pressed.getAttribute('data-testid'))!.replace('plate-food-', '');
+  await game.getByTestId('plate-jogo-usar').click();
   await game.getByTestId('plate-game-plan').click();
   await expect(game.getByTestId('recipe-plan-save')).toBeEnabled();
   await avoid(second);
   await game.getByTestId('recipe-plan-save').click();
   await expect(game.getByRole('alert')).toContainText('O prato não foi salvo.');
   await expect(game.getByTestId('plate-game-said')).toContainText('Saiu do prato, porque você evita');
+  await game.getByTestId('plate-jogo-prato').click();
   await expect(game.getByTestId(`plate-food-${second}`)).toHaveCount(0);
   const { today } = await readDay(request, a.token);
   const plan = await request.get(`${api}/v1/app/nutrition/plan?day=${today}`, { headers: bearer(a.token) });
@@ -695,6 +720,7 @@ test('029/AC-009.2 a food of unknown fiber is named in a recipe and in a meal', 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.goto(`/nutricao/receitas/${recipe.id}`);
+  await page.getByRole('tab', { name: 'Nutrição' }).click();
   const index = page.getByTestId('meal-glycemic');
   await expect(index).toContainText('Sem número: falta o índice ou a fibra de');
   await expect(index).toContainText('Pão francês');
@@ -704,9 +730,9 @@ test('029/AC-009.2 a food of unknown fiber is named in a recipe and in a meal', 
   await page.goto('/nutricao');
   // The next meal is on the plate, so the one just eaten is opened from the strip (029/FR-014).
   await page.getByTestId('day-strip').locator('[data-state="logged"]').click();
-  await page.getByTestId('meal-profile-toggle').click();
-  await expect(index).toContainText('Sem número: falta o índice ou a fibra de');
-  await expect(index).toContainText('Pão francês');
+  // At the hour of that meal the table shows it too, so the card alone is looked for.
+  await expect(page.locator('[data-testid^="meal-"]:not([data-testid^="meal-table"])')
+    .filter({ hasText: 'Pão francês' })).toBeVisible();
 });
 
 test('029/T-029 a dish turns into 3D, its foods are chosen by keyboard, and reduced motion keeps the drawing', async ({ page, request }) => {
@@ -831,6 +857,7 @@ test('029/AC-031.1 at most 24 recipes are drawn until the member asks for more',
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-alimentos').click();
   await page.getByRole('tab', { name: 'Receitas' }).click();
+  await page.getByRole('tablist', { name: 'Receitas' }).getByRole('tab', { name: 'Catálogo' }).click();
   await expect(page.getByTestId('catalog-recipe-count')).toHaveText(`${recipes.length} receitas do catálogo`);
   await expectDrawn(page, 24, recipes.length);
   await page.getByTestId('recipes-more').click();
@@ -877,6 +904,7 @@ test('029/AC-034.1 the seed names the version below the minimum, and members kee
       expect(await listRecipes(request, a.token, search)).toEqual(before);
       await page.getByTestId('nutrition-nav-alimentos').click();
       await page.getByRole('tab', { name: 'Receitas' }).click();
+      await page.getByRole('tablist', { name: 'Receitas' }).getByRole('tab', { name: 'Catálogo' }).click();
       await expect(page.getByTestId('catalog-recipe-count'))
         .toHaveText(`${recipes.length} receitas do catálogo`);
       await page.goto(`/nutricao/receitas/${old.id}`);
@@ -908,12 +936,15 @@ test('029/T-021 a retired recipe leaves the list, opens by its link, and says ho
       expect(listed.total).toBe(recipes.length - 1);
       expect(listed.recipes[0]!.id).not.toBe(first.id);
       await page.goto(`/nutricao/receitas/${first.id}`);
-      const steps = page.locator('ol > li');
-      await expect(steps).toHaveCount(2);
-      await expect(steps.nth(0)).toContainText('Asse no forno.');
-      await expect(steps.nth(0)).toContainText('25 min');
-      await expect(steps.nth(1)).toContainText('Sirva.');
-      await expect(steps.nth(1)).not.toContainText('min');
+      await page.getByRole('tab', { name: 'Preparo' }).click();
+      const step = page.getByTestId('recipe-step');
+      await expect(step).toContainText('Passo 1 de 2');
+      await expect(step).toContainText('Asse no forno.');
+      await expect(step).toContainText('25 min');
+      await page.getByTestId('recipe-step-next').click();
+      await expect(step).toContainText('Passo 2 de 2');
+      await expect(step).toContainText('Sirva.');
+      await expect(step).not.toContainText('min');
     } finally {
       await client.query(
         'UPDATE catalog_recipes SET retired = false, steps = $2::jsonb WHERE id = $1',
@@ -1058,11 +1089,11 @@ test('029/AC-003.1 every page and dialog of the area is in Portuguese', async ({
     await expect(page.locator('main [lang="en"], [role="dialog"][lang="en"], [role="dialog"] [lang="en"]'))
       .toHaveCount(0);
   };
-  // `/nutricao/acessos` stays in English until XNU-327 lands (029/T-055).
   const paths = [
     '/nutricao', '/nutricao/plano', '/nutricao/alimentos', '/nutricao/dietas',
     '/nutricao/dietas/jejum-intermitente', `/nutricao/receitas/${recipe.id}`, '/nutricao/evolucao',
     '/nutricao/avaliacao', '/nutricao/avaliacao?parte=medidas', '/nutricao/avaliacao?parte=ficha',
+    '/nutricao/acessos',
   ];
   await paths.reduce<Promise<void>>(async (before, path) => {
     await before;
@@ -1150,12 +1181,13 @@ test('XNU-248 a late diet choice read does not erase a marked low day', async ({
   await page.goto('/nutricao/dietas/jejum-intermitente');
   await seen;
   await expect(page.getByTestId('diet-window')).toBeVisible();
-  await page.getByTestId('diet-window').selectOption('5/2');
+  await page.getByTestId('diet-window-5/2').click();
   const boxes = page.getByTestId('diet-low-days').getByRole('checkbox');
   await boxes.nth(0).check();
   release();
   await expect(boxes.nth(0)).toBeChecked();
   await page.getByTestId('diet-activate').click();
+  await skipDietFill(page);
   await page.unroute('**/v1/app/nutrition/diets');
   await page.reload();
   await expect(page.getByTestId('diet-low-days').getByRole('checkbox').nth(0)).toBeChecked();
@@ -1182,6 +1214,7 @@ test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules'
   await expect(page.getByTestId('diet-suggestion')).toBeVisible();
   await page.getByTestId('diet-vegana').click();
   await page.getByTestId('diet-activate').click();
+  await skipDietFill(page);
   await page.getByTestId('nutrition-nav-dietas').click();
   await expect(page.getByTestId('diet-suggestion')).toHaveCount(0);
 

@@ -355,6 +355,7 @@ export default class NutritionController {
           dietSlug: choice.dietSlug,
           fastingWindow: choice.fastingWindow,
           fastingLowDays: choice.fastingLowDays,
+          windowStart: choice.windowStart,
         })),
         recipeDiets: await services.diets.tags(memberId),
       });

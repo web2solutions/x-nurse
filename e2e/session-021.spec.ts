@@ -33,6 +33,15 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
        WHERE slug LIKE 'sessao-%'`,
     );
     await client.query(
+      `DELETE FROM diary_entries
+       WHERE food_id IN (
+         SELECT id FROM foods
+         WHERE name_pt IN ('Grão da sessão', 'Carne da sessão')
+            OR name_pt LIKE 'Grão da sessão %'
+            OR name_pt LIKE 'Carne da sessão %'
+       )`,
+    );
+    await client.query(
       `DELETE FROM foods
        WHERE name_pt IN ('Grão da sessão', 'Carne da sessão')
           OR name_pt LIKE 'Grão da sessão %'
@@ -292,9 +301,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         'DELETE FROM catalog_recipes WHERE id = ANY($1::uuid[])',
         [[recipeId, ketoRecipe]],
       );
+      const gone = [foodId, meatId, ...extraMeatIds].filter(Boolean);
+      await cleanup.query('DELETE FROM diary_entries WHERE food_id = ANY($1::uuid[])', [gone]);
       await cleanup.query(
         'DELETE FROM foods WHERE id = ANY($1::uuid[])',
-        [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
+        [gone],
       );
     } finally {
       await releaseCatalog();
@@ -679,9 +690,9 @@ test('021 ended or expired access stops the next attendance read (AC-025.1, AC-0
   await signInMemberUi(page, opened.patientEmail);
   await page.goto('/nutricao/acessos');
   const card = page.getByTestId(`grant-${opened.grantId}`);
-  await card.getByRole('button', { name: 'End access' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'End access' }).click();
-  await expect(page.getByTestId('grant-notice')).toHaveText('Access ended.');
+  await card.getByRole('button', { name: 'Encerrar acesso' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Encerrar acesso' }).click();
+  await expect(page.getByTestId('grant-notice')).toHaveText('Acesso encerrado.');
   await expect(opened.professionalPage.getByTestId('access-gone')).toBeVisible({ timeout: 15_000 });
   expect((await request.get(`${api}/v1/professional/attendances/${opened.attendanceId}`, {
     headers: bearer(opened.token),

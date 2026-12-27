@@ -76,8 +76,11 @@ food has its own drawing or the drawing of its category. The categories are the 
 | FR-032 | `recipe-dialog.tsx`, used by every tab; `/nutricao/receitas/:id` opens it | e2e |
 | FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files. Since 037 a person reviews each recipe in the backoffice, in the area Receitas (FR-033) | Unit, seed test, e2e of 037 |
 | FR-035 | Tag mutation with rollback and message | e2e with a refused write |
-| FR-040 | `excludes` of each diet in `diets.json`; `GET /nutrition/diets/:slug/day` | e2e, with an empty diary too |
-| FR-041, FR-043 | `DietDay` rule: scale, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
+| FR-040 | Stored `limits` of each diet; `GET /nutrition/diets/:slug/day`; diet shell strip | e2e, with an empty diary too |
+| FR-041, FR-043 | `DietDay` in `packages/domain/src/diet-day.ts`: one factor, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
+| FR-046 | Entenda a dieta: illustrated plate, foods in and out, catalog charts, paragraph cards, quiz | Unit for the chart means; e2e AC-046.1, AC-046.3, AC-046.4 |
+| FR-047 | Plate and twelve foods in one view; eat, plan with a name, save | Unit for the goals; e2e AC-047.1 to AC-047.8 |
+| FR-071 | Shells of Agora, Semana, diet, recipe, Cozinha recipes, Resultado rail, Quem vê | e2e AC-071.1 and AC-071.2 |
 | FR-044 | Existing choice, then the fill of FR-023; the screen names planned meals that stay | e2e for AC-044.1 and AC-044.2 |
 | FR-045 | Start hour of the window in the diet choice | e2e; the 5:2 tests of 020 stay |
 | FR-050 to FR-052 | `ResultSentence` in `evolution-data.ts` over the existing evolution endpoint | Unit with zero, one, and two weights; e2e |
@@ -98,7 +101,7 @@ food has its own drawing or the drawing of its category. The categories are the 
 | `catalog_recipes.reviewed_by`, `reviewed_on` | Written from the file. Both or neither. Null keeps the recipe out of the catalog. The file also says in `review` whether the person read the recipe alone or approved it with the others | D3 |
 | `catalog_recipes.steps` | Each step becomes `{ text, minutes }`, with `minutes` null when the step has no wait. The reader accepts the old text form | D3 |
 | `limits` in `diets.json` | Categories and foods the diet leaves out, its exceptions, and the most carbohydrate and sodium of one portion. Read by the importer | D3 |
-| `diet_pages.excludes` | `jsonb` with categories and foods the diet leaves out | D5 |
+| `diet_pages.limits` | Already stored. Categories and foods the diet leaves out, portion carbohydrate, sodium. Used instead of a second `excludes` column | D5 |
 | `planned_dishes` | Account, day, meal, dish name, recipe or saved meal, scale, and `fill_id`. One row for each planned meal that came from a dish. Forced row-level security | D4 |
 | `home_foods` | Account and food or own food. One row for each food. Forced row-level security | D5 |
 | `member_diet_choices.window_start` | Whole hour from 0 to 16, 12 by default, which keeps the current 12:00 to 20:00 | D5 |
@@ -120,7 +123,8 @@ All under `/v1/app`, with the member's session. Schemas go to `packages/contract
 | `DELETE /nutrition/plan/fill/:id` | None | Meals cleared. A meal changed or logged after the fill stays | 404 |
 | `GET`, `PUT /nutrition/home-foods` | `PUT` sends the whole set | `GET`: the foods at home, and the foods of the dishes that can be cooked with how many dishes use each. `PUT`: 204 | 422 unknown food |
 | `GET /nutrition/kitchen` | `diet`, `after`, `limit` up to 24 | Dishes by missing foods, then by time, with each food marked as at home or not, the total, and how many lack nothing | 422 diet, limit, or cursor |
-| `GET /nutrition/diets/:slug/day` | `day` | Scaled dishes, totals against the target, shortage, state of the limit, foods of today that leave | 404 diet, 409 no target |
+| `GET /nutrition/diets/:slug/day` | `day`, `kind=training\|rest` | Factor, scaled dishes, totals, target or null, protein shortage, state of the limit, foods of today that leave, and whether today is a lower-energy day | 404 diet, 422 invalid day. No target is 200 with `target: null` |
+| `PUT` of the diet choice | Existing, plus `windowStart` | Existing, plus the start hour | 422 hour outside 0 to 16 |
 
 The undo of a logged dish deletes the entries whose ids the log returned, through the
 existing `diary/:id`. `PUT` for the foods at home sends the whole set, so a repeated
@@ -214,3 +218,15 @@ check alongside the receipt check to avoid spending the undo window on serial re
   screen at once and the server after six seconds, because its measures, its marks, and its place
   in the recipes go with it. Leaving the page deletes it at once.
 - **Phone.** The foods slide in two rows, so the dishes come right after them.
+
+## Choices of D5, Dietas
+
+- **Answers out of order.** The scaled day carries its kind, and the screen shows it only for the
+  chosen kind.
+- **Hours of the meals.** The server answers for the stored window. The screen moves them with the
+  dial, from the breakfast, so the hours follow before the window is saved.
+- **Limit.** The limit carries its nutrient, and the unit comes from it.
+- **Dishes placed in a row.** A dish that lands while the last one is still being written waits for
+  its turn, so none is lost and each undo gives back the right meal. The tray keeps one height, so
+  the spaces do not move when a dish is picked up (AC-021.1).
+- **Migration.** The start of the window is in `20270107110000`, after the last one of `dev`.

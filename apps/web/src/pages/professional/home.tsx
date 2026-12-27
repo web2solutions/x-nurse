@@ -9,7 +9,7 @@ import {
 import { api } from '../../api';
 import { EnglishFormat } from '../../format';
 import { Password } from '../../password';
-import { grantCopy } from '../nutrition/copy';
+import { grantSectionEn } from '../nutrition/copy';
 import { Nothing, Section } from '../nutrition/evolution-parts';
 import { passwordCopy } from './copy';
 import { ProfessionalFrame } from './frame';
@@ -153,7 +153,7 @@ export function ProfessionalHomePage() {
             >
               <span className="min-w-0 flex-1">
                 <span className="block break-words font-medium">{person.name}</span>
-                <span className="block text-sm text-muted">{person.sections.map((section) => grantCopy.sections[section].name).join(', ')}</span>
+                <span className="block text-sm text-muted">{person.sections.map((section) => grantSectionEn[section]).join(', ')}</span>
                 <span className="block text-xs text-subtle">{`Until ${EnglishFormat.date(new Date(Date.parse(person.expiresAt) - 1))}`}</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-subtle" aria-hidden />

@@ -363,6 +363,7 @@ import {
   assessmentViewSchema,
   dietListSchema,
   dietPageSchema,
+  dietDaySchema,
   dietRecipeListSchema,
   dietRecipeSchema,
   dietCopySchema,
@@ -420,6 +421,7 @@ import {
   type DietChoiceInput,
   type DietListView,
   type DietPageView,
+  type DietDayView,
   type DietRecipeListView,
   type DietRecipeView,
   type DietTagsInput,
@@ -2492,6 +2494,20 @@ export default class ApiClient {
   async nutritionDiet(token: string, slug: string): Promise<DietPageView> {
     return dietPageSchema.parse(
       await this.#get(nutritionPath(nutritionPaths.memberDiet, { slug }), token),
+    );
+  }
+
+  async nutritionDietDay(
+    token: string,
+    slug: string,
+    query: { day?: string; kind?: 'training' | 'rest' } = {},
+  ): Promise<DietDayView> {
+    const params = new URLSearchParams();
+    if (query.day) params.set('day', query.day);
+    if (query.kind) params.set('kind', query.kind);
+    const suffix = params.size > 0 ? `?${params.toString()}` : '';
+    return dietDaySchema.parse(
+      await this.#get(`${nutritionPath(nutritionPaths.memberDietDay, { slug })}${suffix}`, token),
     );
   }
 

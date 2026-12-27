@@ -4,8 +4,7 @@ import { formatDate } from '../../format';
 
 /**
  * Every fixed text of the nutrition follow-up (spec 014), in one place, so a change of
- * language touches one file. The area is in Portuguese (decision 0043); `grantCopy` stays in
- * English with its page until XNU-327 lands.
+ * language touches one file. The area is in Portuguese (decision 0043).
  */
 export const mealNames: Record<MealSlot, string> = {
   breakfast: 'Café da manhã',
@@ -170,28 +169,38 @@ export const noFood = (query: string, category: string | null): string => {
     : `Nenhum alimento encontrado para “${query}”${place}. Cadastre o seu pelo rótulo.`;
 };
 
+/** Section names of the professional area, which stays in English (decision 0027). */
+export const grantSectionEn = {
+  diary: 'Diary and target',
+  body: 'Weight and measurements',
+  plan: 'Plan',
+  record: 'Daily check-in',
+  assessment: 'Assessment',
+  suggestion: 'Prescription suggestion',
+} as const;
+
 /** Access: what the member opens to a professional (021, delivery 3). */
 export const grantCopy = {
   sections: {
-    diary: { name: 'Diary and target', note: 'Foods eaten, with the time, and the target of each day.' },
-    body: { name: 'Weight and measurements', note: 'The last 180 days.' },
-    plan: { name: 'Plan', note: 'The planned meals and which ones were followed.' },
-    record: { name: 'Daily check-in', note: 'Hunger, energy, digestion, sleep, and the note.' },
-    assessment: { name: 'Assessment', note: 'History, allergies, restrictions, and routine.' },
-    suggestion: { name: 'Prescription suggestion', note: 'A suggestion the professional wrote. It is not accepted.' },
+    diary: { name: 'Diário e meta', note: 'Alimentos comidos, com a hora, e a meta de cada dia.' },
+    body: { name: 'Peso e medidas', note: 'Os últimos 180 dias.' },
+    plan: { name: 'Plano', note: 'As refeições planejadas e quais foram seguidas.' },
+    record: { name: 'Check-in do dia', note: 'Fome, energia, digestão, sono e a nota.' },
+    assessment: { name: 'Avaliação', note: 'Histórico, alergias, restrições e rotina.' },
+    suggestion: { name: 'Sugestão de prescrição', note: 'Uma sugestão que o profissional escreveu. Não está aceita.' },
   },
   states: {
-    invited: 'Invitation open',
-    accepted: 'Waiting for you to confirm',
-    active: 'Active',
-    expired: 'Expired',
-    ended: 'Ended',
+    invited: 'Convite aberto',
+    accepted: 'Esperando a sua confirmação',
+    active: 'Ativo',
+    expired: 'Expirado',
+    ended: 'Encerrado',
   },
-  rule: 'A professional reads the parts you select and may suggest a prescription. Only you accept. They do not write your records.',
-  invite: 'The link works for 7 days and for one professional. Nothing is visible before you check the registration and confirm.',
-  check: 'Check the name and the registration with your professional. If it is not who you invited, refuse.',
-  gone: 'This access changed. The list is up to date now.',
-  failed: 'Could not save. Check the connection and try again.',
+  rule: 'O profissional lê as partes que você marca e pode sugerir uma prescrição. Só você aceita. Ele não escreve os seus registros.',
+  invite: 'O link vale 7 dias e para um profissional. Nada fica visível antes de você conferir o registro e confirmar.',
+  check: 'Confira o nome e o registro com o seu profissional. Se não for quem você convidou, recuse.',
+  gone: 'Este acesso mudou. A lista já está atualizada.',
+  failed: 'Não foi possível salvar. Confira a conexão e tente de novo.',
 } as const;
 
 /** Alimentos. */

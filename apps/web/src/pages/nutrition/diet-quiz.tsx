@@ -10,7 +10,7 @@ const praise = ['Quase nada no prato ainda', 'O prato começou', 'Meio prato', '
 
 /**
  * The text of a diet as a game (029/FR-046): the member says if a statement holds, the paragraph
- * answers, and each right answer puts food on the plate. The whole text is always one touch away.
+ * answers, and each right answer puts food on the plate.
  */
 export function DietQuiz({ page }: { page: DietPageView }) {
   const paragraphs = page.body.split('\n\n');
@@ -101,12 +101,6 @@ export function DietQuiz({ page }: { page: DietPageView }) {
           <p className="mt-1 text-sm text-muted">Cada acerto põe comida no prato.</p>
         </div>
       </div>
-      <details className="rounded-2xl border border-border px-5 py-4">
-        <summary className="cursor-pointer font-medium">Ler o texto inteiro</summary>
-        <div className="mt-4 gap-x-10 leading-relaxed md:columns-2" data-testid="diet-body">
-          {paragraphs.map((paragraph) => <p key={paragraph} className="mb-4 break-inside-avoid">{paragraph}</p>)}
-        </div>
-      </details>
     </section>
   );
 }

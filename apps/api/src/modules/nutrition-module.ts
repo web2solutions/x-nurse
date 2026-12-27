@@ -184,6 +184,7 @@ export default class NutritionModule implements Module {
       .add('GET', nutritionPaths.memberDiets, (request) => this.#diets.list(request))
       .add('PUT', nutritionPaths.memberDietChoice, (request) => this.#diets.saveChoice(request))
       .add('PUT', nutritionPaths.memberDietSuggestion, (request) => this.#diets.dismiss(request))
+      .add('GET', nutritionPaths.memberDietDay, (request) => this.#diets.day(request))
       .add('GET', nutritionPaths.memberDiet, (request) => this.#diets.page(request))
       .add('GET', nutritionPaths.memberDietRecipes, (request) => this.#diets.recipes(request))
       .add('GET', nutritionPaths.memberDietRecipe, (request) => this.#diets.recipe(request))

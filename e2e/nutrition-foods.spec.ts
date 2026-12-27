@@ -74,7 +74,7 @@ test('AC-045.1 and AC-045.2 a recipe is logged by portion and edited without tou
   const logOne = async (slot: string) => {
     await page.getByTestId('nutrition-nav-hoje').click();
     await openLogger(page, slot);
-    await page.getByRole('tab', { name: 'Refeições' }).click();
+    await page.getByRole('dialog').getByRole('tab', { name: 'Refeições' }).click();
     await page.getByRole('listitem').filter({ hasText: 'Panqueca' }).getByRole('button', { name: 'Usar' }).click();
     await page.getByTestId('nutrition-log').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);

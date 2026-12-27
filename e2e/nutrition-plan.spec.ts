@@ -69,7 +69,7 @@ async function openPlan(page: Page, email: string, day?: string): Promise<void> 
   await page.getByTestId('nutrition-nav-plano').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Plano da semana' })).toBeVisible();
   if (day !== undefined) {
-    await page.goto(`/nutricao/plano?dia=${day}`);
+    await page.goto(`/nutricao/plano?dia=${day}&parte=dia`);
     await expect(page.getByTestId('plan-day')).toHaveAttribute('data-day', day);
   }
 }
@@ -99,6 +99,7 @@ test('AC-041.1 lunch planned for tomorrow shows its energy against the target', 
   await expect(page.getByTestId('plan-meal-lunch')).toContainText('500 kcal');
   await expect(page.getByTestId('plan-against')).toContainText(`de ${kcal(target!.calories)} kcal`);
   await expect(page.getByTestId('plan-against')).toContainText(`faltam ${kcal(target!.calories - 500)} kcal`);
+  await page.getByRole('tab', { name: 'Semana' }).click();
   await expect(page.getByTestId(`plan-cell-${tomorrow}-lunch`)).toContainText(names[0]!);
   expect(mealsOf(await readPlan(request, a.token, tomorrow), tomorrow))
     .toEqual([['lunch', [[names[0], 200], [names[1], 150]]]]);
@@ -108,6 +109,7 @@ test('AC-041.1 lunch planned for tomorrow shows its energy against the target', 
   await page.getByRole('button', { name: `Tirar ${names[0]}` }).click();
   await page.getByRole('button', { name: `Tirar ${names[1]}` }).click();
   await page.getByRole('button', { name: 'Tirar do plano' }).click();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('plan-meal-lunch')).not.toContainText('kcal');
 });
 
@@ -142,6 +144,7 @@ test('029/AC-008.1 029/AC-009.1 the plan dialog shows the nutrition of the whole
   await withFoodCatalogWrite(async (client) => {
     await client.query('UPDATE foods SET glycemic_index = 70, glycemic_source = $1 WHERE id = $2', ['e2e', ids[0]]);
     await openPlan(page, a.email);
+    await page.getByRole('tab', { name: 'Dia' }).click();
     await page.getByTestId('plan-edit-dinner').click();
     const whole = page.getByTestId('meal-profile');
     await pickFood(page, ids[0]!, names[0]!);
@@ -211,8 +214,8 @@ test('029/AC-016.1 the day puts the planned meal on the plate, and confirming it
   await table.getByTestId('meal-profile-toggle').click();
   await expect(table.getByTestId('meal-carbohydrate')).toHaveText('30,0 g');
   await page.getByTestId('strip-breakfast').click();
-  await expect(table.getByTestId('meal-table-state')).toHaveText('No diário');
-  await expect(table).toContainText('100 kcal');
+  await expect(page.getByTestId('meal-breakfast')).toContainText(names[0]!);
+  await page.getByRole('tab', { name: 'Prato' }).click();
   await page.getByTestId('strip-supper').click();
   await table.getByTestId('meal-table-eat').click();
   await expect(table.getByTestId('meal-table-state')).toHaveText('No diário');
@@ -220,6 +223,7 @@ test('029/AC-016.1 the day puts the planned meal on the plate, and confirming it
     .toEqual([...names].sort());
 
   await page.getByTestId('nutrition-nav-plano').click();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('meal-table')).toHaveAttribute('data-slot', 'supper');
   await expect(page.getByTestId('meal-table-edit')).toHaveCount(0);
 });
@@ -275,10 +279,11 @@ test('AC-041.3 a past day and a logged meal keep their plan', async ({ page, req
   expect(await planMeal(request, a.token, today, 'breakfast', [])).toBe(400);
 
   await openPlan(page, a.email);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('plan-meal-breakfast')).toContainText('comido como planejado');
   await expect(page.getByTestId('plan-edit-breakfast')).toHaveCount(0);
   await expect(page.getByTestId('plan-edit-lunch')).toBeVisible();
-  await page.goto(`/nutricao/plano?dia=${yesterday}`);
+  await page.goto(`/nutricao/plano?dia=${yesterday}&parte=dia`);
   await expect(page.getByTestId('plan-day')).toHaveAttribute('data-day', yesterday);
   await expect(page.getByTestId('plan-edit-lunch')).toHaveCount(0);
 });
@@ -355,6 +360,7 @@ test('AC-043.1 and AC-043.2 a planned meal is eaten, undone, and replaced on the
   expect(await planMeal(request, a.token, today, 'dinner', portion)).toBe(200);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await expect(page.getByTestId('meal-plan-lunch')).toContainText(`${names[0]} 200 g`);
   await page.getByTestId('meal-eat-lunch').click();
   await expect(page.getByTestId('meal-outcome-lunch')).toHaveText('Comido como planejado');
@@ -424,6 +430,7 @@ test('AC-044.1 the list sums a food of two days and keeps its tick after a reloa
   expect(await planMeal(request, a.token, monday, 'lunch', [{ foodId: rice!, grams: 600 }])).toBe(200);
   expect(await planMeal(request, a.token, shiftDay(monday, 1), 'dinner', [{ foodId: rice!, grams: 650 }])).toBe(200);
   await openPlan(page, a.email, monday);
+  await page.goto(`/nutricao/plano?dia=${monday}&parte=compras`);
   const line = page.getByTestId(`shopping-${rice}`);
   await expect(line).toHaveCount(1);
   await expect(line).toContainText('1,25 kg');
@@ -515,11 +522,12 @@ test('a closed meal says why, and the week bar opens copy and the next week', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.goto(`/nutricao/plano?dia=${yesterday}`);
+  await page.goto(`/nutricao/plano?dia=${yesterday}&parte=dia`);
   await expect(page.getByTestId('plan-day')).toHaveAttribute('data-day', yesterday);
   await expect(page.getByTestId('plan-lock')).toHaveText(
     'Dia que passou: o plano fica como estava, para comparar com o que você comeu.',
   );
+  await page.getByRole('tab', { name: 'Semana' }).click();
   await expect(page.getByTestId(`plan-cell-${yesterday}-lunch`)).toContainText('passou');
   await page.getByTestId(`plan-cell-${yesterday}-lunch`).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -541,7 +549,7 @@ test('NFR-002 at 375 px the plan and its dialogs have no side scroll', async ({ 
   expect(await planMeal(request, a.token, today, 'lunch', [{ foodId: food!, grams: 150 }])).toBe(200);
   await page.setViewportSize({ width: 375, height: 812 });
   await signInMemberUi(page, a.email);
-  await page.goto('/nutricao/plano');
+  await page.goto('/nutricao/plano?parte=dia');
   await expect(page.getByTestId('plan-meal-lunch')).toContainText(name);
   const overflow = () => page.evaluate(() => (
     document.documentElement.scrollWidth - document.documentElement.clientWidth

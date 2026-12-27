@@ -659,11 +659,11 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
     server.connectBrowser('refuse-reads');
     const page = await mount('/nutricao/acessos');
     try {
-      await page.text(/Could not open the list/u);
-      expect(page.host.textContent).not.toContain('No professional can see your data.');
+      await page.text(/Não foi possível abrir a lista/u);
+      expect(page.host.textContent).not.toContain('Nenhum profissional vê os seus dados.');
       server.connectBrowser();
-      await page.button('Try again');
-      await page.text(/No professional can see your data/u);
+      await page.button('Tentar de novo');
+      await page.text(/Nenhum profissional vê os seus dados/u);
       expect(await page.act(() => client.nutritionGrants(token))).toEqual([]);
     } finally {
       server.connectBrowser();

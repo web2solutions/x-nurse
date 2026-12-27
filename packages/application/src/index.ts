@@ -168,6 +168,7 @@ export type {
   MeasurementHistoryPort, NutrientEvolution, NutrientSource, PeriodSummary, TimelineNote, Variety,
   WeightGoal, WeightHistoryPort,
 } from './nutrition-evolution';
+export { default as ScaledDietDay, type ScaledDietDayView } from './scaled-diet-day';
 export { default as ServedDietMenus } from './served-diet-menus';
 export { default as DishBook } from './dish-book';
 export { default as HomeFoods } from './home-foods';

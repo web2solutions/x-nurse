@@ -845,6 +845,8 @@ export const nutritionExportSchema = z.object({
     dietSlug: z.string().nullable(),
     fastingWindow: z.enum(['16/8', '5/2']).nullable(),
     fastingLowDays: z.array(z.number().int().min(1).max(7)).max(2),
+    windowStart: z.number().int().min(0).max(16)
+      .default(12),
   }),
   recipeDiets: z.array(z.object({
     id: z.uuid(),
@@ -863,6 +865,8 @@ export const dietChoiceInputSchema = z.object({
   dietSlug: dietSlug.nullable(),
   fastingWindow: z.enum(['16/8', '5/2']).nullable(),
   fastingLowDays: z.array(z.number().int().min(1).max(7)).max(2).optional(),
+  windowStart: z.number().int().min(0).max(16)
+    .optional(),
 });
 export const dietTagsInputSchema = z.object({
   diets: z.array(dietSlug).max(10),
@@ -912,6 +916,8 @@ export const dietListSchema = z.object({
     dietSlug: dietSlug.nullable(),
     fastingWindow: z.enum(['16/8', '5/2']).nullable(),
     fastingLowDays: z.array(z.number().int().min(1).max(7)).max(2),
+    windowStart: z.number().int().min(0).max(16)
+      .default(12),
   }),
   suggestion: z.object({
     dietSlug,
@@ -939,9 +945,65 @@ export const dietPageSchema = z.object({
   tray: z.object({
     maxCarbohydrate: z.number().nullable(),
     foods: z.array(z.object({
-      food: shelfFoodSchema, grams: z.number(), leftOut: z.boolean(),
+      food: shelfFoodSchema,
+      grams: z.number(),
+      leftOut: z.boolean(),
+      leaveOutReason: z.enum(['category', 'food', 'unclassified']).nullable().default(null),
     })),
   }).nullable().default(null),
+});
+export const dietDayQuerySchema = z.object({
+  day: localDay.optional(),
+  kind: z.enum(['training', 'rest']).optional(),
+});
+export const dietDaySchema = z.object({
+  factor: z.number(),
+  kind: z.enum(['training', 'rest']),
+  localDay,
+  dishes: z.array(z.object({
+    occasion: dietOccasion,
+    name: z.string(),
+    phase: z.number().int().nullable(),
+    foods: z.array(z.object({
+      foodName: z.string(), category: z.string().nullable(), grams: z.number(),
+    })),
+    calories: z.number().nullable(),
+    protein: z.number().nullable(),
+    carbohydrate: z.number().nullable(),
+    fat: z.number().nullable(),
+  })),
+  totals: z.object({
+    calories: z.number().nullable(),
+    protein: z.number().nullable(),
+    carbohydrate: z.number().nullable(),
+    fat: z.number().nullable(),
+  }),
+  target: z.object({
+    calories: z.number(), protein: z.number(), carbohydrate: z.number(), fat: z.number(),
+  }).nullable(),
+  energy: z.enum(['fits', 'short', 'over', 'unknown', 'no-target']),
+  energyGap: z.number().nullable(),
+  proteinShort: z.number().nullable(),
+  limit: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('none') }),
+    z.object({
+      kind: z.enum(['fits', 'over']),
+      nutrient: z.enum(['sodium', 'carbohydrate']),
+      amount: z.number(),
+      ceiling: z.number(),
+    }),
+    z.object({
+      kind: z.literal('unknown'),
+      nutrient: z.enum(['fiber', 'sodium', 'carbohydrate']),
+    }),
+  ]),
+  leftOut: z.array(z.object({
+    name: z.string(),
+    reason: z.enum(['category', 'food', 'unclassified']),
+  })),
+  diaryEmpty: z.boolean(),
+  lowEnergyToday: z.boolean(),
+  menusInReview: z.boolean(),
 });
 /** The most recipes one page brings (029/FR-031). */
 export const recipePageSize = 24;
@@ -1144,6 +1206,7 @@ export const nutritionPaths = {
   memberAssessment: '/v1/app/nutrition/assessment',
   memberDiets: '/v1/app/nutrition/diets',
   memberDiet: '/v1/app/nutrition/diets/:slug',
+  memberDietDay: '/v1/app/nutrition/diets/:slug/day',
   memberDietChoice: '/v1/app/nutrition/diets/choice',
   memberDietSuggestion: '/v1/app/nutrition/diets/suggestion',
   memberDietRecipes: '/v1/app/nutrition/diet-recipes',
@@ -1194,6 +1257,7 @@ export type FoodPage = z.infer<typeof foodPageSchema>;
 export type NutritionExportView = z.infer<typeof nutritionExportSchema>;
 export type DietListView = z.infer<typeof dietListSchema>;
 export type DietPageView = z.infer<typeof dietPageSchema>;
+export type DietDayView = z.infer<typeof dietDaySchema>;
 export type PlateFood = z.infer<typeof plateFoodSchema>;
 export type DietRecipeView = z.infer<typeof dietRecipeSchema>;
 export type DietRecipeListView = z.infer<typeof dietRecipeListSchema>;

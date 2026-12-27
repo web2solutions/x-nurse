@@ -121,10 +121,11 @@ export function DishTray({
             ...Object.entries(occasionNames).map(([value, label]) => ({ value, label })),
           ]}
         />
+        {/* Both lines have one height: the week must not move under a dish on its way. */}
         {held === null ? (
-          <p className="text-sm text-muted">Arraste um prato até o espaço, ou toque no prato e depois no espaço.</p>
+          <p className="flex min-h-16 items-center text-sm text-muted">Arraste um prato até o espaço, ou toque no prato e depois no espaço.</p>
         ) : (
-          <p role="status" className="sticky top-2 flex items-center gap-2 rounded-lg border border-primary-text bg-elevated p-2 pl-3 text-sm" data-testid="tray-held">
+          <p role="status" className="sticky top-2 flex min-h-16 items-center gap-2 rounded-lg border border-primary-text bg-elevated p-2 pl-3 text-sm" data-testid="tray-held">
             <span className="flex-1">
               <span className="font-semibold">{dishName(held.name).dish}</span>
               {' na mão. Escolha o espaço da semana.'}

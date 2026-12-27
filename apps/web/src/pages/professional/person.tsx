@@ -7,7 +7,7 @@ import { Button, Tabs } from '@x-nurse/ui';
 import { api } from '../../api';
 import { EnglishFormat } from '../../format';
 import { shiftDay } from '../nutrition/amounts';
-import { grantCopy } from '../nutrition/copy';
+import { grantSectionEn } from '../nutrition/copy';
 import { ProfessionalFrame } from './frame';
 import { GrantedContent } from './sections';
 import { codeOf, usePeople, useProfessional } from './session';
@@ -118,7 +118,7 @@ export function ProfessionalPersonPage() {
       {person === undefined || section === undefined || gone ? null : (
         <Tabs
           label="Open parts"
-          tabs={person.sections.map((one) => ({ id: one, label: grantCopy.sections[one].name }))}
+          tabs={person.sections.map((one) => ({ id: one, label: grantSectionEn[one] }))}
           value={section}
           onChange={(next) => open(next as GrantSectionValue)}
         />

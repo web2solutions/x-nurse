@@ -19,6 +19,7 @@ type WeekProps = {
   today: string;
   chosen: string;
   onChoose: (day: string) => void;
+  onOpenDay: (day: string) => void;
   onClosed: (reason: string) => void;
 };
 
@@ -42,7 +43,7 @@ const dayLabel = (day: PlanDay, today: string): string => [
 ].join(', ');
 
 function DayButton({
-  day, index, today, chosen, onChoose,
+  day, index, today, chosen, onOpenDay,
 }: Omit<WeekProps, 'days'> & { day: PlanDay; index: number }) {
   const open = day.localDay === chosen;
   const empty = day.meals.length === 0 && (day.logged?.meals.length ?? 0) === 0;
@@ -52,7 +53,7 @@ function DayButton({
       aria-pressed={open}
       aria-label={dayLabel(day, today)}
       data-testid={`plan-day-${day.localDay}`}
-      onClick={() => onChoose(day.localDay)}
+      onClick={() => onOpenDay(day.localDay)}
       className={cn(
         'w-full rounded-lg border px-1 py-2 text-center transition-colors hover:bg-elevated sm:px-2 lg:text-left',
         open ? 'border-primary bg-elevated' : 'border-transparent',
@@ -110,7 +111,6 @@ function Cell({
     ? closedReason(day.localDay, today, meal?.outcome ?? null) : planCopy.logged;
   const put = () => {
     setOver(false);
-    onChoose(day.localDay);
     onPlace(day.localDay, slot);
   };
   if (eaten !== undefined) {
@@ -213,7 +213,7 @@ export function PlanWeek({
   onPlace: (day: string, slot: MealSlot) => void;
 }) {
   const {
-    days, today, chosen, onChoose, onClosed,
+    days, today, chosen, onChoose, onOpenDay, onClosed,
   } = week;
   const [before, setBefore] = useState(false);
   const gone = days.filter(({ localDay }) => !isOpenDay(localDay, today)).length;
@@ -236,7 +236,15 @@ export function PlanWeek({
         <span className="hidden lg:block" />
         {days.map((day, index) => (
           <div key={day.localDay} className={cn(folded && !isOpenDay(day.localDay, today) && 'hidden lg:block')}>
-            <DayButton day={day} index={index} {...week} />
+            <DayButton
+              day={day}
+              index={index}
+              today={today}
+              chosen={chosen}
+              onOpenDay={onOpenDay}
+              onChoose={onChoose}
+              onClosed={onClosed}
+            />
           </div>
         ))}
         {mealSlots.map((slot) => (

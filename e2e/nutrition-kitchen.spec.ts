@@ -1,25 +1,13 @@
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
-import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
+import { recipes, seedDietCatalog } from './diet-catalog-seed';
 import {
-  api, bearer, db, foodSnapshotFile, holdRecipeCatalog, importFoods, member, openNutrition,
-  resetAttempts, seedFoods, signInMemberUi, withFoodCatalogWrite,
+  api, bearer, db, holdRecipeCatalog, member, openNutrition, resetAttempts, seedFoods,
+  signInMemberUi,
 } from './nutrition-support';
 
 // Spec 029, D5: the foods at home and the dishes they open. Real screen, real API, real Postgres.
-
-type Row = { namePt: string };
-type Recipe = { name: string; items: Row[] };
-
-const file = (name: string): string => (
-  fileURLToPath(new URL(`../tools/seed/data/${name}.json`, import.meta.url))
-);
-const json = <T>(name: string): T => JSON.parse(readFileSync(file(name), 'utf8')) as T;
-const { recipes } = json<{ recipes: Recipe[] }>('diet-recipes');
 
 const omelet = 'Omelete de queijo minas e tomate';
 
@@ -29,20 +17,7 @@ test.beforeAll(async () => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(600_000);
   release = await holdRecipeCatalog();
-  const names = new Set(recipes.flatMap(({ items }) => items.map(({ namePt }) => namePt)));
-  const rows = [...json<Row[]>('foods'), ...json<Row[]>('keto-foods')]
-    .filter(({ namePt }) => names.has(namePt));
-  await withFoodCatalogWrite(() => {
-    expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
-    const { stdout, stderr } = spawnSync(
-      process.execPath,
-      new EngineeringProcess().cliArguments('packages/adapters/src/diet-catalog-cli.ts', [
-        file('diets'), file('diet-recipes'), file('diet-menus'),
-      ]),
-      { env: process.env, stdio: 'pipe', encoding: 'utf8' },
-    );
-    expect(`${stdout}${stderr}`).toContain(`"recipes":${recipes.length}`);
-  });
+  await seedDietCatalog();
 });
 
 test.afterAll(async () => {

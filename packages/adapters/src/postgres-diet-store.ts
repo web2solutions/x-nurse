@@ -37,6 +37,7 @@ export type DietTray = {
     /** The usual amount in one portion of the catalog dishes. */
     grams: number;
     leftOut: boolean;
+    leaveOutReason: 'category' | 'food' | 'unclassified' | null;
   }[];
 };
 
@@ -97,6 +98,7 @@ export type DietChoice = {
   dietSlug: string | null;
   fastingWindow: '16/8' | '5/2' | null;
   fastingLowDays: number[];
+  windowStart: number;
   suggestionDismissed: boolean;
   suggestionGoal: string | null;
   suggestionHasPlan: boolean | null;
@@ -132,6 +134,7 @@ const blankChoice: DietChoice = {
   dietSlug: null,
   fastingWindow: null,
   fastingLowDays: [],
+  windowStart: 12,
   suggestionDismissed: false,
   suggestionGoal: null,
   suggestionHasPlan: null,
@@ -221,6 +224,10 @@ export default class PostgresDietStore {
           grams: Math.max(5, Math.round(Number(row.grams) / 5) * 5),
           leftOut: DietCatalogRules.leavesOut(
             limits,
+            { foodName: row.food_name, category: row.category },
+          ),
+          leaveOutReason: PostgresDietStore.#leaveOutReason(
+            { slug, ...limits },
             { foodName: row.food_name, category: row.category },
           ),
         })),
@@ -393,12 +400,13 @@ export default class PostgresDietStore {
       diet_slug: string | null;
       fasting_window: '16/8' | '5/2' | null;
       fasting_low_days: number[] | string | null;
+      window_start: number | string | null;
       suggestion_dismissed: boolean;
       suggestion_goal: string | null;
       suggestion_has_plan: boolean | null;
     }>(
       memberId,
-      `SELECT diet_slug, fasting_window, fasting_low_days, suggestion_dismissed,
+      `SELECT diet_slug, fasting_window, fasting_low_days, window_start, suggestion_dismissed,
               suggestion_goal, suggestion_has_plan
        FROM member_diet_choices WHERE account_id = :memberId`,
     );
@@ -406,6 +414,7 @@ export default class PostgresDietStore {
       dietSlug: row.diet_slug,
       fastingWindow: row.fasting_window,
       fastingLowDays: PostgresDietStore.#days(row.fasting_low_days),
+      windowStart: Number(row.window_start ?? 12),
       suggestionDismissed: row.suggestion_dismissed,
       suggestionGoal: row.suggestion_goal,
       suggestionHasPlan: row.suggestion_has_plan,
@@ -418,6 +427,7 @@ export default class PostgresDietStore {
       dietSlug: string | null;
       fastingWindow: '16/8' | '5/2' | null;
       fastingLowDays?: number[] | undefined;
+      windowStart?: number | undefined;
     },
   ): Promise<void> {
     const current = await this.choice(memberId);
@@ -426,23 +436,26 @@ export default class PostgresDietStore {
     const lowDays = window === '5/2'
       ? PostgresDietStore.#uniqueDays(choice.fastingLowDays ?? current.fastingLowDays)
       : [];
+    const windowStart = choice.windowStart ?? current.windowStart;
     await this.#query(
       memberId,
       `INSERT INTO member_diet_choices (
-         account_id, diet_slug, fasting_window, fasting_low_days,
+         account_id, diet_slug, fasting_window, fasting_low_days, window_start,
          suggestion_dismissed, suggestion_goal, suggestion_has_plan
        ) VALUES (
-         :memberId, :dietSlug, :fastingWindow, CAST(:fastingLowDays AS smallint[]),
+         :memberId, :dietSlug, :fastingWindow, CAST(:fastingLowDays AS smallint[]), :windowStart,
          :dismissed, :goal, :hasPlan
        )
        ON CONFLICT (account_id) DO UPDATE SET
          diet_slug = EXCLUDED.diet_slug,
          fasting_window = EXCLUDED.fasting_window,
-         fasting_low_days = EXCLUDED.fasting_low_days`,
+         fasting_low_days = EXCLUDED.fasting_low_days,
+         window_start = EXCLUDED.window_start`,
       {
         dietSlug: choice.dietSlug,
         fastingWindow: window,
         fastingLowDays: `{${lowDays.join(',')}}`,
+        windowStart,
         dismissed: current.suggestionDismissed,
         goal: current.suggestionGoal,
         hasPlan: current.suggestionHasPlan,
@@ -520,6 +533,61 @@ export default class PostgresDietStore {
       }
       return (row.days ?? 0) > 0 && iso <= (row.days ?? 0);
     });
+  }
+
+  async limitsOf(memberId: string, slug: string): Promise<DietLimits | null> {
+    return this.#account(memberId, async (transaction) => {
+      const [[page]] = await this.#sequelize.query(
+        'SELECT limits::text AS limits FROM diet_pages WHERE slug = :slug',
+        { replacements: { slug }, transaction },
+      ) as unknown as [{ limits: string | null }[]];
+      if (page === undefined || page.limits === null) {
+        return null;
+      }
+      return { slug, ...(JSON.parse(page.limits) as Omit<DietLimits, 'slug'>) };
+    });
+  }
+
+  async diaryFoods(
+    memberId: string,
+    localDay: string,
+  ): Promise<{ name: string; category: string | null }[]> {
+    return this.#query<{ name: string; category: string | null }>(
+      memberId,
+      `SELECT COALESCE(e.food_name, f.name_pt, 'Alimento') AS name, f.category
+       FROM diary_entries e
+       LEFT JOIN foods f ON f.id = e.food_id
+       WHERE e.account_id = :memberId AND e.local_day = :localDay
+       ORDER BY e.created_at, e.id`,
+      { localDay },
+    );
+  }
+
+  async targetOf(
+    memberId: string,
+    localDay: string,
+  ): Promise<{
+      calories: number; protein: number; carbohydrate: number; fat: number;
+    } | null> {
+    const [row] = await this.#query<{
+      calories: string | number;
+      protein_grams: string | number;
+      carbohydrate_grams: string | number;
+      fat_grams: string | number;
+    }>(
+      memberId,
+      `SELECT calories, protein_grams, carbohydrate_grams, fat_grams
+       FROM recorded_targets
+       WHERE account_id = :memberId AND effective_day <= :localDay
+       ORDER BY effective_day DESC LIMIT 1`,
+      { localDay },
+    );
+    return row === undefined ? null : {
+      calories: Number(row.calories),
+      protein: Number(row.protein_grams),
+      carbohydrate: Number(row.carbohydrate_grams),
+      fat: Number(row.fat_grams),
+    };
   }
 
   async localWeekday(memberId: string): Promise<number> {
@@ -772,6 +840,22 @@ export default class PostgresDietStore {
           .filter(([key]) => !trackedMinerals.includes(key)))
         : per100,
     };
+  }
+
+  static #leaveOutReason(
+    limits: DietLimits,
+    food: { foodName: string; category: string | null },
+  ): 'category' | 'food' | 'unclassified' | null {
+    if (!DietCatalogRules.leavesOut(limits, food)) {
+      return null;
+    }
+    if (limits.excludes.foods.includes(food.foodName)) {
+      return 'food';
+    }
+    if (food.category === null) {
+      return 'unclassified';
+    }
+    return 'category';
   }
 
   /** The values of one portion. A food without a value is left out and not counted as zero. */

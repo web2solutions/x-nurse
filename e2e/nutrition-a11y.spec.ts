@@ -12,11 +12,19 @@ import {
 
 const memberScreens = [
   '/nutricao',
+  '/nutricao?parte=refeicoes',
+  '/nutricao?parte=dia',
   '/nutricao/plano',
+  '/nutricao/plano?parte=dia',
+  '/nutricao/plano?parte=compras',
   '/nutricao/alimentos',
   '/nutricao/avaliacao',
   '/nutricao/avaliacao?parte=medidas',
   '/nutricao/avaliacao?parte=ficha',
+  '/nutricao/dietas/vegana',
+  '/nutricao/dietas/vegana?parte=prato',
+  '/nutricao/dietas/vegana?parte=texto',
+  '/nutricao/acessos',
 ];
 
 async function assertChrome(page: Page) {
@@ -95,11 +103,12 @@ test('WCAG automated check of the nutrition screens', async ({ page, request }) 
   await assertChrome(page);
 
   // 014/NFR-002: planning a meal, the planned day, and the dialogs of the plan.
-  await page.goto('/nutricao/plano');
+  await page.goto('/nutricao/plano?parte=dia');
   await page.getByTestId('plan-edit-lunch').click();
   await pickFood(page, foodId, 'Acessibilidade e2e');
   await assertChrome(page);
   await page.getByTestId('plan-meal-save').click();
+  await page.getByRole('tab', { name: /Compras/u }).click();
   await expect(page.getByTestId(`shopping-${foodId}`)).toBeVisible();
   await assertChrome(page);
   await page.getByTestId('plan-copy').click();

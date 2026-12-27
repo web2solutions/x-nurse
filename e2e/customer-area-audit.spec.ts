@@ -49,7 +49,7 @@ test('AC-001.1: the diary shows only non-zero secondary nutrients, in Portuguese
   }
   await logMeal(request, account.token, foodId, 100, 'g');
   await signInMemberUi(page, account.email);
-  await page.goto('/nutricao');
+  await page.goto('/nutricao?parte=refeicoes');
 
   const entry = page.getByTestId(/^diary-entry-/u).filter({ hasText: 'Alimento Auditoria' });
   await expect(entry).toBeVisible();
