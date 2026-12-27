@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import {
-  api, db, memberPassword, memberToken, newEmail, resetAttempts, signInMemberUi, signUpMember, site,
+  api, db, memberPassword, memberToken, newEmail, ptSite, resetAttempts, signInMemberUi, signUpMember, site,
 } from './training-support';
 import choose from './choice';
 
