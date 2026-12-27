@@ -141,17 +141,27 @@ function AttendanceScreen({
     };
     const start = async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      if (stopped) {
+        // The page was left during the camera prompt, so the cleanup had no track to stop.
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       localStream.current = stream;
       if (localVideo.current) localVideo.current.srcObject = stream;
       stream.getTracks().forEach((track) => connection.addTrack(track, stream));
       const view = await read();
+      if (stopped) return;
       if (view.professionalConsent && view.patientConsent) setBoth(true);
       setReleased(view.recordReleased);
       const existing = await signalsOf();
+      if (stopped) return;
       if (view.viewerRole === 'professional' && !existing.some((signal) => signal.kind === 'offer')) {
         const offer = await connection.createOffer();
+        if (stopped) return;
         await connection.setLocalDescription(offer);
+        if (stopped) return;
         await send('offer', JSON.stringify(offer));
+        if (stopped) return;
       }
       const seen = new Set<string>();
       const missedRead = (error: unknown) => {
@@ -181,6 +191,7 @@ function AttendanceScreen({
             await connection.setRemoteDescription(remote);
             const answer = await connection.createAnswer();
             await connection.setLocalDescription(answer);
+            if (stopped) return;
             await send('answer', JSON.stringify(answer));
             await pendingIce.reduce(async (iceChain, candidate) => {
               await iceChain;
