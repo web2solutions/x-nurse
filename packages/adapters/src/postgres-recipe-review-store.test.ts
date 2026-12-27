@@ -196,6 +196,17 @@ describe('the recipe review on Postgres (037)', () => {
       steps: [{ text: 'Asse o quiabo.', minutes: 5 }],
     })]);
     expect((await read('0')).state).toBe('reread');
+    // The food leaves the catalog again. The recipe stays, as a point to look at (section 10).
+    await database.query("UPDATE foods SET retired = true WHERE name_pt = 'Quiabo'");
+    await run([...catalog, dish('0', {
+      items: [{ namePt: 'Quiabo', grams: 900 }],
+      steps: [{ text: 'Asse o quiabo.', minutes: 5 }],
+    })]);
+    expect(await read('0')).toMatchObject({
+      state: 'reread', published: true, broken: { reason: 'food', detail: 'Quiabo' },
+    });
+    expect(await listed()).toContain('prato-0');
+    expect(await decide('0', 'approve')).toMatchObject({ status: 'refused', code: 'rule' });
   });
 
   it('037/AC-016.1 saves a decision only for what was on the screen', async () => {

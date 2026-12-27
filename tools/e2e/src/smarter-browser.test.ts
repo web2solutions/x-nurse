@@ -3,7 +3,7 @@ import {
   afterEach, expect, test,
 } from 'bun:test';
 import {
-  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -57,6 +57,72 @@ test('027/AC-010.2 runner argv does not override Playwright retries', () => {
   ['e2e-development', 'e2e-main', 'e2e-legal', 'e2e-site-cache'].forEach((suite) => {
     expect(SmarterBrowser.playwrightArgs(suite).some((arg) => arg.startsWith('--retries'))).toBe(false);
   });
+});
+
+test('026/AC-011.1 a browser suite in CI stops at its first failure', () => {
+  const { root } = browser();
+  // Stands in for `bun`: it keeps its arguments and fails.
+  writeFileSync(path.join(root, 'bun'), '#!/bin/sh\nprintf "%s\\n" "$@" > "$XNU_ARGUMENTS"\nexit 3\n', { mode: 0o755 });
+  const received = path.join(root, 'arguments');
+  const { PATH } = process.env;
+  process.env.PATH = `${root}:${PATH}`;
+  try {
+    const runner = new SmarterBrowser(root, { PATH: process.env.PATH, XNU_ARGUMENTS: received });
+    expect(runner.execute('e2e-guide-seed', 'junit', ['e2e/guide-seed/one.spec.ts'])).toBe(3);
+  } finally {
+    process.env.PATH = PATH;
+  }
+  const sent = readFileSync(received, 'utf8').trim().split('\n');
+  expect(sent.slice(0, 3)).toEqual(['run', 'e2e:guide-seed', '--']);
+  expect(sent).toContain('--max-failures=1');
+  expect(sent.some((argument) => argument.startsWith('--retries'))).toBe(false);
+});
+
+/** Runs real Playwright, without a browser, on the arguments that the runner sends. */
+function playwright(first: string) {
+  const { root } = browser();
+  const suite = path.join(root, 'e2e/guide-seed');
+  mkdirSync(suite, { recursive: true });
+  symlinkSync(path.join(process.cwd(), 'node_modules'), path.join(root, 'node_modules'));
+  writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
+  writeFileSync(path.join(root, 'playwright.config.ts'), `
+    export default { testDir: 'e2e/guide-seed', workers: 1, retries: 1, reporter: 'line' };
+  `);
+  const spec = (name: string, body: string) => writeFileSync(path.join(suite, name), `
+    import { appendFileSync } from 'node:fs';
+    import { expect, test } from '@playwright/test';
+    test('case', ({}, info) => {
+      appendFileSync('ran', '${name} ' + info.retry + '\\n');
+      ${body}
+    });
+  `);
+  spec('one.spec.ts', first);
+  spec('two.spec.ts', '');
+  // Stands in for the suite wrapper: it drops `run <script> --` and starts Playwright.
+  const cli = path.join(root, 'node_modules/@playwright/test/cli.js');
+  writeFileSync(path.join(root, 'bun'), `#!/bin/sh\nshift 3\nexec "${process.execPath}" "${cli}" test "$@"\n`, { mode: 0o755 });
+  const { PATH } = process.env;
+  process.env.PATH = `${root}:${PATH}`;
+  try {
+    const status = new SmarterBrowser(root, { PATH: process.env.PATH, HOME: process.env.HOME })
+      .execute('e2e-guide-seed', 'junit', ['e2e/guide-seed/one.spec.ts', 'e2e/guide-seed/two.spec.ts']);
+    const ran = path.join(root, 'ran');
+    return { status, ran: existsSync(ran) ? readFileSync(ran, 'utf8').trim().split('\n') : [] };
+  } finally {
+    process.env.PATH = PATH;
+  }
+}
+
+test('026/AC-011.1 no test runs after one that fails in its retry too', () => {
+  const { status, ran } = playwright('expect(1).toBe(2);');
+  expect(ran).toEqual(['one.spec.ts 0', 'one.spec.ts 1']);
+  expect(status).not.toBe(0);
+});
+
+test('026/AC-011.2 a test that passes in its retry stops nothing', () => {
+  const { status, ran } = playwright('expect(info.retry).toBe(1);');
+  expect(ran).toEqual(['one.spec.ts 0', 'one.spec.ts 1', 'two.spec.ts 0']);
+  expect(status).toBe(0);
 });
 
 test('027 review: a failed-only browser rerun restores the full assigned slice', () => {

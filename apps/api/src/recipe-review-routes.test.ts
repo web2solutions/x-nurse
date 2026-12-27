@@ -5,12 +5,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
-  DietCatalogImport, hashPassword, migrateUp, migrationsDirectory, PostgresDietStore,
+  DietCatalogImport, hashPassword, migrateUp, migrationsDirectory, nodeHmacSha1,
+  PostgresDietStore,
 } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import {
   ApiClient, type ApiFailure, type RecipeReviewDetailView, type RecipeReviewStateName,
 } from '@x-nurse/contracts';
+import { TotpVerifier } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import Application from './application';
 import listenForTest from './listen-for-test';
@@ -54,6 +56,7 @@ describe('the recipe review routes (037)', () => {
   let base: string;
   let dir: string;
   let editor: string;
+  let finance: string;
   let support: string;
 
   const read = (digit: number) => client.adminRecipe(editor, idOf(digit));
@@ -76,7 +79,8 @@ describe('the recipe review routes (037)', () => {
     await database.query(
       `INSERT INTO operators (id, email, password_hash, roles) VALUES
          ('00000000-0000-4000-8000-000000000371', 'editor@example.com', :hash, ARRAY['catalog editor']),
-         ('00000000-0000-4000-8000-000000000372', 'finance@example.com', :hash, ARRAY['affiliate finance'])`,
+         ('00000000-0000-4000-8000-000000000372', 'finance@example.com', :hash, ARRAY['affiliate finance']),
+         ('00000000-0000-4000-8000-000000000373', 'agent@example.com', :hash, ARRAY['support'])`,
       { replacements: { hash } },
     );
     await database.query(
@@ -127,9 +131,14 @@ describe('the recipe review routes (037)', () => {
     client = new ApiClient(base, (input, init) => fetch(input, init));
     const signIn = async (email: string): Promise<string> => {
       const answer = await client.adminSignIn({ email, password });
-      return answer.status === 'signed_in' ? answer.token : '';
+      if (answer.status === 'signed_in') return answer.token;
+      if (answer.status !== 'enroll') throw new Error(`Unexpected sign-in: ${answer.status}`);
+      const code = await new TotpVerifier(nodeHmacSha1).code(answer.secret, new Date());
+      return (await client.adminEnroll(answer.ticket, code)).token;
     };
-    [editor, support] = [await signIn('editor@example.com'), await signIn('finance@example.com')];
+    editor = await signIn('editor@example.com');
+    finance = await signIn('finance@example.com');
+    support = await signIn('agent@example.com');
   }, 120_000);
 
   afterAll(async () => {
@@ -139,17 +148,18 @@ describe('the recipe review routes (037)', () => {
 
   it('037/AC-001.1 refuses other roles and calls without a session, on reads and writes', async () => {
     const denied = { status: 403, code: 'role_denied', fields: [] };
-    expect(await failure(client.adminRecipes(support))).toEqual(denied);
-    expect(await failure(client.adminRecipe(support, idOf(1)))).toEqual(denied);
-    expect(await failure(client.adminRecipeImpact(support, idOf(1)))).toEqual(denied);
-    expect(await failure(client.adminDecideRecipe(support, idOf(1), {
-      revision: 0, decision: 'approve',
-    }))).toEqual(denied);
-    expect(await failure(client.adminUndoRecipe(support, idOf(1), 0))).toEqual(denied);
-    expect(await failure(client.adminCheckPreparation(support, idOf(1), []))).toEqual(denied);
-    expect(await failure(client.adminPrepareRecipe(support, idOf(1), {
-      revision: 0, steps: [{ text: 'Grelhe o tofu.', minutes: null }], approve: false,
-    }))).toEqual(denied);
+    const answers = await Promise.all([support, finance].flatMap((token) => [
+      client.adminRecipes(token),
+      client.adminRecipe(token, idOf(1)),
+      client.adminRecipeImpact(token, idOf(1)),
+      client.adminDecideRecipe(token, idOf(1), { revision: 0, decision: 'approve' }),
+      client.adminUndoRecipe(token, idOf(1), 0),
+      client.adminCheckPreparation(token, idOf(1), []),
+      client.adminPrepareRecipe(token, idOf(1), {
+        revision: 0, steps: [{ text: 'Grelhe o tofu.', minutes: null }], approve: false,
+      }),
+    ].map(failure)));
+    expect(answers).toEqual(Array.from({ length: 14 }, () => denied));
     expect((await failure(client.adminRecipes('nobody'))).status).toBe(401);
   });
 

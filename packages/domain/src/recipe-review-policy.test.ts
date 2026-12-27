@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import RecipeReviewPolicy, { type RecipeReviewStanding } from './recipe-review-policy';
 
-const arrival = { versionId: 'v1', review: 'bulk', keepsRules: true } as const;
+const arrival = {
+  versionId: 'v1', review: 'bulk', keepsRules: true, lacksFood: false,
+} as const;
 const fromFile = RecipeReviewPolicy.arrive(null, [], arrival);
 const decided = (
   decision: 'approve' | 'correct' | 'refuse',
@@ -24,6 +26,20 @@ describe('RecipeReviewPolicy (037, section 8)', () => {
       .toMatchObject({ state: 'waiting', shownVersionId: null });
     expect(RecipeReviewPolicy.arrive(fromFile, [], { ...arrival, versionId: 'v2' }))
       .toMatchObject({ state: 'reread', versionId: 'v2', shownVersionId: 'v2' });
+  });
+
+  it('037 section 10 keeps a published recipe when a food of it leaves the catalog', () => {
+    const lacking = { ...arrival, keepsRules: false, lacksFood: true };
+    expect(RecipeReviewPolicy.arrive(fromFile, [], lacking)).toEqual(fromFile);
+    // It was never published, it is another version, or nobody reviewed it: it waits.
+    expect(RecipeReviewPolicy.arrive(null, [], lacking))
+      .toMatchObject({ state: 'waiting', shownVersionId: null });
+    expect(RecipeReviewPolicy.arrive(fromFile, [], { ...lacking, versionId: 'v2' }))
+      .toMatchObject({ state: 'waiting', shownVersionId: null });
+    expect(RecipeReviewPolicy.arrive(fromFile, [], { ...lacking, review: null }))
+      .toMatchObject({ state: 'waiting', shownVersionId: null });
+    const { now, taken } = decided('approve');
+    expect(RecipeReviewPolicy.arrive(now, taken, lacking)).toEqual(now);
   });
 
   it('037/FR-007 publishes what is approved, keeps what is to correct, and hides a refusal', () => {

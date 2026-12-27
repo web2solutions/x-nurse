@@ -214,6 +214,7 @@ export default class DietCatalogImport {
       review: refusal === 'review' || (recipe.reviewedBy ?? null) === null
         ? null : recipe.review ?? 'one-by-one',
       keepsRules: refusal === undefined || refusal === 'review',
+      lacksFood: refusal === 'food',
     };
     return {
       recipe,

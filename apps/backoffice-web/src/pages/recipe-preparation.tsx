@@ -22,23 +22,25 @@ const good = ({ text, minutes }: StepDraft): boolean => {
 };
 
 /** The foods that no step names yet, asked from the rule of the server (037/FR-026). */
-function useUnnamed(token: string, id: string, texts: string): string[] | null {
+function useUnnamed(token: string, id: string, texts: string) {
   const [unnamed, setUnnamed] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     setUnnamed(null);
+    setFailed(false);
     const wait = setTimeout(() => {
       api.adminCheckPreparation(token, id, JSON.parse(texts) as string[])
         .then((found) => { if (live) setUnnamed(found); })
-        // The server checks again when it saves, so a failed check blocks nothing here.
-        .catch(() => { if (live) setUnnamed([]); });
+        .catch(() => { if (live) setFailed(true); });
     }, 300);
     return () => {
       live = false;
       clearTimeout(wait);
     };
-  }, [token, id, texts]);
-  return unnamed;
+  }, [token, id, texts, attempt]);
+  return { unnamed, failed, again: () => setAttempt((before) => before + 1) };
 }
 
 /** The steps, their minutes, and their order, edited where they are read (037/FR-025). */
@@ -56,7 +58,11 @@ export function PreparationEditor({
   const { t } = useLanguage();
   const [rows, setRows] = useState<Row[]>(() => steps.map((step, key) => ({ ...step, key })));
   const [tried, setTried] = useState(false);
-  const unnamed = useUnnamed(token, recipe.id, JSON.stringify(rows.map(({ text }) => text)));
+  const { unnamed, failed, again } = useUnnamed(
+    token,
+    recipe.id,
+    JSON.stringify(rows.map(({ text }) => text)),
+  );
   const plain = rows.map(({ text, minutes }) => ({ text: text.trim(), minutes }));
   const change = (next: Row[]) => {
     setRows(next);
@@ -102,6 +108,12 @@ export function PreparationEditor({
         {unnamed !== null && unnamed.length > 0
           ? t(`Nenhum passo cita: ${unnamed.join(', ')}.`, `No step names: ${unnamed.join(', ')}.`)
           : null}
+        {failed ? t('Não foi possível conferir os alimentos. ', 'The foods could not be checked. ') : null}
+        {failed ? (
+          <Button variant="outline" size="sm" onClick={again}>
+            {t('Conferir de novo', 'Check again')}
+          </Button>
+        ) : null}
       </p>
       <ol className="grid gap-3">
         {rows.map((row, index) => {

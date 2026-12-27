@@ -12,7 +12,7 @@ import {
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, db, foodSnapshotFile, holdRecipeCatalog, importFoods, member, openNutrition,
-  readDay, resetAttempts, signInMemberUi, withFoodCatalogWrite,
+  readDay, resetAttempts, signInMemberUi, supportToken, withFoodCatalogWrite,
 } from './nutrition-support';
 import { origins } from './origins';
 import { createOperator, operatorPassword, operatorSession } from './support';
@@ -178,20 +178,40 @@ test.afterAll(async () => {
 
 test('037/AC-001.1 support sees access denied, and the backend refuses other accounts', async ({ page, request }) => {
   const { id } = free[0]!;
+  const noReview = async () => {
+    await expect(page.getByRole('link', { name: 'Ir para o painel' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Receitas' })).toHaveCount(0);
+    await expect(page.getByTestId('recipe-open')).toHaveCount(0);
+  };
+  await signIn(page, 'support', '/receitas');
+  await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
+  await page.getByLabel('Código').fill(totp((await page.getByTestId('totp-secret').textContent())!.trim()));
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await noReview();
   await signIn(page, 'affiliate finance', '/receitas');
-  await expect(page.getByRole('link', { name: 'Ir para o painel' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Receitas' })).toHaveCount(0);
-  await expect(page.getByTestId('recipe-open')).toHaveCount(0);
+  await noReview();
+
   const a = await member(request, 'review-role');
-  const denied = await operatorSession(request, 'affiliate finance');
-  const calls = [[denied, 403], [bearer(a.token), 401]] as const;
-  await calls.reduce(async (before, [headers, status]) => {
-    await before;
-    expect((await request.get(`${api}/v1/admin/recipes`, { headers })).status()).toBe(status);
-    expect((await request.post(`${api}/v1/admin/recipes/${id}/decisions`, {
-      headers, data: { revision: 1, decision: 'approve' },
-    })).status()).toBe(status);
-  }, Promise.resolve());
+  const steps = [{ text: 'Grelhe o tofu.', minutes: null }];
+  const routes = [
+    ['GET', ''], ['GET', `/${id}`], ['GET', `/${id}/impact`],
+    ['POST', `/${id}/decisions`, { revision: 1, decision: 'approve' }],
+    ['POST', `/${id}/undo`, { revision: 1 }],
+    ['PUT', `/${id}/preparation`, { revision: 1, steps, approve: false }],
+    ['POST', `/${id}/preparation/check`, { steps: ['Grelhe o tofu.'] }],
+  ] as const;
+  const callers = [
+    [bearer(await supportToken(request)), 403],
+    [await operatorSession(request, 'affiliate finance'), 403],
+    [bearer(a.token), 401],
+  ] as const;
+  const answers = await Promise.all(callers.flatMap(([headers, status]) => (
+    routes.map(async ([method, path, data]) => {
+      const answer = await request.fetch(`${api}/v1/admin/recipes${path}`, { method, headers, data });
+      return { call: `${method} ${path}`, status: answer.status(), asked: status };
+    })
+  )));
+  expect(answers.filter(({ status, asked }) => status !== asked)).toEqual([]);
 });
 
 test('037/AC-018.1 a new catalog asks to read again what was approved together', async ({ page, request }) => {
@@ -242,8 +262,52 @@ test('037/AC-002.1 037/AC-002.2 037/AC-008.1 every state is there, and a rule bl
     await opened(page, name);
     await expect(page.getByTestId('recipe-visible')).toContainText(seen);
   }, Promise.resolve());
+  await ['reread', 'approved'].reduce(async (before, state) => {
+    await before;
+    await page.getByTestId(`state-${state}`).click();
+    await expect(page.getByTestId('recipe-state')).toHaveText(state === 'reread' ? 'Reler' : 'Aprovada');
+    await expect(page.getByTestId('recipe-visible')).toHaveText('Membros veem');
+  }, Promise.resolve());
   const a = await member(request, 'review-weak');
   expect(await listed(request, a.token, weak)).toBeNull();
+});
+
+test('037 section 10 a food that leaves the catalog does not hide a published recipe', async ({ page, request }) => {
+  const food = `Tofu e2e ${randomUUID().slice(0, 8)}`;
+  const recipe = extra({
+    name: 'Prato com alimento que saiu e2e',
+    items: [{ namePt: food, grams: 320 }, { namePt: 'Brócolis', grams: 90 }],
+    reviewedBy: 'Maria Souza',
+    reviewedOn: '2026-12-24',
+    review: 'bulk',
+  });
+  await withFoodCatalogWrite(async (client) => {
+    await client.query(
+      `WITH one AS (
+         INSERT INTO foods (id, name_pt, category)
+         SELECT gen_random_uuid(), $1, category FROM foods WHERE name_pt = 'Tofu' RETURNING id
+       )
+       INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       SELECT one.id, n.nutrient, n.snapshot, n.working
+       FROM one, food_nutrients n JOIN foods f ON f.id = n.food_id WHERE f.name_pt = 'Tofu'`,
+      [food],
+    );
+  });
+  importCatalog([...recipes, recipe]);
+  const a = await member(request, 'review-food-left');
+  expect(await listed(request, a.token, recipe)).not.toBeNull();
+
+  await withFoodCatalogWrite((client) => (
+    client.query('UPDATE foods SET retired = true WHERE name_pt = $1', [food])
+  ));
+  importCatalog([...recipes, recipe]);
+  expect(await listed(request, a.token, recipe)).not.toBeNull();
+  await office(page, `?estado=reread&receita=${recipe.id}`);
+  await opened(page, recipe.name);
+  await expect(page.getByTestId('recipe-visible')).toHaveText('Membros veem');
+  await expect(page.getByTestId('recipe-points')).toContainText('Alimento fora do catálogo');
+  await expect(page.getByTestId('recipe-points')).toContainText(food);
+  await expect(page.getByTestId('recipe-decision').getByRole('button', { name: 'Aprovar' })).toBeDisabled();
 });
 
 test('037/AC-003.1 a search without accents finds the food, and the address keeps it', async ({ page }) => {

@@ -1,6 +1,6 @@
 # Plan 037: Recipe review in the backoffice
 
-- **Spec:** [spec.md](spec.md) (`Approved`)
+- **Spec:** [spec.md](spec.md) (`Implementing`)
 - **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
 - **Last updated:** 2026-12-26
@@ -81,6 +81,7 @@ What the import does for each recipe:
 | Situation | Result |
 | --- | --- |
 | No decision of an operator | The state comes from the file. It is published when the file has a review and no rule is broken |
+| No decision of an operator, the same version that members see, and a food of it left the catalog | It stays published, with the missing food as a point to look at (spec section 10) |
 | Same version as the last one that the file brought | Nothing changes, also when an operator edited the recipe since |
 | A version that an operator already decided about | The state of that decision |
 | Any other version | It waits. Members keep the version that they had, approved or to read again |

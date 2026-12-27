@@ -228,6 +228,24 @@ describe('037 the Receitas area against the live API', () => {
     expect((await detail(recipe.id)).state).toBe('approved');
   }, 60_000);
 
+  test('037/FR-026 a check that fails approves nothing, and it can be tried again', async () => {
+    const recipe = recipes[2]!;
+    page = await mount(`?receita=${recipe.id}`);
+    await opened(recipe.name);
+    const { adminCheckPreparation } = ApiClient.prototype;
+    ApiClient.prototype.adminCheckPreparation = () => Promise.reject(new Error('offline'));
+    try {
+      await press('e');
+      await until(() => text('unnamed-foods').includes('Não foi possível conferir'), 'the failed check');
+      expect(named('Salvar e aprovar')!.disabled).toBe(true);
+    } finally {
+      ApiClient.prototype.adminCheckPreparation = adminCheckPreparation;
+    }
+    await click('Conferir de novo');
+    await until(() => named('Salvar e aprovar')?.disabled === false, 'the check again');
+    expect(text('unnamed-foods')).toBe('');
+  }, 60_000);
+
   test('037/FR-016 a change of another person is shown, and a lost connection keeps the note', async () => {
     const recipe = recipes[1]!;
     page = await mount(`?receita=${recipe.id}`);
