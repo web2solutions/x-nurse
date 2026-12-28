@@ -89,23 +89,17 @@ export default class Faults {
     const key = `${record.name}|${record.code}|${record.place}`;
     this.#file.transaction(() => {
       const before = this.#file
-        .query<{ lastVersion: string; incidentAt: number | null; lastAt: number }, [string]>(
-        'SELECT lastVersion, incidentAt, lastAt FROM fault WHERE key = ?',
+        .query<{ incidentAt: number | null; lastAt: number }, [string]>(
+        'SELECT incidentAt, lastAt FROM fault WHERE key = ?',
       )
         .get(key);
       this.#file
         .query('INSERT INTO occurrence (key, at, request, route) VALUES (?, ?, ?, ?)')
         .run(key, at, record.request, record.route);
-      const recent = this.#file
-        .query<{ count: number }, [string, number]>(
-        'SELECT count(*) AS count FROM occurrence WHERE key = ? AND at > ?',
-      )
-        .get(key, at - 5 * minute)!.count;
-      const fresh = before === null || before.lastVersion !== record.version;
-      const open = before?.incidentAt !== null
-        && before?.incidentAt !== undefined
-        && at - before.lastAt < quietMs;
-      const incident = (open && before.incidentAt) || (fresh || recent >= 10 ? at : null);
+      // The first time opens an incident. Thirty quiet minutes close it, and the next time opens
+      // another. So an error that is new in a version, or that repeats, always has an open one.
+      const open = before !== null && at - before.lastAt < quietMs;
+      const incident = (open && before.incidentAt) || at;
       this.#file
         .query(
           `INSERT INTO fault VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, 1, ?8, ?8, ?9)

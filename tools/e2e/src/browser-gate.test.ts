@@ -165,6 +165,12 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
       .toThrow(/Incomplete browser case/u);
   });
 
+  test('024/AC-012.1 clinic proof capture is not a CI discovery case', () => {
+    const { gate, root } = setup();
+    writeFileSync(path.join(root, 'e2e/clinic-proof-capture.spec.ts'), '');
+    expect(gate.verify('before-legal')).toEqual({ cases: 9, retries: 1, skipped: 1 });
+  });
+
   test('024/AC-001.1 catches uncollected files and dropped identities', () => {
     const { gate, root } = setup();
     const extra = path.join(root, 'e2e/new.spec.ts');

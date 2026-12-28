@@ -259,10 +259,17 @@ export default class StaticPages {
 
   /** Makes one page, and says why when it could not. */
   async one(path: string): Promise<string | null> {
-    this.#begin(path, false);
-    const waiting = this.#wait([path]);
-    this.#put(this.#first, [path]);
-    return (await waiting)[0] ?? null;
+    try {
+      const { waiting } = await this.#announced(path, async () => {
+        this.#begin(path, false);
+        const made = this.#wait([path]);
+        this.#put(this.#first, [path]);
+        return { waiting: made };
+      });
+      return (await waiting)[0] ?? null;
+    } catch (error) {
+      return textOf(error).slice(0, 200);
+    }
   }
 
   /** A visitor opened a comparison without a file. It is made, while there is room for it. */
@@ -270,8 +277,13 @@ export default class StaticPages {
     if (!isComparison(path) || this.#known.has(path) || this.#kept.has(path)) return;
     if (this.#kept.size >= this.#comparisons) return;
     this.#kept.add(path);
-    this.#begin(path, false);
-    this.#put(this.#later, [path]);
+    this.#announced(path, async () => {
+      this.#begin(path, false);
+      this.#put(this.#later, [path]);
+    }).catch(() => {
+      // The disk did not keep it, so it is not made, and the next visitor asks for it again.
+      this.#kept.delete(path);
+    });
   }
 
   /** The public addresses that have a page, for the choice in the backoffice. */
@@ -300,8 +312,10 @@ export default class StaticPages {
       return;
     }
     if (this.#run || this.#failures.size === 0) return;
-    this.#begin('retry', false);
-    this.#put(this.#later, [...this.#failures.keys()]);
+    await this.#announced('retry', async () => {
+      this.#begin('retry', false);
+      this.#put(this.#later, [...this.#failures.keys()]);
+    });
   }
 
   /** Reads the list of pages. Says whether the header or the footer changed. */

@@ -546,6 +546,19 @@ describe('problems that become issues (040/FR-012, FR-013)', () => {
     ].forEach(([after, version]) => {
       faults.add(recordOf(line(start + Number(after), String(version))) as ErrorRecord);
     });
+    // The same version, once, after a quiet hour: the incident that closed opens again.
+    const again = new Faults(memory());
+    [0, 10 * minute, 39 * minute, 70 * minute].forEach((after) => {
+      again.add(recordOf(line(start + after, 'a')) as ErrorRecord);
+    });
+    expect(again.view(start + 39 * minute)[0]!.incidentAt).toBe(start + 70 * minute);
+    expect(again.incidents(start + 70 * minute, () => 0)).toHaveLength(1);
+    expect(again.incidents(start + 100 * minute, () => 0)).toEqual([]);
+    const steady = new Faults(memory());
+    [0, 10 * minute, 39 * minute].forEach((after) => {
+      steady.add(recordOf(line(start + after, 'a')) as ErrorRecord);
+    });
+    expect(steady.view(start + 39 * minute)[0]!.incidentAt).toBe(start);
     const [view] = faults.view(start + 2 * hour);
     expect(view).toMatchObject({
       count: 4,

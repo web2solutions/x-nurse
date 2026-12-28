@@ -4,6 +4,7 @@ import {
 import {
   mkdtemp, readdir, readFile, rm, stat, writeFile,
 } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -334,11 +335,21 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     site.put('/peptideos/bpc-157', 'bpc two');
     await expect(pages.all()).rejects.toThrow('no space left');
     await expect(pages.changed(['catalog'])).rejects.toThrow('no space left');
+    const comparison = '/en/peptides/compare/a-vs-b';
+    site.pages.set(comparison, {
+      page: { path: comparison, groups: ['catalog'], version: null }, text: 'a and b',
+    });
+    pages.keep(comparison);
+    // One plan at a time: when this one answers, the comparison before it was refused too.
+    expect(await pages.one('/peptideos/bpc-157')).toBe('no space left');
     // Nothing began, and nothing left its place.
     expect(pages.state().running).toBeNull();
     expect(site.asked).toEqual([]);
     expect(await file('peptideos/tb-500.html')).toBe('tb one');
     store.save = save;
+    // The refused comparison is asked for again by its next visitor.
+    pages.keep(comparison);
+    await until(() => existsSync(path.join(folder, `${comparison.slice(1)}.html`)));
     await pages.changed(['catalog']);
     expect(await file('peptideos/tb-500.html')).toBeNull();
     expect(await file('peptideos/bpc-157.html')).toBe('bpc two');
@@ -423,6 +434,21 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     expect(next.state().last?.reason).toBe('release');
   });
 
+  it('035/NFR-002 — a process that ends while it makes one page leaves it for the next one', async () => {
+    const pages = await started();
+    site.put('/peptideos/bpc-157', 'bpc two');
+    let left: string | null = null;
+    site.during = async () => { left ??= await file('.state.json'); };
+    expect(await pages.one('/peptideos/bpc-157')).toBeNull();
+    pages.stop();
+    await idle(pages);
+    // The disk as it was when the page began, with the former page still in its place.
+    await writeFile(path.join(folder, '.state.json'), left!);
+    await writeFile(path.join(folder, 'peptideos/bpc-157.html'), 'bpc one');
+    await started();
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc two');
+  });
+
   it('AC-001.2 — keeps a comparison that a visitor opened, up to a limit', async () => {
     const pages = await started({ comparisons: 1 });
     site.ask = async (address) => new Response(address);
@@ -437,6 +463,7 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     asking.keep('/en/peptides/compare/a-vs-b');
     asking.keep('/en/peptides/compare/c-vs-d');
     asking.keep('/en/peptides/qualquer');
+    await until(() => existsSync(path.join(folder, 'en/peptides/compare/a-vs-b.html.gz')));
     await idle(asking);
     expect(await file('en/peptides/compare/a-vs-b.html')).toBe('/en/peptides/compare/a-vs-b');
     expect(await file('en/peptides/compare/c-vs-d.html')).toBeNull();
@@ -446,6 +473,7 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     await idle(asking);
     expect(await file('en/peptides/compare/a-vs-b.html')).toBeNull();
     asking.keep('/en/peptides/compare/c-vs-d');
+    await until(() => existsSync(path.join(folder, 'en/peptides/compare/c-vs-d.html.gz')));
     await idle(asking);
     expect(await file('en/peptides/compare/c-vs-d.html')).not.toBeNull();
   });
