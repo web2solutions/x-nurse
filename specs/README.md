@@ -77,11 +77,11 @@ Only `Approved` (or later) specs may be implemented.
 | 003 | Backoffice (product management) | Done (XNU-229) | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
 | 005 | Public website | Implementing (XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
-| 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
+| 006 | Seed and catalog import | Implementing (XNU-231; acceptance evidence remains partial) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
-| 010 | Faster development and verification | Implementing (XNU-223, XNU-224, XNU-233, XNU-277, XNU-361) | Eduardo Almeida |
+| 010 | Faster development and verification | Implementing (XNU-223; XNU-224, XNU-233, XNU-277, XNU-361 Done) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Done (XNU-180) | Eduardo Almeida |

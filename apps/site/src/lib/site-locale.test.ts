@@ -2,6 +2,15 @@ import { describe, expect, it } from 'bun:test';
 import SiteLocale from './site-locale';
 
 describe('SiteLocale (032/FR-004, FR-005)', () => {
+  it('032/FR-004, FR-006 round-trips the actual reconstitution guide route', () => {
+    (['en', 'pt'] as const).forEach((locale) => {
+      expect(SiteLocale.publicPath(locale, '/guia/reconstituicao'))
+        .toBe(`/${locale}/guide/reconstitution`);
+      expect(SiteLocale.internalPath(`/${locale}/guide/reconstitution`))
+        .toBe('/guia/reconstituicao');
+    });
+  });
+
   it('maps Portuguese filesystem paths to English public paths', () => {
     expect(SiteLocale.publicPath('pt', '/peptideos/bpc-157')).toBe('/pt/peptides/bpc-157');
     expect(SiteLocale.internalPath('/en/peptides/bpc-157')).toBe('/peptideos/bpc-157');
