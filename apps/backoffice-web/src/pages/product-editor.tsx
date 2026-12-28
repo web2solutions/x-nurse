@@ -273,6 +273,7 @@ export function ProductEditorPage() {
   const [provenanceReading, setProvenanceReading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[] | null>(null);
+  const [categoryUsageFailure, setCategoryUsageFailure] = useState<unknown>(null);
   const [chosenType, setChosenType] = useState<ProductType | ''>('');
   const [prepRows, setPrepRows] = useState<PrepRow[]>(prepRowsOf(null));
   const prepChanged = useRef(false);
@@ -429,19 +430,23 @@ export function ProductEditorPage() {
   }, [session, id, creating, t, language]);
 
   useEffect(() => {
-    const type = product?.type ?? (chosenType || presetType || null);
-    if (!session || !type) return undefined;
+    if (!session) return undefined;
     let live = true;
-    setAllProducts(null);
     void api.adminProducts(session.token).then((rows) => {
-      if (live) setAllProducts(rows);
+      if (live) {
+        setAllProducts(rows);
+        setCategoryUsageFailure(null);
+      }
     }, (failure: unknown) => {
-      if (live) setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+      if (live) {
+        setAllProducts(null);
+        setCategoryUsageFailure(failure);
+      }
     });
     return () => {
       live = false;
     };
-  }, [session, product?.type, chosenType, presetType, t]);
+  }, [session, id]);
 
   // The saved draft replaces the working copy after load and after each save.
   useEffect(() => {
@@ -886,6 +891,11 @@ export function ProductEditorPage() {
       />
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
+      ) : null}
+      {categoryUsageFailure !== null ? (
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          {catalogFailure(categoryUsageFailure, t)}
+        </p>
       ) : null}
       {reloadFailed && product && session ? (
         <Button

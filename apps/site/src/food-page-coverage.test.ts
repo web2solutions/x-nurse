@@ -4,8 +4,15 @@ import {
 import type { ReactNode } from 'react';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
+import SiteLocale from './lib/site-locale';
 
 const api = new LiveCoverageApi();
+
+// The unit renderer supplies a server request; all food reads still reach the real API.
+mock.module('server-only', () => ({}));
+mock.module('next/headers', () => ({
+  headers: async () => new Headers({ [SiteLocale.header]: 'pt', 'x-site-path': '/pt/foods' }),
+}));
 
 mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),

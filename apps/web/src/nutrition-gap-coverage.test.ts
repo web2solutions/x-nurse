@@ -4,6 +4,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import { MemoryRouter } from 'react-router';
+import { ApiClient } from '@x-nurse/contracts';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 
@@ -49,6 +50,18 @@ const text = (host: HTMLElement, pattern: RegExp) => (
   FrontEndCoverage.waitUntilText(host, act, pattern, 15000)
 );
 
+async function recordedMeal(
+  client: ApiClient,
+  before: number,
+  started = Date.now(),
+): Promise<number> {
+  const entries = await client.nutritionDiary(api.memberToken);
+  if (entries.length > before) return entries.length;
+  if (Date.now() - started >= 15_000) throw new Error('The suggested meal was not stored.');
+  await act(async () => FrontEndCoverage.pause(50));
+  return recordedMeal(client, before, started);
+}
+
 describe('009 coverage of nutrition day and recipe cards', () => {
   beforeAll(async () => {
     FrontEndCoverage.ensureDom();
@@ -62,6 +75,7 @@ describe('009 coverage of nutrition day and recipe cards', () => {
   });
 
   test('009 eats a suggested dish and opens one dish through two occasions', async () => {
+    const client = new ApiClient(api.origin, fetch);
     await visit('/nutricao', async (host) => {
       await text(host, /Hoje/u);
       await FrontEndCoverage.waitUntilSettled(host, act);
@@ -71,8 +85,10 @@ describe('009 coverage of nutrition day and recipe cards', () => {
       if (!(eat instanceof HTMLElement)) {
         throw new Error(`No suggested dish. Page: ${(host.textContent ?? '').slice(0, 500)}`);
       }
+      // 029/FR-012: a failure message cannot substitute for the actual diary write.
+      const before = (await client.nutritionDiary(api.memberToken)).length;
       await act(async () => eat.click());
-      await text(host, /em |Não foi possível|registrado/u);
+      expect(await recordedMeal(client, before)).toBeGreaterThan(before);
       const day = await waitFor(host, '[data-testid="day-pick"]');
       if (!(day instanceof HTMLInputElement)) throw new Error('Missing the open day.');
       const shown = /^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(day.value);
@@ -91,12 +107,19 @@ describe('009 coverage of nutrition day and recipe cards', () => {
     });
 
     await visit('/nutricao/alimentos', async (host) => {
-      await text(host, /Alimentos/u);
+      const heading = await waitFor(host, 'h1');
+      expect(heading.textContent).toBe('Cozinha');
       const recipes = [...host.querySelectorAll('[role="tab"], button')].find((node) => (
         node.textContent?.trim() === 'Receitas'
       ));
       if (!(recipes instanceof HTMLElement)) throw new Error('Missing the recipe tab.');
       await act(async () => recipes.click());
+      const recipeTabs = await waitFor(host, '[role="tablist"][aria-label="Receitas"]');
+      const catalog = [...recipeTabs.querySelectorAll('[role="tab"]')].find((node) => (
+        node.textContent?.trim() === 'Catálogo'
+      ));
+      if (!(catalog instanceof HTMLElement)) throw new Error('Missing the recipe catalog tab.');
+      await act(async () => catalog.click());
       const search = await waitFor(host, '[data-testid="recipe-filter-search"]');
       if (!(search instanceof HTMLInputElement)) throw new Error('Missing recipe search.');
       await act(async () => FrontEndCoverage.writeField(search, 'Prato cobertura'));

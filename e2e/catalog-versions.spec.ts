@@ -207,6 +207,16 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
     // used only by the earlier peptide remains outside the other domain forms.
     const categoryField = page.getByLabel('Categoria', { exact: true });
     await categoryField.selectOption({ label: `${category} ${type}` });
+    if (type === 'peptide') {
+      // 003/FR-006, FR-023: translated labels cannot clear an unsaved category.
+      const chosenCategory = await categoryField.inputValue();
+      const selection = page.locator('select[name="categoryId"]');
+      await page.getByTestId('language-switch').click();
+      await expect(selection).toHaveValue(chosenCategory);
+      await expect(selection.locator('option:checked')).toHaveText(`Test ${suffix} ${type}`);
+      await page.getByTestId('language-switch').click();
+      await expect(selection).toHaveValue(chosenCategory);
+    }
     if (type !== 'peptide') {
       await expect(categoryField.getByRole('option', { name: `${category} peptide`, exact: true })).toHaveCount(0);
     }

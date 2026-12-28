@@ -173,3 +173,7 @@ unchanged. T-028 remains open until the final same-provider CI gates and indepen
 review confirm this commit. Spec 009 stays Implementing pending owner acceptance.
 
 - [x] T-029 (FR-019, FR-020, FR-025, FR-028, FR-030): close current-head review regressions with stored serving units, domain-valid unused categories in new/edit forms, localized cycle units, monograph stock cells, type-specific outside-stock detail, and noninteractive read-only states; verify real API/Postgres browser acceptance.
+
+- [x] T-030 (FR-019; 003/FR-006, FR-023): preserve an unsaved category when the interface language changes. Read category usage independently of translated labels; render any read failure in the current language. Prove create/edit selection through the real screen/API/Postgres.
+
+- [x] T-031 (NFR-005): close the reproduced coverage failure in the new nutrition-day/recipe-card test by following the current Cozinha → Receitas → Catálogo controls. Keep the real API-backed meal write, both occasion cards, original timeout and browser baseline identities. The existing product-creation proof chooses Tipo before expecting that domain’s used category (FR-019). The public-food component test supplies the real server-request header contract after the 039 integration, while keeping API/Postgres reads intact.

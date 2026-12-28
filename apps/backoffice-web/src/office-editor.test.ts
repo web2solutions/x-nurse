@@ -472,10 +472,11 @@ describe('024/AC-006.2 office edits on the local API', () => {
 
   test('003/FR-006 keeps a new product in draft until its translations exist', async () => {
     await visit('/catalogo/novo', createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'select[name="type"]');
+      await select(host, 'type', 'peptide');
       await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
       await enter(host, 'input[name="name"]', 'Produto em revisão');
       await enter(host, 'input[name="slug"]', 'bpc-157');
-      await select(host, 'type', 'peptide');
       await select(host, 'categoryId', '00000000-0000-4000-8000-000000000801');
       await press(host, 'Salvar rascunho');
       await acceptWrite();

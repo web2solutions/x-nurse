@@ -402,14 +402,16 @@ test('009/FR-019, 009/AC-019.13 an edit can assign an unused category and exclud
   const peptideId = randomUUID();
   const unused = randomUUID();
   const peptideCategory = randomUUID();
+  const secondUnused = randomUUID();
   const name = `Categoria revisada ${suffix}`;
   const owner = await db();
   try {
     await owner.query(
       `INSERT INTO product_categories (id, slug, name_pt, name_en)
-       VALUES ($1, $2, $3, $3), ($4, $5, $6, $6)`,
+       VALUES ($1, $2, $3, $3), ($4, $5, $6, $6), ($7, $8, $9, $9)`,
       [unused, `unused-${suffix}`, `Sem produto ${suffix}`,
-        peptideCategory, `peptide-only-${suffix}`, `Só peptídeo ${suffix}`],
+        peptideCategory, `peptide-only-${suffix}`, `Só peptídeo ${suffix}`,
+        secondUnused, `second-unused-${suffix}`, `Outra categoria ${suffix}`],
     );
     await ([
       [id, 'steroid', null], [peptideId, 'peptide', peptideCategory],
@@ -438,12 +440,24 @@ test('009/FR-019, 009/AC-019.13 an edit can assign an unused category and exclud
     await expect.poll(async () => (await owner.query<{ category_id: string }>('SELECT category_id FROM products WHERE id = $1', [id])).rows[0]?.category_id).toBe(unused);
     await page.goto(`${backoffice}/catalogo/${id}`);
     await expect(page.getByLabel('Categoria', { exact: true })).toHaveValue(unused);
+    const selection = page.locator('select[name="categoryId"]');
+    await selection.selectOption(secondUnused);
+    await page.getByTestId('language-switch').click();
+    await expect(selection).toHaveValue(secondUnused);
+    await page.getByTestId('language-switch').click();
+    await expect(selection).toHaveValue(secondUnused);
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await expect.poll(async () => (await owner.query<{ category_id: string }>('SELECT category_id FROM products WHERE id = $1', [id])).rows[0]?.category_id).toBe(secondUnused);
     await expect(page.getByLabel('Categoria', { exact: true }).getByRole('option', {
       name: `Só peptídeo ${suffix}`, exact: true,
     })).toHaveCount(0);
   } finally {
     await owner.query('DELETE FROM products WHERE id = ANY($1::uuid[])', [[id, peptideId]]);
-    await owner.query('DELETE FROM product_categories WHERE id = ANY($1::uuid[])', [[unused, peptideCategory]]);
+    await owner.query(
+      'DELETE FROM product_categories WHERE id = ANY($1::uuid[])',
+      [[unused, peptideCategory, secondUnused]],
+    );
     await owner.end();
   }
 });

@@ -64,6 +64,9 @@ grep -rqF "$NEXT_PUBLIC_APP_URL" "$release/apps/site/.next/static" || fail "the 
 (cd "$release/packages/adapters" \
   && bun -e 'const { default: argon2 } = await import("argon2"); if (!await argon2.verify(await argon2.hash("x"), "x")) process.exit(1);') \
   || fail "argon2 does not work"
+# The gates run with the dependencies of development too, so only this finds one that production lacks.
+(cd "$release/apps/api" && bun --no-env-file -e 'await import("./src/application.ts"); process.exit(0);') \
+  || fail "the API does not load with the dependencies of production"
 
 name="xnurse-$commit.tar.zst"
 tar -C "$work" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${SOURCE_DATE_EPOCH:-0}" \
