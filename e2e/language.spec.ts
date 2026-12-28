@@ -216,7 +216,7 @@ test('AC-007.1 a missing translation falls back and the rest of the page stays i
   await page.goto('/hoje');
   await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-  await expect(page.getByTestId('language-selector')).toContainText('Idioma desta área');
+  await expect(page.getByTestId('language-selector').locator('.sr-only')).toHaveText('Idioma desta área');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
@@ -230,17 +230,16 @@ test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, r
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByTestId('language-selector')).toBeVisible();
-  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).focus();
-  await page.keyboard.press('Enter');
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await scan(page);
 
   await page.goto(`${site}/pt/peptides`);
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(page.getByTestId('language-selector')).toBeVisible();
-  await page.getByTestId('language-selector').getByRole('link', { name: 'EN' }).focus();
-  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /^(Abrir menu|Open menu)$/u }).press('Enter');
+  await expect(page.getByTestId('language-selector-menu')).toBeVisible();
+  await page.getByTestId('language-selector-menu').getByRole('link', { name: 'EN' }).press('Enter');
   await expect(page).toHaveURL(/\/en\/peptides/u);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await scan(page);

@@ -42,17 +42,6 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
          ('${otherId}', 'other@example.com', 'Davi', 'CRN', 'BR', '54321', 'pending', now(),
           NULL, NULL)`,
     );
-    await database.query(
-      `CREATE TABLE IF NOT EXISTS professional_trusted_devices (
-         token_hash text PRIMARY KEY,
-         professional_id uuid NOT NULL REFERENCES professional_accounts (id) ON DELETE CASCADE,
-         created_at timestamptz NOT NULL,
-         expires_at timestamptz NOT NULL
-       )`,
-    );
-    await database.query(
-      'GRANT SELECT, INSERT, UPDATE, DELETE ON professional_trusted_devices TO app_auth',
-    );
   }, 60_000);
 
   afterAll(async () => {
@@ -125,7 +114,6 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
     )).toBe(false);
     expect(await store.revokeInvitation('other@example.com')).toBe(true);
     expect(await store.revokeInvitation('missing@example.com')).toBe(false);
-    expect(await store.setPassword('missing-link', passwordHash, now)).toBe(false);
     expect(await store.requestForAccount({
       id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
       accountId,
@@ -148,17 +136,16 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
     expect(await store.passwordHash(otherId)).toBeNull();
   });
 
-  it('holds and clears a leftover trusted device', async () => {
+  it('refuses leftover professional password and trusted-device ports (021/FR-020)', async () => {
     const deviceHash = 'e'.repeat(64);
-    expect(await store.trustedDeviceHolds(deviceHash, professionalId, now)).toBe(false);
-    await store.saveTrustedDevice(
+    await expect(store.setPassword('missing-link', passwordHash, now)).rejects.toThrow();
+    await expect(store.trustedDeviceHolds(deviceHash, professionalId, now)).rejects.toThrow();
+    await expect(store.saveTrustedDevice(
       deviceHash,
       professionalId,
       now,
       new Date(now.getTime() + 86_400_000),
-    );
-    expect(await store.trustedDeviceHolds(deviceHash, professionalId, now)).toBe(true);
-    await store.clearTrustedDevices(professionalId);
-    expect(await store.trustedDeviceHolds(deviceHash, professionalId, now)).toBe(false);
+    )).rejects.toThrow();
+    await expect(store.clearTrustedDevices(professionalId)).rejects.toThrow();
   });
 });

@@ -42,7 +42,7 @@ function RegistrationStatus({ me }: { me: ProfessionalMe }) {
   );
 }
 
-/** A signed-in customer asks to become a professional (033/FR-016, 021/FR-021). */
+/** A signed-in customer asks to become a professional (021/FR-021). */
 export function ProfessionalRequestCard({ token }: { token: string }) {
   const client = useQueryClient();
   const me = useQuery({
