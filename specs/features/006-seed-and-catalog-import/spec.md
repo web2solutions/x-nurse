@@ -1,10 +1,23 @@
 # Spec 006: Seed and catalog import
 
-- **Status:** Approved
+- **Status:** Implementing (approved by Eduardo Almeida on 2026-12-06)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-28
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) §8 Product and Public product guide, [spec 003](../003-backoffice/spec.md) (catalog editing), [spec 005](../005-public-site/spec.md) (public site), XNU-231
+
+### Implementation evidence (XNU-231)
+
+The command and several snapshot paths are implemented, but the complete acceptance
+matrix remains open in [tasks.md](tasks.md). The 2026-12-09 amendment permits the
+compound and food files and FR-024 permits SARM, supply and stack files; that is not
+a blanket retirement of the source, image, checklist, password or preflight rules
+below. Unproved requirements remain required until implemented or explicitly amended.
+This documentation reconciliation changes no runtime behavior.
+
+Read the original production refusal alongside the later explicit demo exception in
+FR-023 and 035/FR-004. Without `DEMO_PASSWORD`, production still omits demo data.
+The own-server demo uses that separate password, never the fixed local password.
 
 ## 1. Problem
 
@@ -183,3 +196,4 @@ None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements 
 | 2026-12-13 | Owner: the demo stocks twelve customers, with confirmed doses, one pending dose, a finished session, measurements, and fourteen weight days (FR-023) | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025: public guide text stays informational. A personal suggestion stays in the signed-in area. | Grok Build for Eduardo Almeida |
 | 2026-12-27 | Owner: the first release on the own server has the demo data and an account of every user type, with a password of its own (FR-023, 035/FR-004) | Claude Code for Eduardo Almeida |
+| 2026-12-28 | Status aligned to partial implementation. tasks.md now distinguishes snapshot, glossary, account, report and browser evidence without retiring unimplemented approved requirements (XNU-231). | Codex |
