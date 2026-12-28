@@ -124,3 +124,4 @@ None.
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-27 | Created. The owner asked for static pages, a Redis cache in a class of its own, and events after each write, and approved the plan on the same day | Claude Code for Eduardo Almeida |
+| 2026-12-28 | Source of the approval, asked for by the review of the pull request 352. The owner wrote on 2026-12-27: "site nao sera mais dinamico, tera paginas publicas estaticas e geradas automaticamente e manualmente no backoffice. os end points de leitura vao ter uma camada de cache usando o redis. deve se criar uma classe pra isso. cache expira no ttl padrao e eventos disparados apos escrita vao triggar a limpeza do cache especifico". The owner then approved the plan "Site público estático e cache Redis nas leituras" in the session. The plan says that its approval is also the approval of this spec, of its amendments, and of decisions 0066 and 0067 | Claude Code for Eduardo Almeida |
