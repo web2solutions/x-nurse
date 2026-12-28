@@ -39,6 +39,16 @@ import { RecommendationForm } from './recommendation-form';
 import { LoadBar, PanelSkeleton } from '../load-state';
 
 type Translate = (pt: string, en: string) => string;
+type NativeInvalidControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+type SheetReadSource = 'categories' | 'product' | 'citations' | 'provenance' | 'history';
+type SheetReadFailure = { source: SheetReadSource; failure: unknown };
+const sheetReadLabels: Record<SheetReadSource, readonly [string, string]> = {
+  categories: ['Categorias', 'Categories'],
+  product: ['Ficha', 'Sheet'],
+  citations: ['Citações', 'Citations'],
+  provenance: ['Proveniência', 'Provenance'],
+  history: ['Histórico', 'History'],
+};
 
 function provenanceIssueText(outcome: string, field: string, t: Translate): string {
   if (outcome === 'gap') return missingFact(field, t);
@@ -277,7 +287,7 @@ function ProductEditor() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[] | null>(null);
   const [categoryUsageFailure, setCategoryUsageFailure] = useState<unknown>(null);
-  const [sheetReadFailure, setSheetReadFailure] = useState<unknown>(null);
+  const [sheetReadFailures, setSheetReadFailures] = useState<SheetReadFailure[]>([]);
   const [chosenType, setChosenType] = useState<ProductType | ''>('');
   const [prepRows, setPrepRows] = useState<PrepRow[]>(prepRowsOf(null));
   const prepChanged = useRef(false);
@@ -307,6 +317,7 @@ function ProductEditor() {
     field: string; valueId: string; revision: number;
   } | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
+  const nativeInvalid = useRef<NativeInvalidControl | null>(null);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   // Guide sections beyond summary/description (003/FR-007): controlled, so the per-language
   // preview renders the text on the screen, not the last saved draft.
@@ -358,25 +369,36 @@ function ProductEditor() {
     syringeChanged.current = false;
   };
 
+  const clearReadFailure = (source: SheetReadSource) => {
+    setSheetReadFailures((current) => current.filter((entry) => entry.source !== source));
+  };
+  const showReadFailure = (source: SheetReadSource, failure: unknown) => {
+    setSheetReadFailures((current) => [
+      ...current.filter((entry) => entry.source !== source), { source, failure },
+    ]);
+  };
+
   useEffect(() => {
     if (!session) {
       return undefined;
     }
     let live = true;
-    setSheetReadFailure(null);
     const generation = reloadGeneration.current + 1;
     reloadGeneration.current = generation;
     void api.adminCategories(session.token).then((rows) => {
-      if (live) setCategories(rows);
+      if (live) {
+        setCategories(rows);
+        clearReadFailure('categories');
+      }
     }, (failure: unknown) => {
-      if (live) setSheetReadFailure(failure);
+      if (live) showReadFailure('categories', failure);
     });
     if (!creating) {
       if (!dirtyRef.current) {
         void api.adminProduct(session.token, id).then((saved) => {
-          if (generation !== reloadGeneration.current || dirtyRef.current) {
-            return;
-          }
+          if (generation !== reloadGeneration.current) return;
+          clearReadFailure('product');
+          if (dirtyRef.current) return;
           setProduct(saved);
           replacePreparation(saved);
           hydrateGuide(saved);
@@ -384,7 +406,7 @@ function ProductEditor() {
           if (generation !== reloadGeneration.current) {
             return;
           }
-          setSheetReadFailure(failure);
+          showReadFailure('product', failure);
         });
       }
       setCitations(null);
@@ -395,12 +417,13 @@ function ProductEditor() {
         }
         setCitations(rows);
         setCitationsReading(false);
+        clearReadFailure('citations');
       }, (failure: unknown) => {
         if (!live) {
           return;
         }
         setCitationsReading(false);
-        setSheetReadFailure(failure);
+        showReadFailure('citations', failure);
       });
       if (canWriteCatalog(session.roles)) {
         setProvenanceReady(false);
@@ -413,6 +436,7 @@ function ProductEditor() {
             setProvenance(view);
             setProvenanceReady(true);
             setProvenanceReading(false);
+            clearReadFailure('provenance');
           }, (failure: unknown) => {
             if (generation !== reloadGeneration.current) {
               return;
@@ -420,7 +444,7 @@ function ProductEditor() {
             setProvenance({ values: [], fields: [], identityPairs: [] });
             setProvenanceReady(true);
             setProvenanceReading(false);
-            setSheetReadFailure(failure);
+            showReadFailure('provenance', failure);
           });
       } else {
         setProvenanceReady(true);
@@ -433,12 +457,13 @@ function ProductEditor() {
         }
         setHistory(rows);
         setHistoryReading(false);
+        clearReadFailure('history');
       }, (failure: unknown) => {
         if (generation !== reloadGeneration.current) {
           return;
         }
         setHistoryReading(false);
-        setSheetReadFailure(failure);
+        showReadFailure('history', failure);
       });
     }
     return () => {
@@ -502,6 +527,8 @@ function ProductEditor() {
     const generation = reloadGeneration.current + 1;
     reloadGeneration.current = generation;
     const saved = await api.adminProduct(token, productId);
+    if (generation !== reloadGeneration.current) return saved;
+    clearReadFailure('product');
     if (canWriteCatalog(session?.roles ?? [])) {
       setProvenanceReading(true);
     }
@@ -518,6 +545,7 @@ function ProductEditor() {
       if (view) {
         setProvenance(view);
         setProvenanceReady(true);
+        clearReadFailure('provenance');
       }
       setReloadFailed(false);
       return saved;
@@ -575,9 +603,11 @@ function ProductEditor() {
           }
           setHistory(rows);
           setHistoryReading(false);
-        }, () => {
+          clearReadFailure('history');
+        }, (failure: unknown) => {
           if (generation === reloadGeneration.current) {
             setHistoryReading(false);
+            showReadFailure('history', failure);
           }
         });
         setRecommendationRevision((current) => current + 1);
@@ -749,6 +779,17 @@ function ProductEditor() {
     // Jump when a refusal names a field. A later tab click stays on the tab the operator chose.
   }, [go, invalid, location.pathname, location.search]);
 
+  // Native validation happens before submit. Reveal the first invalid field before focusing it.
+  useEffect(() => {
+    const field = nativeInvalid.current;
+    if (!field || field.closest('[hidden]')) return;
+    for (let ancestor = field.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+    }
+    nativeInvalid.current = null;
+    field.focus();
+  }, [invalid, location.hash]);
+
   const trailType = product?.type ?? (presetType || null);
   const trailDomain = trailType ? domainOfType(trailType) : null;
   useOfficeTrailLabel(trailDomain
@@ -760,7 +801,8 @@ function ProductEditor() {
     : null);
 
   if (!creating && !product) {
-    const failure = sheetReadFailure !== null ? catalogFailure(sheetReadFailure, t) : message?.text;
+    const productFailure = sheetReadFailures.find((entry) => entry.source === 'product');
+    const failure = productFailure ? catalogFailure(productFailure.failure, t) : message?.text;
     return failure
       ? <p role="alert" className="text-sm text-muted">{failure}</p>
       : <PanelSkeleton label={t('Carregando a ficha', 'Loading the sheet')} />;
@@ -924,11 +966,13 @@ function ProductEditor() {
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
       ) : null}
-      {sheetReadFailure !== null ? (
-        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-          {catalogFailure(sheetReadFailure, t)}
+      {sheetReadFailures.map(({ source, failure }) => (
+        <p key={source} role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          {t(sheetReadLabels[source][0], sheetReadLabels[source][1])}
+          {': '}
+          {catalogFailure(failure, t)}
         </p>
-      ) : null}
+      ))}
       {categoryUsageFailure !== null ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
           {catalogFailure(categoryUsageFailure, t)}
@@ -947,9 +991,11 @@ function ProductEditor() {
                 const rows = await api.adminProductHistory(session.token, product.id);
                 if (generation === reloadGeneration.current) {
                   setHistory(rows);
+                  clearReadFailure('history');
                 }
-              } catch {
+              } catch (failure) {
                 // A failed history read keeps the versions already on screen.
+                if (generation === reloadGeneration.current) showReadFailure('history', failure);
               }
               setRecommendationRevision((current) => current + 1);
               if (sitePendingRef.current && sitePendingTextRef.current) {
@@ -996,6 +1042,22 @@ function ProductEditor() {
       <form
         key={product?.updatedAt ?? 'new'}
         onSubmit={save}
+        onInvalidCapture={(event) => {
+          // Other invalid controls fire in the same validation pass; the first one owns focus.
+          event.preventDefault();
+          const field = event.target;
+          if (nativeInvalid.current || !(field instanceof HTMLInputElement
+            || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+          const first = Array.from(event.currentTarget.elements).find((control) => (
+            (control instanceof HTMLInputElement || control instanceof HTMLSelectElement
+              || control instanceof HTMLTextAreaElement)
+              && control.willValidate && !control.validity.valid
+          ));
+          if (field !== first) return;
+          nativeInvalid.current = field;
+          setFailureCode(null);
+          setInvalid([field.name]);
+        }}
         onChange={() => { setDirty(true); setInvalid([]); setFailureCode(null); }}
         className="space-y-6"
       >
@@ -1012,7 +1074,6 @@ function ProductEditor() {
                 name="type"
                 required
                 defaultValue=""
-                onInvalid={() => setInvalid(['type'])}
                 onChange={(event) => {
                   const next = productTypes.find((type) => type === event.target.value) ?? '';
                   setChosenType(next);
@@ -1079,7 +1140,7 @@ function ProductEditor() {
               >{(fieldId) => <Input id={fieldId} name={name} maxLength={120} defaultValue={product?.facts[name] ?? ''} />}</Field>
             ))}
             {primaryShelves.map(([name, label]) => (
-              <Field key={name} label={label}>
+              <Field key={name} label={label} error={fieldError(name, invalid, failureCode, t)}>
                 {(fieldId) => (
                   <Input
                     id={fieldId}
@@ -1095,7 +1156,7 @@ function ProductEditor() {
             ))}
             {(sheetType === 'supplement' || sheetType === 'supply')
               && (present(product?.profile.doseFrequency) || (sheetType === 'supplement' && !isMonograph)) ? (
-                <Field label={t('Frequência', 'Frequency')}>
+                <Field label={t('Frequência', 'Frequency')} error={fieldError('doseFrequency', invalid, failureCode, t)}>
                   {(fieldId) => (
                     <Input
                       id={fieldId}
@@ -1128,7 +1189,7 @@ function ProductEditor() {
           <Card hidden={sheetTab !== 'dados-de-uso'}>
             <CardHeader><CardTitle>{t('Ciclo do protocolo', 'Protocol cycle')}</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-3">
-              <Field label={t('Frequência', 'Frequency')}>
+              <Field label={t('Frequência', 'Frequency')} error={fieldError('doseFrequency', invalid, failureCode, t)}>
                 {(fieldId) => (
                   <Input
                     id={fieldId}
@@ -1138,7 +1199,7 @@ function ProductEditor() {
                   />
                 )}
               </Field>
-              <Field label={t('Ciclo mínimo (semanas)', 'Minimum cycle (weeks)')}>
+              <Field label={t('Ciclo mínimo (semanas)', 'Minimum cycle (weeks)')} error={fieldError('cycleMinWeeks', invalid, failureCode, t)}>
                 {(fieldId) => (
                   <Input
                     id={fieldId}
@@ -1150,7 +1211,7 @@ function ProductEditor() {
                   />
                 )}
               </Field>
-              <Field label={t('Ciclo máximo (semanas)', 'Maximum cycle (weeks)')}>
+              <Field label={t('Ciclo máximo (semanas)', 'Maximum cycle (weeks)')} error={fieldError('cycleMaxWeeks', invalid, failureCode, t)}>
                 {(fieldId) => (
                   <Input
                     id={fieldId}

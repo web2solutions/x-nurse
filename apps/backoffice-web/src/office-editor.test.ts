@@ -470,6 +470,41 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('009/T-038 reveals and focuses the first native-invalid field without losing other tabs', async () => {
+    await visit('/catalogo/novo', createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'select[name="type"]');
+      await press(host, 'Textos');
+      await enter(host, 'textarea[name="summary.pt"]', 'Rascunho preservado.');
+      const name = field(host, 'input[name="name"]');
+      const slug = field(host, 'input[name="slug"]');
+      const typeSelect = control(host, 'select[name="type"]');
+      const first = new Event('invalid', { cancelable: true });
+      await act(async () => {
+        name.dispatchEvent(first);
+        slug.dispatchEvent(new Event('invalid', { cancelable: true }));
+        typeSelect.dispatchEvent(new Event('invalid', { cancelable: true }));
+      });
+      expect(first.defaultPrevented).toBe(true);
+      expect(name.closest('[hidden]')).toBeNull();
+      expect(document.activeElement).toBe(name);
+      expect(name.getAttribute('aria-invalid')).toBe('true');
+      expect(slug.getAttribute('aria-invalid')).toBeNull();
+      expect(typeSelect.getAttribute('aria-invalid')).toBeNull();
+      // React may focus between the native invalid events of one validation round.
+      await act(async () => { typeSelect.dispatchEvent(new Event('invalid', { cancelable: true })); });
+      expect(document.activeElement).toBe(name);
+      expect(name.getAttribute('aria-invalid')).toBe('true');
+      expect(typeSelect.getAttribute('aria-invalid')).toBeNull();
+      await enter(host, 'input[name="name"]', 'Nome preenchido');
+      await press(host, 'Textos');
+      expect(field(host, 'textarea[name="summary.pt"]').value).toBe('Rascunho preservado.');
+      await act(async () => { slug.dispatchEvent(new Event('invalid', { cancelable: true })); });
+      expect(slug.closest('[hidden]')).toBeNull();
+      expect(document.activeElement).toBe(slug);
+      expect(host.querySelector('[role="dialog"]')).toBeNull();
+    });
+  });
+
   test('003/FR-006 keeps a new product in draft until its translations exist', async () => {
     await visit('/catalogo/novo', createElement(ProductEditorPage), async (host) => {
       await waitFor(host, 'select[name="type"]');
@@ -893,7 +928,11 @@ describe('024/AC-006.2 office edits on the local API', () => {
         };
         await retryGone();
         expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
-        expect(host.textContent).not.toContain('O catálogo não respondeu');
+        const readErrors = [...host.querySelectorAll('[role=alert]')]
+          .map((node) => node.textContent ?? '')
+          .filter((text) => text.includes('O catálogo não respondeu'));
+        expect(readErrors).toHaveLength(1);
+        expect(readErrors[0]).toContain('Histórico: O catálogo não respondeu');
         expect(host.textContent).not.toContain('A tela foi atualizada.');
         expect(control(host, '[data-testid="product-history-list"]').textContent)
           .toContain('Versão');
@@ -910,6 +949,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
         await waitText(host, /O catálogo não respondeu/u);
         await press(host, 'Tentar de novo');
         await waitText(host, /A tela foi atualizada/u);
+        expect(host.textContent).not.toContain('Histórico: O catálogo não respondeu');
       } finally {
         globalThis.fetch = original;
       }
