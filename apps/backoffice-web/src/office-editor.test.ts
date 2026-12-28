@@ -4,7 +4,9 @@ import {
 import {
   act, createElement, useEffect, type ReactElement, type ReactNode,
 } from 'react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import {
+  createMemoryRouter, Link, RouterProvider, type RouteObject,
+} from 'react-router';
 import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
@@ -43,8 +45,9 @@ function Operator({
 async function visit(
   path: string,
   page: ReactElement,
-  exercise: (host: HTMLElement) => Promise<void>,
+  exercise: (host: HTMLElement, router: ReturnType<typeof createMemoryRouter>) => Promise<void>,
   profile?: Profile,
+  destinations: RouteObject[] = [],
 ) {
   const { createRoot } = await import('react-dom/client');
   const host = document.createElement('div');
@@ -52,6 +55,7 @@ async function visit(
   const root = createRoot(host);
   const router = createMemoryRouter([
     { path: '/catalogo/:id', element: page },
+    ...destinations,
     { path: '*', element: page },
   ], { initialEntries: [path] });
   try {
@@ -62,7 +66,7 @@ async function visit(
         createElement(Operator, profile, createElement(RouterProvider, { router })),
       )));
     });
-    await exercise(host);
+    await exercise(host, router);
   } finally {
     await act(async () => root.unmount());
     router.dispose();
@@ -503,6 +507,143 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(document.activeElement).toBe(slug);
       expect(host.querySelector('[role="dialog"]')).toBeNull();
     });
+  });
+
+  test('003/FR-023 T-040 a language switch keeps a pending row save refresh alive', async () => {
+    const source = await client.adminProduct(api.operatorToken, firstProduct);
+    const name = 'Locale pending row';
+    const savedName = `${name} saved`;
+    const owned = await client.adminCreateProduct(api.operatorToken, {
+      name,
+      slug: 'locale-pending-row',
+      type: 'peptide',
+      categoryId,
+      facts: source.facts,
+      texts: {},
+    });
+    const send = globalThis.fetch;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let started = () => {};
+    const pending = new Promise<void>((resolve) => { started = resolve; });
+    let write: Promise<Response> | null = null;
+    const deliver = (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method !== 'PUT' || !String(input).endsWith(`/v1/admin/catalog/products/${owned.id}`)) {
+        return send(input, init);
+      }
+      started();
+      write = gate.then(() => send(input, init));
+      return write;
+    };
+    const previous = localStorage.getItem('x-nurse.backoffice.language');
+    try {
+      globalThis.fetch = Object.assign(deliver, { preconnect: send.preconnect });
+      const page = createElement(
+        'section',
+        null,
+        createElement(LanguageSwitch),
+        createElement(CatalogDomainPage),
+      );
+      await visit('/farmacologia/peptideos', page, async (host) => {
+        await waitFor(host, '[data-testid="catalog-table"]');
+        await enter(host, 'input[type="search"]', name);
+        await click(host, 'button[aria-label="Abrir linha"]');
+        await press(host, 'Edição');
+        await enter(host, 'input[name="name"]', savedName);
+        await press(host, 'Salvar');
+        await acceptWrite();
+        await act(async () => pending);
+        await click(host, '[data-testid="language-switch"]');
+        await untilRemoved(host, '[role="progressbar"]');
+        expect((await client.adminProduct(api.operatorToken, owned.id)).name).toBe(name);
+        await act(async () => { release(); await write; });
+        await waitText(control(host, '[data-testid="catalog-table"]'), new RegExp(savedName, 'u'));
+        expect((await client.adminProduct(api.operatorToken, owned.id)).name).toBe(savedName);
+      });
+    } finally {
+      release();
+      globalThis.fetch = send;
+      if (previous === null) localStorage.removeItem('x-nurse.backoffice.language');
+      else localStorage.setItem('x-nurse.backoffice.language', previous);
+      document.documentElement.lang = 'pt-BR';
+    }
+  });
+
+  test.each(['cancel', 'discard'])('003/FR-006 T-041 a %s decision owns a delayed create before destination commit', async (decision) => {
+    const send = globalThis.fetch;
+    let releaseWrite = () => {};
+    const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
+    let written = () => {};
+    const serverWrite = new Promise<void>((resolve) => { written = resolve; });
+    let releaseDestination = () => {};
+    const destinationGate = new Promise<void>((resolve) => { releaseDestination = resolve; });
+    let productId: string | null = null;
+    let writeResponse: Promise<Response> | null = null;
+    const deliver = (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = send(input, init);
+      if (init?.method !== 'POST' || !String(input).endsWith('/v1/admin/catalog/products')) return response;
+      writeResponse = response.then(async (answer) => {
+        expect(answer.status).toBe(201);
+        const saved: unknown = await answer.clone().json();
+        const savedId: unknown = typeof saved === 'object' && saved !== null ? Reflect.get(saved, 'id') : null;
+        if (typeof savedId !== 'string') throw new Error('Missing stored create id');
+        productId = savedId;
+        written();
+        await writeGate;
+        return answer;
+      });
+      return writeResponse;
+    };
+    try {
+      globalThis.fetch = Object.assign(deliver, { preconnect: send.preconnect });
+      const destination = '/farmacologia/peptideos';
+      const editor = createElement(
+        'section',
+        null,
+        createElement(Link, { to: destination }, 'Abrir destino'),
+        createElement(ProductEditorPage),
+      );
+      await visit('/catalogo/novo', editor, async (host, router) => {
+        await waitFor(host, 'select[name="type"]');
+        await select(host, 'type', 'peptide');
+        await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+        const name = `Pending create ${decision}`;
+        await enter(host, 'input[name="name"]', name);
+        await enter(host, 'input[name="slug"]', `pending-create-${decision}`);
+        await select(host, 'categoryId', categoryId);
+        await press(host, 'Salvar rascunho');
+        await acceptWrite();
+        await act(async () => serverWrite);
+        await click(host, `a[href="${destination}"]`);
+        await press(control(host, dialog), decision === 'cancel' ? 'Continuar editando' : 'Sair sem salvar');
+        if (decision === 'discard') {
+          expect(router.state.location.pathname).toBe('/catalogo/novo');
+          expect(router.state.navigation.location?.pathname).toBe(destination);
+          expect(field(host, 'input[name="name"]').value).toBe(name);
+        }
+        await act(async () => { releaseWrite(); await writeResponse; });
+        if (decision === 'discard') {
+          // The pending destination keeps the old editor mounted: passive cleanup has not run.
+          expect(router.state.navigation.location?.pathname).toBe(destination);
+          await act(async () => { releaseDestination(); });
+          await waitFor(host, '[data-testid="accepted-destination"]');
+          expect(router.state.location.pathname).toBe(destination);
+        } else {
+          await waitText(host, /Rascunho salvo\./u);
+          expect(router.state.location.pathname).toBe(`/catalogo/${productId}`);
+        }
+        if (!productId) throw new Error('Missing real persisted create');
+        expect((await client.adminProduct(api.operatorToken, productId)).name).toBe(name);
+      }, undefined, [{
+        path: destination,
+        loader: async () => { await destinationGate; return null; },
+        element: createElement('h1', { 'data-testid': 'accepted-destination' }, 'Destino aceito'),
+      }]);
+    } finally {
+      releaseWrite();
+      releaseDestination();
+      globalThis.fetch = send;
+    }
   });
 
   test('003/FR-006 keeps a new product in draft until its translations exist', async () => {
