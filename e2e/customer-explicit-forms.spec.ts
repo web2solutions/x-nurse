@@ -20,7 +20,7 @@ test('customer forms start empty and name every field (explicit values)', async 
   await page.goto('/pedidos');
   await expect(page.getByLabel('mg por unidade')).toHaveValue('');
 
-  await page.goto('/nutricao');
+  await page.goto('/nutricao?parte=dia');
   // 014/FR-013: the product never fills in an amount of water for the member.
   await page.getByTestId('water-goal-open').click();
   await expect(page.getByTestId('water-goal')).toHaveValue('');
