@@ -1,9 +1,9 @@
 # Spec 032: Language English and Portuguese
 
-- **Status:** Approved by the owner on 2026-12-25
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-25
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-28
 - **Related:** [005 Public site](../005-public-site/spec.md), [001 MVP domain](../001-mvp-domain/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [021 Professional access](../021-nutrition-access-barcode-photo/spec.md), [033 Professional clinic](../033-professional-clinic/spec.md), [decision 0027](../../decisions/0027-product-english-only.md), [decision 0061](../../decisions/0061-bilingual-site-and-customer-area.md), XNU-349
 
 ## 1. Problem
@@ -133,3 +133,4 @@ None. On 2026-12-25 the owner decided that the product offers English and Portug
 | --- | --- | --- |
 | 2026-12-25 | Created from the owner's request for English and Portuguese with a shell selector. Numbered 032 because 031 is already the rising-X identity work in another worktree. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Approved by the owner with the word "sim". | Eduardo Almeida |
+| 2026-12-28 | Implemented. Playwright `e2e/language.spec.ts` proves AC-001.1–AC-008.1 and NFR-002. Status Done. | Cursor for Eduardo Almeida |

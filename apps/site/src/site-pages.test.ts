@@ -114,7 +114,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       'guia/insumos/page.tsx': '/pt/guide/harm-control',
       'insumos/page.tsx': '/pt/harm-control',
       'insumos/[slug]/page.tsx': '/pt/harm-control/cobertura-insumo',
-      'insumos/comparar/[pair]/page.tsx': `/pt/harm-control/comparar/${pair}`,
+      'insumos/comparar/[pair]/page.tsx': `/pt/harm-control/compare/${pair}`,
     };
     await each(files, async (file) => {
       const relative = path.relative(path.join(process.cwd(), 'apps/site/src/app'), file);
@@ -226,7 +226,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       await act(async () => { root.render(inPortuguese(view)); });
       const comparison = host.querySelector('[data-testid="suggested-pairs"] a');
       expect(comparison?.textContent).toMatch(/BPC-157 vs TB-500/u);
-      expect(comparison?.getAttribute('href')).toBe('/pt/peptides/comparar/bpc-157-vs-tb-500');
+      expect(comparison?.getAttribute('href')).toBe('/pt/peptides/compare/bpc-157-vs-tb-500');
       expect(host.querySelector('h1')?.textContent).toContain('Peptídeos');
       expect(host.querySelectorAll('dl[aria-label="Números do catálogo"] dt').length).toBe(4);
       expect(host.textContent).toContain('2 publicados');

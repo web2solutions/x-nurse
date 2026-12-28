@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
 import { origins } from './origins';
 import {
   api, bearer, db, memberToken, newEmail, readDay, resetAttempts, signUpMember,
@@ -10,6 +11,20 @@ import { memberPassword } from './training-support';
 // Real screen, real API, real Postgres.
 
 const { site } = origins;
+
+async function scan(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((animation) => (
+      animation.finished.catch(() => undefined)
+    )));
+  });
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
+  expect(await page.evaluate(() => (
+    document.documentElement.scrollWidth - document.documentElement.clientWidth
+  ))).toBeLessThanOrEqual(0);
+}
 
 test.beforeEach(async () => {
   const client = await db();
@@ -100,6 +115,12 @@ test('AC-004.1 AC-006.1 the site switch keeps the catalog page and declares the 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/peptides$/u);
     await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/peptides$/u);
+    await page.goto(`${site}/en/peptides/compare/5-amino-1mq-vs-ace-031`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/peptides\/compare\/5-amino-1mq-vs-ace-031$/u);
+    await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/peptides\/compare\/5-amino-1mq-vs-ace-031$/u);
+    await page.goto(`${site}/en/stacks/aesthetic-lean-bulk-sarm`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/stacks\/aesthetic-lean-bulk-sarm$/u);
+    await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/stacks\/aesthetic-lean-bulk-sarm$/u);
   } finally {
     await published.archive();
   }
@@ -197,4 +218,30 @@ test('AC-007.1 a missing translation falls back and the rest of the page stays i
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await expect(page.getByTestId('language-selector')).toContainText('Idioma desta área');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const email = newEmail('language-a11y');
+  await signUpMember(request, email);
+  await signIn(page, email);
+  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/hoje');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByTestId('language-selector')).toBeVisible();
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await scan(page);
+
+  await page.goto(`${site}/pt/peptides`);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByTestId('language-selector')).toBeVisible();
+  await page.getByTestId('language-selector').getByRole('link', { name: 'EN' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/en\/peptides/u);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await scan(page);
 });

@@ -1,9 +1,9 @@
 # Spec 033: Professional clinic
 
-- **Status:** Approved by the owner on 2026-12-25
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-25
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-28
 - **Related:** [009 Interface experience](../009-interface-experience/spec.md), [014 Nutrition follow-up](../014-nutrition-follow-up/spec.md), [021 Professional access](../021-nutrition-access-barcode-photo/spec.md), [023 Attendance](../023-controle-de-danos/spec.md), [025 Prescription suggestions](../025-personal-prescription/spec.md), [032 Language](../032-language-en-pt/spec.md), [decision 0040](../../decisions/0040-prescription-acceptance-and-sealing.md), [decision 0061](../../decisions/0061-bilingual-site-and-customer-area.md), XNU-350
 
 ## 1. Problem
@@ -167,3 +167,4 @@ None. On 2026-12-25 the owner asked for rich visual authorship of the profession
 | --- | --- | --- |
 | 2026-12-25 | Created from the owner's visual audit of the professional dashboard and patients, and from the decision that the professional may write granted nutrition sections. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Approved by the owner with the word "sim". | Eduardo Almeida |
+| 2026-12-28 | Implemented. Playwright `e2e/professional-clinic.spec.ts` proves AC-001.1–AC-015.1 and NFR-003. Status Done. | Cursor for Eduardo Almeida |

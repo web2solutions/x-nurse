@@ -13,6 +13,7 @@ import { siteLower, siteNumber, siteSay } from '../lib/site-say';
 import { catalog } from '../lib/catalog';
 import { requestLocale } from '../lib/site-request-locale';
 import SiteLocale from '../lib/site-locale';
+import { pageMeta } from '../lib/seo';
 import { initialOf } from '../lib/catalog-query';
 import {
   dietLabel, foodHref, foodNameGap, foodOtherName, foodShortcut, foodSorts, foodTitle,
@@ -554,14 +555,15 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
 }
 
 export async function foodMeta(id: string) {
-  const locale = await requestLocale();
-
   const page = await catalog.publicFoodPage(id);
   if (!page) {
     return {};
   }
   return {
-    title: page.namePt ?? page.nameEn ?? siteSay(locale, 'Alimento'),
+    ...await pageMeta(
+      page.namePt ?? page.nameEn ?? 'Alimento',
+      `/alimentos/${encodeURIComponent(id)}`,
+    ),
     robots: page.noindex ? { index: false } : { index: true },
   };
 }

@@ -305,7 +305,7 @@ test('XNU-154 the catalog page shows the curated pairs of the selected category 
   // The compare page compiles on demand under next dev; the client navigation commits the
   // address only once its payload arrives, which can outlast the default assertion wait.
   await expect(page).toHaveURL(
-    new RegExp(`/pt/peptides/comparar/par-${suffix}-(0-vs-par-${suffix}-1|1-vs-par-${suffix}-0)$`, 'u'),
+    new RegExp(`/pt/peptides/compare/par-${suffix}-(0-vs-par-${suffix}-1|1-vs-par-${suffix}-0)$`, 'u'),
     { timeout: 60_000 },
   );
   await expect(page.locator('[data-design="public-compare"]')).toBeVisible({ timeout: 60_000 });

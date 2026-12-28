@@ -9,6 +9,7 @@ import { siteSay } from '../lib/site-say';
 import { catalog } from '../lib/catalog';
 import { requestLocale } from '../lib/site-request-locale';
 import SiteLocale from '../lib/site-locale';
+import { pageMeta } from '../lib/seo';
 import { domainGuides } from '../lib/domain-guides';
 import { equipmentLabel, muscleLabel, muscleOf } from '../lib/training-scenes';
 import { BarStage } from './guides/bar-stage';
@@ -164,14 +165,15 @@ export async function TrainingProgramPage({ id }: { id: string }) {
 }
 
 export async function programMeta(id: string) {
-  const locale = await requestLocale();
-
   const page = await catalog.publicProgramPage(id);
   if (!page) {
     return {};
   }
   return {
-    title: page.values.find((value) => value.field === 'title')?.value ?? siteSay(locale, 'Programa de treino'),
+    ...await pageMeta(
+      page.values.find((value) => value.field === 'title')?.value ?? 'Programa de treino',
+      `/programas/${encodeURIComponent(id)}`,
+    ),
     robots: page.robots === 'index' ? { index: true } : { index: false },
   };
 }
@@ -245,7 +247,10 @@ export async function exerciseMeta(name: string) {
     return {};
   }
   return {
-    title: page.values.find((value) => value.field === 'name')?.value ?? name,
+    ...await pageMeta(
+      page.values.find((value) => value.field === 'name')?.value ?? name,
+      `/exercicios/${encodeURIComponent(name)}`,
+    ),
     robots: page.robots === 'index' ? { index: true } : { index: false },
   };
 }

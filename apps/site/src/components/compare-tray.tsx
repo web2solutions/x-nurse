@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
 import { GitCompare, X } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import { useSiteSay } from './site-locale-provider';
+import { useSiteLocale, useSiteSay } from './site-locale-provider';
 import { COMPARE_MAX, compareHref } from '../lib/compare';
+import SiteLocale from '../lib/site-locale';
 
 type Picked = { slug: string; name: string };
 
@@ -63,6 +64,7 @@ export function CompareToggle({
 
 /** The bar that collects picked items and opens the comparison page. */
 export function CompareTray({ scope, base }: { scope: string; base: string }) {
+  const locale = useSiteLocale();
   const say = useSiteSay();
 
   const picked = usePicked(scope);
@@ -83,7 +85,7 @@ export function CompareTray({ scope, base }: { scope: string; base: string }) {
       </ul>
       <button type="button" onClick={() => write(scope, [])} className="text-xs text-muted hover:text-foreground">{say('Limpar')}</button>
       {picked.length >= 2 ? (
-        <Link href={compareHref(picked.map((item) => item.slug), base)} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">{say('Comparar agora')}</Link>
+        <Link href={SiteLocale.publicPath(locale, compareHref(picked.map((item) => item.slug), base))} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">{say('Comparar agora')}</Link>
       ) : <span className="text-xs text-muted">{say('Escolha mais um')}</span>}
     </aside>
   );

@@ -20,6 +20,7 @@ const toEnglish: Record<string, string> = {
   stacks: 'stacks',
   'em-breve': 'coming-soon',
   reconstitucao: 'reconstitution',
+  comparar: 'compare',
   protocolo: 'protocol',
   agenda: 'calendar',
   molecula: 'molecule',

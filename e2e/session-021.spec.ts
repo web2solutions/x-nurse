@@ -242,7 +242,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(redirected?.url()).toContain('/pt/harm-control');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/controle de danos$/iu);
     const compared = await page.goto(`${site}/pt/insumos/comparar/a-vs-b`);
-    expect(compared?.url()).toContain('/pt/harm-control/comparar/a-vs-b');
+    expect(compared?.url()).toContain('/pt/harm-control/compare/a-vs-b');
     await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     await expect(page.getByRole('link', { name: 'Atendimento' })).toHaveCount(0);
 

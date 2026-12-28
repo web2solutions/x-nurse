@@ -22,7 +22,7 @@ test('the compare tray collects published products and opens the side-by-side pa
     const tray = page.getByRole('complementary', { name: 'Comparação' });
     await expect(tray).toContainText('2/4');
     await tray.getByRole('link', { name: 'Comparar agora' }).click();
-    await expect(page).toHaveURL(new RegExp(`/pt/peptides/comparar/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`/pt/peptides/compare/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
     await expect(page.locator('[data-design="public-compare"]')).toBeVisible();
     const row = page.getByRole('row', { name: /Meia-vida/u });
     await expect(row).toContainText('2 hours');

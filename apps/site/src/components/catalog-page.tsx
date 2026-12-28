@@ -304,7 +304,10 @@ export async function CatalogPage({ type, params }: {
                 {pairs.slice(0, 6).map((pair) => (
                   <li key={pair.id}>
                     <Link
-                      href={compareHref([pair.first.slug, pair.second.slug], publicBase)}
+                      href={SiteLocale.publicPath(
+                        locale,
+                        compareHref([pair.first.slug, pair.second.slug], base),
+                      )}
                       className="block rounded-lg border border-border px-3 py-2 text-xs leading-snug text-muted hover:bg-elevated hover:text-foreground"
                     >
                       {pair.first.name} <span className="text-primary">vs</span> {pair.second.name}

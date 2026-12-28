@@ -1,4 +1,7 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import {
   api, bearer, db, logInto, logWeight, member, newEmail, readDay, readyProfessional, resetAttempts,
   seedFoods, setProfile, shiftDay, signInMemberUi, signInProfessionalUi,
@@ -93,6 +96,20 @@ async function confirmGrant(
   return invited.grant.id;
 }
 
+async function scan(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((animation) => (
+      animation.finished.catch(() => undefined)
+    )));
+  });
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
+  expect(await page.evaluate(() => (
+    document.documentElement.scrollWidth - document.documentElement.clientWidth
+  ))).toBeLessThanOrEqual(0);
+}
+
 test.beforeEach(async () => {
   const client = await db();
   try {
@@ -103,9 +120,11 @@ test.beforeEach(async () => {
 });
 
 test('AC-009.1 AC-010.1 the professional logs food on a granted diary and the member sees it', async ({ page, request }) => {
+  test.setTimeout(90_000);
   const owner = await member(request, 'clinic-owner');
   const proName = `Clinic Pro ${Date.now()}`;
-  const proToken = await readyProfessional(request, newEmail('clinic-pro'), proName);
+  const proEmail = newEmail('clinic-pro');
+  const proToken = await readyProfessional(request, proEmail, proName);
   const [foodId] = await seedFoods([{
     namePt: 'Arroz clinic',
     category: 'Leguminosas',
@@ -113,43 +132,29 @@ test('AC-009.1 AC-010.1 the professional logs food on a granted diary and the me
       calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
     },
   }]);
-  const invited = await (await request.post(grantsPath, {
-    headers: bearer(owner.token),
-    data: { sections: ['diary'], periodDays: 90 },
-  })).json() as { token: string; grant: { id: string } };
-  expect((await request.post(`${api}/v1/professional/invitations`, {
-    headers: bearer(proToken), data: { token: invited.token },
-  })).status()).toBe(204);
-  expect((await request.put(`${grantsPath}/${invited.grant.id}/confirmation`, {
-    headers: bearer(owner.token), data: {},
-  })).ok()).toBe(true);
-
   await setProfile(request, owner.token, {
     biologicalSex: 'female', birthDay: '1990-01-01', heightCm: 165, activity: 'moderate',
   });
-  const { today } = await readDay(request, owner.token);
+  const grantId = await confirmGrant(request, owner.token, proToken, ['diary']);
 
-  const write = await request.put(`${api}/v1/professional/people/${invited.grant.id}/diary`, {
-    headers: bearer(proToken),
-    data: {
-      localDay: today,
-      mealSlot: 'lunch',
-      eatenAt: '12:00',
-      items: [{
-        foodId, ownFoodId: null, quantity: 120, unit: 'g',
-      }],
-    },
-  });
-  expect(write.status(), await write.text()).toBe(201);
-
-  const day = await readDay(request, owner.token);
-  expect(day.entries.some((entry) => entry.foodName?.includes('Arroz clinic'))).toBe(true);
+  await signInProfessionalUi(page, proEmail);
+  await page.goto(`/pacientes/${grantId}`);
+  await expect(page.getByTestId('granted-diary-write')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('professional-diary-food-id').fill(foodId!);
+  await page.getByTestId('professional-diary-grams').fill('120');
+  await page.getByTestId('professional-diary-save').click();
+  await expect.poll(async () => (
+    (await readDay(request, owner.token)).entries.some((entry) => entry.foodName?.includes('Arroz clinic'))
+  )).toBe(true);
 
   await signInMemberUi(page, owner.email);
+  await page.goto('/nutricao');
+  await expect(page.getByText('Arroz clinic')).toBeVisible();
   await page.goto('/nutricao/acessos');
   await expect(page.getByTestId('grant-history')).not.toContainText(/Opening the history/u);
   await expect(page.getByTestId('grant-history')).toContainText(proName, { timeout: 15_000 });
   await expect(page.getByTestId('grant-history')).toContainText(/diary|diário/iu);
+  await expect(page.getByTestId('grant-history').locator('time').first()).toHaveAttribute('datetime', /.+/u);
 });
 
 test('AC-015.1 dashboard copy follows the shell language', async ({ browser, request }) => {
@@ -158,9 +163,11 @@ test('AC-015.1 dashboard copy follows the shell language', async ({ browser, req
   await readyProfessional(request, email, 'Lang Pro');
   await signInProfessionalUi(page, email);
   await page.goto('/profissional');
-  await expect(page.getByRole('heading', { name: /Painel|Dashboard/u })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
   await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.getByTestId('language-selector').getByRole('button', { name: 'PT' }).click();
+  await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
 });
 
 test('AC-004.1 granted diary shows the nutrition plate', async ({ browser, request }) => {
@@ -677,11 +684,12 @@ test('AC-009.2 a grant without the diary refuses the diary write and leaves the 
   expect((await readDay(request, owner.token)).entries).toEqual(before);
 });
 
-test('AC-009.3 waiting, ended, and expired grants refuse a section write', async ({ request }) => {
+test('AC-009.3 waiting, ended, and expired grants refuse a section write', async ({ browser, request }) => {
   const waitingOwner = await member(request, 'clinic-wait-write');
   const endedOwner = await member(request, 'clinic-end-write');
   const expiredOwner = await member(request, 'clinic-expire-write');
-  const proToken = await readyProfessional(request, newEmail('clinic-refuse-pro'), 'Refuse Pro');
+  const proEmail = newEmail('clinic-refuse-pro');
+  const proToken = await readyProfessional(request, proEmail, 'Refuse Pro');
   const [foodId] = await seedFoods([{
     namePt: 'Bloqueio clinic',
     category: 'Leguminosas',
@@ -699,6 +707,18 @@ test('AC-009.3 waiting, ended, and expired grants refuse a section write', async
     headers: bearer(endedOwner.token),
   })).status()).toBe(204);
   await sql("UPDATE nutrition_grants SET expires_at = now() - interval '1 minute' WHERE id = $1", [expiredId]);
+
+  const page = await (await browser.newContext()).newPage();
+  await signInProfessionalUi(page, proEmail);
+  await page.goto(`/pacientes/${waiting.grant.id}`);
+  await expect(page.getByTestId('access-gone')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('granted-diary-write')).toHaveCount(0);
+  await page.goto(`/pacientes/${endedId}`);
+  await expect(page.getByTestId('access-gone')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('granted-diary-write')).toHaveCount(0);
+  await page.goto(`/pacientes/${expiredId}`);
+  await expect(page.getByTestId('access-gone')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('granted-diary-write')).toHaveCount(0);
 
   const write = async (grantId: string, token: string, dayToken: string) => {
     const { today } = await readDay(request, dayToken);
@@ -801,4 +821,35 @@ test('AC-013.1 a failed diary write shows the failure and does not claim the new
   expect((await readDay(request, owner.token)).entries.some((entry) => (
     entry.foodName?.includes('Falha clinic')
   ))).toBe(false);
+});
+
+test('NFR-003 clinic screens pass axe, keyboard, and 375 px', async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const owner = await member(request, 'clinic-a11y');
+  const proEmail = newEmail('clinic-a11y-pro');
+  const proToken = await readyProfessional(request, proEmail, 'A11y Pro');
+  const grantId = await confirmGrant(request, owner.token, proToken, ['diary', 'body']);
+  const page = await (await browser.newContext()).newPage();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signInProfessionalUi(page, proEmail);
+  await page.goto('/profissional');
+  await expect(page.getByRole('heading', { name: /Painel|Dashboard/u })).toBeVisible();
+  await scan(page);
+
+  await page.goto('/pacientes');
+  await expect(page.getByTestId('patient-search')).toBeVisible();
+  await page.getByTestId('patient-search').focus();
+  await expect(page.getByTestId('patient-search')).toBeFocused();
+  await scan(page);
+  await page.getByTestId(`person-${grantId}`).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/pacientes/${grantId}`, 'u'));
+  await expect(page.getByTestId('confidential')).toBeVisible();
+  await scan(page);
+
+  await page.getByRole('button', { name: /Start attendance|Iniciar atendimento/u }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: /Attendance|Atendimento/u })).toBeVisible();
+  await scan(page);
 });

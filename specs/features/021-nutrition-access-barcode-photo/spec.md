@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-28
 - **Related:** [008 Nutrition](../008-nutrition/spec.md), [014 Nutrition follow-up](../014-nutrition-follow-up/spec.md), [decision 0029](../../decisions/0029-label-photo-extraction.md), [decision 0032](../../decisions/0032-professional-access-barcode-meal-photo.md), [decision 0033](../../decisions/0033-meal-readers.md), XNU-188, XNU-254
 
 ## 1. Problem
@@ -20,7 +20,7 @@ several foods takes one search for each food. The owner decided the three on 202
 
 ## 3. Non-goals
 
-- A professional who writes in the member's diary, plan, target, or assessment. Spec 025 lets the professional write a prescription suggestion. Only the member accepts.
+- A professional who writes doses, protocols, inventory, training, lab results, or photos. Spec 025 lets the professional write a prescription suggestion. Spec 033 lets the professional write a granted nutrition section. Only the member accepts a suggestion.
 - Direct access that writes doses, protocols, inventory, training, lab results, or photos. Spec 025 lets an approved professional with access in force read what a suggestion needs.
 - An outside product database, or a shared base of barcodes.
 - A model that fills or estimates a nutrient, or that gives advice. A suggested amount in grams is not a nutrient.
@@ -85,7 +85,7 @@ several foods takes one search for each food. The owner decided the three on 202
 | FR-021 | A support operator invites the professional, checks the credential, and approves or refuses it with a reason. The operator can suspend, reactivate, correct the credential, resend, and revoke the invitation. Until it is approved, the account cannot accept a member invitation and cannot suggest. Suspension stops every access at once. Each step is audited. | Must |
 | FR-022 | The member creates a single-use invitation that expires after 7 days, chooses the sections, and chooses a period of 30, 90, or 180 days, 90 by default. The sections are diary and target, weight and measurements, plan, record of the day, and assessment. Only diary and target starts selected. | Must |
 | FR-023 | After the professional accepts, the member sees their name, kind, country, authority, and registration, and confirms. No data is readable before that confirmation. | Must |
-| FR-024 | The professional reads the granted sections. Spec 025 also lets an approved professional with access in force read what a prescription suggestion needs and write that suggestion. Any other section, a direct write to the member's records, or a member who granted nothing, answers as not found. | Must |
+| FR-024 | The professional reads the granted sections. Spec 025 also lets an approved professional with access in force read what a prescription suggestion needs and write that suggestion. Spec 033 lets that professional write a granted section. Any other section, a write of a section that was not granted, or a member who granted nothing, answers as not found. | Must |
 | FR-025 | The member sees each access in force, changes its sections, and ends it. Ending it, or reaching the end of the period, stops the next read. Renewing needs a new confirmation by the member. | Must |
 | FR-026 | Each read by a professional is recorded with who, which section, and when. The member sees this history. | Must |
 | FR-027 | Only the member grants access to their own nutrition. A group owner cannot grant it for another member, and the share flag of 007/FR-011 does not grant it. | Must |
@@ -119,7 +119,7 @@ several foods takes one search for each food. The owner decided the three on 202
 - **AC-022.1** — Given an invitation already used, replaced, or older than 7 days, when it is opened, then it is refused.
 - **AC-023.1** — Given an accepted invitation, when the member has not confirmed, then the professional reads nothing; after the confirmation, they read the granted sections.
 - **AC-024.1** — Given access only to the diary, when the professional asks for the assessment, the lab results, or another member, then each answers as not found.
-- **AC-024.2** — Given access to the diary, when the professional sends a change, then it is refused and the diary is the same.
+- ~~**AC-024.2**~~ — Retired by spec 033. A granted diary write is allowed; a write of a section that was not granted stays refused (033/AC-009.2).
 - **AC-025.1** — Given an open professional screen, when the member ends the access, then the next read is refused.
 - **AC-025.2** — Given access whose period ended, when the professional reads, then it is refused.
 - **AC-026.1** — Given a professional who opened the diary, when the member opens the history, then that read is there with name, section, and time.
@@ -203,3 +203,4 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | 2026-12-22 | Spec 025: the professional account starts from an operator invitation, the credential stores kind, country, and authority, and an approved professional with access may write a suggestion. Direct writes stay refused. | Grok Build for Eduardo Almeida |
 | 2026-12-27 | FR-020 and AC-020.1 follow specs 032 and 033, approved 2026-12-25: the professional uses the customer session. | Grok Build for Eduardo Almeida |
 | 2026-12-27 | The leftover professional second-factor notes follow FR-020: recovery is the customer second factor of 002. | Grok Build for Eduardo Almeida |
+| 2026-12-28 | Spec 033: the professional may write a granted nutrition section. AC-024.2 is retired. Specs 032 and 033 are Done. | Cursor for Eduardo Almeida |
