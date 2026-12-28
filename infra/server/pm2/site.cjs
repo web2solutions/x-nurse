@@ -23,14 +23,17 @@ if (Number(process.env.NODE_APP_INSTANCE ?? 0) === 0) {
 
 // Next has no word for PM2, so this one is sent when the site answers. During a reload the former
 // instance listens on the same port, and the system chooses who gets a connection. So the request
-// carries a name that only this process knows, and it counts only when this process answers it.
+// carries a name that only this process knows, and it counts only when this process answers it. The
+// generator of the public pages asks with the same name, and reads it in the answer (own-site.ts).
 const header = 'x-xnurse-instance';
 const name = randomUUID();
+process.env.SITE_INSTANCE = name;
 const { emit } = Server.prototype;
 let ready = false;
 Server.prototype.emit = function observe(event, request, response) {
   if (event === 'request' && request.headers[header] === name) {
-    response.once('finish', () => { ready = response.statusCode === 200; });
+    response.setHeader(header, name);
+    if (!ready) response.once('finish', () => { ready = response.statusCode === 200; });
   }
   return emit.apply(this, arguments);
 };
@@ -41,7 +44,6 @@ const ask = () => fetch(`http://127.0.0.1:${port}/robots.txt`, {
     setTimeout(ask, 100);
     return;
   }
-  Server.prototype.emit = emit;
   process.send?.('ready');
 });
 
