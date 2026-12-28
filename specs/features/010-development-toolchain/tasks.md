@@ -57,7 +57,7 @@ one PR; no intermediate cutover reaches main.
 - [x] T-013
 - [x] T-014 (XNU-233, paired medians and inventory in verification.md)
 - [x] T-015 (PR #126 / XNU-160: rebased head `215d9bfe` preserved main's additions; independent W2 review approved with no must-fix; CircleCI and GitHub Actions checks/e2e green on the head; one implementation PR naming XNU-160 and the qualified 010 requirements)
-- [x] T-016 (PR #126 merged as `24fbad31` under AGENTS.md §8 with a merge commit after review and green gates; XNU-160 closed Done; primary checkout `core.bare` verified `false`; spec/index/Linear/ai-memory records updated)
+- [x] T-016 (PR #126 merged as `24fbad31` under AGENTS.md §8 with a merge commit after review and green gates; XNU-160 closed Done; primary checkout `core.bare` verified `false`; Linear/memory delivery records updated; XNU-223 completes the remaining spec/index evidence reconciliation in this PR)
 - [x] T-017 (XNU-161 Done: `.circleci/config.yml` validated by real CircleCI runs on the pinned Bun toolchain with service isolation and the restricted `sync-dev` context; automated parity re-verified by `circleci-parity.test.ts` green 2026-12-27)
 - [x] T-018 (owner amendments 2026-12-19 and 2026-12-24 via XNU-224 and XNU-325, decision 0042: the required gate runs on the active provider of spec 026, CircleCI or GitHub Actions, per 010/FR-008 and 026/FR-006; auxiliary GitHub Actions remain, including the required `only-dev` guard on pull requests into `main`; XNU-355 verified `checks`, `e2e` and `zap-baseline` green from one provider on the same commit `1644fa2e` on 2026-12-26, and `bun run ci:gate` names the active provider per 026/FR-006)
 
