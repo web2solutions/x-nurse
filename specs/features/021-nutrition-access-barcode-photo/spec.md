@@ -176,7 +176,6 @@ several foods takes one search for each food. The owner decided the three on 202
 - When both readers fail, such as with no credit and no free allocation left for the day, the screen says the photo is unavailable and offers the usual search. The free allocation renews every day.
 - Two foods of the proposal that match the same catalog food become one line with the sum of their suggested grams.
 - Deleting an own food frees its code.
-- A person who is a customer and a professional has two accounts with two different e-mails.
 - Only an address proven through its mailed link blocks the other kind of account. A registration never proven is written over by the next one, so nobody can hold the address of another person.
 - An approval names the registration the operator checked. If the professional corrected it meanwhile, the approval is refused and the operator checks again.
 - A photo dialog closed before the answer arrives adds nothing to the meal.
@@ -204,3 +203,4 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | 2026-12-27 | FR-020 and AC-020.1 follow specs 032 and 033, approved 2026-12-25: the professional uses the customer session. | Grok Build for Eduardo Almeida |
 | 2026-12-27 | The leftover professional second-factor notes follow FR-020: recovery is the customer second factor of 002. | Grok Build for Eduardo Almeida |
 | 2026-12-28 | Spec 033: the professional may write a granted nutrition section. AC-024.2 is retired. Specs 032 and 033 are Done. | Cursor for Eduardo Almeida |
+| 2026-12-28 | Section 10 drops the two-account edge case. FR-020 is one customer session. | Grok Build for Eduardo Almeida |
