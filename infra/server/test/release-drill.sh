@@ -104,7 +104,9 @@ pages_ready() {
   done
   [ "$(state_of "$1" '.failures | length')" -eq 0 ] || { state_of "$1" '.failures[:5]' >&2; fail "pages of $1 failed"; }
   [ "$(state_of "$1" .pages)" -ge 400 ] || fail "only $(state_of "$1" .pages) pages of $1"
-  server runuser -u www-data -- grep -q '</html>' "/opt/xnurse/releases/$1/pages/index.html" || fail "nginx cannot read the pages of $1"
+  # Each language has its first page (032/FR-004), and `/` only sends the visitor to one of them.
+  server runuser -u www-data -- grep -q '</html>' "/opt/xnurse/releases/$1/pages/en.html" || fail "nginx cannot read the English pages of $1"
+  server runuser -u www-data -- grep -q '</html>' "/opt/xnurse/releases/$1/pages/pt.html" || fail "nginx cannot read the Portuguese pages of $1"
 }
 pages_ready "$first"
 pass "$(state_of "$first" '"\(.pages) pages in \(.last.seconds) s"') with the first version, and nginx reads them"
