@@ -496,6 +496,147 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
   });
 
+  it('033/AC-009.1 writes granted nutrition sections', async () => {
+    const foodId = '00000000-0000-4000-8000-000000000901';
+    const missingFood = '00000000-0000-4000-8000-000000000902';
+    await database.query(
+      `INSERT INTO foods (id, name_pt, name_en, category, retired, serving_unit, serving_size_grams)
+       VALUES (:foodId, 'Arroz branco', 'White rice', 'Grãos', false, 'g', 100)`,
+      { replacements: { foodId } },
+    );
+    await database.query(
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       VALUES (:foodId, 'calories', 130, 130),
+              (:foodId, 'protein', 2.7, 2.7),
+              (:foodId, 'carbohydrate', 28, 28),
+              (:foodId, 'fat', 0.3, 0.3)`,
+      { replacements: { foodId } },
+    );
+    const { token: invitation, grant } = await invite(member, [
+      'diary', 'plan', 'record', 'body', 'assessment',
+    ]);
+    expect((await call('POST', '/v1/professional/invitations', token, { token: invitation })).status)
+      .toBe(204);
+    expect((await call(
+      'PUT',
+      `/v1/app/nutrition/professionals/${grant.id}/confirmation`,
+      member,
+      {},
+    )).status).toBeLessThan(300);
+    const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const write = (section: string, body: unknown) => (
+      call('PUT', `/v1/professional/people/${grant.id}/${section}`, token, body)
+    );
+    const meal = {
+      localDay: today,
+      mealSlot: 'lunch',
+      eatenAt: '12:30',
+      items: [{
+        foodId, ownFoodId: null, quantity: 100, unit: 'g' as const,
+      }],
+    };
+    expect((await write('diary', {})).status).toBe(400);
+    expect((await write('diary', {
+      ...meal,
+      items: [{
+        foodId: missingFood, ownFoodId: null, quantity: 100, unit: 'g',
+      }],
+    })).status).toBe(404);
+    await database.query(
+      'UPDATE foods SET serving_marked_default = true WHERE id = :foodId',
+      { replacements: { foodId } },
+    );
+    expect((await write('diary', {
+      ...meal,
+      items: [{
+        foodId, ownFoodId: null, quantity: 1, unit: 'scoop',
+      }],
+    })).status).toBe(400);
+    await database.query(
+      'UPDATE foods SET serving_marked_default = false WHERE id = :foodId',
+      { replacements: { foodId } },
+    );
+    const logged = await write('diary', meal);
+    expect(logged.status).toBe(201);
+    expect(await logged.json()).toEqual({ logged: 1 });
+    expect((await write('plan', {})).status).toBe(400);
+    expect((await write('plan', {
+      localDay: '2020-01-01',
+      mealSlot: 'lunch',
+      items: [{ foodId, ownFoodId: null, grams: 120 }],
+    })).status).toBe(400);
+    expect((await write('plan', {
+      localDay: tomorrow,
+      mealSlot: 'lunch',
+      items: [{ foodId: missingFood, ownFoodId: null, grams: 120 }],
+    })).status).toBe(404);
+    expect((await write('plan', {
+      localDay: tomorrow,
+      mealSlot: 'lunch',
+      items: [{ foodId, ownFoodId: null, grams: 120 }],
+    })).status).toBe(204);
+    const [grantRows] = await database.query(
+      'SELECT account_id FROM nutrition_grants WHERE id = :id',
+      { replacements: { id: grant.id } },
+    );
+    const memberId = (grantRows as { account_id: string }[])[0]?.account_id;
+    expect(memberId).toBeDefined();
+    await database.query(
+      `INSERT INTO plan_outcomes (account_id, local_day, meal_slot, outcome, entry_ids)
+       VALUES (:memberId, :localDay, 'dinner', 'eaten', '[]'::jsonb)`,
+      { replacements: { memberId, localDay: tomorrow } },
+    );
+    expect((await write('plan', {
+      localDay: tomorrow,
+      mealSlot: 'dinner',
+      items: [{ foodId, ownFoodId: null, grams: 80 }],
+    })).status).toBe(409);
+    expect((await write('record', {})).status).toBe(400);
+    expect((await write('record', {
+      localDay: today,
+      hunger: 3,
+      energy: 4,
+      digestion: 2,
+      sleepHours: 7.5,
+      note: 'Treino leve.',
+    })).status).toBe(204);
+    expect((await write('body', {})).status).toBe(400);
+    expect((await write('body', {
+      localDay: today,
+      measurement: { values: { waistCm: 0 } },
+    })).status).toBe(400);
+    expect((await write('body', { localDay: today, weightKg: 72.5 })).status).toBe(204);
+    expect((await write('body', {
+      localDay: today,
+      measurement: {
+        values: { waistCm: 80, chestMm: 12 },
+        manualBodyFatPercent: 14,
+      },
+    })).status).toBe(204);
+    expect((await write('assessment', {})).status).toBe(400);
+    expect((await write('assessment', {
+      history: 'Sem restrição.',
+      allergies: '',
+      restrictions: 'Lactose',
+      routine: 'Treino 4x',
+      reason: 'Acompanhar o peso.',
+    })).status).toBe(204);
+    expect((await call(
+      'PUT',
+      '/v1/professional/people/00000000-0000-4000-8000-000000000099/diary',
+      token,
+      meal,
+    )).status).toBe(404);
+    expect((await call(
+      'PUT',
+      `/v1/app/nutrition/professionals/${grant.id}/sections`,
+      member,
+      { sections: ['body'] },
+    )).status).toBeLessThan(300);
+    expect((await write('diary', meal)).status).toBe(404);
+  });
+
   it('032/FR-001 has no professional second factor and deletes the registration', async () => {
     const path = `/v1/admin/professionals/${professionalId}/second-factor`;
     const body = { reason: 'Perdeu o celular e confirmou os dados.' };
