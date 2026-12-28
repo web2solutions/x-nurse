@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { EvolutionView } from '@x-nurse/contracts';
 import { Card, cn } from '@x-nurse/ui';
+import { FormatLocale } from '../../format';
 import { dayText } from './amounts';
 
 /** What every part of Evolução receives: the range, and the one chosen day (014/FR-021). */
@@ -83,7 +84,7 @@ export function DayTag({ day }: { day: string }) {
 
 /** "+1,2" or "−0,4"; a change that rounds to zero has no sign. */
 export function signed(value: number, places = 1): string {
-  return new Intl.NumberFormat('pt-BR', {
+  return new Intl.NumberFormat(FormatLocale.tag(), {
     minimumFractionDigits: places, maximumFractionDigits: places, signDisplay: 'exceptZero',
   }).format(value).replace('-', '−');
 }

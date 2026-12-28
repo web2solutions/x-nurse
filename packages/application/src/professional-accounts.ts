@@ -51,6 +51,14 @@ export interface ProfessionalDirectory {
   /** Uses the link once, sets the password, and ends every session. */
   setPassword(linkHash: string, passwordHash: string, now: Date): Promise<boolean>;
   profile(id: string): Promise<ProfessionalProfile | null>;
+  /** The registration of a customer account, after attaching a waiting invitation (032, 033). */
+  profileForAccount(accountId: string): Promise<ProfessionalProfile | null>;
+  /** Writes the registration of a signed-in customer, or refuses a second one (033). */
+  requestForAccount(input: ProfessionalRegistration & {
+    id: string; accountId: string; email: string; now: Date;
+  }): Promise<'requested' | 'taken'>;
+  /** Links a waiting invitation to the customer account of that address (032, 033). */
+  attachAccount(accountId: string): Promise<void>;
   passwordHash(id: string): Promise<string | null>;
   /** Corrects the registration and sends it back to the check; never once approved. */
   correct(id: string, input: ProfessionalRegistration): Promise<boolean>;
@@ -82,6 +90,8 @@ export type ProfessionalAccountsPorts = {
   directory: ProfessionalDirectory;
   mailer: ProfessionalMailer;
   passwordLink: (token: string) => string;
+  /** Where an invited professional signs in as a customer (032/FR-001). */
+  customerEnterLink: () => string;
   tokens: TokenCodec;
   ids: IdSource;
   clock: Clock;
@@ -132,7 +142,7 @@ export default class ProfessionalAccounts {
   /** Nothing in the result tells whether the address has an account, like the customer sign-up. */
   async register(input: ProfessionalRegistration & { email: string }): Promise<void> {
     const email = ProfessionalAccounts.#email(input.email);
-    const { token, linkHash, linkExpiresAt } = this.#link();
+    const { linkHash, linkExpiresAt } = this.#link();
     const result = await this.#ports.directory.register({
       ...input,
       email,
@@ -143,24 +153,22 @@ export default class ProfessionalAccounts {
     });
     if (result === 'customer_email') {
       await this.#mail(() => this.#ports.mailer.sendProfessionalEmailInUse(email));
-    } else if (result === 'registered') {
-      await this.#sendLink(email, token);
     } else {
-      await this.requestLink(email);
+      await this.#sendCustomerInvite(email);
     }
   }
 
-  /** Sends the invitation again while the professional has not set a password (025/FR-015). */
+  /** Sends the invitation again while the customer account is not attached (025/FR-015). */
   async resend(operator: OperatorContext, address: string): Promise<boolean> {
     const email = ProfessionalAccounts.#email(address);
     if (!await this.#allowed(operator, `professional:${email}:resend`)) {
       return false;
     }
-    const { token, linkHash, linkExpiresAt } = this.#link();
+    const { linkHash, linkExpiresAt } = this.#link();
     if (!await this.#ports.directory.resendInvitation(email, linkHash, linkExpiresAt)) {
       return false;
     }
-    await this.#sendLink(email, token);
+    await this.#sendCustomerInvite(email);
     return true;
   }
 
@@ -202,6 +210,26 @@ export default class ProfessionalAccounts {
 
   profile(id: string): Promise<ProfessionalProfile | null> {
     return this.#ports.directory.profile(id);
+  }
+
+  async profileForAccount(accountId: string): Promise<ProfessionalProfile | null> {
+    await this.#ports.directory.attachAccount(accountId);
+    return this.#ports.directory.profileForAccount(accountId);
+  }
+
+  async requestForAccount(
+    accountId: string,
+    email: string,
+    input: ProfessionalRegistration,
+  ): Promise<'requested' | 'taken'> {
+    await this.#ports.directory.attachAccount(accountId);
+    return this.#ports.directory.requestForAccount({
+      ...input,
+      id: this.#ports.ids.next(),
+      accountId,
+      email: ProfessionalAccounts.#email(email),
+      now: this.#ports.clock.now(),
+    });
   }
 
   correct(id: string, input: ProfessionalRegistration): Promise<boolean> {
@@ -318,6 +346,12 @@ export default class ProfessionalAccounts {
   #sendLink(email: string, token: string): Promise<void> {
     return this.#mail(() => (
       this.#ports.mailer.sendProfessionalPasswordLink(email, this.#ports.passwordLink(token))
+    ));
+  }
+
+  #sendCustomerInvite(email: string): Promise<void> {
+    return this.#mail(() => (
+      this.#ports.mailer.sendProfessionalPasswordLink(email, this.#ports.customerEnterLink())
     ));
   }
 

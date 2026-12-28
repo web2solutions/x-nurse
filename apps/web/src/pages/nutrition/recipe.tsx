@@ -30,6 +30,7 @@ import { SizeSlider } from './size-slider';
 import {
   undoLog, useNutritionDay, useRun, type Run,
 } from './use-nutrition';
+import { say } from '../../say';
 
 const step = 0.5;
 const mostPortions = 10;
@@ -90,7 +91,7 @@ function RecipeHero({
             most={mostPortions}
             step={step}
             text={portions(size)}
-            stepName="meia porção"
+            stepName={say('meia porção')}
             testId="recipe-size"
             onSize={onSize}
           />
@@ -118,14 +119,13 @@ function RecipeHero({
             <p className="flex flex-wrap items-baseline gap-x-3">
               <span className="text-5xl font-bold tracking-tight tabular-nums">{calories === null ? '—' : formatNumber(calories, 0)}</span>
               <span className="text-lg text-muted">
-                {'kcal em '}
+                {say('kcal em ')}
                 <span className="font-semibold text-foreground" data-testid="recipe-portions" aria-live="polite">{portions(size)}</span>
               </span>
             </p>
             {calories === null || day === undefined ? null : (
               <p className="mt-1 text-sm text-muted" data-testid="recipe-day-after">
-                {`Se comer, hoje vai a ${formatNumber(day.consumed.calories + calories, 0)}${
-                  target === null ? '' : ` de ${formatNumber(target.calories, 0)}`} kcal`}
+                {`${say('Se comer, hoje vai a ')}${formatNumber(day.consumed.calories + calories, 0)}${target === null ? '' : ` de ${formatNumber(target.calories, 0)}`} kcal`}
               </p>
             )}
           </div>
@@ -138,7 +138,7 @@ function RecipeHero({
             />
           )}
           <Chips
-            legend="Refeição"
+            legend={say('Refeição')}
             name="recipe-slot"
             value={slot}
             onChange={setSlot}
@@ -151,17 +151,17 @@ function RecipeHero({
           />
           {gone.length === 0 ? null : (
             <p className="rounded-xl border border-warning/50 p-3 text-sm" data-testid="recipe-gone">
-              {`Saiu do catálogo: ${gone.join(', ')}. Por isso esta receita não pode ser registrada nem planejada.`}
+              {`${say('Saiu do catálogo: ')}${gone.join(', ')}${say('. Por isso esta receita não pode ser registrada nem planejada.')}`}
             </p>
           )}
           {open.isError && day === undefined ? (
             <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-              <p>Não foi possível abrir o seu dia.</p>
-              <Button size="sm" variant="outline" onClick={() => { open.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+              <p>{say('Não foi possível abrir o seu dia.')}</p>
+              <Button size="sm" variant="outline" onClick={() => { open.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
             </div>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Button className="h-12 text-base" data-testid="recipe-eat" disabled={busy || day === undefined || gone.length > 0} onClick={eat}>Comi isto</Button>
+            <Button className="h-12 text-base" data-testid="recipe-eat" disabled={busy || day === undefined || gone.length > 0} onClick={eat}>{say('Comi isto')}</Button>
             <Button
               variant="outline"
               className="h-12 text-base"
@@ -170,7 +170,7 @@ function RecipeHero({
               disabled={day === undefined || gone.length > 0}
               onClick={() => setPlanning(!planning)}
             >
-              Pôr no plano
+              {say('Pôr no plano')}
             </Button>
           </div>
         </div>
@@ -212,7 +212,7 @@ export function NutritionCatalogRecipePage() {
       const saved = await api.copyDietRecipe(bearer, source.id);
       setCopied(true);
       return {
-        text: 'Receita copiada',
+        text: say('Receita copiada'),
         undo: async (key) => {
           await api.deleteSavedMeal(key, saved.id);
           setCopied(false);
@@ -226,11 +226,11 @@ export function NutritionCatalogRecipePage() {
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
       {recipe === undefined && query.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-          <p>Não foi possível abrir a receita.</p>
-          <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+          <p>{say('Não foi possível abrir a receita.')}</p>
+          <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
         </div>
       ) : null}
-      {recipe === undefined && !query.isError ? <p role="status" className="text-sm text-muted">Abrindo a receita…</p> : null}
+      {recipe === undefined && !query.isError ? <p role="status" className="text-sm text-muted">{say('Abrindo a receita…')}</p> : null}
       {recipe === undefined ? null : (
         <>
           <RecipeHero
@@ -245,8 +245,8 @@ export function NutritionCatalogRecipePage() {
           />
           <section className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-xl font-semibold">No seu prato</h2>
-              <p className="text-sm text-muted" data-testid="catalog-recipe-macros">{`${portionText(recipe)} por porção · a receita rende ${recipe.yieldPortions}`}</p>
+              <h2 className="text-xl font-semibold">{say('No seu prato')}</h2>
+              <p className="text-sm text-muted" data-testid="catalog-recipe-macros">{`${portionText(recipe)}${say(' por porção · a receita rende ')}${recipe.yieldPortions}`}</p>
             </div>
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="catalog-recipe-items">
               {recipe.items.map((item, index) => (
@@ -269,7 +269,7 @@ export function NutritionCatalogRecipePage() {
                     <p className="text-sm">{item.foodName}</p>
                     {item.retired || recipe.yieldPortions > 1 ? (
                       <p className="text-xs text-muted">
-                        {item.retired ? 'saiu do catálogo' : `${formatNumber(item.grams, 0)} g na receita toda`}
+                        {item.retired ? say('saiu do catálogo') : `${formatNumber(item.grams, 0)}${say(' g na receita toda')}`}
                       </p>
                     ) : null}
                   </div>
@@ -282,7 +282,7 @@ export function NutritionCatalogRecipePage() {
             <MealProfile meal={mealOfRecipe(recipe, size)} />
           </section>
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold">Preparo</h2>
+            <h2 className="text-xl font-semibold">{say('Preparo')}</h2>
             <ol className="grid gap-x-8 gap-y-5 md:grid-cols-3">
               {recipe.steps.map(({ text, minutes }, index) => (
                 <li key={text} className="flex gap-4 md:flex-col md:gap-2">
@@ -299,17 +299,17 @@ export function NutritionCatalogRecipePage() {
           </section>
           <div className="flex flex-wrap items-center gap-4 border-t border-border pt-6">
             <Button variant="outline" data-testid="catalog-recipe-copy" disabled={busy} onClick={() => copy(recipe)}>
-              Copiar para as minhas receitas
+              {say('Copiar para as minhas receitas')}
             </Button>
             {copied ? (
               <p className="text-sm" data-testid="catalog-recipe-copied">
-                A cópia está em Alimentos, na aba Receitas, e pode ser editada.
+                {say('A cópia está em Alimentos, na aba Receitas, e pode ser editada.')}
               </p>
             ) : null}
           </div>
         </>
       )}
-      <Notice of="recipe" />
+      <Notice of={'recipe'} />
       <ToastViewport toasts={toasts} />
     </div>
   );

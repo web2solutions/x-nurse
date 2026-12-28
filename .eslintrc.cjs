@@ -20,6 +20,7 @@ module.exports = {
     'packages/ui/src/scenes.tsx',
     'packages/ui/src/dish.tsx',
     'packages/ui/src/plate.tsx',
+    'packages/ui/src/ui-locale.tsx',
     // Deliberate layer violations that prove the architecture test fails (XNU-37).
     'tools/architecture/fixtures/',
   ],

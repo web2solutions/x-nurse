@@ -82,10 +82,11 @@ export default defineConfig({
     },
     ...sites.map((port) => ({
       ...tooling.site(production ? { ...env, NODE_ENV: 'production' } : env, siteMode, port),
-      url: `http://127.0.0.1:${port}/calculadoras`,
+      url: `http://127.0.0.1:${port}/v1/health`,
       reuseExistingServer: false,
-      // A cold Next compile on a busy machine can take more than two minutes.
-      timeout: 180_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 120_000,
     })),
   ],
 });

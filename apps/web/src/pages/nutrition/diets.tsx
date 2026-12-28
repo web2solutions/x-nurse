@@ -29,6 +29,7 @@ import { DishFacts } from './meal-profile';
 import { PlateGame } from './plate-game';
 import { Notice } from './notice';
 import { useRun, type Run } from './use-nutrition';
+import { say, spoken } from '../../say';
 
 /** On a training day, Hoje points at the active diet's pre and post recipes (020/FR-012). */
 export function DietShortcut() {
@@ -42,8 +43,8 @@ export function DietShortcut() {
   }
   return (
     <Card className="space-y-2 p-4" data-testid="diet-shortcut">
-      <p className="font-medium">Receitas da dieta ativa para o treino de hoje</p>
-      <p className="text-sm text-muted">Abra uma para ver, comer ou planejar.</p>
+      <p className="font-medium">{say('Receitas da dieta ativa para o treino de hoje')}</p>
+      <p className="text-sm text-muted">{say('Abra uma para ver, comer ou planejar.')}</p>
       <ul className="space-y-1 text-sm">
         {view.shortcut.map((recipe) => (
           <li key={recipe.id}>
@@ -71,7 +72,7 @@ function chooseDiet(
   return run(async (token) => {
     await api.saveDietChoice(token, input);
     return {
-      text: input.dietSlug === null ? 'Sem dieta ativa' : `${dietNames[input.dietSlug]} é a sua dieta ativa`,
+      text: input.dietSlug === null ? say('Sem dieta ativa') : `${dietNames[input.dietSlug]}${say(' é a sua dieta ativa')}`,
       undo: before === null ? null : async (bearer) => {
         await api.saveDietChoice(bearer, before);
         load();
@@ -100,7 +101,7 @@ function DishTrio({ dishes, className }: {
   );
 }
 
-const dayKinds = { training: 'Dia de treino', rest: 'Dia de descanso' } as const;
+const dayKinds = spoken({ training: 'Dia de treino', rest: 'Dia de descanso' } as const);
 
 type DayKind = keyof typeof dayKinds;
 
@@ -123,7 +124,7 @@ function MenuDay({ kind, menus }: { kind: DayKind; menus: DietPageView['menus'] 
         <h3 className="font-semibold">
           {dayKinds[kind]}
           <span className="font-normal text-muted tabular-nums">
-            {` · ${formatNumber(energy, 0)} kcal no dia`}
+            {` · ${formatNumber(energy, 0)}${say(' kcal no dia')}`}
             {macros.map((macro) => (whole[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(whole[macro], 0)} g`))}
           </span>
         </h3>
@@ -174,20 +175,20 @@ function DayPlate({ page }: { page: DietPageView }) {
         <Link className="text-lg font-semibold underline-offset-4 hover:underline" to={`/nutricao/receitas/${recipe.id}`}>{dishName(recipe.name).dish}</Link>
         <p className="text-sm text-muted tabular-nums">
           {food === undefined
-            ? `${recipe.calories === null ? 'Energia não publicada' : `${formatNumber(recipe.calories, 0)} kcal`}${macros.map((macro) => (recipe[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(recipe[macro], 0)} g`)).join('')}`
-            : `${food.foodName}: ${formatNumber(food.grams, 0)} g${food.digestibleCarbohydrate === null ? '' : `, com ${formatNumber(food.digestibleCarbohydrate)} g de carboidrato sem a fibra`}`}
+            ? `${recipe.calories === null ? say('Energia não publicada') : `${formatNumber(recipe.calories, 0)} kcal`}${macros.map((macro) => (recipe[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(recipe[macro], 0)} g`)).join('')}`
+            : `${food.foodName}: ${formatNumber(food.grams, 0)} g${food.digestibleCarbohydrate === null ? '' : `${say(', com ')}${formatNumber(food.digestibleCarbohydrate)}${say(' g de carboidrato sem a fibra')}`}`}
         </p>
       </div>
       <div className="flex flex-col items-center gap-3 [&_div]:justify-center [&_legend]:mx-auto">
         <Chips
-          legend="Dia"
+          legend={say('Dia')}
           name="diet-day-kind"
           value={kind}
           onChange={setKind}
-          options={(['training', 'rest'] as const).map((value) => ({ value, label: value === 'training' ? 'Treino' : 'Descanso' }))}
+          options={(['training', 'rest'] as const).map((value) => ({ value, label: value === 'training' ? say('Treino') : say('Descanso') }))}
         />
         <Chips
-          legend="Refeição do dia"
+          legend={say('Refeição do dia')}
           name="diet-day-occasion"
           value={menu.occasion}
           onChange={setOccasion}
@@ -206,7 +207,7 @@ export function NutritionDietsPage() {
   const [view, setView] = useState<DietListView | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const load = () => {
-    api.nutritionDiets(token).then(setView).catch(() => setFailure('Não foi possível abrir as dietas.'));
+    api.nutritionDiets(token).then(setView).catch(() => setFailure(say('Não foi possível abrir as dietas.')));
   };
   useEffect(load, [token]);
   const settle = (reason: string | null) => {
@@ -216,13 +217,13 @@ export function NutritionDietsPage() {
   return (
     <div className="space-y-6 pb-20">
       <NutritionNav />
-      <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">O que cada dieta põe no prato</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{say('O que cada dieta põe no prato')}</h1>
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
-      {view === null ? <p role="status" className="text-sm text-muted">Abrindo as dietas…</p> : (
+      {view === null ? <p role="status" className="text-sm text-muted">{say('Abrindo as dietas…')}</p> : (
         <>
           {view.suggestion === null ? null : (
             <Card className="space-y-3 border-primary-text/50 p-5" data-testid="diet-suggestion">
-              <p className="text-lg font-semibold">Sugestão: {dietNames[view.suggestion.dietSlug]}</p>
+              <p className="text-lg font-semibold">{say('Sugestão:')} {dietNames[view.suggestion.dietSlug]}</p>
               <p className="text-sm text-muted">{view.suggestion.reason}</p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -235,7 +236,7 @@ export function NutritionDietsPage() {
                     }, load).then(settle).catch(() => undefined);
                   }}
                 >
-                  Usar esta sugestão
+                  {say('Usar esta sugestão')}
                 </Button>
                 <Button
                   size="sm"
@@ -243,11 +244,11 @@ export function NutritionDietsPage() {
                   data-testid="diet-suggestion-dismiss"
                   disabled={busy}
                   onClick={() => {
-                    run((bearer) => api.dismissDietSuggestion(bearer).then(() => 'Sugestão dispensada'))
+                    run((bearer) => api.dismissDietSuggestion(bearer).then(() => say('Sugestão dispensada')))
                       .then(settle).catch(() => undefined);
                   }}
                 >
-                  Dispensar
+                  {say('Dispensar')}
                 </Button>
               </div>
             </Card>
@@ -255,8 +256,8 @@ export function NutritionDietsPage() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <p className="text-muted" data-testid="diet-active">
               {view.choice.dietSlug === null
-                ? 'Nenhuma dieta ativa. O catálogo mostra todas as receitas.'
-                : `Dieta ativa: ${dietNames[view.choice.dietSlug]}${view.choice.fastingWindow ? ` · ${view.choice.fastingWindow}` : ''}`}
+                ? say('Nenhuma dieta ativa. O catálogo mostra todas as receitas.')
+                : `${say('Dieta ativa: ')}${dietNames[view.choice.dietSlug]}${view.choice.fastingWindow ? ` · ${view.choice.fastingWindow}` : ''}`}
             </p>
           {view.choice.dietSlug === null ? null : (
             <Button
@@ -269,11 +270,11 @@ export function NutritionDietsPage() {
                   .then(settle).catch(() => undefined);
               }}
             >
-              Tirar a dieta ativa
+              {say('Tirar a dieta ativa')}
             </Button>
           )}
           </div>
-          <ShareLegend of="na energia destes três pratos" />
+          <ShareLegend of={say('na energia destes três pratos')} />
           <ul className="grid gap-4 md:grid-cols-2">
             {view.diets.map((diet) => {
               const active = diet.slug === view.choice.dietSlug;
@@ -290,7 +291,7 @@ export function NutritionDietsPage() {
                     <DishTrio dishes={diet.dishes} className="w-36 shrink-0 sm:w-52" />
                     <div className="min-w-0 space-y-1.5">
                       <h2 className="text-lg font-semibold">{diet.name}</h2>
-                      {active ? <p className="text-sm font-medium text-success">É a sua dieta ativa</p> : null}
+                      {active ? <p className="text-sm font-medium text-success">{say('É a sua dieta ativa')}</p> : null}
                       <p className="text-sm leading-relaxed text-muted">{diet.summary}</p>
                       <ShareBar dish={macrosOf(diet.dishes)} className="mt-3 h-2.5" />
                     </div>
@@ -301,7 +302,7 @@ export function NutritionDietsPage() {
           </ul>
         </>
       )}
-      <Notice of="diets" />
+      <Notice of={'diets'} />
       <ToastViewport toasts={toasts} />
     </div>
   );
@@ -322,7 +323,7 @@ export function NutritionDietPage() {
   const choiceEdited = useRef(false);
   const stored = useRef<DietChoiceInput | null>(null);
   const load = () => {
-    api.nutritionDiet(token, slug).then(setPage).catch(() => setFailure('Não foi possível abrir esta dieta.'));
+    api.nutritionDiet(token, slug).then(setPage).catch(() => setFailure(say('Não foi possível abrir esta dieta.')));
     api.nutritionDiets(token).then((view) => {
       stored.current = view.choice;
       setActive(view.choice.dietSlug === slug);
@@ -340,14 +341,14 @@ export function NutritionDietPage() {
     <div className="space-y-10 pb-20">
       <NutritionNav />
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
-      {page === null ? <p role="status" className="text-sm text-muted">Abrindo a dieta…</p> : (
+      {page === null ? <p role="status" className="text-sm text-muted">{say('Abrindo a dieta…')}</p> : (
         <>
           <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
             <div className="min-w-0 lg:order-last"><DayPlate key={page.slug} page={page} /></div>
             <div className="space-y-5">
               <h1 className="text-4xl font-bold tracking-tight sm:text-5xl" data-testid="diet-title">{page.name}</h1>
               <p className="max-w-prose text-lg leading-relaxed text-muted">{page.summary}</p>
-              {active ? <p className="font-medium text-success" data-testid="diet-is-active">É a sua dieta ativa</p> : null}
+              {active ? <p className="font-medium text-success" data-testid="diet-is-active">{say('É a sua dieta ativa')}</p> : null}
           <div className="flex flex-wrap gap-2">
             <Button
               data-testid="diet-activate"
@@ -369,11 +370,11 @@ export function NutritionDietPage() {
                 }).catch(() => undefined);
               }}
             >
-              {active && page.slug === 'jejum-intermitente' ? 'Salvar mudança' : 'Usar esta dieta'}
+              {active && page.slug === 'jejum-intermitente' ? say('Salvar mudança') : say('Usar esta dieta')}
             </Button>
             {page.slug === 'jejum-intermitente' ? (
               <label className="flex items-center gap-2 text-sm">
-                Janela
+                {say('Janela')}
                 <select
                   data-testid="diet-window"
                   className="rounded-lg border border-border bg-card px-2 py-1"
@@ -392,7 +393,7 @@ export function NutritionDietPage() {
           {page.slug === 'jejum-intermitente' && windowChoice === '5/2' ? (
             <fieldset className="space-y-2 text-sm" data-testid="diet-low-days">
               <legend>
-                Escolha dois dias de menor energia na semana.
+                {say('Escolha dois dias de menor energia na semana.')}
               </legend>
               <div className="flex flex-wrap gap-3">
                 {weekdayNames.slice(1).map((name, index) => {
@@ -422,7 +423,7 @@ export function NutritionDietPage() {
             </div>
           </div>
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold">Um dia nesta dieta</h2>
+            <h2 className="text-xl font-semibold">{say('Um dia nesta dieta')}</h2>
             {page.slug === 'jejum-intermitente' ? (
               <p className="text-sm text-muted" data-testid="diet-window-note">
                 {windowNote(windowChoice, lowDays)}
@@ -430,15 +431,12 @@ export function NutritionDietPage() {
             ) : null}
             {page.slug === 'atkins' ? (
               <p className="text-sm text-muted" data-testid="diet-atkins-phases">
-                Atkins tem quatro fases. Cada receita do catálogo guarda a fase,
-                e esta página nomeia a fase guardada.
+                {say('Atkins tem quatro fases. Cada receita do catálogo guarda a fase, e esta página nomeia a fase guardada.')}
               </p>
             ) : null}
             {page.lowEnergyToday ? (
               <p className="text-sm text-muted" data-testid="diet-low-energy-today">
-                Hoje é um dia marcado de menor energia.
-                O cardápio do dia de alimentação não vale hoje.
-                O diário continua aberto.
+                {say('Hoje é um dia marcado de menor energia. O cardápio do dia de alimentação não vale hoje. O diário continua aberto.')}
               </p>
             ) : null}
             {menusInReview(page) === null ? null : (
@@ -459,7 +457,7 @@ export function NutritionDietPage() {
           <DietQuiz key={`quiz-${page.slug}`} page={page} />
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">
-              Pratos
+              {say('Pratos')}
               <span className="font-normal text-muted">
                 {' · '}
                 <span data-testid="diet-recipe-count">{`${page.recipes.length} receitas`}</span>
@@ -473,7 +471,7 @@ export function NutritionDietPage() {
           </section>
         </>
       )}
-      <Notice of="diet" />
+      <Notice of={'diet'} />
       <ToastViewport toasts={toasts} />
     </div>
   );

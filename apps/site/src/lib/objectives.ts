@@ -1,4 +1,5 @@
-import { productHref, type Product } from './catalog';
+import type { Locale } from '@x-nurse/i18n';
+import { productHref, publicProductHref, type Product } from './catalog';
 
 export type ObjectiveKey = 'massa' | 'definicao' | 'forca' | 'resistencia' | 'recuperacao' | 'foco';
 
@@ -31,13 +32,16 @@ export type ObjectiveItem = { slug: string; name: string; href: string; score: n
 export type Objective = { key: ObjectiveKey; label: string; color: string; items: ObjectiveItem[] };
 
 /** The jars: each objective with the items scored for it, the highest score first. */
-export function objectives(products: readonly Product[]): Objective[] {
+export function objectives(products: readonly Product[], locale?: Locale): Objective[] {
+  const hrefFor = (product: Product) => (
+    locale ? publicProductHref(locale, product) : productHref(product)
+  );
   return objectiveKeys.flatMap((key) => {
     const { label, color, field } = scores[key];
     const items = products.filter((product) => inObjective(product, key)).map((product) => ({
       slug: product.slug,
       name: product.name,
-      href: productHref(product),
+      href: hrefFor(product),
       score: product.profile[field] ?? 0,
     })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'pt-BR'));
     return items.length ? [{

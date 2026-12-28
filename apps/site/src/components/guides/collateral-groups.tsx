@@ -3,11 +3,15 @@ import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
 import type { StackSummary } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from '../../lib/site-say';
 import type {
   Cause, Effect, Link as Path, Signal, SignalItem,
 } from '../../lib/compound-scenes';
 import { accentOf, domainGuides } from '../../lib/domain-guides';
 import { stacksWith } from '../../lib/harm-map';
+import { requestLocale } from '../../lib/site-request-locale';
+import SiteLocale from '../../lib/site-locale';
 import { EvidenceList } from './evidence-list';
 import { Care } from './signal-stage';
 
@@ -16,29 +20,33 @@ const SHOWN = 2;
 
 const more = 'flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[var(--domain)] hover:underline [&::-webkit-details-marker]:hidden';
 
-const Chips = ({ causes, collateral }: { causes: readonly Cause[]; collateral: string }) => (
+const Chips = ({ causes, collateral, locale }: {
+  causes: readonly Cause[]; collateral: string; locale: Awaited<ReturnType<typeof requestLocale>>;
+}) => (
   <ul className="flex flex-wrap gap-2">
     {causes.map(({ slug, name }) => (
-      <li key={slug}><Link href={`/controle-de-danos?faixa=${collateral}&uso=${slug}`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm hover:border-[var(--domain)]">{name}</Link></li>
+      <li key={slug}><Link href={`${SiteLocale.publicPath(locale, '/controle-de-danos')}?faixa=${collateral}&uso=${slug}`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm hover:border-[var(--domain)]">{name}</Link></li>
     ))}
   </ul>
 );
 
 /** The compounds tied to a collateral: the ones named by themselves, and the rest of the class. */
-function Causes({ causes, collateral }: { causes: readonly Cause[]; collateral: string }) {
+function Causes({ causes, collateral, locale }: {
+  causes: readonly Cause[]; collateral: string; locale: Awaited<ReturnType<typeof requestLocale>>;
+}) {
   const own = causes.filter((cause) => cause.own);
   const byClass = causes.filter((cause) => !cause.own);
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold">Quem pode causar</h3>
-      {own.length ? <Chips causes={own} collateral={collateral} /> : null}
+      <h3 className="mb-2 text-sm font-semibold">{siteSay(locale, 'Quem pode causar')}</h3>
+      {own.length ? <Chips causes={own} collateral={collateral} locale={locale} /> : null}
       {byClass.length ? (
         <details className="group mt-1">
           <summary className={more}>
-            {`${own.length ? 'Mais ' : ''}${byClass.length} pela classe`}
+            {`${own.length ? `${siteSay(locale, 'Mais')} ` : ''}${byClass.length} ${siteSay(locale, 'pela classe')}`}
             <ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
           </summary>
-          <Chips causes={byClass} collateral={collateral} />
+          <Chips causes={byClass} collateral={collateral} locale={locale} />
         </details>
       ) : null}
     </div>
@@ -63,7 +71,9 @@ const Item = ({ item }: { item: SignalItem }) => (
 );
 
 /** What leads to a collateral, or what it leads to, each with the source of the path. */
-const Paths = ({ title, paths }: { title: string; paths: readonly Path[] }) => (paths.length ? (
+const Paths = ({ title, paths, locale }: {
+  title: string; paths: readonly Path[]; locale: Awaited<ReturnType<typeof requestLocale>>;
+}) => (paths.length ? (
   <div>
     <h3 className="mb-2 text-sm font-semibold">{title}</h3>
     <ul className="space-y-2">
@@ -71,10 +81,10 @@ const Paths = ({ title, paths }: { title: string; paths: readonly Path[] }) => (
         key, label, statement, sourceTitle, sourceUrl,
       }) => (
         <li key={key} className="text-sm leading-snug">
-          <Link href={`/controle-de-danos?faixa=${key}`} className="inline-flex min-h-8 items-center font-semibold text-[var(--domain)] hover:underline">{label}</Link>
+          <Link href={`${SiteLocale.publicPath(locale, '/controle-de-danos')}?faixa=${key}`} className="inline-flex min-h-8 items-center font-semibold text-[var(--domain)] hover:underline">{label}</Link>
           <span className="block">{statement}</span>
           <a href={sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center text-xs text-muted underline decoration-[var(--domain)] underline-offset-4 hover:text-foreground">
-            Fonte<span className="sr-only">{`: ${sourceTitle} (abre em outra aba)`}</span>
+            {siteSay(locale, 'Fonte')}<span className="sr-only">{`: ${sourceTitle} (abre em outra aba)`}</span>
           </a>
         </li>
       ))}
@@ -85,9 +95,11 @@ const Paths = ({ title, paths }: { title: string; paths: readonly Path[] }) => (
 const inWhom = { men: 'Em homens', women: 'Em mulheres', both: 'Em homens e mulheres' } as const;
 
 /** Every place where a collateral acts, in whom, and how, with its source (023/FR-022). */
-const Effects = ({ effects }: { effects: readonly Effect[] }) => (effects.length ? (
+const Effects = ({ effects, locale }: {
+  effects: readonly Effect[]; locale: Locale;
+}) => (effects.length ? (
   <div className="lg:col-span-2" data-testid="effects">
-    <h3 className="mb-2 text-sm font-semibold">Onde afeta o corpo</h3>
+    <h3 className="mb-2 text-sm font-semibold">{siteSay(locale, 'Onde afeta o corpo')}</h3>
     <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
       {(['men', 'women', 'both'] as const).filter((sex) => effects.some((own) => own.sex === sex))
         .map((sex) => (
@@ -102,7 +114,7 @@ const Effects = ({ effects }: { effects: readonly Effect[] }) => (effects.length
                   <span className="block text-xs text-muted">{place.name}</span>
                   <span className="block">{how}</span>
                   <a href={sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center text-xs text-muted underline decoration-[var(--domain)] underline-offset-4 hover:text-foreground">
-                    Fonte<span className="sr-only">{`: ${sourceTitle} (abre em outra aba)`}</span>
+                    {siteSay(locale, 'Fonte')}<span className="sr-only">{`: ${sourceTitle} (abre em outra aba)`}</span>
                   </a>
                 </li>
               ))}
@@ -117,9 +129,10 @@ const Effects = ({ effects }: { effects: readonly Effect[] }) => (effects.length
  * The domain read by collateral: what can cause it, what is used for it, and what public sources
  * say (023/FR-008, FR-017). An item stands in every block a record ties it to.
  */
-export function CollateralGroups({ signals, stacks = [] }: {
+export async function CollateralGroups({ signals, stacks = [] }: {
   signals: Signal[]; stacks?: readonly StackSummary[];
 }) {
+  const locale = await requestLocale();
   return (
     <div
       className="space-y-12"
@@ -130,44 +143,51 @@ export function CollateralGroups({ signals, stacks = [] }: {
         key, label, says, items, causes, effects, sources, limits, care, drivers, leads,
       }) => {
         const inside = stacksWith(items, stacks);
-        const names = new Map([...items, ...causes].map(({ slug, name }) => [slug, name]));
-        const nameOf = (slug: string) => names.get(slug);
+        const names = Object.fromEntries(
+          [...items, ...causes].map(({ slug, name }) => [slug, name]),
+        );
         return (
-          <section key={key} id={`colateral-${key}`} aria-labelledby={`titulo-${key}`} className="scroll-mt-28" data-collateral={key}>
+          <section
+            key={key}
+            id={`colateral-${key}`}
+            aria-labelledby={`titulo-${key}`}
+            className="scroll-mt-28"
+            data-collateral={key}
+          >
             <h2 id={`titulo-${key}`} className="public-display text-2xl sm:text-3xl">{label}</h2>
             {says ? <p className="mt-1 text-sm text-muted">{says}</p> : null}
             {[effects, causes, sources, limits, drivers, leads].some(({ length }) => length) ? (
               <div className="mt-4 grid gap-6 rounded-2xl border border-border bg-background/60 p-4 lg:grid-cols-2">
-                <Effects effects={effects} />
-                {causes.length ? <Causes causes={causes} collateral={key} /> : null}
-                <Paths title="Vem de" paths={drivers} />
-                <Paths title="Leva a" paths={leads} />
+                <Effects effects={effects} locale={locale} />
+                {causes.length ? <Causes causes={causes} collateral={key} locale={locale} /> : null}
+                <Paths title={siteSay(locale, 'Vem de')} paths={drivers} locale={locale} />
+                <Paths title={siteSay(locale, 'Leva a')} paths={leads} locale={locale} />
                 {sources.length ? (
                   <div>
-                    <h3 className="mb-2 text-sm font-semibold">O que as fontes dizem</h3>
-                    <EvidenceList sources={sources.slice(0, SHOWN)} nameOf={nameOf} />
+                    <h3 className="mb-2 text-sm font-semibold">{siteSay(locale, 'O que as fontes dizem')}</h3>
+                    <EvidenceList sources={sources.slice(0, SHOWN)} names={names} />
                     {sources.length > SHOWN ? (
                       <details className="group mt-1">
                         <summary className={more}>
-                          {`Mais ${sources.length - SHOWN} ${sources.length - SHOWN === 1 ? 'fonte' : 'fontes'}`}
+                          {`${siteSay(locale, 'Mais')} ${sources.length - SHOWN} ${siteSay(locale, sources.length - SHOWN === 1 ? 'fonte' : 'fontes')}`}
                           <ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
                         </summary>
-                        <EvidenceList sources={sources.slice(SHOWN)} nameOf={nameOf} />
+                        <EvidenceList sources={sources.slice(SHOWN)} names={names} />
                       </details>
                     ) : null}
                   </div>
                 ) : null}
                 {limits.length ? (
                   <div data-testid="limits">
-                    <h3 className="mb-2 text-sm font-semibold">Cuidado</h3>
-                    <EvidenceList sources={limits} nameOf={nameOf} />
+                    <h3 className="mb-2 text-sm font-semibold">{siteSay(locale, 'Cuidado')}</h3>
+                    <EvidenceList sources={limits} names={names} />
                   </div>
                 ) : null}
               </div>
             ) : null}
             {care ? <div className="mt-4"><Care care={care} /></div> : null}
             {items.length ? (
-              <h3 className="mt-4 text-sm font-semibold">O que se usa <span className="font-mono text-xs text-muted">{items.length}</span></h3>
+              <h3 className="mt-4 text-sm font-semibold">{siteSay(locale, 'O que se usa')} <span className="font-mono text-xs text-muted">{items.length}</span></h3>
             ) : null}
             <ul className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((item) => <li key={item.slug} className="flex"><Item item={item} /></li>)}
@@ -180,7 +200,7 @@ export function CollateralGroups({ signals, stacks = [] }: {
                 </summary>
                 <ul className="flex flex-wrap gap-2">
                   {inside.map(({ slug, name }) => (
-                    <li key={slug}><Link href={`/stacks/${slug}`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm hover:border-[var(--domain)]">{name}</Link></li>
+                    <li key={slug}><Link href={SiteLocale.publicPath(locale, `/stacks/${slug}`)} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm hover:border-[var(--domain)]">{name}</Link></li>
                   ))}
                 </ul>
               </details>
@@ -199,8 +219,14 @@ const NAMED = 6;
  * Every collateral in one line each: what it is, who causes it, and what is used, by name. The
  * whole of one opens in its own address (023/FR-008).
  */
-export function CollateralIndex({ signals, hrefOf = (key) => `/controle-de-danos?faixa=${key}` }: {
-  signals: Signal[]; hrefOf?: (key: string) => string;
+export function CollateralIndex({
+  signals,
+  hrefOf = (key) => `/pt/harm-control?faixa=${key}`,
+  locale = 'pt',
+}: {
+  signals: Signal[];
+  hrefOf?: (key: string) => string;
+  locale?: Locale;
 }) {
   return (
     <ul
@@ -230,17 +256,17 @@ export function CollateralIndex({ signals, hrefOf = (key) => `/controle-de-danos
                       <li key={item.slug}>
                         <Link href={item.href} className="group inline-flex min-h-9 items-baseline gap-1.5">
                           <span className="font-semibold group-hover:text-[var(--domain)]">{item.name}</span>
-                          <span className="text-xs text-muted">{item.via ? `${item.kind}, via ${item.via}` : item.kind}</span>
+                          <span className="text-xs text-muted">{item.via ? `${siteSay(locale, item.kind)}, ${siteSay(locale, 'via')} ${item.via}` : siteSay(locale, item.kind)}</span>
                         </Link>
                       </li>
                     ))}
-                    {rest > 0 ? <li><Link href={hrefOf(key)} className="inline-flex min-h-9 items-baseline text-sm text-[var(--domain)] hover:underline">{`mais ${rest}`}</Link></li> : null}
+                    {rest > 0 ? <li><Link href={hrefOf(key)} className="inline-flex min-h-9 items-baseline text-sm text-[var(--domain)] hover:underline">{`${siteSay(locale, 'mais')} ${rest}`}</Link></li> : null}
                   </ul>
                 ) : null}
                 {care && !items.length ? <p className="text-sm leading-snug">{care.text}</p> : null}
                 {causes.length ? (
                   <p className="mt-1 text-sm text-muted">
-                    {`Causado por ${causes.slice(0, 3).map(({ name }) => name).join(', ')}${causes.length > 3 ? ` e mais ${causes.length - 3}` : ''}`}
+                    {`${siteSay(locale, 'Causado por')} ${causes.slice(0, 3).map(({ name }) => name).join(', ')}${causes.length > 3 ? ` ${siteSay(locale, 'e mais')} ${causes.length - 3}` : ''}`}
                   </p>
                 ) : null}
               </div>

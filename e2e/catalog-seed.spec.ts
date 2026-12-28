@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { bearer, member } from './nutrition-support';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 // 006/FR-022, FR-021, 005/FR-002: the seed publishes a steroid and a supplement the site
 // lists, and a food the member can search. Real seed command, real API, real Postgres.
@@ -81,13 +81,16 @@ test('AC-022.1 a seeded steroid, supplement, and food show through the real prod
   expect(seeded.status, `${seeded.stdout}\n${seeded.stderr}`).toBe(0);
 
   try {
-    await page.goto(`${site}/esteroides?q=${encodeURIComponent(steroidName)}`);
+    await page.goto(`${ptSite(site, '/esteroides')}?q=${encodeURIComponent(steroidName)}`, {
+      waitUntil: 'domcontentloaded',
+    });
     await page.getByRole('link', { name: new RegExp(steroidName, 'u') }).click();
+    await expect(page.getByTestId('product-summary')).toBeVisible();
     await expect(page.getByTestId('product-summary')).not.toContainText('Não é prescrição');
     await expect(page.getByTestId('product-summary')).not.toContainText(`PROSE-${tag}`);
     await expect(page.getByText(`sinonimo-${tag}`)).toBeVisible();
 
-    await page.goto(`${site}/suplementos?q=${encodeURIComponent(supplementName)}`);
+    await page.goto(`${ptSite(site, '/suplementos')}?q=${encodeURIComponent(supplementName)}`);
     await expect(page.getByRole('link', { name: new RegExp(supplementName, 'u') })).toBeVisible();
 
     const person = await member(request, tag);

@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '../../cn';
 
@@ -27,6 +29,7 @@ export function ClockField({
   'data-testid'?: string;
   'aria-label'?: string;
 }) {
+  const say = useUiSay();
   const valid = allowMidnight ? endOfDay : clock;
   const root = useRef<HTMLDivElement>(null);
   const [inner, setInner] = useState(defaultValue);
@@ -67,12 +70,12 @@ export function ClockField({
         disabled={disabled}
         inputMode="numeric"
         autoComplete="off"
-        placeholder="HH:MM"
+        placeholder={'HH:MM'}
         className={cn(field, 'h-10')}
         value={text}
         onFocus={() => setOpen(true)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') {
+          if (event.key === "Escape") {
             setOpen(false);
           }
         }}
@@ -101,7 +104,7 @@ export function ClockField({
       />
       {open ? (
         <div className="absolute z-20 mt-1 flex gap-2 rounded-lg border border-border bg-surface p-2 shadow-md">
-          <ul className="max-h-40 overflow-auto" aria-label="Hora">
+          <ul className="max-h-40 overflow-auto" aria-label={say("Hora")}>
             {hours.map((item) => (
               <li key={item}>
                 <button
@@ -115,7 +118,7 @@ export function ClockField({
               </li>
             ))}
           </ul>
-          <ul className="max-h-40 overflow-auto" aria-label="Minuto">
+          <ul className="max-h-40 overflow-auto" aria-label={say("Minuto")}>
             {minutes.map((item) => (
               <li key={item}>
                 <button

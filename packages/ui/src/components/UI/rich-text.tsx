@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import { useRef } from 'react';
 import { cn } from '../../cn';
 
@@ -25,6 +27,7 @@ export function RichText({
   placeholder?: string;
   'data-testid'?: string;
 }) {
+  const say = useUiSay();
   const area = useRef<HTMLTextAreaElement>(null);
   const wrap = (before: string, after: string) => {
     const node = area.current;
@@ -44,9 +47,9 @@ export function RichText({
   return (
     <div className={cn('space-y-1', className)}>
       <div className="flex flex-wrap gap-1">
-        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs font-semibold" onClick={() => wrap('**', '**')}>Negrito</button>
-        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs italic" onClick={() => wrap('_', '_')}>Itálico</button>
-        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs" onClick={() => wrap('\n- ', '')}>Lista</button>
+        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs font-semibold" onClick={() => wrap('**', '**')}>{say("Negrito")}</button>
+        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs italic" onClick={() => wrap('_', '_')}>{say("Itálico")}</button>
+        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs" onClick={() => wrap('\n- ', '')}>{say("Lista")}</button>
       </div>
       <textarea
         ref={area}

@@ -1,7 +1,14 @@
-import { Logo } from '@x-nurse/ui';
 import Link from 'next/link';
+import type { Locale } from '@x-nurse/i18n';
+import { Logo } from '@x-nurse/ui';
+import { siteSay } from '../lib/site-say';
+import SiteLocale from '../lib/site-locale';
 
 type FooterLink = { label: string; href: string; soon?: boolean };
+
+function Brand() {
+  return <Logo />;
+}
 
 // 005/FR-002 and the visual audit: links whose pages do not exist yet are badged "Em breve" and
 // lead to the coming-soon page instead of a 404. Legal pages exist (005/FR-015). The catalog
@@ -39,20 +46,36 @@ const fixedCols = (guide: boolean, news: boolean): { title: string; links: Foote
   },
 ];
 
-export function SiteFooter({ catalogs, guide, news }: {
-  catalogs: FooterLink[]; guide: boolean; news: boolean;
+export function SiteFooter({
+  catalogs, guide, news, locale,
+}: {
+  catalogs: FooterLink[]; guide: boolean; news: boolean; locale: Locale;
 }) {
+  const say = (source: string) => siteSay(locale, source);
+  const href = (path: string) => SiteLocale.publicPath(locale, path);
   const cols = [
-    { title: 'Catálogo', links: [...catalogs, { label: 'Calculadoras', href: '/calculadoras' }] },
-    ...fixedCols(guide, news),
+    {
+      title: say('Catálogo'),
+      links: [...catalogs, { label: say('Calculadoras'), href: href('/calculadoras') }],
+    },
+    ...fixedCols(guide, news).map((col) => ({
+      title: say(col.title),
+      links: col.links.map((link) => ({
+        ...link,
+        label: say(link.label),
+        href: link.href.startsWith('/em-breve')
+          ? `${href('/em-breve')}${link.href.slice('/em-breve'.length)}`
+          : href(link.href),
+      })),
+    })),
   ];
   return (
     <footer className="relative mt-20 border-t border-border bg-surface" data-design="public-footer">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" aria-hidden />
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-14 lg:px-8">
         <div className="space-y-3 sm:col-span-2 lg:col-span-1">
-          <Logo className="text-base" />
-          <p className="max-w-xs text-sm text-muted">Estoque, reconstituição, protocolos e doses em um só lugar, para você e seu grupo. Gratuito.</p>
+          <Brand />
+          <p className="max-w-xs text-sm text-muted">{say('Estoque, reconstituição, protocolos e doses em um só lugar, para você e seu grupo. Gratuito.')}</p>
         </div>
         {cols.map((c) => (
           <div key={c.title} className="min-w-0">
@@ -62,7 +85,7 @@ export function SiteFooter({ catalogs, guide, news }: {
                 <li key={l.label} className="flex min-w-0 flex-wrap items-center gap-2">
                   <Link href={l.href} className="text-muted hover:text-foreground">{l.label}</Link>
                   {l.soon ? (
-                    <span className="rounded border border-border bg-elevated px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-muted">Em breve</span>
+                    <span className="rounded border border-border bg-elevated px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-muted">{say('Em breve')}</span>
                   ) : null}
                 </li>
               ))}
@@ -71,8 +94,8 @@ export function SiteFooter({ catalogs, guide, news }: {
         ))}
       </div>
       <div className="mx-auto max-w-7xl px-4 pb-8 lg:px-8">
-        <p className="text-xs text-muted">Nenhuma faixa de dose descrita no catálogo é uma dose para você.</p>
-        <p className="mt-6 text-xs text-muted">© 2026 X-Coach</p>
+        <p className="text-xs text-muted">{say('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')}</p>
+        <p className="mt-6 text-xs text-muted">{siteSay(locale, '© 2026 X-Coach')}</p>
       </div>
     </footer>
   );

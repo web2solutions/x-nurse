@@ -21,6 +21,7 @@ export { default as DatabaseHealth } from './database-health';
 export type { DatabaseStatus } from './database-health';
 export { default as ApiLogin } from './api-login';
 export { default as PostgresAuthStore } from './postgres-auth-store';
+export { default as PostgresAccountLanguageStore } from './postgres-account-language-store';
 export { default as HttpGoogleIdTokenVerifier, verifyGoogleIdToken } from './google-id-token';
 export type { GoogleIdentity } from './google-id-token';
 export { default as SystemClock } from './system-clock';

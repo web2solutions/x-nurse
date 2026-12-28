@@ -16,27 +16,28 @@ import { noFood } from './copy';
 import { FoodThumb } from './food-thumb';
 import { useFoodSearch, useFoodShelf, type Run } from './use-nutrition';
 import { dropMeal, markFavorite } from './saved-meals';
+import { say, spokenTree } from '../../say';
 
-const categories = [
+const categories = spokenTree([
   'Carnes', 'Frutos do Mar', 'Laticínios', 'Grãos', 'Leguminosas', 'Vegetais', 'Frutas',
   'Oleaginosas', 'Óleos e Gorduras', 'Bebidas', 'Doces', 'Suplementos', 'Outros',
-];
+]);
 
 type Shelf = 'recent' | 'favorites' | 'meals' | 'own' | 'catalog';
 
-const shelfTabs: { id: Shelf; label: string }[] = [
+const shelfTabs: { id: Shelf; label: string }[] = spokenTree([
   { id: 'recent', label: 'Recentes' },
   { id: 'favorites', label: 'Favoritos' },
   { id: 'meals', label: 'Refeições' },
   { id: 'own', label: 'Meus' },
   { id: 'catalog', label: 'Catálogo' },
-];
+]);
 
 export function AvoidedFlag() {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-elevated px-2 py-0.5 text-xs text-foreground">
       <Ban className="size-3" aria-hidden />
-      Evitar
+      {say('Evitar')}
     </span>
   );
 }
@@ -50,7 +51,7 @@ export function AvoidedNotice({ foods }: {
   return names.length === 0 ? null : (
     <p role="status" className="flex items-start gap-2 rounded-xl border border-warning/50 p-3 text-sm" data-testid="avoided-notice">
       <Ban className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-      {`Tem alimento que você evita: ${[...new Set(names)].join(', ')}.`}
+      {`${say('Tem alimento que você evita: ')}${[...new Set(names)].join(', ')}.`}
     </p>
   );
 }
@@ -98,24 +99,21 @@ export function FoodRow({
             {food.brand === null ? null : <span className="text-muted">{` · ${food.brand}`}</span>}
           </span>
           <span className="block text-xs text-muted">
-            {hint ?? `100 g: ${formatNumber(food.per100.calories ?? 0, 0)} kcal · P ${
-              formatNumber(food.per100.protein ?? 0, 0)} · C ${
-              formatNumber(food.per100.carbohydrate ?? 0, 0)} · G ${
-              formatNumber(food.per100.fat ?? 0, 0)}`}
+            {hint ?? `${say('100 g: ')}${formatNumber(food.per100.calories ?? 0, 0)}${say(' kcal · P ')}${formatNumber(food.per100.protein ?? 0, 0)}${say(' · C ')}${formatNumber(food.per100.carbohydrate ?? 0, 0)}${say(' · G ')}${formatNumber(food.per100.fat ?? 0, 0)}`}
           </span>
         </span>
         {avoided ? <AvoidedFlag /> : null}
         {icon ?? <Plus className="size-4 shrink-0 text-primary" aria-hidden />}
       </button>
       {onEdit === undefined ? null : (
-        <Button variant="ghost" size="icon" aria-label={`Editar ${food.name}`} onClick={onEdit}><Pencil /></Button>
+        <Button variant="ghost" size="icon" aria-label={`${say('Editar ')}${food.name}`} onClick={onEdit}><Pencil /></Button>
       )}
       {children}
       <Button
         variant="ghost"
         size="icon"
         aria-pressed={favorite}
-        aria-label={`Favorito: ${food.name}`}
+        aria-label={`${say('Favorito: ')}${food.name}`}
         data-testid={`nutrition-favorite-${keyOf(food)}`}
         onClick={onFavorite}
       >
@@ -169,7 +167,7 @@ function SavedMeals({
   const [leaving, setLeaving] = useState<string | null>(null);
   const [portions, setPortions] = useState<Record<string, string>>({});
   if (!shelf?.savedMeals.length) {
-    return <p className="p-4 text-center text-sm text-muted">Salve uma refeição do dia e use de novo com um toque.</p>;
+    return <p className="p-4 text-center text-sm text-muted">{say('Salve uma refeição do dia e use de novo com um toque.')}</p>;
   }
   return (
     <ul className="space-y-2">
@@ -187,22 +185,22 @@ function SavedMeals({
               <div className="min-w-40 flex-1">
                 <p className="text-sm font-medium">{meal.name}</p>
                 <p className="text-xs text-muted">
-                  {`${formatNumber(calories, 0)} kcal · ${ready.map(({ food }) => food.name).join(', ')}`}
+                  {`${formatNumber(calories, 0)}${say(' kcal · ')}${ready.map(({ food }) => food.name).join(', ')}`}
                 </p>
                 {gone.length === 0 ? null : (
-                  <p className="mt-1 text-xs text-muted">{`Fora do catálogo, não entra: ${gone.join(', ')}`}</p>
+                  <p className="mt-1 text-xs text-muted">{`${say('Fora do catálogo, não entra: ')}${gone.join(', ')}`}</p>
                 )}
               </div>
               {meal.yieldPortions === null ? null : (
                 <label className="flex items-center gap-2 text-xs text-muted">
-                  <span>{`Porções, de ${formatNumber(meal.yieldPortions, meal.yieldPortions % 1 === 0 ? 0 : 1)}`}</span>
+                  <span>{`${say('Porções, de ')}${formatNumber(meal.yieldPortions, meal.yieldPortions % 1 === 0 ? 0 : 1)}`}</span>
                   <Input
                     type="number"
                     inputMode="decimal"
                     min="0.25"
                     step="any"
                     className="w-16 text-center tabular-nums"
-                    aria-label={`Porções de ${meal.name}`}
+                    aria-label={`${say('Porções de ')}${meal.name}`}
                     value={portions[meal.id] ?? '1'}
                     onChange={(event) => setPortions({
                       ...portions, [meal.id]: event.target.value,
@@ -210,21 +208,21 @@ function SavedMeals({
                   />
                 </label>
               )}
-              <Button size="sm" variant="secondary" data-food-pick disabled={ready.length === 0 || !(part > 0)} onClick={() => onAdd(ready)}>Usar</Button>
+              <Button size="sm" variant="secondary" data-food-pick disabled={ready.length === 0 || !(part > 0)} onClick={() => onAdd(ready)}>{say('Usar')}</Button>
               <Button
                 size={leaving === meal.id ? 'sm' : 'icon'}
                 variant={leaving === meal.id ? 'destructive' : 'ghost'}
-                aria-label={leaving === meal.id ? `Confirmar exclusão de ${meal.name}` : `Excluir ${meal.name}`}
+                aria-label={leaving === meal.id ? `${say('Confirmar exclusão de ')}${meal.name}` : `${say('Excluir ')}${meal.name}`}
                 onClick={() => {
                   if (leaving !== meal.id) {
                     setLeaving(meal.id);
                     return;
                   }
-                  run((token) => dropMeal(token, meal, 'Refeição salva excluída'))
+                  run((token) => dropMeal(token, meal, say('Refeição salva excluída')))
                     .then(onFailure).catch(() => undefined);
                 }}
               >
-                {leaving === meal.id ? 'Excluir?' : <Trash2 />}
+                {leaving === meal.id ? say('Excluir?') : <Trash2 />}
               </Button>
             </div>
           </li>
@@ -253,8 +251,7 @@ export function Picker({
       key={keyOf(food)}
       food={food}
       {...(grams === undefined ? {} : {
-        hint: `Última vez: ${formatNumber(grams, 0)} g · ${
-          formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal`,
+        hint: `${say('Última vez: ')}${formatNumber(grams, 0)}${say(' g · ')}${formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal`,
       })}
       favorite={favorites.has(keyOf(food))}
       avoided={avoided.has(keyOf(food))}
@@ -279,8 +276,8 @@ export function Picker({
         <Input
           type="search"
           className="pl-9"
-          aria-label="Buscar alimento"
-          placeholder="Buscar alimento"
+          aria-label={say('Buscar alimento')}
+          placeholder={say('Buscar alimento')}
           autoComplete="off"
           data-testid="nutrition-food-search"
           data-food-search
@@ -298,10 +295,10 @@ export function Picker({
         />
       </div>
       {onScan ? (
-        <Button variant="outline" size="icon" className="shrink-0" aria-label="Ler código de barras" data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
+        <Button variant="outline" size="icon" className="shrink-0" aria-label={say('Ler código de barras')} data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
       ) : null}
       {onPhoto ? (
-        <Button variant="outline" size="icon" className="shrink-0" aria-label="Registrar por foto" data-testid="photo-open" onClick={onPhoto}><Camera /></Button>
+        <Button variant="outline" size="icon" className="shrink-0" aria-label={say('Registrar por foto')} data-testid="photo-open" onClick={onPhoto}><Camera /></Button>
       ) : null}
       </div>
       {category === null ? null : (
@@ -313,28 +310,28 @@ export function Picker({
       {searching ? (
         <div>
           {search.isPending ? (
-            <p role="status" data-testid="nutrition-food-search-loading" className="p-4 text-center text-sm text-muted">Buscando alimentos…</p>
+            <p role="status" data-testid="nutrition-food-search-loading" className="p-4 text-center text-sm text-muted">{say('Buscando alimentos…')}</p>
           ) : null}
           {search.isError ? (
             <div role="alert" data-testid="nutrition-food-search-error" className="flex flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-              <p>Não foi possível buscar alimentos. Verifique a conexão e tente de novo.</p>
-              <Button size="sm" variant="outline" onClick={() => { search.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+              <p>{say('Não foi possível buscar alimentos. Verifique a conexão e tente de novo.')}</p>
+              <Button size="sm" variant="outline" onClick={() => { search.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
             </div>
           ) : null}
           {search.isSuccess && results.length === 0 ? (
             <div data-testid="nutrition-food-search-empty" className="space-y-3 p-4 text-center text-sm text-muted">
               <p>{noFood(query, category)}</p>
-              {onOwnFood ? <Button variant="outline" size="sm" onClick={() => onOwnFood(null)}>Criar meu alimento</Button> : null}
+              {onOwnFood ? <Button variant="outline" size="sm" onClick={() => onOwnFood(null)}>{say('Criar meu alimento')}</Button> : null}
             </div>
           ) : null}
           <ul data-testid="nutrition-results">{results.map((food) => row(food))}</ul>
         </div>
       ) : (
         <>
-          <Tabs tabs={shelfTabs} value={open} onChange={setTab} label="Onde escolher" />
-          {open === 'recent' && recent.length === 0 ? empty('O que você registrar aparece aqui.') : null}
+          <Tabs tabs={shelfTabs} value={open} onChange={setTab} label={say('Onde escolher')} />
+          {open === 'recent' && recent.length === 0 ? empty(say('O que você registrar aparece aqui.')) : null}
           {open === 'recent' ? <ul>{recent.map((one) => row(one.food, one.grams))}</ul> : null}
-          {open === 'favorites' ? list(shelf?.favorites ?? [], 'Toque na estrela de um alimento para guardá-lo aqui.') : null}
+          {open === 'favorites' ? list(shelf?.favorites ?? [], say('Toque na estrela de um alimento para guardá-lo aqui.')) : null}
           {open === 'meals' ? (
             <SavedMeals shelf={shelf} onAdd={onAdd} run={run} onFailure={onFailure} />
           ) : null}
@@ -343,10 +340,10 @@ export function Picker({
               {onOwnFood ? (
                 <Button variant="outline" size="sm" data-testid="nutrition-own-food-new" onClick={() => onOwnFood(null)}>
                   <Plus />
-                  Criar meu alimento
+                  {say('Criar meu alimento')}
                 </Button>
               ) : null}
-              {list(shelf?.ownFoods ?? [], 'Cadastre pelo rótulo o que você usa sempre.')}
+              {list(shelf?.ownFoods ?? [], say('Cadastre pelo rótulo o que você usa sempre.'))}
             </>
           ) : null}
           {open === 'catalog' ? (

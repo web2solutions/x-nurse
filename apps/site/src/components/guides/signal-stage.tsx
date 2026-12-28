@@ -8,10 +8,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import type { Locale } from '@x-nurse/i18n';
 import {
   AtlasCredit, atlasOrgans, bodySystems, DomainStage, PropArt, systemLabels,
   type BodyPlace, type BodySystem, type Look, type SceneSpec, type Sex,
 } from '@x-nurse/ui/scenes';
+import { siteLower } from '../../lib/site-say';
+import { useSiteSay } from '../site-locale-provider';
 import type {
   Effect, Signal, SignalItem, Source,
 } from '../../lib/compound-scenes';
@@ -19,6 +22,7 @@ import type { Compound } from '../../lib/harm-items';
 import {
   chainOf, effectsIn, inSentence, placeIn, pointsOf, sidesOf, type Chain, type StackLink,
 } from '../../lib/harm-map';
+import SiteLocale from '../../lib/site-locale';
 import { EvidenceList } from './evidence-list';
 import { SignalThreads, type Line, type ThreadsHandle } from './signal-threads';
 
@@ -55,12 +59,14 @@ const Loose = ({ id, danger = false }: { id: string; danger?: boolean }) => (
 
 /** What to do besides any item, with its source (023/FR-017). */
 export function Care({ care }: { care: Signal['care'] }) {
+  const say = useSiteSay();
+
   return care ? (
     <div className="text-sm leading-snug" data-testid="care">
-      <p className="font-semibold">O que fazer</p>
+      <p className="font-semibold">{say('O que fazer')}</p>
       <p className="mt-0.5">{care.text}</p>
       <a href={care.sourceUrl} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex min-h-6 items-center text-xs text-muted underline decoration-[var(--domain)] underline-offset-4 hover:text-foreground">
-        Fonte<span className="sr-only">{`: ${care.sourceTitle} (abre em outra aba)`}</span>
+        {say('Fonte')}<span className="sr-only">{`: ${care.sourceTitle} (abre em outra aba)`}</span>
       </a>
     </div>
   ) : null;
@@ -75,6 +81,8 @@ function Names({
   headed: boolean;
   onPick: (index: number) => void; onHot: (id: string) => void;
 }) {
+  const say = useSiteSay();
+
   const sides = useMemo(() => sidesOf(signals, sex), [signals, sex]);
   const name = (index: number, right: boolean) => {
     const { key, label, items } = signals[index]!;
@@ -112,7 +120,7 @@ function Names({
     );
   };
   return (
-    <nav aria-label="Colateral" className="contents">
+    <nav aria-label={say('Colateral')} className="contents">
       {(['left', 'right'] as const).map((side) => (
         <ul key={side} className={cn(
           'pointer-events-none absolute bottom-16 top-2 z-20 flex w-[6.9rem] flex-col justify-evenly sm:w-40 lg:w-60',
@@ -150,25 +158,30 @@ const described = {
 /** The model of a man or of a woman (005/AC-036.4). */
 const SexChoice = ({ sex, onSex, className }: {
   sex: Sex; onSex: (sex: Sex) => void; className?: string;
-}) => (
-  <div role="group" aria-label="Em quem" className={cn('pointer-events-auto inline-flex rounded-full border border-border bg-background p-0.5', className)}>
-    {(['men', 'women'] as const).map((own) => (
-      <button key={own} type="button" aria-pressed={sex === own} onClick={() => onSex(own)} className={cn('min-h-9 whitespace-nowrap rounded-full px-3 text-sm font-semibold lg:px-4', sex === own ? 'bg-foreground text-background' : 'text-muted hover:text-foreground')}>{sexes[own]}</button>
-    ))}
-  </div>
-);
+}) => {
+  const say = useSiteSay();
+  return (
+    <div role="group" aria-label={say('Em quem')} className={cn('pointer-events-auto inline-flex rounded-full border border-border bg-background p-0.5', className)}>
+      {(['men', 'women'] as const).map((own) => (
+        <button key={own} type="button" aria-pressed={sex === own} onClick={() => onSex(own)} className={cn('min-h-9 whitespace-nowrap rounded-full px-3 text-sm font-semibold lg:px-4', sex === own ? 'bg-foreground text-background' : 'text-muted hover:text-foreground')}>{say(sexes[own])}</button>
+      ))}
+    </div>
+  );
+};
 
 const adapted = 'Pelve, útero, ovários e mamas de atlas feminino. Os demais órgãos e os músculos: atlas masculino adaptado.';
 
 /** What of the model is adapted, or only an illustration (005/AC-036.4, 023/FR-023). */
 const About = ({ sex, skin, className }: { sex: Sex; skin: boolean; className?: string }) => {
-  if (skin) return <p className={className}>Ilustração do efeito em um corpo sintético.</p>;
+  const say = useSiteSay();
+
+  if (skin) return <p className={className}>{say('Ilustração do efeito em um corpo sintético.')}</p>;
   return sex === 'women'
-    ? <p className={className}>{adapted}</p>
+    ? <p className={className}>{say(adapted)}</p>
     : null;
 };
 
-const more = (all: readonly unknown[]) => (all.length > SHOWN ? `mais ${all.length - SHOWN}` : '');
+const more = (all: readonly unknown[], say: (source: string) => string) => (all.length > SHOWN ? `${say('mais')} ${all.length - SHOWN}` : '');
 
 /** Where the chosen collateral acts, in whom, and what acts on it, beside the body (023/FR-022). */
 function Sides({
@@ -182,12 +195,14 @@ function Sides({
   skin: boolean;
   onSex: (sex: Sex) => void; onEffect: (place: string) => void; onHot: (id: string) => void;
 }) {
+  const say = useSiteSay();
+
   const high = ({ place }: Effect) => place[acts.sex]?.y ?? 0;
   return (
     <>
       <div className={cn(column, far.left, 'lg:top-56 lg:w-72 lg:items-end lg:text-right')} data-testid="signal-effects">
-        <h2 className="mb-1 text-sm font-semibold text-danger">{acts.effects.length ? 'Onde afeta o corpo' : 'Sem local descrito com fonte'}</h2>
-        {acts.effects.length && acts.only ? <p className="mb-1 text-xs text-muted">{described[acts.only]}</p> : null}
+        <h2 className="mb-1 text-sm font-semibold text-danger">{acts.effects.length ? say('Onde afeta o corpo') : say('Sem local descrito com fonte')}</h2>
+        {acts.effects.length && acts.only ? <p className="mb-1 text-xs text-muted">{say(described[acts.only])}</p> : null}
         {acts.only === 'men' || acts.only === 'women' ? null : <SexChoice sex={acts.sex} onSex={onSex} className="mb-1" />}
         <ul className="w-full">
           {[...acts.effects].sort((a, b) => high(b) - high(a)).map(({ place, what }) => (
@@ -212,9 +227,9 @@ function Sides({
         <About sex={acts.sex} skin={skin} className="mt-1 text-xs leading-snug text-muted lg:max-w-60" />
       </div>
       <div className={cn(column, far.right, 'lg:top-16')} data-testid="signal-items">
-        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-[var(--domain)]"><Loose id="itens" /> {chain.items.length ? 'O que age' : 'Sem um item que aja aqui'}</h2>
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-[var(--domain)]"><Loose id="itens" /> {chain.items.length ? say('O que age') : say('Sem um item que aja aqui')}</h2>
         {compound && chain.items.length && !signal.recorded ? (
-          <p className="mb-1 text-xs leading-snug text-muted">{`Nenhuma fonte estudou estes itens com ${compound.name}.`}</p>
+          <p className="mb-1 text-xs leading-snug text-muted">{`${say('Nenhuma fonte estudou estes itens com')} ${compound.name}.`}</p>
         ) : null}
         <ul>
           {chain.items.slice(0, SHOWN).map(({ id, own }) => (
@@ -228,7 +243,7 @@ function Sides({
             </li>
           ))}
         </ul>
-        {more(chain.items) ? <a href={`#colateral-${signal.key}`} className={cn(row, 'text-sm text-muted hover:text-foreground')}>{more(chain.items)}</a> : null}
+        {more(chain.items, say) ? <a href={`#colateral-${signal.key}`} className={cn(row, 'text-sm text-muted hover:text-foreground')}>{more(chain.items, say)}</a> : null}
         {chain.items.length ? null : <div className="pointer-events-auto mt-1"><Care care={signal.care} /></div>}
       </div>
     </>
@@ -236,17 +251,22 @@ function Sides({
 }
 
 /** Who causes the chosen collateral, each a link to its own case (005/AC-037.2). */
-const Causes = ({ signal, chain, onHot }: {
-  signal: Signal; chain: Chain; onHot: (id: string) => void;
-}) => (
+const Causes = ({
+  signal, chain, onHot, locale,
+}: {
+  signal: Signal; chain: Chain; onHot: (id: string) => void; locale: Locale;
+}) => {
+  const say = useSiteSay();
+  return (
   <div className="flex flex-wrap items-baseline gap-x-5 border-b border-border px-4 py-1 lg:px-8" data-testid="signal-causes">
-    <h2 className="text-sm font-semibold">{chain.causes.length ? 'Quem causa' : 'Sem causa com fonte'}</h2>
+    <h2 className="text-sm font-semibold">{chain.causes.length ? say('Quem causa') : say('Sem causa com fonte')}</h2>
     {chain.causes.slice(0, SHOWN).map(({ id, own }) => (
-      <Link key={id} href={`/controle-de-danos?faixa=${signal.key}&uso=${own.slug}`} scroll={false} className="inline-flex min-h-9 items-center text-sm hover:text-danger hover:underline" onPointerEnter={() => onHot(id)} onFocus={() => onHot(id)}>{own.name}</Link>
+      <Link key={id} href={`${SiteLocale.publicPath(locale, '/controle-de-danos')}?faixa=${signal.key}&uso=${own.slug}`} scroll={false} className="inline-flex min-h-9 items-center text-sm hover:text-danger hover:underline" onPointerEnter={() => onHot(id)} onFocus={() => onHot(id)}>{own.name}</Link>
     ))}
-    {more(chain.causes) ? <a href={`#colateral-${signal.key}`} className="inline-flex min-h-9 items-center text-sm text-muted hover:text-foreground">{more(chain.causes)}</a> : null}
+    {more(chain.causes, say) ? <a href={`#colateral-${signal.key}`} className="inline-flex min-h-9 items-center text-sm text-muted hover:text-foreground">{more(chain.causes, say)}</a> : null}
   </div>
-);
+  );
+};
 
 const Block = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="min-w-0 text-sm leading-snug">
@@ -264,6 +284,8 @@ function Foot({
   effect: Effect | undefined;
   source: Source | undefined; about: string; stacks: readonly StackLink[];
 }) {
+  const say = useSiteSay();
+
   return (
     <div className="grid gap-x-8 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_auto] lg:py-3 lg:pl-8 lg:pr-20">
       {signal.care && signal.items.length
@@ -274,19 +296,19 @@ function Foot({
           <Block title={`${effect.what}: ${effect.place.name}`}>
             {effect.how}{' '}
             <a href={effect.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center text-xs text-muted underline decoration-[var(--domain)] underline-offset-4 hover:text-foreground">
-              Fonte<span className="sr-only">{`: ${effect.sourceTitle} (abre em outra aba)`}</span>
+              {say('Fonte')}<span className="sr-only">{`: ${effect.sourceTitle} ${say('(abre em outra aba)')}`}</span>
             </a>
           </Block>
         </div>
       ) : null}
-      {effect ? null : (source && <Block title={source.role === 'limit' ? `Cuidado: ${about}` : about}><EvidenceList sources={[source]} /></Block>) ?? <span />}
+      {effect ? null : (source && <Block title={source.role === 'limit' ? `${say('Cuidado:')} ${about}` : about}><EvidenceList sources={[source]} /></Block>) ?? <span />}
       <div className="flex flex-wrap items-center gap-x-5 lg:flex-col lg:items-start">
         <a href={`#colateral-${signal.key}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-[var(--domain)] hover:underline">
-          Todas as fontes<ArrowDown className="size-4" aria-hidden />
+          {say('Todas as fontes')}<ArrowDown className="size-4" aria-hidden />
         </a>
         {stacks.length ? (
           <a href={`#stacks-${signal.key}`} className="inline-flex min-h-9 items-center text-sm text-muted hover:text-foreground">
-            {`${stacks.length} ${stacks.length === 1 ? 'stack usa' : 'stacks usam'} estes itens`}
+            {`${stacks.length} ${stacks.length === 1 ? say('stack usa') : say('stacks usam')} ${say('estes itens')}`}
           </a>
         ) : null}
       </div>
@@ -298,17 +320,19 @@ function Foot({
 function SystemFocus({ system, onFocus }: {
   system: BodySystem | null; onFocus: (system: BodySystem | null) => void;
 }) {
+  const say = useSiteSay();
+
   return (
     <label className="flex shrink-0 items-center gap-2 text-sm text-muted">
-      Anatomia
+      {say('Anatomia')}
       <select
-        aria-label="Sistema em foco"
+        aria-label={say('Sistema em foco')}
         value={system ?? ''}
         onChange={({ target }) => (
           onFocus(bodySystems.find((own) => own === target.value) ?? null))}
         className="min-h-9 cursor-pointer rounded-full border border-border bg-background px-3 text-sm font-semibold text-foreground hover:border-[var(--domain)]"
       >
-        <option value="">Corpo inteiro</option>
+        <option value="">{say('Corpo inteiro')}</option>
         {bodySystems.map((own) => <option key={own} value={own}>{systemLabels[own]}</option>)}
       </select>
     </label>
@@ -322,7 +346,7 @@ function SystemFocus({ system, onFocus }: {
  */
 function SignalBoard({
   signals, at, compound = null, color, className, hrefs, header, rest = null, stacksOf,
-  busy = false, onPick,
+  busy = false, onPick, locale = 'pt',
 }: {
   signals: Signal[]; at: number | null; compound?: Compound | null; color: string;
   className?: string;
@@ -335,7 +359,10 @@ function SignalBoard({
   /** The page of the last choice is still on its way. */
   busy?: boolean;
   onPick: (index: number | null) => void;
+  locale?: Locale;
 }) {
+  const say = useSiteSay();
+
   // The list sends new objects on every navigation; the scene changes only with its places.
   const key = JSON.stringify(pointsOf(signals));
   const spec = useMemo<SceneSpec>(() => ({
@@ -455,7 +482,7 @@ function SignalBoard({
   const effect = hovered ?? (wanted ? undefined : placed ?? home);
   const back = (
     <>
-      <ArrowLeft className="size-4" aria-hidden />Todos os colaterais
+      <ArrowLeft className="size-4" aria-hidden />{say('Todos os colaterais')}
     </>
   );
   const backLook = 'pointer-events-auto inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--domain)] hover:underline';
@@ -480,7 +507,7 @@ function SignalBoard({
         <div ref={stage} className={cn(signal ? 'relative h-80 lg:absolute lg:inset-0 lg:h-auto' : 'absolute inset-0')}>
           <DomainStage
             spec={spec}
-            label={`Corpo com ${signals.length} ${signals.length === 1 ? 'colateral' : 'colaterais'} em 3D`}
+            label={`${say('Corpo com')} ${signals.length} ${signals.length === 1 ? say('colateral') : say('colaterais')} ${say('em 3D')}`}
             selected={signal && seen.length ? lit : at}
             shown={only}
             system={system}
@@ -545,13 +572,15 @@ function SignalBoard({
         </>
       ) : null}
       <div className="relative z-30 min-h-24 border-t border-border bg-background">
-        {signal && chain ? <Causes signal={signal} chain={chain} onHot={setHot} /> : null}
+        {signal && chain ? (
+          <Causes signal={signal} chain={chain} onHot={setHot} locale={locale} />
+        ) : null}
         {signal ? (
           <Foot
             signal={signal}
             effect={effect}
             source={source}
-            about={(source && names.get(source.productSlug)) ?? 'O que as fontes dizem'}
+            about={(source && names.get(source.productSlug)) ?? say('O que as fontes dizem')}
             stacks={stacksOf?.[signal.key] ?? []}
           />
         ) : (
@@ -564,7 +593,7 @@ function SignalBoard({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 lg:flex-1 lg:flex-nowrap lg:justify-end">
               <SystemFocus system={system} onFocus={(own) => setChoice({ at, system: own })} />
               <div className="min-w-0 max-w-md lg:max-w-xl">
-                <p className="text-xs text-muted">O ponto marca onde o colateral afeta o corpo.</p>
+                <p className="text-xs text-muted">{say('O ponto marca onde o colateral afeta o corpo.')}</p>
                 <About sex={sex} skin={false} className="text-xs text-muted" />
                 <AtlasCredit />
               </div>
@@ -577,9 +606,13 @@ function SignalBoard({
 }
 
 /** The scene of the guide: a collateral opens in place. */
-export function GuideSignals({ signals, color, className }: {
-  signals: Signal[]; color: string; className?: string;
+export function GuideSignals({
+  signals, color, className, locale = 'pt',
+}: {
+  signals: Signal[]; color: string; className?: string; locale?: Locale;
 }) {
+  const say = useSiteSay();
+
   const [at, setAt] = useState<number | null>(null);
   return (
     <SignalBoard
@@ -587,9 +620,10 @@ export function GuideSignals({ signals, color, className }: {
       at={at}
       color={color}
       className={className}
+      locale={locale}
       onPick={setAt}
       header={null}
-      rest={<p className="text-sm text-muted">Toque em um nome ou em um ponto do corpo.</p>}
+      rest={<p className="text-sm text-muted">{say('Toque em um nome ou em um ponto do corpo.')}</p>}
     />
   );
 }
@@ -601,7 +635,7 @@ const families = [['steroid', 'Esteroides'], ['SARM', 'SARMs']] as const;
  * keeps them (005/AC-029.5, 005/FR-037, 023/AC-016.1).
  */
 export function ListSignals({
-  title, signals, chosen, hrefs, use, kinds, stacksOf, guide, color, className,
+  title, signals, chosen, hrefs, use, kinds, stacksOf, guide, color, className, locale = 'pt',
 }: {
   title: string;
   signals: Signal[];
@@ -613,8 +647,10 @@ export function ListSignals({
   /** How many items of each kind there are, and the list of each one. */
   kinds: { label: string; count: number; href: string; on: boolean }[];
   stacksOf: Record<string, StackLink[]>;
-  guide: string; color: string; className?: string;
+  guide: string; color: string; className?: string; locale?: Locale;
 }) {
+  const say = useSiteSay();
+
   const router = useRouter();
   const id = useId();
   // The scene already holds every collateral, so a choice answers before its page arrives.
@@ -634,14 +670,14 @@ export function ListSignals({
     <>
       <div className="flex items-center justify-between gap-4">
         <h1 className="public-display text-base text-muted sm:text-lg">{title}</h1>
-        <Link href={guide} className="pointer-events-auto inline-flex min-h-9 shrink-0 items-center gap-2 text-sm font-semibold hover:text-[var(--domain)]">Guia<ArrowRight className="size-4" aria-hidden /></Link>
+        <Link href={guide} className="pointer-events-auto inline-flex min-h-9 shrink-0 items-center gap-2 text-sm font-semibold hover:text-[var(--domain)]">{say('Guia')}<ArrowRight className="size-4" aria-hidden /></Link>
       </div>
       <p className="text-2xl font-semibold leading-[1.35] tracking-tight sm:text-4xl sm:leading-[1.3] lg:pointer-events-auto lg:w-fit ">
-          <label htmlFor={`${id}-uso`}>Com<span className="sr-only"> o que está em uso?</span></label>{' '}
-          <select id={`${id}-uso`} aria-label="O que está em uso?" value={now.use} onChange={({ target }) => go(use.hrefs[target.value], { use: target.value, chosen: '' })} className={inline}>
-            <option value="">qualquer composto</option>
+          <label htmlFor={`${id}-uso`}>{say('Com')}<span className="sr-only"> {say('o que está em uso?')}</span></label>{' '}
+          <select id={`${id}-uso`} aria-label={say('O que está em uso?')} value={now.use} onChange={({ target }) => go(use.hrefs[target.value], { use: target.value, chosen: '' })} className={inline}>
+            <option value="">{say('qualquer composto')}</option>
             {families.map(([type, label]) => (
-              <optgroup key={type} label={label}>
+              <optgroup key={type} label={say(label)}>
                 {use.compounds.filter((own) => own.type === type).map(({ slug, name }) => (
                   <option key={slug} value={slug}>{name}</option>
                 ))}
@@ -649,11 +685,11 @@ export function ListSignals({
             ))}
           </select>
           <br />
-          <label htmlFor={`${id}-colateral`}>controlar</label>{' '}
-          <select id={`${id}-colateral`} aria-label="Qual colateral?" value={now.chosen} onChange={({ target }) => choose(target.value)} className={inline}>
-            <option value="">o quê?</option>
+          <label htmlFor={`${id}-colateral`}>{say('controlar')}</label>{' '}
+          <select id={`${id}-colateral`} aria-label={say('Qual colateral?')} value={now.chosen} onChange={({ target }) => choose(target.value)} className={inline}>
+            <option value="">{say('o quê?')}</option>
             {signals.map((own) => (
-              <option key={own.key} value={own.key}>{inSentence(own.label)}</option>
+              <option key={own.key} value={own.key}>{inSentence(say(own.label), locale)}</option>
             ))}
           </select>
       </p>
@@ -669,15 +705,16 @@ export function ListSignals({
       color={color}
       className={className}
       stacksOf={stacksOf}
+      locale={locale}
       busy={now.busy}
       onPick={(index) => { if (index !== at) choose(index === null ? '' : signals[index]?.key ?? ''); }}
       rest={(
-        <nav aria-label="Tipo de item" className="flex flex-wrap items-baseline gap-x-5">
+        <nav aria-label={say('Tipo de item')} className="flex flex-wrap items-baseline gap-x-5">
           {kinds.map(({
             label, count, href, on,
           }) => (
             <Link key={label} href={href} scroll={false} aria-current={on ? 'true' : undefined} className={cn('inline-flex min-h-9 items-baseline gap-1.5 text-sm hover:text-[var(--domain)]', on && 'text-[var(--domain)] underline underline-offset-4')}>
-              <span className="public-display text-2xl">{count}</span>{label.toLocaleLowerCase('pt-BR')}
+              <span className="public-display text-2xl">{count}</span>{siteLower(locale, say(label))}
             </Link>
           ))}
         </nav>

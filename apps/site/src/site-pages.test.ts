@@ -11,10 +11,19 @@ import { ApiClient } from '@x-nurse/contracts';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { createElement, isValidElement, type ReactNode } from 'react';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
+import { SiteLocaleProvider } from './components/site-locale-provider';
 
 const api = new LiveCoverageApi();
+
+mock.module('server-only', () => ({}));
+
+mock.module('./lib/site-request-locale', () => ({
+  requestLocale: async () => 'pt' as const,
+  requestPath: async () => '/pt',
+}));
 
 mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),
@@ -65,6 +74,14 @@ async function settle(): Promise<void> {
   await FrontEndCoverage.pause(80);
 }
 
+/** Client widgets follow the mocked request locale (032/FR-003). */
+function inPortuguese(view: ReactNode): ReactNode {
+  return createElement(
+    SiteLocaleProvider,
+    { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+  );
+}
+
 describe('024/FR-006 public site pages against the live API', () => {
   beforeAll(async () => {
     process.env.SITE_PUBLIC_READS_CACHE = 'off';
@@ -94,10 +111,10 @@ describe('024/FR-006 public site pages against the live API', () => {
     };
     const pair = 'bpc-157-vs-tb-500';
     const redirects: Record<string, string> = {
-      'guia/insumos/page.tsx': '/guia/controle-de-danos',
-      'insumos/page.tsx': '/controle-de-danos',
-      'insumos/[slug]/page.tsx': '/controle-de-danos/cobertura-insumo',
-      'insumos/comparar/[pair]/page.tsx': `/controle-de-danos/comparar/${pair}`,
+      'guia/insumos/page.tsx': '/pt/guide/harm-control',
+      'insumos/page.tsx': '/pt/harm-control',
+      'insumos/[slug]/page.tsx': '/pt/harm-control/cobertura-insumo',
+      'insumos/comparar/[pair]/page.tsx': `/pt/harm-control/compare/${pair}`,
     };
     await each(files, async (file) => {
       const relative = path.relative(path.join(process.cwd(), 'apps/site/src/app'), file);
@@ -136,7 +153,7 @@ describe('024/FR-006 public site pages against the live API', () => {
         expect(isValidElement(view), relative).toBe(true);
         const resolved = await FrontEndCoverage.resolveServerTree(view, [SheetOpening]);
         await act(async () => {
-          root.render(resolved);
+          root.render(inPortuguese(resolved));
         });
         await FrontEndCoverage.waitUntilSettled(host, act);
         expect(host.querySelector('h1, h2')?.textContent?.trim(), relative).toMatch(/\S/u);
@@ -173,7 +190,7 @@ describe('024/FR-006 public site pages against the live API', () => {
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => {
-      root.render(view);
+      root.render(inPortuguese(view));
     });
     await act(async () => {
       await settle();
@@ -206,16 +223,16 @@ describe('024/FR-006 public site pages against the live API', () => {
     const illustrated = spyOn(guides, 'hasWorld').mockReturnValue(false);
     try {
       const view = await CatalogPage({ type: 'peptide', params: { categoria: 'peptideos' } });
-      await act(async () => { root.render(view); });
+      await act(async () => { root.render(inPortuguese(view)); });
       const comparison = host.querySelector('[data-testid="suggested-pairs"] a');
       expect(comparison?.textContent).toMatch(/BPC-157 vs TB-500/u);
-      expect(comparison?.getAttribute('href')).toBe('/peptideos/comparar/bpc-157-vs-tb-500');
+      expect(comparison?.getAttribute('href')).toBe('/pt/peptides/compare/bpc-157-vs-tb-500');
       expect(host.querySelector('h1')?.textContent).toContain('Peptídeos');
       expect(host.querySelectorAll('dl[aria-label="Números do catálogo"] dt').length).toBe(4);
       expect(host.textContent).toContain('2 publicados');
       await operator.adminRemovePair(api.operatorToken, category, pair.id);
       const refreshed = await CatalogPage({ type: 'peptide', params: { categoria: 'peptideos' } });
-      await act(async () => { root.render(refreshed); });
+      await act(async () => { root.render(inPortuguese(refreshed)); });
       expect(host.querySelectorAll('[data-testid="suggested-pairs"]').length).toBe(0);
     } finally {
       illustrated.mockRestore();
@@ -246,7 +263,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       document.body.append(host);
       const root = createRoot(host);
       await act(async () => {
-        root.render(view);
+        root.render(inPortuguese(view));
       });
       await FrontEndCoverage.waitUntilSettled(host, act);
       expect(host.querySelector('h1')?.textContent).toMatch(/Peptídeos/iu);
@@ -267,7 +284,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       document.body.append(host);
       const root = createRoot(host);
       await act(async () => {
-        root.render(createElement(PeptideGuideView, { guide }));
+        root.render(inPortuguese(createElement(PeptideGuideView, { guide })));
       });
       expect(host.querySelector('[data-testid="guide-scalar-aminoAcidSequence"]')?.textContent)
         .toContain('Gly-Glu-Pro');
@@ -284,7 +301,7 @@ describe('024/FR-006 public site pages against the live API', () => {
         reconstitution: [],
       };
       await act(async () => {
-        root.render(createElement(PeptideGuideView, { guide: incomplete }));
+        root.render(inPortuguese(createElement(PeptideGuideView, { guide: incomplete })));
       });
       expect(host.querySelectorAll('h3')).toHaveLength(2);
       expect(host.querySelector('[data-testid="guide-text-description"]')?.textContent)
@@ -307,7 +324,7 @@ describe('024/FR-006 public site pages against the live API', () => {
         gaps: ['scalars.halfLife'],
       };
       await act(async () => {
-        root.render(createElement(PeptideGuideView, { guide: structured }));
+        root.render(inPortuguese(createElement(PeptideGuideView, { guide: structured })));
       });
       expect(host.querySelector('[data-testid="guide-blends"] li')?.textContent).toBe('TB-500');
       expect(host.querySelector('[data-testid="guide-gap-scalars.halfLife"]')?.textContent)
@@ -340,7 +357,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       document.body.append(host);
       const root = createRoot(host);
       await act(async () => {
-        root.render(view);
+        root.render(inPortuguese(view));
       });
       await FrontEndCoverage.waitUntilSelector(host, act, 'h1');
       const headings = {
@@ -377,7 +394,7 @@ describe('024/FR-006 public site pages against the live API', () => {
         const product = await ProductPage(sheet);
         const view = await FrontEndCoverage.resolveServerTree(product, [SheetOpening]);
         await act(async () => {
-          root.render(view);
+          root.render(inPortuguese(view));
         });
         await FrontEndCoverage.waitUntilText(
           host,

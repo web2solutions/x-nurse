@@ -1,4 +1,5 @@
 import type { ProductClass } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -7,8 +8,9 @@ import {
 import {
   Badge, EmptyState, PageHeader, buttonVariants, cn,
 } from '@x-nurse/ui';
+import { siteNumber, siteSay } from '../lib/site-say';
 import {
-  catalog, categoryName, localText, productHref,
+  catalog, categoryName, localText, publicProductHref,
   type Category, type Product, type ProductType,
 } from '../lib/catalog';
 import {
@@ -29,6 +31,8 @@ import { CollateralGroups, CollateralIndex } from './guides/collateral-groups';
 import { kindNames, substanceKind, type KindKey } from '../lib/harm-items';
 import { hasWorld } from '../lib/domain-guides';
 import { CatalogOpening, HarmOpening } from './guides/catalog-opening';
+import { requestLocale } from '../lib/site-request-locale';
+import SiteLocale from '../lib/site-locale';
 
 const chip = (active: boolean) => cn(
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
@@ -70,9 +74,10 @@ const letterId = (letter: string) => `letra-${letter === '#' ? 'num' : letter}`;
 
 /** Table view with an A–Z jump index (C6, C8). */
 function ResultsTable({
-  list, categories, scope, classes,
+  list, categories, scope, classes, locale,
 }: {
   list: Product[]; categories: Category[]; scope: ProductType; classes: readonly ProductClass[];
+  locale: Locale;
 }) {
   const firstOf = new Map<string, string>();
   list.forEach((p) => {
@@ -82,7 +87,7 @@ function ResultsTable({
   return (
     <div>
       {firstOf.size > 1 ? (
-        <nav aria-label="Índice de A a Z" className="mb-3 flex flex-wrap gap-1">
+        <nav aria-label={siteSay(locale, 'Índice de A a Z')} className="mb-3 flex flex-wrap gap-1">
           {Array.from(firstOf.keys()).map((letter) => (
             <a key={letter} href={`#${letterId(letter)}`} className="grid size-8 place-items-center rounded-md border border-border font-mono text-xs text-muted hover:bg-elevated hover:text-foreground">{letter}</a>
           ))}
@@ -90,15 +95,15 @@ function ResultsTable({
       ) : null}
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <caption className="sr-only">Fichas publicadas neste recorte</caption>
+          <caption className="sr-only">{siteSay(locale, 'Fichas publicadas neste recorte')}</caption>
           <thead className="bg-surface text-xs uppercase tracking-wider text-muted">
             <tr>
-              <th scope="col" className="px-4 py-3 font-medium">Nome</th>
-              <th scope="col" className="px-4 py-3 font-medium">Categoria</th>
-              <th scope="col" className="px-4 py-3 font-medium">Evidência</th>
-              <th scope="col" className="px-4 py-3 font-medium">Meia-vida</th>
-              <th scope="col" className="px-4 py-3 font-medium">Via</th>
-              <th scope="col" className="px-4 py-3 text-right font-medium">Massa (g/mol)</th>
+              <th scope="col" className="px-4 py-3 font-medium">{siteSay(locale, 'Nome')}</th>
+              <th scope="col" className="px-4 py-3 font-medium">{siteSay(locale, 'Categoria')}</th>
+              <th scope="col" className="px-4 py-3 font-medium">{siteSay(locale, 'Evidência')}</th>
+              <th scope="col" className="px-4 py-3 font-medium">{siteSay(locale, 'Meia-vida')}</th>
+              <th scope="col" className="px-4 py-3 font-medium">{siteSay(locale, 'Via')}</th>
+              <th scope="col" className="px-4 py-3 text-right font-medium">{siteSay(locale, 'Massa (g/mol)')}</th>
             </tr>
           </thead>
           <tbody>
@@ -110,16 +115,16 @@ function ResultsTable({
                 <tr key={p.id} id={anchor} className="scroll-mt-32 border-t border-border hover:bg-elevated/40">
                   <th scope="row" className="px-4 py-3 font-medium">
                     <span className="flex flex-wrap items-center gap-2">
-                      <Link href={productHref(p)} className="hover:text-primary">{p.name}</Link>
-                      {p.type === scope ? <CompareToggle scope={scope} slug={p.slug} name={p.name} /> : <Badge variant="secondary">{substanceKind(p, classes)}</Badge>}
+                      <Link href={publicProductHref(locale, p)} className="hover:text-primary">{p.name}</Link>
+                      {p.type === scope ? <CompareToggle scope={scope} slug={p.slug} name={p.name} /> : <Badge variant="secondary">{siteSay(locale, substanceKind(p, classes))}</Badge>}
                     </span>
                     {p.index?.synonyms ? <span className="mt-0.5 block max-w-xs truncate text-xs font-normal text-muted">{p.index.synonyms}</span> : null}
                   </th>
-                  <td className="px-4 py-3 text-muted">{categoryName(categories, p.categoryId) || '—'}</td>
+                  <td className="px-4 py-3 text-muted">{categoryName(categories, p.categoryId, locale) || '—'}</td>
                   <td className="px-4 py-3">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>{p.facts.evidenceGrade}</Badge> : <span className="text-muted">—</span>}</td>
                   <td className="px-4 py-3 text-muted">{p.facts.halfLife ?? '—'}</td>
                   <td className="px-4 py-3 text-muted">{routeLabel(p.facts.primaryRoute) || '—'}</td>
-                  <td className="px-4 py-3 text-right font-mono text-muted">{mass ? mass.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—'}</td>
+                  <td className="px-4 py-3 text-right font-mono text-muted">{mass ? siteNumber(locale, mass, 2) : '—'}</td>
                 </tr>
               );
             })}
@@ -171,7 +176,9 @@ export async function CatalogPage({ type, params }: {
 }) {
   const page = pages[type];
   if (!page) notFound();
+  const locale = await requestLocale();
   const { base, singular: label } = page;
+  const publicBase = SiteLocale.publicPath(locale, base);
   const harm = type === 'supply';
   const [domain, every, categories, stacks] = await Promise.all([
     harm ? harmCatalog() : null,
@@ -201,7 +208,7 @@ export async function CatalogPage({ type, params }: {
   const band = bands.find(({ key }) => key === query.faixa)?.key ?? '';
   const list = inBand(products, band, matched, scoped);
   // The collaterals of the page. A search leaves only the ones that still hold an item.
-  const signals = harm ? harmSignals(matched, scoped)
+  const signals = harm ? harmSignals(matched, scoped, locale)
     .filter(({ items }) => items.length || matched.length === products.length) : [];
   const counts = new Map<string, number>();
   products.forEach((p) => {
@@ -211,14 +218,16 @@ export async function CatalogPage({ type, params }: {
   const shown = categories.filter((c) => counts.has(c.id));
   const facets = facetsOf(products);
   // Harm control is read by collateral; its categories are chemistry and stay out of the filters.
-  const groupName = harm ? 'Colateral' : 'Categoria';
+  const groupName = harm ? siteSay(locale, 'Colateral') : siteSay(locale, 'Categoria');
   const group = harm ? band : selected?.slug ?? '';
   const groups: { key: string; label: string; count: number | null }[] = harm
     ? signals.map((own) => ({ key: own.key, label: own.label, count: own.items.length }))
-    : shown.map(({ id, slug, namePt }) => ({
-      key: slug, label: namePt, count: counts.get(id) ?? 0,
+    : shown.map((category) => ({
+      key: category.slug,
+      label: locale === 'en' ? category.nameEn : category.namePt,
+      count: counts.get(category.id) ?? 0,
     }));
-  const to = (change: Partial<CatalogQuery>) => queryHref(base, query, change);
+  const to = (change: Partial<CatalogQuery>) => queryHref(publicBase, query, change);
   const filtered = Boolean(query.q || selected || query.via || query.evidencia
     || query.status || query.sequencia || query.objetivo || query.uso || query.tipo || band);
   const collaterals = signals.filter(({ key }) => !band || key === band);
@@ -229,7 +238,7 @@ export async function CatalogPage({ type, params }: {
       {type !== 'supply' && hasWorld(type) ? (
         <CatalogOpening
           type={type}
-          title={page.title}
+          title={siteSay(locale, page.title)}
           total={total}
           products={products}
           list={list}
@@ -239,36 +248,35 @@ export async function CatalogPage({ type, params }: {
           band={band}
           bandTotal={matched.length}
           bandHref={(faixa) => to({ faixa })}
+          locale={locale}
         />
       ) : null}
       {hasWorld(type) ? null : (
         <>
           <PageHeader
-            eyebrow="Catálogo"
-            title={page.title}
-            description={page.description}
+            eyebrow={siteSay(locale, 'Catálogo')}
+            title={siteSay(locale, page.title)}
+            description={siteSay(locale, page.description)}
           />
-          <section className="public-hero mt-8 grid items-center gap-5 overflow-hidden p-5 sm:p-7 lg:grid-cols-[1fr_240px]" aria-label="Orientação do catálogo">
+          <section className="public-hero mt-8 grid items-center gap-5 overflow-hidden p-5 sm:p-7 lg:grid-cols-[1fr_240px]" aria-label={siteSay(locale, 'Orientação do catálogo')}>
             <div className="relative z-10">
-              <p className="public-kicker">Leitura por contexto</p>
-              <h2 className="public-display mt-2 text-xl font-semibold sm:text-2xl">Escolha uma ficha para começar.</h2>
+              <p className="public-kicker">{siteSay(locale, 'Leitura por contexto')}</p>
+              <h2 className="public-display mt-2 text-xl font-semibold sm:text-2xl">{siteSay(locale, 'Escolha uma ficha para começar.')}</h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-                Pesquise pelo nome, sinônimo, número CAS, classe ou mecanismo, ou filtre por
-                categoria, via e evidência. Cada resultado leva à ficha completa e mantém os
-                dados publicados separados de qualquer registro pessoal.
+                {siteSay(locale, 'Pesquise pelo nome, sinônimo, número CAS, classe ou mecanismo, ou filtre por\n                categoria, via e evidência. Cada resultado leva à ficha completa e mantém os\n                dados publicados separados de qualquer registro pessoal.')}
               </p>
               <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
                 <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">
-                  {products.length} publicados
+                  {products.length} {siteSay(locale, 'publicados')}
                 </span>
-                <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">{list.length} neste recorte</span>
-                {selected ? <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary">{selected.namePt}</span> : null}
+                <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">{list.length} {siteSay(locale, 'neste recorte')}</span>
+                {selected ? <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary">{locale === 'en' ? selected.nameEn : selected.namePt}</span> : null}
               </div>
-              <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Números do catálogo">
+              <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={siteSay(locale, 'Números do catálogo')}>
                 {tiles.map(([name, value]) => (
                   <div key={name} className="rounded-xl border border-border bg-background/60 px-3 py-2">
-                    <dt className="text-[11px] uppercase tracking-wider text-muted">{name}</dt>
-                    <dd className="public-display mt-0.5 text-xl font-semibold">{value}</dd>
+                    <dt className="text-[11px] uppercase tracking-wider text-muted">{siteSay(locale, name)}</dt>
+                    <dd className="public-display mt-0.5 text-xl font-semibold">{typeof value === 'string' ? siteSay(locale, value) : value}</dd>
                   </div>
                 ))}
               </dl>
@@ -279,23 +287,27 @@ export async function CatalogPage({ type, params }: {
       )}
       {harm ? null : (
         <CatalogMap
-          base={base}
+          base={publicBase}
           total={total}
+          locale={locale}
           entries={shown.map((category) => ({
-            slug: category.slug, name: category.namePt, count: counts.get(category.id) ?? 0,
+            slug: category.slug, name: locale === 'en' ? category.nameEn : category.namePt, count: counts.get(category.id) ?? 0,
           }))}
         />
       )}
       <div className="mt-8 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside aria-label="Filtros" className="public-surface h-fit min-w-0 space-y-6 p-4">
+        <aside aria-label={siteSay(locale, 'Filtros')} className="public-surface h-fit min-w-0 space-y-6 p-4">
           {pairs.length ? (
-            <nav aria-label="Comparações sugeridas" data-testid="suggested-pairs">
-              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Comparações sugeridas</p>
+            <nav aria-label={siteSay(locale, 'Comparações sugeridas')} data-testid="suggested-pairs">
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">{siteSay(locale, 'Comparações sugeridas')}</p>
               <ul className="space-y-1.5">
                 {pairs.slice(0, 6).map((pair) => (
                   <li key={pair.id}>
                     <Link
-                      href={compareHref([pair.first.slug, pair.second.slug], base)}
+                      href={SiteLocale.publicPath(
+                        locale,
+                        compareHref([pair.first.slug, pair.second.slug], base),
+                      )}
                       className="block rounded-lg border border-border px-3 py-2 text-xs leading-snug text-muted hover:bg-elevated hover:text-foreground"
                     >
                       {pair.first.name} <span className="text-primary">vs</span> {pair.second.name}
@@ -305,7 +317,7 @@ export async function CatalogPage({ type, params }: {
               </ul>
             </nav>
           ) : null}
-          <form role="search" action={base} className="relative">
+          <form role="search" action={publicBase} className="relative">
             {(['categoria', 'via', 'evidencia', 'status'] as const).map((key) => (
               query[key] ? <input key={key} type="hidden" name={key} value={query[key]} /> : null
             ))}
@@ -316,14 +328,14 @@ export async function CatalogPage({ type, params }: {
             {query.uso ? <input type="hidden" name="uso" value={query.uso} /> : null}
             {query.tipo ? <input type="hidden" name="tipo" value={query.tipo} /> : null}
             {query.vista !== defaultView(base) ? <input type="hidden" name="vista" value={query.vista} /> : null}
-            <label htmlFor="busca" className="sr-only">Buscar</label>
+            <label htmlFor="busca" className="sr-only">{siteSay(locale, 'Buscar')}</label>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input id="busca" name="q" defaultValue={query.q} placeholder="Nome, sinônimo, CAS…" className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
+            <input id="busca" name="q" defaultValue={query.q} placeholder={siteSay(locale, 'Nome, sinônimo, CAS…')} className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
           </form>
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted"><SlidersHorizontal className="size-3.5" aria-hidden /> {groupName}</p>
             <ul className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5">
-              {[{ key: '', label: harm ? 'Todos' : 'Todas', count: null }, ...groups].map((own) => (
+              {[{ key: '', label: siteSay(locale, harm ? 'Todos' : 'Todas'), count: null }, ...groups].map((own) => (
                 <li key={own.key} className="max-w-full">
                   <Link href={groupHref(own.key)} aria-current={own.key === group ? 'true' : undefined} className={cn('flex min-h-9 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm', own.key === group ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>
                     <span className="min-w-0 break-words leading-snug">{own.label}</span>
@@ -335,65 +347,68 @@ export async function CatalogPage({ type, params }: {
           </div>
           {harm ? (
             <FacetGroup
-              title="Tipo"
+              title={siteSay(locale, 'Tipo')}
               entries={(Object.keys(kindNames) as KindKey[]).map((key) => ({
-                value: key, label: kindNames[key][1], count: found.filter(isOf(key)).length,
+                value: key,
+                label: siteSay(locale, kindNames[key][1]),
+                count: found.filter(isOf(key)).length,
               })).filter(({ value, count }) => count > 0 || value === query.tipo)}
               active={query.tipo}
               href={(value) => to({ tipo: value as KindKey | '' })}
             />
           ) : null}
           <FacetGroup
-            title="Evidência"
+            title={siteSay(locale, 'Evidência')}
             entries={facets.evidencia.map((f) => ({ ...f, label: `Grau ${f.value}` }))}
             active={query.evidencia}
             href={(value) => to({ evidencia: value })}
           />
-          <FacetGroup title="Via principal" entries={facets.via.map((f) => ({ ...f, label: routeLabel(f.value) }))} active={query.via} href={(value) => to({ via: value })} />
-          <FacetGroup title="Situação regulatória" entries={facets.status} active={query.status} href={(value) => to({ status: value })} />
+          <FacetGroup title={siteSay(locale, 'Via principal')} entries={facets.via.map((f) => ({ ...f, label: routeLabel(f.value) }))} active={query.via} href={(value) => to({ via: value })} />
+          <FacetGroup title={siteSay(locale, 'Situação regulatória')} entries={facets.status} active={query.status} href={(value) => to({ status: value })} />
           {!compoundCatalog(type) && facets.sequencia ? (
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Estrutura</p>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">{siteSay(locale, 'Estrutura')}</p>
               <Link href={to({ sequencia: !query.sequencia })} className={chip(query.sequencia)} aria-current={query.sequencia ? 'true' : undefined}>
-                Com sequência publicada
+                {siteSay(locale, 'Com sequência publicada')}
                 <span className="font-mono text-[11px] opacity-70">{facets.sequencia}</span>
               </Link>
             </div>
           ) : null}
           {filtered ? (
-            <Link href={queryHref(base, readQuery({}, base), { ordem: query.ordem, vista: query.vista })} className="block text-xs text-primary hover:underline">
-              Limpar todos os filtros
+            <Link href={queryHref(publicBase, readQuery({}, base), { ordem: query.ordem, vista: query.vista })} className="block text-xs text-primary hover:underline">
+              {siteSay(locale, 'Limpar todos os filtros')}
             </Link>
           ) : null}
         </aside>
-        <section id="resultados" aria-label="Resultados" className="min-w-0 scroll-mt-28">
+        <section id="resultados" aria-label={siteSay(locale, 'Resultados')} className="min-w-0 scroll-mt-28">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted">{list.length} {list.length === 1 ? 'item' : 'itens'}</p>
+            <p className="text-sm text-muted">{list.length} {siteSay(locale, list.length === 1 ? 'item' : 'itens')}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <nav aria-label="Ordenar por" className="flex flex-wrap items-center gap-1.5">
+              <nav aria-label={siteSay(locale, 'Ordenar por')} className="flex flex-wrap items-center gap-1.5">
                 <ArrowDownAZ className="size-4 text-muted" aria-hidden />
                 {(Object.keys(sortLabels) as SortKey[]).map((key) => (
                   <Link key={key} href={to({ ordem: key })} className={chip(query.ordem === key)} aria-current={query.ordem === key ? 'true' : undefined}>{sortLabels[key]}</Link>
                 ))}
               </nav>
-              <nav aria-label="Modo de exibição" className="flex gap-1">
-                {harm ? <Link href={to({ vista: 'colateral' })} className={chip(query.vista === 'colateral')} aria-current={query.vista === 'colateral' ? 'true' : undefined}><ListTree className="size-3.5" aria-hidden />Por colateral</Link> : null}
-                <Link href={to({ vista: 'grade' })} className={chip(query.vista === 'grade')} aria-current={query.vista === 'grade' ? 'true' : undefined}><LayoutGrid className="size-3.5" aria-hidden />Grade</Link>
-                <Link href={to({ vista: 'tabela' })} className={chip(query.vista === 'tabela')} aria-current={query.vista === 'tabela' ? 'true' : undefined}><Table2 className="size-3.5" aria-hidden />Tabela</Link>
+              <nav aria-label={siteSay(locale, 'Modo de exibição')} className="flex gap-1">
+                {harm ? <Link href={to({ vista: 'colateral' })} className={chip(query.vista === 'colateral')} aria-current={query.vista === 'colateral' ? 'true' : undefined}><ListTree className="size-3.5" aria-hidden />{siteSay(locale, 'Por colateral')}</Link> : null}
+                <Link href={to({ vista: 'grade' })} className={chip(query.vista === 'grade')} aria-current={query.vista === 'grade' ? 'true' : undefined}><LayoutGrid className="size-3.5" aria-hidden />{siteSay(locale, 'Grade')}</Link>
+                <Link href={to({ vista: 'tabela' })} className={chip(query.vista === 'tabela')} aria-current={query.vista === 'tabela' ? 'true' : undefined}><Table2 className="size-3.5" aria-hidden />{siteSay(locale, 'Tabela')}</Link>
               </nav>
             </div>
           </div>
           {query.vista === 'colateral' && band ? <CollateralGroups signals={collaterals} stacks={stacks} /> : null}
-          {query.vista === 'colateral' && !band && collaterals.length ? <CollateralIndex signals={collaterals} hrefOf={groupHref} /> : null}
-          {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} scope={type} classes={classes} /> : null}
+          {query.vista === 'colateral' && !band && collaterals.length ? <CollateralIndex signals={collaterals} hrefOf={groupHref} locale={locale} /> : null}
+          {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} scope={type} classes={classes} locale={locale} /> : null}
           {list.length && query.vista === 'grade' ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => (
               <div key={p.id} className="relative flex">
                 <ProductCard
                   p={p}
-                  category={categoryName(categories, p.categoryId)}
+                  category={categoryName(categories, p.categoryId, locale)}
                   kind={harm ? substanceKind(p, classes) : undefined}
                   domain={scoped}
+                  locale={locale}
                 />
                 {p.type === type ? <CompareToggle scope={type} slug={p.slug} name={p.name} className="absolute right-3 top-[9rem]" /> : null}
               </div>
@@ -402,26 +417,28 @@ export async function CatalogPage({ type, params }: {
           {list.length || (query.vista === 'colateral' && collaterals.length) ? null : (
             <EmptyState
               icon={<Search />}
-              title="Nada encontrado"
+              title={siteSay(locale, 'Nada encontrado')}
               description={`Nenhum ${label} combina com essa busca nesta categoria.`}
-              action={<Link href={base} className={buttonVariants({ variant: 'outline' })}>Limpar filtros</Link>}
+              action={<Link href={publicBase} className={buttonVariants({ variant: 'outline' })}>{siteSay(locale, 'Limpar filtros')}</Link>}
             />
           )}
         </section>
       </div>
-      <CompareTray scope={type} base={base} />
+      <CompareTray scope={type} base={publicBase} />
     </main>
   );
   if (!harm || !domain) return main;
   return (
     <>
       <HarmOpening
-        title={page.title}
+        title={siteSay(locale, page.title)}
         signals={signals}
         band={band}
         bandHref={(faixa) => to({ faixa })}
         use={{
-          compounds: domain.compounds.map((own) => ({ ...own, href: productHref(own) })),
+          compounds: domain.compounds.map((own) => ({
+            ...own, href: publicProductHref(locale, own),
+          })),
           chosen: query.uso,
           hrefs: Object.fromEntries(['', ...domain.compounds.map(({ slug }) => slug)]
             .map((uso) => [uso, to({ uso, faixa: '' })])),
@@ -431,6 +448,7 @@ export async function CatalogPage({ type, params }: {
         classes={classes}
         kind={query.tipo}
         kindHref={(tipo) => to({ tipo })}
+        locale={locale}
       />
       {main}
     </>

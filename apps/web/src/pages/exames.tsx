@@ -14,24 +14,25 @@ import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
+import { say, spoken } from '../say';
 
-const sourceLabels: Record<LabResult['source'], string> = {
+const sourceLabels: Record<LabResult['source'], string> = spoken({
   photo: 'Foto',
   pdf: 'PDF',
   typed: 'Digitado',
-};
+});
 
-const refusals: Record<string, string> = {
+const refusals: Record<string, string> = spoken({
   unit_not_allowed: 'Testosterona total aceita só ng/dL, ng/mL ou nmol/L.',
   file_too_large: 'O arquivo passa de 5 MB. Escolha um menor.',
   file_type: 'Tipo de arquivo não aceito para esta origem.',
   validation_failed: 'Revise os campos: origem sem arquivo, ou analito incompleto.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
   not_found: 'O exame não existe mais.',
-};
+});
 
 const failure = (error: unknown) => (
-  refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.'
+  refusals[error instanceof ApiFailure ? error.code : ''] ?? say('Não foi possível concluir. Tente de novo.')
 );
 
 const localDate = (day: string) => day.split('-').reverse().join('/');
@@ -63,7 +64,7 @@ function AnalyteEditor({
       {rows.map((row, index) => (
         // The row has no identity of its own; the position is the key.
         <div key={index} className="grid gap-2 sm:grid-cols-[1fr_7rem_7rem_auto]" data-testid="analyte-row">
-          <Field label="Analito">
+          <Field label={say('Analito')}>
             {(id) => (
               <Input
                 id={id}
@@ -74,7 +75,7 @@ function AnalyteEditor({
               />
             )}
           </Field>
-          <Field label="Valor">
+          <Field label={say('Valor')}>
             {(id) => (
               <Input
                 id={id}
@@ -85,7 +86,7 @@ function AnalyteEditor({
               />
             )}
           </Field>
-          <Field label="Unidade">
+          <Field label={say('Unidade')}>
             {(id) => (
               <Input
                 id={id}
@@ -102,12 +103,12 @@ function AnalyteEditor({
             disabled={rows.length === 1}
             onClick={() => onChange(rows.filter((_, at) => at !== index))}
           >
-            Tirar
+            {say('Tirar')}
           </Button>
         </div>
       ))}
       <Button variant="outline" size="sm" onClick={() => onChange([...rows, emptyRow()])}>
-        Adicionar analito
+        {say('Adicionar analito')}
       </Button>
     </div>
   );
@@ -181,7 +182,7 @@ export function ExamsPage() {
     const done = async () => {
       form.reset();
       setRows([emptyRow()]);
-      setNotice('Exame salvo.');
+      setNotice(say('Exame salvo.'));
       await load(memberId || undefined);
     };
     const fail = (problem: unknown) => setError(failure(problem));
@@ -191,7 +192,7 @@ export function ExamsPage() {
           contentType: file.type as (typeof labFileContentTypes)[number],
           dataBase64,
         }).then(done, fail))
-        .catch(() => setError('Não foi possível ler o arquivo.'));
+        .catch(() => setError(say('Não foi possível ler o arquivo.')));
       return;
     }
     send(null).then(done, fail);
@@ -211,7 +212,7 @@ export function ExamsPage() {
     }).then(async (updated) => {
       setDetail(updated);
       setEditing(null);
-      setNotice('Valores atualizados.');
+      setNotice(say('Valores atualizados.'));
       await load(memberId || undefined);
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -220,7 +221,7 @@ export function ExamsPage() {
     setError(null);
     api.deleteExam(token, examId).then(async () => {
       setDetail(null);
-      setNotice('Exame removido, com o arquivo dele.');
+      setNotice(say('Exame removido, com o arquivo dele.'));
       await load(memberId || undefined);
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -246,10 +247,10 @@ export function ExamsPage() {
         },
       }))
       .then(async () => {
-        setNotice('Proposta guardada por 5 dias. Confirme os valores para salvar o exame.');
+        setNotice(say('Proposta guardada por 5 dias. Confirme os valores para salvar o exame.'));
         await load(memberId || undefined);
       }, (problem: unknown) => setError(failure(problem)))
-      .catch(() => setError('Não foi possível ler o arquivo.'));
+      .catch(() => setError(say('Não foi possível ler o arquivo.')));
   };
 
   const openConfirm = (proposal: LabProposal) => {
@@ -275,7 +276,7 @@ export function ExamsPage() {
       })),
     }).then(async () => {
       setConfirming(null);
-      setNotice('Exame salvo.');
+      setNotice(say('Exame salvo.'));
       await load(memberId || undefined);
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -283,7 +284,7 @@ export function ExamsPage() {
   const discard = (proposal: LabProposal) => {
     setError(null);
     api.discardExamProposal(token, proposal.id).then(async () => {
-      setNotice('Proposta descartada.');
+      setNotice(say('Proposta descartada.'));
       await load(memberId || undefined);
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -291,9 +292,9 @@ export function ExamsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        title="Exames"
-        description="Resultados de exames do grupo, guardados à mão."
-        actions={<Link to="/nutricao/evolucao?parte=exames" className={buttonVariants({ variant: 'outline' })}>Ver na Evolução</Link>}
+        title={say('Exames')}
+        description={say('Resultados de exames do grupo, guardados à mão.')}
+        actions={<Link to="/nutricao/evolucao?parte=exames" className={buttonVariants({ variant: 'outline' })}>{say('Ver na Evolução')}</Link>}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>
@@ -302,10 +303,10 @@ export function ExamsPage() {
         <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p>
       ) : null}
       {members.length > 0 ? (
-        <Field label="Membro">
+        <Field label={say('Membro')}>
           {(id) => (
             <Choice id={id} value={memberId} onChange={pickMember}>
-              {memberId === '' ? <option value="" disabled>Escolha</option> : null}
+              {memberId === '' ? <option value="" disabled>{say('Escolha')}</option> : null}
               {members.map((member) => (
                 <option key={member.id} value={member.id}>{member.name}</option>
               ))}
@@ -314,13 +315,13 @@ export function ExamsPage() {
         </Field>
       ) : null}
       <Card>
-        <CardHeader><CardTitle>Resultados</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Resultados')}</CardTitle></CardHeader>
         <CardContent>
           {results !== null && results.length === 0 ? (
             <ListEmpty
               variant="busca"
-              title="Nenhum exame guardado"
-              description="Registre o primeiro resultado com o formulário abaixo."
+              title={say('Nenhum exame guardado')}
+              description={say('Registre o primeiro resultado com o formulário abaixo.')}
               testId="exams-empty"
             />
           ) : null}
@@ -335,7 +336,7 @@ export function ExamsPage() {
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {localDate(exam.collectedOn)}
                     <Badge variant="secondary">{sourceLabels[exam.source]}</Badge>
-                    {exam.origin === 'proposal' ? <Badge variant="secondary">Proposta</Badge> : null}
+                    {exam.origin === 'proposal' ? <Badge variant="secondary">{say('Proposta')}</Badge> : null}
                     <Badge variant="secondary">
                       {`${exam.values.length} ${exam.values.length === 1 ? 'analito' : 'analitos'}`}
                     </Badge>
@@ -346,7 +347,7 @@ export function ExamsPage() {
                   <p className="text-xs text-muted">{exam.memberName}</p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => { setDetail(exam); setEditing(null); }}>
-                  Abrir
+                  {say('Abrir')}
                 </Button>
               </li>
             ))}
@@ -354,13 +355,12 @@ export function ExamsPage() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Leitura de arquivo</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Leitura de arquivo')}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted">
-            Envie o PDF ou a foto do exame e a leitura fica guardada, selada, por 5 dias. Nada
-            vira resultado até você confirmar os valores.
+            {say('Envie o PDF ou a foto do exame e a leitura fica guardada, selada, por 5 dias. Nada vira resultado até você confirmar os valores.')}
           </p>
-          <Field label="Arquivo do exame (PDF, JPEG, PNG ou WebP, até 5 MB)">
+          <Field label={say('Arquivo do exame (PDF, JPEG, PNG ou WebP, até 5 MB)')}>
             {(id) => (
               <Input
                 id={id}
@@ -379,24 +379,24 @@ export function ExamsPage() {
               >
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
-                    Proposta de leitura
+                    {say('Proposta de leitura')}
                     <Badge variant="secondary">{sourceLabels[proposal.source]}</Badge>
                     <Badge variant="secondary">
-                      {`vale até ${localDate(proposal.expiresAt.slice(0, 10))}`}
+                      {`${say('vale até ')}${localDate(proposal.expiresAt.slice(0, 10))}`}
                     </Badge>
                   </p>
                   <p className="text-sm text-muted">
                     {proposal.values.length > 0
                       ? proposal.values.map((entry) => `${entry.analyte} ${entry.value} ${entry.unit}`).join(' · ')
-                      : 'Nenhum valor lido; preencha ao confirmar.'}
+                      : say('Nenhum valor lido; preencha ao confirmar.')}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => openConfirm(proposal)}>
-                    Confirmar
+                    {say('Confirmar')}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => discard(proposal)}>
-                    Descartar
+                    {say('Descartar')}
                   </Button>
                 </div>
               </li>
@@ -405,14 +405,14 @@ export function ExamsPage() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Registrar exame</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Registrar exame')}</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={add} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Data de coleta">
+              <Field label={say('Data de coleta')}>
                 {(id) => <DayField id={id} name="collectedOn" required />}
               </Field>
-              <Field label="Origem">
+              <Field label={say('Origem')}>
                 {(id) => (
                   <Choice
                     id={id}
@@ -420,15 +420,15 @@ export function ExamsPage() {
                     value={source}
                     onChange={(event) => setSource(event.target.value as typeof source)}
                   >
-                    <option value="typed">Digitado</option>
-                    <option value="photo">Foto</option>
-                    <option value="pdf">PDF</option>
+                    <option value="typed">{say('Digitado')}</option>
+                    <option value="photo">{say('Foto')}</option>
+                    <option value="pdf">{say('PDF')}</option>
                   </Choice>
                 )}
               </Field>
             </div>
             {source !== 'typed' ? (
-              <Field label={source === 'pdf' ? 'Arquivo PDF (até 5 MB)' : 'Foto do exame (JPEG, PNG ou WebP, até 5 MB)'}>
+              <Field label={source === 'pdf' ? say('Arquivo PDF (até 5 MB)') : say('Foto do exame (JPEG, PNG ou WebP, até 5 MB)')}>
                 {(id) => (
                   <Input
                     id={id}
@@ -441,10 +441,10 @@ export function ExamsPage() {
               </Field>
             ) : null}
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">Analitos</legend>
+              <legend className="mb-2 text-sm font-medium">{say('Analitos')}</legend>
               <AnalyteEditor rows={rows} onChange={setRows} />
             </fieldset>
-            <Button type="submit">Salvar exame</Button>
+            <Button type="submit">{say('Salvar exame')}</Button>
           </form>
         </CardContent>
       </Card>
@@ -452,11 +452,11 @@ export function ExamsPage() {
         <Dialog
           open
           onClose={() => setConfirming(null)}
-          title="Confirmar leitura do exame"
-          description={`${confirming.memberName} · revise os valores lidos antes de salvar`}
+          title={say('Confirmar leitura do exame')}
+          description={`${confirming.memberName}${say(' · revise os valores lidos antes de salvar')}`}
         >
           <form onSubmit={confirm} className="space-y-4">
-            <Field label="Data de coleta">
+            <Field label={say('Data de coleta')}>
               {(id) => (
                 <DayField
                   id={id}
@@ -467,13 +467,13 @@ export function ExamsPage() {
               )}
             </Field>
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">Analitos</legend>
+              <legend className="mb-2 text-sm font-medium">{say('Analitos')}</legend>
               <AnalyteEditor rows={confirmRows} onChange={setConfirmRows} />
             </fieldset>
             <div className="flex gap-2">
-              <Button type="submit" size="sm">Salvar exame</Button>
+              <Button type="submit" size="sm">{say('Salvar exame')}</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(null)}>
-                Cancelar
+                {say('Cancelar')}
               </Button>
             </div>
           </form>
@@ -483,7 +483,7 @@ export function ExamsPage() {
         <Dialog
           open
           onClose={() => { setDetail(null); setEditing(null); }}
-          title={`Exame de ${localDate(detail.collectedOn)}`}
+          title={`${say('Exame de ')}${localDate(detail.collectedOn)}`}
           description={`${detail.memberName} · ${sourceLabels[detail.source]}`}
         >
           <div className="space-y-4">
@@ -491,8 +491,8 @@ export function ExamsPage() {
               <div className="space-y-3">
                 <AnalyteEditor rows={editing} onChange={setEditing} />
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => saveEdit(detail.id)}>Salvar valores</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+                  <Button size="sm" onClick={() => saveEdit(detail.id)}>{say('Salvar valores')}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>{say('Cancelar')}</Button>
                 </div>
               </div>
             ) : (
@@ -500,9 +500,9 @@ export function ExamsPage() {
                 <Table>
                   <THead>
                     <TR>
-                      <TH>Analito</TH>
-                      <TH>Valor</TH>
-                      <TH>Unidade</TH>
+                      <TH>{say('Analito')}</TH>
+                      <TH>{say('Valor')}</TH>
+                      <TH>{say('Unidade')}</TH>
                     </TR>
                   </THead>
                   <TBody>
@@ -523,16 +523,16 @@ export function ExamsPage() {
                       className="text-primary underline underline-offset-4"
                       data-testid="exam-file"
                     >
-                      Baixar o arquivo do exame
+                      {say('Baixar o arquivo do exame')}
                     </a>
                   </p>
                 ) : null}
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setEditing(detail.values.map((v) => ({ ...v })))}>
-                    Editar valores
+                    {say('Editar valores')}
                   </Button>
                   <Button size="sm" variant="destructive" onClick={() => remove(detail.id)}>
-                    Excluir exame
+                    {say('Excluir exame')}
                   </Button>
                 </div>
               </>

@@ -4,6 +4,7 @@ import { cn } from '@x-nurse/ui';
 import { formatNumber } from '../../format';
 import { mealNames } from './copy';
 import { tableOfDay } from './table-data';
+import { say } from '../../say';
 
 const face = 'flex min-h-16 w-full flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-2 text-center text-xs transition-colors hover:border-primary-text motion-reduce:transition-none';
 
@@ -20,13 +21,13 @@ export function DayStrip({
   const meals = tableOfDay(day);
   const { totalMl, goalMl } = day.water;
   return (
-    <nav aria-label="Refeições e água do dia" data-testid="day-strip">
+    <nav aria-label={say('Refeições e água do dia')} data-testid="day-strip">
       <ol className="grid grid-cols-4 gap-2 sm:grid-cols-7">
         {mealSlots.map((slot) => {
           const meal = meals.find((one) => one.slot === slot);
           const logged = meal?.state === 'logged';
           const energy = meal === undefined ? '' : `${formatNumber(meal.calories, 0)} kcal`;
-          const state = { logged: 'no diário, abrir para editar', planned: 'no plano', free: 'livre, registrar' }[
+          const state = { logged: say('no diário, abrir para editar'), planned: say('no plano'), free: say('livre, registrar') }[
             meal === undefined ? 'free' : meal.state as 'logged' | 'planned'
           ];
           return (
@@ -58,13 +59,13 @@ export function DayStrip({
           <button
             type="button"
             data-testid="strip-water"
-            aria-label={`Água: ${formatNumber(totalMl, 0)} ml${goalMl === null ? '' : ` de ${formatNumber(goalMl, 0)} ml`}, registrar`}
+            aria-label={`${say('Água: ')}${formatNumber(totalMl, 0)} ml${goalMl === null ? '' : ` de ${formatNumber(goalMl, 0)} ml`}${say(', registrar')}`}
             className={cn(face, 'border-border bg-card')}
             onClick={onWater}
           >
             <span className="flex items-center gap-1 font-medium">
               <Droplets className="size-3.5 text-accent" aria-hidden />
-              Água
+              {say('Água')}
             </span>
             <span className="tabular-nums text-muted">{`${formatNumber(totalMl, 0)} ml`}</span>
           </button>

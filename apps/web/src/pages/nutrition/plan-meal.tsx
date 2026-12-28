@@ -15,6 +15,7 @@ import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
 import { dishOf, restorable, type PlanDay } from './plan-data';
 import { useFoodShelf, type Run } from './use-nutrition';
+import { say } from '../../say';
 
 /** Chooses what one meal of one day will have (014/AC-041.1). */
 export function PlanMealEditor({
@@ -53,7 +54,7 @@ export function PlanMealEditor({
       });
       const before = restorable(meal);
       return {
-        text: clearing ? `${mealNames[slot]} fora do plano` : `${mealNames[slot]} no plano`,
+        text: clearing ? `${mealNames[slot]}${say(' fora do plano')}` : `${mealNames[slot]}${say(' no plano')}`,
         undo: before === null ? null : async (bearer) => {
           await api.savePlannedMeal(bearer, {
             localDay: day.localDay,
@@ -76,17 +77,17 @@ export function PlanMealEditor({
       side
       open
       onClose={onClose}
-      title={`Planejar ${mealNames[slot]}`}
+      title={`${say('Planejar ')}${mealNames[slot]}`}
       description={dayText(day.localDay, { weekday: 'long', day: 'numeric', month: 'long' })}
       footer={(
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm" data-testid="plan-meal-total" aria-live="polite">
-            <span className="text-muted">O dia fica com </span>
+            <span className="text-muted">{say('O dia fica com')} </span>
             <span className="font-semibold tabular-nums">{formatNumber(total, 0)}</span>
             {day.target === null ? ' kcal' : ` de ${formatNumber(day.target.calories, 0)} kcal`}
           </p>
           <Button data-testid="plan-meal-save" disabled={!ready} onClick={save}>
-            {clearing ? 'Tirar do plano' : `Salvar ${formatNumber(calories, 0)} kcal`}
+            {clearing ? say('Tirar do plano') : `${say('Salvar ')}${formatNumber(calories, 0)} kcal`}
           </Button>
         </div>
       )}
@@ -102,7 +103,7 @@ export function PlanMealEditor({
       >
         {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
         {gone.length === 0 ? null : (
-          <p role="status" className="text-sm text-muted">{`Fora do catálogo, sai ao salvar: ${gone.map(({ foodName }) => foodName).join(', ')}`}</p>
+          <p role="status" className="text-sm text-muted">{`${say('Fora do catálogo, sai ao salvar: ')}${gone.map(({ foodName }) => foodName).join(', ')}`}</p>
         )}
         <div className="flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[1.2fr_1fr]">
           <div className="lg:sticky lg:top-0 lg:-mx-1 lg:max-h-[calc(100dvh-13rem)] lg:self-start lg:overflow-y-auto lg:px-1">
@@ -115,12 +116,12 @@ export function PlanMealEditor({
               ))].slice(0, 30))}
             />
           </div>
-          <section aria-label="Nesta refeição" className="space-y-3">
-            <h3 className="text-sm font-semibold">Nesta refeição</h3>
+          <section aria-label={say('Nesta refeição')} className="space-y-3">
+            <h3 className="text-sm font-semibold">{say('Nesta refeição')}</h3>
             <MealPanel items={items} />
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-                {clearing ? 'Sem alimentos, a refeição sai do plano.' : 'Escolha os alimentos. Você ajusta as porções aqui.'}
+                {clearing ? say('Sem alimentos, a refeição sai do plano.') : say('Escolha os alimentos. Você ajusta as porções aqui.')}
               </p>
             ) : (
               <ul className="space-y-2">

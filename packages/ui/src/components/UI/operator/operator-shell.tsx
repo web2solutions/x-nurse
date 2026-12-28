@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../../ui-locale';
+
 import { type ReactNode, useEffect, useState } from 'react';
 import {
   Menu, PanelLeftClose, PanelLeftOpen, X,
@@ -41,6 +43,7 @@ export function OperatorShell({
   account: ReactNode;
   children: ReactNode;
 }) {
+  const say = useUiSay();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const language = typeof document === 'undefined' ? 'pt' : document.documentElement.lang;

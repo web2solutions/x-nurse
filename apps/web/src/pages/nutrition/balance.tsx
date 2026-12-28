@@ -8,6 +8,7 @@ import {
 } from './amounts';
 import { macroNames, missingNames } from './copy';
 import { FoodThumb } from './food-thumb';
+import { say } from '../../say';
 
 const barColor: Record<Macro, string> = {
   protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success',
@@ -19,10 +20,10 @@ function NoTarget({ day }: { day: NutritionDayView }) {
     <p data-testid="nutrition-no-target" className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">
       {day.localDay === day.today && names !== '' ? (
         <>
-          {`Para calcular sua meta, informe: ${names}. `}
-          <Link to="/nutricao/avaliacao" className="font-medium text-primary underline underline-offset-2">Completar dados</Link>
+          {`${say('Para calcular sua meta, informe: ')}${names}. `}
+          <Link to="/nutricao/avaliacao" className="font-medium text-primary underline underline-offset-2">{say('Completar dados')}</Link>
         </>
-      ) : 'Não há meta registrada para este dia. O consumo continua no histórico.'}
+      ) : say('Não há meta registrada para este dia. O consumo continua no histórico.')}
     </p>
   );
 }
@@ -75,9 +76,9 @@ function Sources({ day, macro }: { day: NutritionDayView; macro: Macro }) {
   const categories = new Map(day.entries.map((entry) => [entry.id, entry.category]));
   return (
     <div className="border-t border-border p-4 sm:px-6" data-testid="nutrition-sources">
-      <h3 className="text-sm font-semibold">{`De onde veio: ${macroNames[macro]}`}</h3>
+      <h3 className="text-sm font-semibold">{`${say('De onde veio: ')}${macroNames[macro]}`}</h3>
       {sources.length === 0 ? (
-        <p className="mt-1 text-sm text-muted">Nenhum alimento do dia tem esse nutriente.</p>
+        <p className="mt-1 text-sm text-muted">{say('Nenhum alimento do dia tem esse nutriente.')}</p>
       ) : (
         <ol className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
           {sources.map((source) => (
@@ -110,7 +111,7 @@ export function Balance({ day }: { day: NutritionDayView }) {
                 {formatNumber(day.consumed.calories, 0)}
               </span>
               <span className="text-sm text-muted">
-                {day.target === null ? 'kcal consumidas' : `de ${formatNumber(day.target.calories, 0)} kcal`}
+                {day.target === null ? say('kcal consumidas') : `de ${formatNumber(day.target.calories, 0)} kcal`}
               </span>
             </p>
             {day.target === null ? null : (

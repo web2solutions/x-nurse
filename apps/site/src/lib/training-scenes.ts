@@ -1,5 +1,7 @@
 import type { ProgramPage, PublicExerciseCatalog, PublicProgramCatalog } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
 import { muscles, type Muscle, type Prop } from '@x-nurse/ui/scene-layout';
+import SiteLocale from './site-locale';
 
 const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 
@@ -38,10 +40,12 @@ export type BodyExercise = {
   name: string; href: string; muscle: Muscle | null; equipment: string;
 };
 
-export function bodyExercises(catalog: PublicExerciseCatalog): BodyExercise[] {
+export function bodyExercises(catalog: PublicExerciseCatalog, locale?: Locale): BodyExercise[] {
   return catalog.exercises.map((exercise) => ({
     name: exercise.name,
-    href: `/exercicios/${encodeURIComponent(exercise.normalizedName)}`,
+    href: locale
+      ? SiteLocale.publicPath(locale, `/exercicios/${encodeURIComponent(exercise.normalizedName)}`)
+      : `/exercicios/${encodeURIComponent(exercise.normalizedName)}`,
     muscle: muscleOf(exercise.primaryMuscle),
     equipment: equipmentLabel(exercise.equipment),
   }));

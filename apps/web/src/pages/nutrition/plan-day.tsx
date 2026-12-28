@@ -17,12 +17,13 @@ import {
 } from './plan-data';
 import { OutcomeIcon } from './plan-week';
 import { tableOfPlan } from './table-data';
+import { say } from '../../say';
 
 const macroBar = { protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success' } as const;
 
 /** Planned amounts beside the target of the day (014/AC-041.1). */
 export function Against({
-  planned, target, testId, without = 'kcal planejadas',
+  planned, target, testId, without = say('kcal planejadas'),
 }: {
   planned: Amounts; target: Amounts | null; testId: string;
   /** What the energy is, on a day without a target. */
@@ -82,7 +83,7 @@ function Meal({
           <span className="text-sm tabular-nums">{`${formatNumber(logged.calories, 0)} kcal`}</span>
         </div>
         <p className="text-xs text-muted">
-          {`No diário${meal?.outcome ? `, ${planCopy.outcomes[meal.outcome]}` : ''}`}
+          {`${say('No diário')}${meal?.outcome ? `, ${planCopy.outcomes[meal.outcome]}` : ''}`}
         </p>
         <ul className="mt-2 space-y-2">
           {logged.foods.map(({ foodName, category, grams }, index) => (
@@ -111,14 +112,14 @@ function Meal({
           </span>
         ) : null}
         {editable ? (
-          <Button variant="ghost" size="icon" aria-label={`${meal === undefined ? 'Planejar' : 'Editar'} ${name}`} data-testid={`plan-edit-${slot}`} onClick={() => onEdit(slot)}>
+          <Button variant="ghost" size="icon" aria-label={`${meal === undefined ? say('Planejar') : say('Editar')} ${name}`} data-testid={`plan-edit-${slot}`} onClick={() => onEdit(slot)}>
             {meal === undefined ? <Plus /> : <Pencil />}
           </Button>
         ) : null}
       </div>
       {editable && held !== null ? (
         <Button size="sm" className="mt-2 w-full lg:hidden" data-testid={`plan-place-${slot}`} onClick={() => onPlace(slot)}>
-          {meal === undefined ? 'Pôr o prato aqui' : 'Trocar por este prato'}
+          {meal === undefined ? say('Pôr o prato aqui') : say('Trocar por este prato')}
         </Button>
       ) : null}
       {meal?.dish ? <p className="mt-1 text-sm font-medium" data-testid={`plan-dish-${slot}`}>{meal.dish.name}</p> : null}
@@ -169,15 +170,15 @@ export function PlanDayPanel({
         planned={amountsOf(day)}
         target={day.target}
         testId="plan-against"
-        without={logged === null ? 'kcal planejadas' : 'kcal no diário'}
+        without={logged === null ? say('kcal planejadas') : say('kcal no diário')}
       />
       {logged === null || logged.ahead <= 0 ? null : (
-        <p className="text-sm text-muted" data-testid="plan-ahead">{`E mais ${formatNumber(logged.ahead, 0)} kcal no plano, ainda não comidas.`}</p>
+        <p className="text-sm text-muted" data-testid="plan-ahead">{`${say('E mais ')}${formatNumber(logged.ahead, 0)}${say(' kcal no plano, ainda não comidas.')}`}</p>
       )}
       {day.target === null && open ? (
         <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">
           {`${planCopy.noTarget} `}
-          <Link to="/nutricao/avaliacao" className="font-medium text-primary underline underline-offset-2">Completar dados</Link>
+          <Link to="/nutricao/avaliacao" className="font-medium text-primary underline underline-offset-2">{say('Completar dados')}</Link>
         </p>
       ) : null}
       {open ? null : <p className="text-sm text-muted">{planCopy.past}</p>}
@@ -189,12 +190,12 @@ export function PlanDayPanel({
         onPick={setPicked}
         energy={energyOf(day)}
         target={day.target?.calories ?? null}
-        stateNames={{ logged: 'Comido', planned: 'No plano', suggested: 'Sugestão' }}
+        stateNames={{ logged: say('Comido'), planned: say('No plano'), suggested: say('Sugestão') }}
         actions={({ slot }) => (
           slot !== null && editable.includes(slot) ? (
             <Button variant="outline" data-testid="meal-table-edit" onClick={() => onEdit(slot)}>
               <Pencil />
-              Mudar este prato
+              {say('Mudar este prato')}
             </Button>
           ) : null
         )}

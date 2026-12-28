@@ -9,6 +9,7 @@ import { evolutionCopy, missingNames } from './copy';
 import {
   Choice, DayTag, Nothing, Section, type PartProps,
 } from './evolution-parts';
+import { say } from '../../say';
 
 type Nutrient = EvolutionView['nutrients'][number];
 
@@ -19,7 +20,7 @@ type Line = Pick<Nutrient, 'key' | 'unit' | 'known' | 'foods' | 'reference' | 's
 /** From a hundred up, a decimal says nothing. */
 const readable = (value: number) => (value >= 100 ? formatNumber(value, 0) : formatNutrient(value));
 
-const amount = (value: number | null, unit: string) => (value === null ? 'sem dado' : `${readable(value)} ${unit}`);
+const amount = (value: number | null, unit: string) => (value === null ? say('sem dado') : `${readable(value)} ${unit}`);
 
 function NutrientRow({ line }: { line: Line }) {
   const { value, sources } = line;
@@ -44,13 +45,13 @@ function NutrientRow({ line }: { line: Line }) {
         </span>
       )}
       <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-xs text-muted">
-        {line.known === line.foods ? null : <span>{`${line.known} de ${line.foods} alimentos com o dado`}</span>}
-        {scarce && line.reference !== null ? <span>Poucos dados para comparar</span> : null}
-        {share === null ? null : <span className="tabular-nums">{`${formatNumber(share, 0)}% da referência`}</span>}
+        {line.known === line.foods ? null : <span>{`${line.known} de ${line.foods}${say(' alimentos com o dado')}`}</span>}
+        {scarce && line.reference !== null ? <span>{say('Poucos dados para comparar')}</span> : null}
+        {share === null ? null : <span className="tabular-nums">{`${formatNumber(share, 0)}${say('% da referência')}`}</span>}
       </div>
       {sources.length === 0 ? null : (
         <p className="mt-1 text-xs text-muted">
-          {`Mais vem de: ${sources.map((source) => `${source.name} (${amount(source.total, line.unit)})`).join(', ')}`}
+          {`${say('Mais vem de: ')}${sources.map((source) => `${source.name} (${amount(source.total, line.unit)})`).join(', ')}`}
         </p>
       )}
     </li>
@@ -81,45 +82,45 @@ export function QualityPart({ view, chosen, day }: PartProps & {
   return (
     <>
       <Section
-        title="Vitaminas e minerais"
-        note={scope === 'range' ? 'Média por dia registrado no período.' : 'Total do dia escolhido.'}
+        title={say('Vitaminas e minerais')}
+        note={scope === 'range' ? say('Média por dia registrado no período.') : say('Total do dia escolhido.')}
         testId="evolution-nutrients"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <DayTag day={chosen} />
-            <Choice label="Período ou dia" name="scope" value={scope} onChange={setScope} options={[{ id: 'range', label: 'Média do período' }, { id: 'day', label: 'Dia escolhido' }]} />
+            <Choice label={say('Período ou dia')} name="scope" value={scope} onChange={setScope} options={[{ id: 'range', label: say('Média do período') }, { id: 'day', label: say('Dia escolhido') }]} />
           </div>
         )}
       >
         {missing === '' ? null : (
           <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted" data-testid="reference-missing">
-            {`Para comparar com a referência, falta: ${missing}. `}
-            <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">Completar ficha</Link>
+            {`${say('Para comparar com a referência, falta: ')}${missing}. `}
+            <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">{say('Completar ficha')}</Link>
           </p>
         )}
-        {lines.length === 0 ? <Nothing>{scope === 'day' ? 'Nenhum alimento registrado neste dia.' : 'Nenhum alimento registrado neste período.'}</Nothing> : (
+        {lines.length === 0 ? <Nothing>{scope === 'day' ? say('Nenhum alimento registrado neste dia.') : say('Nenhum alimento registrado neste período.')}</Nothing> : (
           <ul className={cn('grid divide-y divide-border gap-x-8 lg:grid-cols-2 lg:divide-y-0')}>
             {shown.map((line) => <NutrientRow key={line.key} line={line} />)}
           </ul>
         )}
         {compared.length === 0 || others.length === 0 ? null : (
           <button type="button" className="rounded text-sm font-medium text-primary-text underline-offset-2 hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
-            {all ? 'Mostrar só os que têm referência' : `Mostrar mais ${others.length} sem referência`}
+            {all ? say('Mostrar só os que têm referência') : `${say('Mostrar mais ')}${others.length}${say(' sem referência')}`}
           </button>
         )}
         <p className="text-xs text-muted">{evolutionCopy.reference}</p>
       </Section>
       <Section
-        title="Variedade"
-        note={`${view.variety.foods} ${view.variety.foods === 1 ? 'alimento diferente' : 'alimentos diferentes'} em ${view.variety.entries} registros do período.`}
+        title={say('Variedade')}
+        note={`${view.variety.foods} ${view.variety.foods === 1 ? say('alimento diferente') : say('alimentos diferentes')} em ${view.variety.entries}${say(' registros do período.')}`}
         testId="evolution-variety"
       >
-        {groups.length === 0 ? <Nothing>Nenhum alimento registrado neste período.</Nothing> : (
+        {groups.length === 0 ? <Nothing>{say('Nenhum alimento registrado neste período.')}</Nothing> : (
           <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {groups.map(({ category, entries }) => (
               <li key={category ?? 'own'} className="text-sm">
                 <span className="flex justify-between gap-3">
-                  <span>{category ?? 'Meus alimentos'}</span>
+                  <span>{category ?? say('Meus alimentos')}</span>
                   <span className="text-muted tabular-nums">{`${entries} ${entries === 1 ? 'vez' : 'vezes'}`}</span>
                 </span>
                 <span aria-hidden className="mt-1 block h-2 rounded-r" style={{ width: `${(entries / top) * 100}%`, background: seriesColors[2] }} />

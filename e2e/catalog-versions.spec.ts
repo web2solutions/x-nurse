@@ -3,7 +3,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { api, db, jobSecret } from './training-support';
 
@@ -81,7 +81,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
 
   // AC-006.2 (half-life): the public page must reflect the published edit and the restore.
   const visitor = await browser.newPage();
-  await visitor.goto(`${site}/peptideos/${slug}`);
+  await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(visitor.getByText('4 horas', { exact: true }).first()).toBeVisible();
 
   // A second publish of an edit keeps version 2; the history lists both, newest first.
@@ -120,13 +120,13 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await expect(history.getByRole('listitem')).toHaveCount(2);
 
   await expect(page.getByLabel('Meia-vida')).toHaveValue('4 horas');
-  const offline = await visitor.goto(`${site}/peptideos/${slug}`);
+  const offline = await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   expect(offline?.status()).toBe(404);
 
   // Publishing the restored draft keeps version 3; the publications hold all three versions.
   await publish(page, request, 3);
   await expect(history.getByRole('listitem')).toHaveCount(3);
-  await visitor.goto(`${site}/peptideos/${slug}`);
+  await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(visitor.getByText('4 horas', { exact: true }).first()).toBeVisible();
   await visitor.close();

@@ -287,7 +287,6 @@ export function ProfessionalsPage() {
                 { label: t('Autoridade', 'Authority'), value: selected.authority ?? selected.council },
                 { label: t('Registro', 'Registration'), value: selected.registration },
                 { label: t('Cadastro', 'Signed up'), value: when(selected.createdAt, language) },
-                { label: t('Segundo fator', 'Second factor'), value: selected.secondFactor ? t('Ativo', 'On') : t('Ainda não ativou', 'Not set up yet') },
                 ...(selected.decidedAt === null ? [] : [{ label: t('Decisão', 'Decision'), value: `${when(selected.decidedAt, language)} · ${selected.decidedBy ?? t('Operador removido', 'Removed operator')}` }]),
                 ...(selected.reason === null ? [] : [{ label: t('Motivo', 'Reason'), value: selected.reason }]),
               ]}
@@ -306,9 +305,6 @@ export function ProfessionalsPage() {
                 ) : null}
                 {selected.status === 'approved' ? (
                   <Button variant="destructive" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminDecideProfessional(token, id, { status: 'suspended', reason }), t('Conta suspensa. Todas as leituras pararam.', 'Account suspended. Every read stopped.'), t('Suspender conta?', 'Suspend account?'), true); }}>{t('Suspender', 'Suspend')}</Button>
-                ) : null}
-                {selected.secondFactor ? (
-                  <Button variant="secondary" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminResetProfessionalFactor(token, id, reason), t('Segundo fator zerado. A próxima entrada ativa um novo.', 'Second factor cleared. The next sign-in sets up a new one.'), t('Zerar segundo fator?', 'Clear second factor?'), true); }}>{t('Zerar segundo fator', 'Clear second factor')}</Button>
                 ) : null}
               </div>
             </div>

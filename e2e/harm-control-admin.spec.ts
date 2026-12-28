@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { db } from './nutrition-support';
 import { createOperator, operatorPassword, publishProduct } from './support';
 import { totp } from './training-support';
@@ -71,7 +71,7 @@ test('the operator marks a control stack and stores a harm-control context', asy
     await confirmOfficeWrite(page);
     await expect(page.getByText(collateral)).toBeVisible();
 
-    await page.goto(`${site}/controle-de-danos`);
+    await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     await expect(page.getByRole('region', { name: collateral })
       .getByRole('link', { name: product.name })).toBeVisible();
   } finally {

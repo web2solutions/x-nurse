@@ -1,4 +1,6 @@
 import type { GuideInsights } from '@x-nurse/contracts';
+import { CopyBook } from '@x-nurse/i18n';
+import InterfaceCopy from './interface-copy';
 
 type Insights = GuideInsights;
 export type EffectArea = Insights['effects'][number]['area'];
@@ -57,11 +59,12 @@ export class InsightsModel {
   static hours(value: number): string {
     if (value < 1) return `${Math.round(value * 60)} min`;
     if (value < 48) return `${InsightsModel.num(value)} h`;
-    return `${InsightsModel.num(value / 24)} dias`;
+    return `${InsightsModel.num(value / 24)} ${CopyBook.say(InterfaceCopy.document(), 'dias')}`;
   }
 
   static num(value: number): string {
-    return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value);
+    const tag = InterfaceCopy.document() === 'en' ? 'en-GB' : 'pt-BR';
+    return new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(value);
   }
 
   /** Published pharmacokinetic figures as label and value, without the missing ones. */

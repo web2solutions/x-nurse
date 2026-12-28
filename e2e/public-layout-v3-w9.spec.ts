@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -38,7 +38,7 @@ test('the sheet groups questions by topic, maps the cited sites and starts a com
       gaps: [],
     };
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(guide), scenario.slug]);
-    await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}`);
 
     const faq = page.locator('#perguntas');
     await expect(faq.locator('details')).toHaveCount(6);
@@ -47,7 +47,7 @@ test('the sheet groups questions by topic, maps the cited sites and starts a com
     await faq.getByRole('button', { name: 'Dose (2)' }).click();
     await expect(faq.locator('[role="status"]')).toHaveText('2 perguntas');
     await faq.getByRole('button', { name: 'Todos (8)' }).click();
-    await page.goto(`${origins.site}/peptideos/${scenario.slug}#pergunta-8`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}#pergunta-8`);
     await expect(page.locator('#pergunta-8')).toHaveAttribute('open', '');
 
     await page.getByRole('navigation', { name: 'Nesta ficha' }).getByRole('link', { name: 'Aplicação' }).click();

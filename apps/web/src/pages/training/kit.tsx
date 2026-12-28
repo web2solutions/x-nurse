@@ -11,11 +11,13 @@ import {
 import { ExerciseFigure, type Equipment } from '@x-nurse/ui/exercise-figure';
 import { api } from '../../api';
 import { kg, useToken } from '../training-hooks';
+import { say, spoken, spokenTree } from '../../say';
+import { FormatLocale } from '../../format';
 
 type PlanOrigin = PlanSummaryView['origin'];
 
 /** Portuguese names for every value of the personal trainer (spec 016). */
-export const goalText: Record<PlanAnswersInput['goal'], { name: string; line: string }> = {
+export const goalText: Record<PlanAnswersInput['goal'], { name: string; line: string }> = spokenTree({
   hypertrophy: { name: 'Hipertrofia', line: 'Ganhar massa muscular com volume e boa execução.' },
   strength: { name: 'Força', line: 'Levantar mais nos grandes exercícios, com séries pesadas.' },
   'fat-loss': { name: 'Emagrecimento', line: 'Treino denso, descanso curto e um final de condicionamento.' },
@@ -23,22 +25,22 @@ export const goalText: Record<PlanAnswersInput['goal'], { name: string; line: st
   endurance: { name: 'Resistência muscular', line: 'Mais repetições e menos descanso para durar mais.' },
   athletic: { name: 'Condicionamento atlético', line: 'Força com explosão e fôlego para o esporte.' },
   mobility: { name: 'Mobilidade e postura', line: 'Amplitude, controle e uma postura mais leve.' },
-};
+});
 
-export const equipmentText: Record<PlanAnswersInput['equipment'], { name: string; line: string }> = {
+export const equipmentText: Record<PlanAnswersInput['equipment'], { name: string; line: string }> = spokenTree({
   gym: { name: 'Academia completa', line: 'Barras, halteres, polias e máquinas.' },
   dumbbells: { name: 'Halteres', line: 'Um par de halteres e o peso do corpo.' },
   home: { name: 'Em casa', line: 'Só o peso do corpo, sem aparelhos.' },
   bands: { name: 'Elásticos', line: 'Faixas elásticas e o peso do corpo.' },
-};
+});
 
-export const levelText: Record<PlanAnswersInput['level'], { name: string; line: string }> = {
+export const levelText: Record<PlanAnswersInput['level'], { name: string; line: string }> = spokenTree({
   beginner: { name: 'Iniciante', line: 'Treino há menos de seis meses.' },
   intermediate: { name: 'Intermediário', line: 'Treino com regularidade há mais de seis meses.' },
   advanced: { name: 'Avançado', line: 'Treino há anos e conheço bem a minha carga.' },
-};
+});
 
-export const muscleText: Record<string, string> = {
+export const muscleText: Record<string, string> = spoken({
   chest: 'Peito',
   back: 'Costas',
   shoulders: 'Ombros',
@@ -46,9 +48,9 @@ export const muscleText: Record<string, string> = {
   core: 'Abdômen',
   glutes: 'Glúteos',
   legs: 'Pernas',
-};
+});
 
-export const patternText: Record<CatalogEntryView['pattern'], string> = {
+export const patternText: Record<CatalogEntryView['pattern'], string> = spoken({
   'horizontal-push': 'Empurrar à frente',
   'vertical-push': 'Empurrar para cima',
   'horizontal-pull': 'Puxar à frente',
@@ -61,9 +63,9 @@ export const patternText: Record<CatalogEntryView['pattern'], string> = {
   carry: 'Carregar',
   conditioning: 'Condicionamento',
   mobility: 'Mobilidade',
-};
+});
 
-export const gearText: Record<string, string> = {
+export const gearText: Record<string, string> = spoken({
   barbell: 'Barra',
   dumbbell: 'Halteres',
   kettlebell: 'Kettlebell',
@@ -72,7 +74,7 @@ export const gearText: Record<string, string> = {
   machine: 'Máquina',
   bodyweight: 'Peso do corpo',
   plate: 'Anilha',
-};
+});
 
 const gear = (value: string): Equipment => (value in gearText ? value as Equipment : 'bodyweight');
 
@@ -107,7 +109,7 @@ export function Figure({
       movement={entry.movement}
       equipment={gear(entry.equipment)}
       load={entry.load}
-      label={`Ilustração de ${entry.name}`}
+      label={`${say('Ilustração de ')}${entry.name}`}
       still={still}
       className={cn('text-primary', className)}
     />
@@ -137,7 +139,7 @@ export function Stepper({
           type="button"
           variant="outline"
           size="icon"
-          aria-label={`Menos ${label.toLocaleLowerCase('pt-BR')}`}
+          aria-label={`${say('Menos ')}${label.toLocaleLowerCase(FormatLocale.tag())}`}
           data-testid={testId ? `${testId}-down` : undefined}
           disabled={value - step < min - 1e-9}
           onClick={() => onChange(round(Math.max(min, value - step)))}
@@ -161,7 +163,7 @@ export function Stepper({
           type="button"
           variant="outline"
           size="icon"
-          aria-label={`Mais ${label.toLocaleLowerCase('pt-BR')}`}
+          aria-label={`${say('Mais ')}${label.toLocaleLowerCase(FormatLocale.tag())}`}
           data-testid={testId ? `${testId}-up` : undefined}
           disabled={value + step > max + 1e-9}
           onClick={() => onChange(round(Math.min(max, value + step)))}
@@ -216,17 +218,17 @@ export function Picker({
     && (needle === '' || entry.name.toLocaleLowerCase('pt-BR').includes(needle))
   ));
   return (
-    <Dialog open={open} onClose={onClose} title="Escolher exercício" description="Busque pelo nome ou toque no músculo e depois no exercício." side>
-      <label className="mb-3 block text-sm font-medium" htmlFor="pick-search">Buscar exercício</label>
+    <Dialog open={open} onClose={onClose} title={say('Escolher exercício')} description={say('Busque pelo nome ou toque no músculo e depois no exercício.')} side>
+      <label className="mb-3 block text-sm font-medium" htmlFor="pick-search">{say('Buscar exercício')}</label>
       <input
         id="pick-search"
         data-testid="pick-search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Nome do exercício"
+        placeholder={say('Nome do exercício')}
         className="mb-3 h-10 w-full rounded-lg border border-input bg-surface px-3 text-sm"
       />
-      <Chips label="Músculo" testId="pick-muscle" options={Object.entries(muscleText).map(([id, name]) => ({ id, name }))} value={muscle} onChange={setMuscle} />
+      <Chips label={say('Músculo')} testId="pick-muscle" options={Object.entries(muscleText).map(([id, name]) => ({ id, name }))} value={muscle} onChange={setMuscle} />
       <ul className="mt-3 divide-y divide-border">
         {shown.map((entry) => (
           <li key={entry.slug}>
@@ -241,7 +243,7 @@ export function Picker({
   );
 }
 
-const sections = [
+const sections = spokenTree([
   { to: '/treinos', name: 'Hoje', end: true },
   { to: '/treinos/plano', name: 'Plano', end: true },
   { to: '/treinos/planos', name: 'Meus planos', end: false },
@@ -250,12 +252,12 @@ const sections = [
   { to: '/treinos/historico', name: 'Histórico', end: false },
   { to: '/treinos/social', name: 'Colegas', end: false },
   { to: '/treinos/ajustes', name: 'Ajustes', end: false },
-] as const;
+] as const);
 
 /** The inner menu of the training area. */
 export function TrainerNav() {
   return (
-    <nav aria-label="Seções de treino" className="-mx-1 overflow-x-auto">
+    <nav aria-label={say('Seções de treino')} className="-mx-1 overflow-x-auto">
       <ul className="flex min-w-max gap-1 px-1">
         {sections.map((section) => (
           <li key={section.to}>
@@ -301,8 +303,8 @@ export const reps = (low: number, high: number): string => (low === high ? `${lo
  */
 export const recordText = (record: RecordMomentView): string => (
   record.measure === 'load'
-    ? `1RM estimado ${kg(record.estimateKg)}`
-    : `${record.reps} ${record.reps === 1 ? 'repetição' : 'repetições'}`
+    ? `${say('1RM estimado ')}${kg(record.estimateKg)}`
+    : `${record.reps} ${record.reps === 1 ? say('repetição') : say('repetições')}`
 );
 
 /**
@@ -323,19 +325,19 @@ export const setText = (set: { loadKg: number; reps: number }, measure: 'load' |
 );
 
 /** Short weekday names, Monday first, as ISO numbers them 1 to 7. */
-export const weekdayText: Record<number, string> = {
+export const weekdayText: Record<number, string> = spoken({
   1: 'seg', 2: 'ter', 3: 'qua', 4: 'qui', 5: 'sex', 6: 'sáb', 7: 'dom',
-};
+});
 
 /** Where a plan came from (016/FR-020). */
-export const originText: Record<PlanOrigin, string> = {
+export const originText: Record<PlanOrigin, string> = spoken({
   wizard: 'Assistente',
   team: 'Programa da equipe',
   own: 'Rotina própria',
-};
+});
 
 /** A calendar day as "sex, 18/12". */
-export const dayName = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', {
+export const dayName = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString(FormatLocale.tag(), {
   weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC',
 }).replace('.', '');
 
@@ -349,8 +351,8 @@ export function LoadFailed({ testId, what, onRetry }: {
       data-testid={testId}
       className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
     >
-      <p>{`Não foi possível carregar ${what}. Verifique a conexão e tente de novo.`}</p>
-      <Button size="sm" variant="outline" onClick={onRetry}>Tentar de novo</Button>
+      <p>{`${say('Não foi possível carregar ')}${what}${say('. Verifique a conexão e tente de novo.')}`}</p>
+      <Button size="sm" variant="outline" onClick={onRetry}>{say('Tentar de novo')}</Button>
     </div>
   );
 }

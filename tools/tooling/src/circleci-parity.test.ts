@@ -194,8 +194,8 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'continue', 'decide-provider', 'provider', 'services', 'services-main', 'sync-dev', 'zap-baseline',
-    'hosted-catalog-seed', 'keep-e2e-status', 'test-suite'].forEach((name) => {
+  ['bootstrap', 'continue', 'decide-provider', 'docker-run-retry', 'provider', 'services', 'services-main',
+    'sync-dev', 'zap-baseline', 'hosted-catalog-seed', 'keep-e2e-status', 'test-suite'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });

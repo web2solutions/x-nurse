@@ -99,9 +99,10 @@ export default class BrowserReporter implements Reporter {
   }
 
   static lane(env: Environment): string {
-    if (env.XNU_CI_JOB === 'e2e') return 'legal';
-    if (env.XNU_CI_JOB === 'e2e-isolated' && env.E2E_SUITE) return env.E2E_SUITE;
-    if (env.XNU_CI_JOB === 'e2e-main' && env.XNU_CI_NODE_TOTAL === '4'
+    const job = (env.XNU_CI_JOB ?? '').replace(/ \(\d+\)$/u, '');
+    if (job === 'e2e') return 'legal';
+    if (job === 'e2e-isolated' && env.E2E_SUITE) return env.E2E_SUITE;
+    if (job === 'e2e-main' && env.XNU_CI_NODE_TOTAL === '4'
       && /^[0-3]$/u.test(env.XNU_CI_NODE_INDEX ?? '')) return `main-${env.XNU_CI_NODE_INDEX}`;
     throw new Error('Expected four Chromium workers or a known browser job.');
   }
@@ -145,6 +146,12 @@ export default class BrowserReporter implements Reporter {
     try {
       const discovery = process.env.XNU_BROWSER_DISCOVERY === '1';
       if (!discovery) this.diagnostics(result);
+      if (!discovery && !this.tests.length) {
+        process.stderr.write(
+          'No browser tests ran for this slice; check the test-list, shard assignment, and XNU_CI_JOB.\n',
+        );
+        return { status: 'failed' };
+      }
       const publish = result.status === 'passed'
         && (discovery || process.env.XNU_BROWSER_EVIDENCE === '1');
       if (!publish && (process.env.XNU_BROWSER_EVIDENCE === '1' || process.env.XNU_BROWSER_JUNIT === '1')) {

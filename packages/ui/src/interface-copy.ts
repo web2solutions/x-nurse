@@ -61,4 +61,13 @@ export default class InterfaceCopy {
   static locale(language: string): InterfaceLocale {
     return language.toLowerCase().startsWith('en') ? 'en' : 'pt';
   }
+
+  /** Document language of the current screen. Tests without a document stay Portuguese. */
+  static document(): InterfaceLocale {
+    const page = (globalThis as {
+      document?: { documentElement?: { lang?: string } };
+    }).document;
+    if (page === undefined) return 'pt';
+    return InterfaceCopy.locale(page.documentElement?.lang ?? '');
+  }
 }

@@ -4,6 +4,7 @@ import {
 } from '@playwright/test';
 import {
   accountId, api, bearer, db, holdRecipeCatalog, logInto, logWeight, member, openNutrition, readDay,
+  recipeCatalogLockTimeout,
   resetAttempts, seedFoods,
   setProfile, shiftDay, signInMemberUi,
 } from './nutrition-support';
@@ -669,47 +670,55 @@ test.describe('with dishes in the catalog', () => {
   let release: () => Promise<void> = () => Promise.resolve();
   let ids: string[] = [];
 
-  test.beforeAll(async () => {
+  // Playwright requires fixture destructuring; this hook uses no fixtures.
+  // eslint-disable-next-line no-empty-pattern
+  test.beforeAll(async ({}) => {
     // The suite of the diets may hold the catalog for some minutes.
     test.setTimeout(600_000);
-    release = await holdRecipeCatalog();
-    const dishes = ways.flatMap(([occasion, count]) => (
-      Array.from({ length: count }, (_, index) => ({ occasion, index, id: randomUUID() }))
-    ));
-    const foods = await seedFoods(dishes.map(({ occasion, index }) => ({
-      namePt: unique(`Base ${occasion} ${index}`),
-      nutrients: {
-        calories: 120 + index * 10, protein: 8, carbohydrate: 15, fat: 3,
-      },
-    })));
-    const client = await db();
+    const lockWait = recipeCatalogLockTimeout(600_000);
     try {
-      await client.query(`INSERT INTO diet_pages (slug, name, summary, body, sort)
-        VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem animal.', 6) ON CONFLICT DO NOTHING`);
-      await dishes.reduce(async (before, { occasion, index, id }, at) => {
-        await before;
-        await client.query(
-          `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
-           VALUES ($1, $2, $3, $4, 1, '["Sirva."]')`,
-          [id, `d4-${id}`, `Prato ${occasion} ${index}`, occasion],
-        );
-        await client.query(
-          `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
-           VALUES ($1, 1, $2, 'Base', 300)`,
-          [id, foods[at]],
-        );
-        // The first of each occasion stays out of the diet.
-        if (index > 0) {
+      release = await holdRecipeCatalog(lockWait.signal);
+      lockWait.cancel();
+      const dishes = ways.flatMap(([occasion, count]) => (
+        Array.from({ length: count }, (_, index) => ({ occasion, index, id: randomUUID() }))
+      ));
+      const foods = await seedFoods(dishes.map(({ occasion, index }) => ({
+        namePt: unique(`Base ${occasion} ${index}`),
+        nutrients: {
+          calories: 120 + index * 10, protein: 8, carbohydrate: 15, fat: 3,
+        },
+      })));
+      const client = await db();
+      try {
+        await client.query(`INSERT INTO diet_pages (slug, name, summary, body, sort)
+          VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem animal.', 6) ON CONFLICT DO NOTHING`);
+        await dishes.reduce(async (before, { occasion, index, id }, at) => {
+          await before;
           await client.query(
-            "INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) VALUES ($1, 'vegana')",
-            [id],
+            `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+             VALUES ($1, $2, $3, $4, 1, '["Sirva."]')`,
+            [id, `d4-${id}`, `Prato ${occasion} ${index}`, occasion],
           );
-        }
-      }, Promise.resolve());
+          await client.query(
+            `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+             VALUES ($1, 1, $2, 'Base', 300)`,
+            [id, foods[at]],
+          );
+          // The first of each occasion stays out of the diet.
+          if (index > 0) {
+            await client.query(
+              "INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) VALUES ($1, 'vegana')",
+              [id],
+            );
+          }
+        }, Promise.resolve());
+      } finally {
+        await client.end();
+      }
+      ids = dishes.map(({ id }) => id);
     } finally {
-      await client.end();
+      lockWait.cancel();
     }
-    ids = dishes.map(({ id }) => id);
   });
 
   test.afterAll(async () => {

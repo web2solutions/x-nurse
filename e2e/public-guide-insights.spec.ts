@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -31,13 +31,13 @@ test('009/FR-009 published guide insights render their sections; a guide without
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(guide(fixture['composto-demo'])), withInsights.slug]);
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(guide(null)), without.slug]);
 
-    await page.goto(`${origins.site}/peptideos/${withInsights.slug}`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${withInsights.slug}`);
     await expect(page.locator('#resultados')).toBeVisible();
     await expect(page.locator('#pesquisa')).toContainText('Ensaio fictício');
     await expect(page.locator('#no-organismo')).toBeVisible();
     await expect(page.getByTestId('demo-insights')).toHaveCount(0);
 
-    await page.goto(`${origins.site}/peptideos/${without.slug}`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${without.slug}`);
     await expect(page.locator('h1')).toHaveText(without.name);
     await expect(page.locator('#resultados')).toHaveCount(0);
     await expect(page.locator('#no-organismo')).toHaveCount(0);

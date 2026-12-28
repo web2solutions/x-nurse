@@ -17,7 +17,12 @@ elif [ "${GITHUB_ACTIONS:-}" = true ]; then
   # The workflow sets XNU_CI_NODE_INDEX and XNU_CI_NODE_TOTAL from its matrix. The run id
   # stays the same when failed jobs are run again, so earlier receipts remain valid.
   xnu_ci_default XNU_CI true
-  xnu_ci_default XNU_CI_JOB "${GITHUB_JOB:-}"
+  # GitHub matrix jobs are named like "e2e-main (2)"; neutral CI code expects "e2e-main".
+  github_job="${GITHUB_JOB:-}"
+  case "$github_job" in
+    *' ('*) github_job="${github_job%% \(*}" ;;
+  esac
+  xnu_ci_default XNU_CI_JOB "$github_job"
   xnu_ci_default XNU_CI_WORKFLOW_ID "${GITHUB_RUN_ID:-}"
   xnu_ci_default XNU_CI_SHA "${GITHUB_SHA:-}"
   xnu_ci_default XNU_CI_BRANCH "${GITHUB_REF_NAME:-}"

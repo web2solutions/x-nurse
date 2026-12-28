@@ -1,4 +1,6 @@
 import type { StackSummary } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from './site-say';
 import { categoryLabel } from './stack-timeline';
 
 export const uncategorized = 'sem-categoria';
@@ -65,11 +67,14 @@ export function stackHref(query: StackQuery, change: Partial<StackQuery> = {}): 
 }
 
 /** One unit when the record uses it. A mixed record keeps the numbers and names no unit. */
-export function stackSpanLabel(stack: Pick<StackSummary, 'weekFrom' | 'weekTo' | 'span'>): string | null {
+export function stackSpanLabel(
+  stack: Pick<StackSummary, 'weekFrom' | 'weekTo' | 'span'>,
+  locale: Locale = 'pt',
+): string | null {
   if (stack.weekFrom === null || stack.weekTo === null) return null;
   const range = `${stack.weekFrom}–${stack.weekTo}`;
-  if (stack.span === 'week') return `Semanas ${range}`;
-  if (stack.span === 'day') return `Dias ${range}`;
+  if (stack.span === 'week') return `${siteSay(locale, 'Semanas')} ${range}`;
+  if (stack.span === 'day') return `${siteSay(locale, 'Dias')} ${range}`;
   return range;
 }
 

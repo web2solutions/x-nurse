@@ -7,21 +7,22 @@ import {
 } from '@x-nurse/ui';
 import type { FeedFactView } from '@x-nurse/contracts';
 import { api } from '../api';
-import { formatNumber } from '../format';
+import { FormatLocale, formatNumber } from '../format';
 import { useSession } from '../session';
+import { say, spokenTree } from '../say';
 
-const kinds: Record<FeedFactView['kind'], { label: string; icon: typeof ClipboardList }> = {
+const kinds: Record<FeedFactView['kind'], { label: string; icon: typeof ClipboardList }> = spokenTree({
   protocol_started: { label: 'Protocolo iniciado', icon: ClipboardList },
   dose_confirmed: { label: 'Dose confirmada', icon: CheckCircle2 },
   item_reconstituted: { label: 'Item reconstituído', icon: FlaskConical },
   expiry: { label: 'Validade', icon: CalendarClock },
   low_stock: { label: 'Estoque baixo', icon: PackageOpen },
-};
+});
 
 function detail(fact: FeedFactView): string {
   if (fact.kind === 'dose_confirmed') return `${formatNumber(Number(fact.detail), 2)} mg`;
-  if (fact.kind === 'low_stock') return `restam ${formatNumber(Number(fact.detail), 2)} mg`;
-  if (fact.kind === 'expiry') return 'vence hoje';
+  if (fact.kind === 'low_stock') return `${say('restam')} ${formatNumber(Number(fact.detail), 2)} mg`;
+  if (fact.kind === 'expiry') return say('vence hoje');
   return '';
 }
 
@@ -45,19 +46,19 @@ export function FeedPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
-        title="Feed do grupo"
-        description="O que aconteceu hoje no grupo: protocolos, doses, reconstituições, validades e estoque."
+        title={say('Feed do grupo')}
+        description={say('O que aconteceu hoje no grupo: protocolos, doses, reconstituições, validades e estoque.')}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-          Não foi possível carregar o feed. Tente de novo.
+          {say('Não foi possível carregar o feed. Tente de novo.')}
         </p>
       ) : null}
       {facts !== null && facts.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-subtle" data-testid="feed-empty">
-              Nada por aqui ainda. Os fatos do dia aparecem quando o grupo registra atividade.
+              {say('Nada por aqui ainda. Os fatos do dia aparecem quando o grupo registra atividade.')}
             </p>
           </CardContent>
         </Card>
@@ -81,7 +82,7 @@ export function FeedPage() {
                     ) : null}
                   </div>
                   <time className="text-xs text-subtle" dateTime={fact.at}>
-                    {new Date(fact.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(fact.at).toLocaleTimeString(FormatLocale.tag(), { hour: '2-digit', minute: '2-digit' })}
                   </time>
                 </CardContent>
               </Card>
@@ -91,7 +92,7 @@ export function FeedPage() {
       </ol>
       <div>
         <Button variant="ghost" onClick={() => { setError(false); setFacts(null); setRound((value) => value + 1); }}>
-          Atualizar
+          {say('Atualizar')}
         </Button>
       </div>
     </div>

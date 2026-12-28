@@ -7,9 +7,9 @@ import type {
 export type StackLink = Pick<StackSummary, 'slug' | 'name'>;
 
 /** A label in the middle of a sentence: its first letter goes down, and an acronym stays. */
-export const inSentence = (label: string): string => (
+export const inSentence = (label: string, locale: 'en' | 'pt' = 'pt'): string => (
   /^\p{Lu}(?!\p{Lu})/u.test(label)
-    ? `${label.charAt(0).toLocaleLowerCase('pt-BR')}${label.slice(1)}` : label);
+    ? `${label.charAt(0).toLocaleLowerCase(locale === 'en' ? 'en-GB' : 'pt-BR')}${label.slice(1)}` : label);
 
 /** The published stacks that hold one of these items. */
 export function stacksWith(

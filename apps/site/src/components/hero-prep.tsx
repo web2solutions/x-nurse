@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { GuideModel, usePreparation } from '@x-nurse/ui/guide';
+import { useSiteSay } from './site-locale-provider';
 import { CalculationDiagram } from './UI/calculation-diagram';
 
 const choice = 'min-h-9 rounded-lg border border-border px-2.5 text-sm font-semibold tabular-nums aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
@@ -15,6 +16,8 @@ function vialFace(mass: number): string {
 
 /** Live vial and water for the guide. The dosing step follows; the range widget does not. */
 export function HeroPrep({ vials }: { vials: number[] }) {
+  const say = useSiteSay();
+
   const prep = usePreparation();
   const [free, setFree] = useState(false);
   if (!prep || !(prep.vialMg > 0)) return null;
@@ -32,17 +35,17 @@ export function HeroPrep({ vials }: { vials: number[] }) {
   return (
     <div className="grid items-stretch gap-3 sm:grid-cols-2">
       <div className="min-w-0 space-y-3">
-      <div role="group" aria-label="Massa do frasco" className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={say('Massa do frasco')} className="flex flex-wrap gap-1.5">
         {listed.map((mass) => (
           <button key={mass} type="button" className={choice} aria-pressed={!showFree && prep.vialMg === mass} onClick={() => { setFree(false); prep.setVialMg(mass); }}>
             {vialFace(mass)}
           </button>
         ))}
-        {listed.length > 0 ? <button type="button" className={choice} aria-pressed={showFree} onClick={() => setFree(true)}>Outra</button> : null}
+        {listed.length > 0 ? <button type="button" className={choice} aria-pressed={showFree} onClick={() => setFree(true)}>{say('Outra')}</button> : null}
       </div>
       {showFree ? (
         <label className="block text-[11px] text-muted">
-          Massa livre (mg)
+          {say('Massa livre (mg)')}
           <input
             type="number"
             min={0}
@@ -56,15 +59,15 @@ export function HeroPrep({ vials }: { vials: number[] }) {
           />
         </label>
       ) : null}
-      <div role="group" aria-label="Volume de diluente" className="grid grid-cols-3 gap-1.5">
+      <div role="group" aria-label={say('Volume de diluente')} className="grid grid-cols-3 gap-1.5">
         {GuideModel.waterChoices.map((ml) => {
           const on = Math.abs(ml - water) < 1e-9;
           const easy = easiest != null && Math.abs(ml - easiest) < 1e-9;
           const standard = Math.abs(ml - GuideModel.defaultWaterMl) < 1e-9;
           let tag = '';
-          if (easy && standard) tag = 'padrão · + fácil';
-          else if (easy) tag = '+ fácil';
-          else if (standard) tag = 'padrão';
+          if (easy && standard) tag = say('padrão · + fácil');
+          else if (easy) tag = say('+ fácil');
+          else if (standard) tag = say('padrão');
           const perMl = prep.vialMg / ml;
           return (
             <button key={ml} type="button" className={`${choice} px-1.5 py-1 text-xs`} aria-pressed={on} onClick={() => prep.setWaterMl(ml)}>
@@ -76,7 +79,7 @@ export function HeroPrep({ vials }: { vials: number[] }) {
         })}
       </div>
       {cited != null && !citedLive ? (
-        <p className="text-xs text-muted">{`O texto cita ${GuideModel.number(cited)} mL. A conta usa até 3 mL.`}</p>
+        <p className="text-xs text-muted">{`${say('O texto cita')} ${GuideModel.number(cited)} mL. ${say('A conta usa até 3 mL.')}`}</p>
       ) : null}
       </div>
       <CalculationDiagram flow="row" mass={prep.vialMg} water={water} concentration={mixture} />

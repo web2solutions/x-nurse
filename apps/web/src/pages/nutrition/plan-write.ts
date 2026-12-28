@@ -5,13 +5,14 @@ import {
   dishOf, restorable, type CopyPair, type PlanMeal,
 } from './plan-data';
 import type { Saved } from './use-nutrition';
+import { say } from '../../say';
 
 /** Puts foods in a space of the plan. The way back stops when the space changed after it. */
 export async function placeMeal(
   token: string,
   input: PlanMealInput,
   before: PlanMeal | undefined,
-  text = `${mealNames[input.mealSlot]} no plano`,
+  text = `${mealNames[input.mealSlot]}${say(' no plano')}`,
 ): Promise<Saved> {
   const saved = await api.savePlannedMeal(token, input);
   const old = restorable(before);

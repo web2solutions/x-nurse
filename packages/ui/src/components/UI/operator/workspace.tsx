@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../../ui-locale';
+
 import {
   type FormEvent, type ReactNode, useId, useMemo, useState,
 } from 'react';
@@ -49,6 +51,7 @@ export function FilterField({
   children: (id: string) => ReactNode;
   grow?: boolean;
 }) {
+  const say = useUiSay();
   const id = useId();
   return (
     <div className={cn('flex min-w-36 flex-col gap-1', grow && 'min-w-56 flex-1')}>
@@ -70,7 +73,7 @@ export type Column<Row> = {
   hideBelow?: 'md' | 'lg' | 'xl';
 };
 
-const hidden = { md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' };
+const hidden = { md: "hidden md:table-cell", lg: 'hidden lg:table-cell', xl: "hidden xl:table-cell" };
 
 /**
  * Dense table of decision 0020: sticky header, client sort and paging (or the caller's server

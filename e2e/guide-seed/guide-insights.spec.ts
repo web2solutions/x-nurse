@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { api } from '../support';
-import { origins } from '../origins';
+import { origins, ptSite } from '../origins';
 
 // XNU-148 (guide v4): the curated insights exported to seed/peptide-guide-insights.json
 // reach the public sheet through the real import of a release
@@ -62,7 +62,7 @@ test('a peptide outside the insights scope serves the guide without insights', a
 });
 
 test('the tirzepatide page renders the real insights widgets with no blocked name', async ({ page }) => {
-  await page.goto(`${origins.site}/peptideos/tirzepatide`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/tirzepatide`);
   await expect(page.getByTestId('pk-rail')).toBeVisible();
   await expect(page.getByTestId('effect-profile')).toBeVisible();
   await expect(page.locator('#pesquisa')).toContainText('SURMOUNT-1');

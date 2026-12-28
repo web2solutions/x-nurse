@@ -317,8 +317,8 @@ test('NFR-002 Evolução passes WCAG AA and fits a phone, empty or filled', asyn
   await page.reload();
   await expect(page.getByTestId('tile-weight')).toContainText('80,0 kg');
   // 030/T-003 AC-005.1: the trend and its key share a distinct non-color cue.
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption('light');
+  await page.getByRole('button', { name: /^(Appearance|Aparência)$/u }).click();
+  await page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u }).selectOption('light');
   await page.keyboard.press('Escape');
   const trend = page.getByTestId('timeline').locator('path[stroke-dasharray="8 3"]');
   await expect(trend).toHaveCount(1);

@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../../ui-locale';
+
 import {
   useEffect, useRef, useState, type KeyboardEvent, type ReactNode,
 } from 'react';
@@ -25,6 +27,7 @@ export function PlateStage({
   poster: ReactNode;
   className?: string;
 }) {
+  const say = useUiSay();
   const host = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLSpanElement>(null);
   const scene = useRef<PlateScene | null>(null);
@@ -86,7 +89,7 @@ export function PlateStage({
   useEffect(() => { scene.current?.select(selected); }, [selected, items, live]);
   const press = (event: KeyboardEvent<HTMLDivElement>) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (event.key === 'Escape' && selected !== null) {
+    if (event.key === "Escape" && selected !== null) {
       onPick?.(null);
     } else if (by === undefined || items.length === 0) {
       return;
@@ -102,7 +105,7 @@ export function PlateStage({
     <div
       role="application"
       tabIndex={0}
-      aria-label={`${label}. ${onPick === undefined ? 'Setas giram o prato' : 'Setas escolhem um alimento, Esc solta'}.`}
+      aria-label={`${label}. ${onPick === undefined ? say("Setas giram o prato") : say("Setas escolhem um alimento, Esc solta")}.`}
       onKeyDown={press}
       data-testid="plate-stage"
       data-live={live}

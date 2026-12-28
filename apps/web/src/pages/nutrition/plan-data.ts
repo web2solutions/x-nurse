@@ -3,6 +3,7 @@ import {
 } from '@x-nurse/contracts';
 import { formatNumber } from '../../format';
 import { refOf, shiftDay } from './amounts';
+import { say } from '../../say';
 
 export type PlanDay = PlanView['days'][number];
 export type PlanMeal = PlanDay['meals'][number];
@@ -81,12 +82,12 @@ export const canPlace = (day: PlanDay, slot: MealSlot, today: string): boolean =
 );
 
 export const mealCount = (count: number): string => (
-  `${count} ${count === 1 ? 'refeição' : 'refeições'}`
+  `${count} ${count === 1 ? say('refeição') : say('refeições')}`
 );
 
 /** "3 de 4", or that there is nothing to compare yet (014/AC-043.3). */
 export const adherenceText = ({ planned, eaten }: { planned: number; eaten: number }): string => (
-  planned === 0 ? 'sem plano' : `${eaten} de ${planned}`
+  planned === 0 ? say('sem plano') : `${eaten} de ${planned}`
 );
 
 /** An amount to buy, in kilograms from 1,000 g on. */
@@ -106,7 +107,7 @@ export function shoppingGroups(
 ): { name: string; lines: ShoppingLine[] }[] {
   const groups = new Map<string, ShoppingLine[]>();
   lines.forEach((line) => {
-    const name = line.category ?? 'Meus alimentos e outros';
+    const name = line.category ?? say('Meus alimentos e outros');
     groups.set(name, [...groups.get(name) ?? [], line]);
   });
   return [...groups].map(([name, own]) => ({ name, lines: own }))

@@ -18,14 +18,16 @@ import { useSession } from '../session';
 import { ListEmpty } from '../empty';
 import { NutritionTodayCard } from './nutrition/today-card';
 import { PrescriptionToday } from './prescription';
+import { FormatLocale } from '../format';
+import { say, spoken, spokenTree } from '../say';
 
-const doseBadge = {
+const doseBadge = spokenTree({
   pending: ['outline', 'Pendente'],
   taken: ['success', 'Feita'],
   rejected: ['secondary', 'Rejeitada'],
-} as const;
+} as const);
 
-const refusals: Record<string, string> = {
+const refusals: Record<string, string> = spoken({
   not_pending: 'Esta dose já foi decidida.',
   not_decided: 'Esta dose ainda está pendente.',
   not_in_use: 'Abra o item antes de registrar o lote.',
@@ -33,11 +35,11 @@ const refusals: Record<string, string> = {
   amount_over_remaining: 'O item não tem o suficiente para esta dose.',
   not_combinable: 'Só é possível combinar doses do mesmo membro no mesmo horário.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
-};
+});
 
-const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.';
+const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? say('Não foi possível concluir. Tente de novo.');
 
-const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
+const mg = (value: number) => `${value.toLocaleString(FormatLocale.tag(), { maximumFractionDigits: 3 })} mg`;
 
 const shortDay = (day: string) => day.split('-').reverse().slice(0, 2).join('/');
 
@@ -62,7 +64,7 @@ function DoseRow({
   edit?: () => void;
 }) {
   const [variant, label] = dose.origin === 'automatic' && dose.state === 'taken'
-    ? (['success', 'Assumida'] as const)
+    ? (['success', say('Assumida')] as const)
     : doseBadge[dose.state];
   const name = `${dose.name} ${when}`;
   return (
@@ -71,19 +73,19 @@ function DoseRow({
         {dose.dueTime}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge>{dose.state === 'taken' && dose.injectionGroupId ? <Badge variant="outline">Aplicação combinada</Badge> : null}</p>
+        <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{say(label)}</Badge>{dose.state === 'taken' && dose.injectionGroupId ? <Badge variant="outline">{say('Aplicação combinada')}</Badge> : null}</p>
         <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
           {mg(dose.doseMg)}{dose.note ? ` · ${dose.note}` : ''}
           {dose.state === 'pending' && dose.suggestedSite
-            ? ` · Sugerido: ${dose.suggestedSite.label}`
+            ? `${say(' · Sugerido: ')}${dose.suggestedSite.label}`
             : ''}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {dose.state === 'pending' ? (
           <>
-            {edit ? <Button size="sm" variant="outline" onClick={edit} aria-label={`Editar ${name}`}><Pencil /> Editar</Button> : null}
-            <Button size="sm" variant="outline" onClick={() => { void decide(dose, 'reject'); }} aria-label={`Rejeitar ${name}`}><X /> Rejeitar</Button>
+            {edit ? <Button size="sm" variant="outline" onClick={edit} aria-label={`${say('Editar ')}${name}`}><Pencil /> {say('Editar')}</Button> : null}
+            <Button size="sm" variant="outline" onClick={() => { void decide(dose, 'reject'); }} aria-label={`${say('Rejeitar ')}${name}`}><X /> {say('Rejeitar')}</Button>
             <Button
               size="sm"
               onClick={() => {
@@ -93,20 +95,20 @@ function DoseRow({
                 }
                 void decide(dose, 'confirm');
               }}
-              aria-label={`Confirmar ${name}`}
+              aria-label={`${say('Confirmar ')}${name}`}
             >
-              <Check /> Confirmar
+              <Check /> {say('Confirmar')}
             </Button>
           </>
         ) : (
-          <Button size="sm" variant="ghost" onClick={() => { void decide(dose, 'undo'); }} aria-label={`Desfazer ${name}`}><RotateCcw /> Desfazer</Button>
+          <Button size="sm" variant="ghost" onClick={() => { void decide(dose, 'undo'); }} aria-label={`${say('Desfazer ')}${name}`}><RotateCcw /> {say('Desfazer')}</Button>
         )}
       </div>
     </li>
   );
 }
 
-const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', {
+const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(FormatLocale.tag(), {
   weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
 });
 
@@ -184,7 +186,7 @@ export function TodayPage() {
       if (withShot.length > 0) {
         const note = String(data.get('note') ?? '').trim();
         await api.confirmCombined(token, [confirming.id, ...withShot], site, note || null);
-        setNotice(`Aplicação combinada confirmada: ${withShot.length + 1} doses.`);
+        setNotice(`${say('Aplicação combinada confirmada: ')}${withShot.length + 1} doses.`);
       } else {
         await api.decideDose(token, confirming.id, 'confirm', site);
       }
@@ -203,7 +205,7 @@ export function TodayPage() {
     try {
       const result = await api.decideWindow(token, window.id, action);
       const did = action === 'confirm' ? 'confirmadas' : 'rejeitadas';
-      setNotice(`Janela ${window.name}: ${result.decided} doses ${did}.`);
+      setNotice(`${say('Janela ')}${window.name}: ${result.decided} doses ${did}.`);
       await load();
     } catch (problem) {
       setError(failure(problem));
@@ -219,7 +221,7 @@ export function TodayPage() {
     setError(null);
     setNotice(null);
     void api.addInjectionSite(token, label).then(async () => {
-      setNotice('Local de aplicação adicionado.');
+      setNotice(say('Local de aplicação adicionado.'));
       await load();
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -239,7 +241,7 @@ export function TodayPage() {
       note: String(data.get('note') ?? '') || null,
     }).then(async () => {
       setEditing(null);
-      setNotice('Dose atualizada.');
+      setNotice(say('Dose atualizada.'));
       await load();
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -256,7 +258,7 @@ export function TodayPage() {
       amountsMg: amounts,
     }).then(async (result) => {
       setBatching(false);
-      setNotice(result.confirmed ? 'Lote registrado e a dose de hoje confirmada.' : 'Lote registrado.');
+      setNotice(result.confirmed ? say('Lote registrado e a dose de hoje confirmada.') : say('Lote registrado.'));
       await load();
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -273,7 +275,7 @@ export function TodayPage() {
     setNotice(null);
     void api.useItem(token, itemId, amount).then(async () => {
       setLoggingUse(false);
-      setNotice('Uso avulso registrado. Nenhum horário foi criado.');
+      setNotice(say('Uso avulso registrado. Nenhum horário foi criado.'));
       await load();
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -291,13 +293,13 @@ export function TodayPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <PageHeader
-        eyebrow={day ? longDay(day) : 'Carregando…'}
-        title="Hoje"
-        description={doses ? `${taken} de ${list.length} doses feitas hoje no grupo.` : 'Carregando…'}
+        eyebrow={day ? longDay(day) : say('Carregando…')}
+        title={say('Hoje')}
+        description={doses ? `${taken} de ${list.length}${say(' doses feitas hoje no grupo.')}` : say('Carregando…')}
         actions={owner ? (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => { setBatching(true); setError(null); }}><Syringe /> Confirmar lote</Button>
-            <Button variant="outline" onClick={() => { setLoggingUse(true); setError(null); }}><Syringe /> Uso avulso</Button>
+            <Button variant="outline" onClick={() => { setBatching(true); setError(null); }}><Syringe /> {say('Confirmar lote')}</Button>
+            <Button variant="outline" onClick={() => { setLoggingUse(true); setError(null); }}><Syringe /> {say('Uso avulso')}</Button>
           </div>
         ) : undefined}
       />
@@ -306,26 +308,26 @@ export function TodayPage() {
 
       {/* 3 columns even on a phone: one card row keeps the dose actions on screen (XNU-107). */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4">
-        <StatCard label="Doses hoje" value={`${taken}/${list.length}`} icon={<Syringe />} />
-        <StatCard label="Itens em uso" value={String(items.filter((item) => item.state === 'in_use').length)} hint={`${low.length} abaixo de 25%`} icon={<Package />} tone="accent" />
-        <StatCard label="Próxima dose" value={next ? next.dueTime : '—'} hint={next ? `${next.name} · ${mg(next.doseMg)}` : 'Nada pendente'} icon={<Clock />} />
+        <StatCard label={say('Doses hoje')} value={`${taken}/${list.length}`} icon={<Syringe />} />
+        <StatCard label={say('Itens em uso')} value={String(items.filter((item) => item.state === 'in_use').length)} hint={`${low.length}${say(' abaixo de 25%')}`} icon={<Package />} tone={'accent'} />
+        <StatCard label={say('Próxima dose')} value={next ? next.dueTime : '—'} hint={next ? `${next.name} · ${mg(next.doseMg)}` : say('Nada pendente')} icon={<Clock />} />
       </div>
 
       {/* minmax(0, 1fr): no column grows past the screen to fit wide content (XNU-107). */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Doses de hoje</CardTitle>
-            <Link to="/agenda" className={buttonVariants({ variant: 'link', size: 'sm' })}>Agenda</Link>
+            <CardTitle>{say('Doses de hoje')}</CardTitle>
+            <Link to="/agenda" className={buttonVariants({ variant: 'link', size: 'sm' })}>{say('Agenda')}</Link>
           </CardHeader>
           <CardContent>
             {doses && list.length === 0 ? (
               <ListEmpty
                 testId="empty-doses"
                 variant="doses"
-                title="Nenhuma dose hoje"
-                description="Doses aparecem para protocolos ativos com item em uso. Crie um protocolo na agenda para começar."
-                action={<Link to="/agenda" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Agenda</Link>}
+                title={say('Nenhuma dose hoje')}
+                description={say('Doses aparecem para protocolos ativos com item em uso. Crie um protocolo na agenda para começar.')}
+                action={<Link to="/agenda" className={buttonVariants({ variant: 'outline', size: 'sm' })}>{say('Agenda')}</Link>}
               />
             ) : (
               <ol className="space-y-4">
@@ -343,15 +345,15 @@ export function TodayPage() {
                 ].filter(({ rows }) => rows.length > 0).map(({ window, rows }) => (
                   <li key={window?.id ?? 'none'} data-testid="window-section">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold">{window ? window.name : 'Sem janela'}</h3>
+                      <h3 className="text-sm font-semibold">{window ? window.name : say('Sem janela')}</h3>
                       {window ? (
                         <span className="font-mono text-xs text-muted tabular-nums">{`${window.startsAt}–${window.endsAt}`}</span>
                       ) : null}
                       {window && rows.some((dose) => dose.state === 'pending') ? (
                         // Icon-only on a phone so the dose rows stay on screen (XNU-107).
                         <span className="ml-auto flex flex-nowrap gap-1.5">
-                          <Button size="sm" variant="outline" onClick={() => { void decideWindow(window, 'reject'); }} aria-label={`Rejeitar janela ${window.name}`}><X /><span className="hidden sm:inline">Rejeitar janela</span></Button>
-                          <Button size="sm" onClick={() => { void decideWindow(window, 'confirm'); }} aria-label={`Confirmar janela ${window.name}`}><Check /><span className="hidden sm:inline">Confirmar janela</span></Button>
+                          <Button size="sm" variant="outline" onClick={() => { void decideWindow(window, 'reject'); }} aria-label={`${say('Rejeitar janela ')}${window.name}`}><X /><span className="hidden sm:inline">{say('Rejeitar janela')}</span></Button>
+                          <Button size="sm" onClick={() => { void decideWindow(window, 'confirm'); }} aria-label={`${say('Confirmar janela ')}${window.name}`}><Check /><span className="hidden sm:inline">{say('Confirmar janela')}</span></Button>
                         </span>
                       ) : null}
                     </div>
@@ -360,7 +362,7 @@ export function TodayPage() {
                         <DoseRow
                           key={dose.id}
                           dose={dose}
-                          when={`às ${dose.dueTime}`}
+                          when={`${say('às ')}${dose.dueTime}`}
                           decide={decide}
                           confirm={
                             dose.suggestedSite || combinableWith(dose).length > 0
@@ -377,10 +379,10 @@ export function TodayPage() {
             )}
             {earlier.length > 0 ? (
               <section aria-labelledby="earlier-title" className="mt-6 space-y-3 border-t border-border pt-4">
-                <h3 id="earlier-title" className="text-sm font-semibold">Dias anteriores</h3>
-                <p className="text-xs text-subtle">Doses assumidas como feitas no fim do dia. Desfaça se alguma não foi tomada.</p>
+                <h3 id="earlier-title" className="text-sm font-semibold">{say('Dias anteriores')}</h3>
+                <p className="text-xs text-subtle">{say('Doses assumidas como feitas no fim do dia. Desfaça se alguma não foi tomada.')}</p>
                 <ol className="space-y-3">
-                  {earlier.map((dose) => <DoseRow key={dose.id} dose={dose} when={`de ${shortDay(dose.dueOn)} às ${dose.dueTime}`} decide={decide} />)}
+                  {earlier.map((dose) => <DoseRow key={dose.id} dose={dose} when={`de ${shortDay(dose.dueOn)}${say(' às ')}${dose.dueTime}`} decide={decide} />)}
                 </ol>
               </section>
             ) : null}
@@ -391,65 +393,64 @@ export function TodayPage() {
         <PrescriptionToday />
         <NutritionTodayCard />
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />{say('Alertas de estoque')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {list.length > 0 ? (
               <div className="space-y-2">
-                <p className="text-sm font-medium">Andamento do dia</p>
-                <Progress value={(taken / list.length) * 100} tone={taken === list.length ? 'success' : 'primary'} label={`${taken} de ${list.length} doses feitas`} />
+                <p className="text-sm font-medium">{say('Andamento do dia')}</p>
+                <Progress value={(taken / list.length) * 100} tone={taken === list.length ? 'success' : 'primary'} label={`${taken} de ${list.length}${say(' doses feitas')}`} />
                 <p className="text-xs text-subtle">
-                  {`${taken} feitas · ${list.filter((dose) => dose.state === 'rejected').length} rejeitadas · ${list.filter((dose) => dose.state === 'pending').length} pendentes`}
+                  {`${taken}${say(' feitas · ')}${list.filter((dose) => dose.state === 'rejected').length}${say(' rejeitadas · ')}${list.filter((dose) => dose.state === 'pending').length} pendentes`}
                 </p>
               </div>
             ) : null}
-            {low.length === 0 ? <p className="text-sm text-subtle">Nenhum item abaixo de 25%.</p> : null}
+            {low.length === 0 ? <p className="text-sm text-subtle">{say('Nenhum item abaixo de 25%.')}</p> : null}
             {low.map((item) => {
               const percent = Math.round((item.remainingMg / item.totalMg) * 100);
               return (
                 <div key={item.id} className="space-y-2">
                   <p className="text-sm font-medium">{item.productName}</p>
-                  <Progress value={percent} tone="danger" label={`${item.productName}: ${percent}% restante`} />
-                  <p className="text-xs text-subtle">{mg(item.remainingMg)} restantes</p>
+                  <Progress value={percent} tone={'danger'} label={`${item.productName}: ${percent}${say('% restante')}`} />
+                  <p className="text-xs text-subtle">{mg(item.remainingMg)} {'restantes'}</p>
                 </div>
               );
             })}
-            <Link to="/estoque" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'w-full')}><Package /> Abrir estoque</Link>
+            <Link to="/estoque" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'w-full')}><Package /> {say('Abrir estoque')}</Link>
           </CardContent>
         </Card>
         </div>
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Syringe className="size-4 text-accent" aria-hidden />Locais de aplicação</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Syringe className="size-4 text-accent" aria-hidden />{say('Locais de aplicação')}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-subtle">
-            A rotação sugere o próximo local por substância. Os oito locais iniciais valem para
-            todo mundo; o local que você adiciona é só seu e entra no fim da sua rotação.
+            {say('A rotação sugere o próximo local por substância. Os oito locais iniciais valem para todo mundo; o local que você adiciona é só seu e entra no fim da sua rotação.')}
           </p>
           <ul className="space-y-2">
             {sites.map((site) => (
               <li key={site.id} data-testid="site-row" className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2 text-sm">
                 <span>{site.label}</span>
-                {site.memberId ? <Badge variant="secondary">Meu</Badge> : <Badge variant="outline">Sistema</Badge>}
+                {site.memberId ? <Badge variant="secondary">{say('Meu')}</Badge> : <Badge variant="outline">{say('Sistema')}</Badge>}
               </li>
             ))}
           </ul>
           <form onSubmit={saveSite} className="flex flex-wrap items-end gap-2">
-            <Field label="Novo local" hint="Até 60 caracteres. Entra no fim da sua rotação.">{(id) => (
+            <Field label={say('Novo local')} hint={say('Até 60 caracteres. Entra no fim da sua rotação.')}>{(id) => (
               <Input id={id} name="label" maxLength={60} required />
             )}
             </Field>
-            <Button type="submit" variant="secondary">Adicionar local</Button>
+            <Button type="submit" variant="secondary">{say('Adicionar local')}</Button>
           </form>
         </CardContent>
       </Card>
 
-      <Dialog open={confirming !== null} onClose={() => { setConfirming(null); setWithShot([]); }} title="Confirmar dose" description="A rotação sugere um local para esta aplicação. Você pode seguir a sugestão, escolher outro local da sua rotação ou confirmar sem local. Doses do mesmo membro no mesmo horário podem sair em uma aplicação só.">
+      <Dialog open={confirming !== null} onClose={() => { setConfirming(null); setWithShot([]); }} title={say('Confirmar dose')} description={say('A rotação sugere um local para esta aplicação. Você pode seguir a sugestão, escolher outro local da sua rotação ou confirmar sem local. Doses do mesmo membro no mesmo horário podem sair em uma aplicação só.')}>
         {confirming ? (
           <form key={confirming.id} onSubmit={confirmDose} className="space-y-4">
-            <Field label="Local da aplicação" hint="Sem local confirma sem registrar onde foi.">{(id) => (
+            <Field label={say('Local da aplicação')} hint={say('Sem local confirma sem registrar onde foi.')}>{(id) => (
               <Choice id={id} name="site" defaultValue={confirming.suggestedSite?.id ?? ''}>
-                <option value="">Sem local</option>
+                <option value="">{say('Sem local')}</option>
                 {sites.map((site) => (
                   <option key={site.id} value={site.id}>{site.label}</option>
                 ))}
@@ -458,8 +459,8 @@ export function TodayPage() {
             </Field>
             {combinableWith(confirming).length > 0 ? (
               <fieldset data-testid="combine-shot" className="space-y-2 rounded-lg border border-border p-3">
-                <legend className="px-1 text-sm font-medium">Aplicar junto</legend>
-                <p className="text-xs text-subtle">Uma aplicação, um local, uma nota. Cada produto desconta a sua dose do próprio item.</p>
+                <legend className="px-1 text-sm font-medium">{say('Aplicar junto')}</legend>
+                <p className="text-xs text-subtle">{say('Uma aplicação, um local, uma nota. Cada produto desconta a sua dose do próprio item.')}</p>
                 {combinableWith(confirming).map((other) => (
                   <label key={other.id} className="flex items-center gap-2 text-sm">
                     <input
@@ -480,66 +481,66 @@ export function TodayPage() {
               </fieldset>
             ) : null}
             {withShot.length > 0 ? (
-              <Field label="Nota da aplicação" hint="Opcional. Até 280 caracteres. Vale para a aplicação toda.">{(id) => (
+              <Field label={say('Nota da aplicação')} hint={say('Opcional. Até 280 caracteres. Vale para a aplicação toda.')}>{(id) => (
                 <Input id={id} name="note" maxLength={280} />
               )}
               </Field>
             ) : null}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => { setConfirming(null); setWithShot([]); }}>Cancelar</Button>
-              <Button type="submit">{withShot.length > 0 ? `Confirmar aplicação (${withShot.length + 1})` : 'Confirmar dose'}</Button>
+              <Button type="button" variant="ghost" onClick={() => { setConfirming(null); setWithShot([]); }}>{say('Cancelar')}</Button>
+              <Button type="submit">{withShot.length > 0 ? `${say('Confirmar aplicação (')}${withShot.length + 1})` : say('Confirmar dose')}</Button>
             </div>
           </form>
         ) : null}
       </Dialog>
 
-      <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar dose" description="A quantidade e a nota valem para esta dose pendente. A unidade do estoque é mg.">
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} title={say('Editar dose')} description={say('A quantidade e a nota valem para esta dose pendente. A unidade do estoque é mg.')}>
         {editing ? (
           <form key={editing.id} onSubmit={saveDose} className="space-y-4">
-            <Field label="Dose (mg)" hint="A unidade do estoque é mg. Este número vale só para esta dose pendente.">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={String(editing.doseMg)} />}</Field>
-            <Field label="Nota" hint="Opcional. Até 280 caracteres. Aparece ao lado da dose.">{(id) => <Input id={id} name="note" maxLength={280} defaultValue={editing.note ?? ''} />}</Field>
+            <Field label={say('Dose (mg)')} hint={say('A unidade do estoque é mg. Este número vale só para esta dose pendente.')}>{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={String(editing.doseMg)} />}</Field>
+            <Field label={say('Nota')} hint={say('Opcional. Até 280 caracteres. Aparece ao lado da dose.')}>{(id) => <Input id={id} name="note" maxLength={280} defaultValue={editing.note ?? ''} />}</Field>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
-              <Button type="submit">Salvar dose</Button>
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>{say('Cancelar')}</Button>
+              <Button type="submit">{say('Salvar dose')}</Button>
             </div>
           </form>
         ) : null}
       </Dialog>
 
-      <Dialog open={loggingUse} onClose={() => setLoggingUse(false)} title="Uso avulso" description="Registra miligramas saídos de um item em uso. Não cria horário. Este registro não tem nota; a nota fica na dose da agenda.">
+      <Dialog open={loggingUse} onClose={() => setLoggingUse(false)} title={say('Uso avulso')} description={say('Registra miligramas saídos de um item em uso. Não cria horário. Este registro não tem nota; a nota fica na dose da agenda.')}>
         {inUse.length === 0 ? (
           <div className="space-y-3 text-sm">
-            <p>Nenhum item em uso. Abra ou reconstitua um item no estoque antes de registrar.</p>
+            <p>{say('Nenhum item em uso. Abra ou reconstitua um item no estoque antes de registrar.')}</p>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setLoggingUse(false)}>Cancelar</Button>
-              <Link to="/estoque" className={buttonVariants({ size: 'sm' })}>Ir para o estoque</Link>
+              <Button type="button" variant="ghost" onClick={() => setLoggingUse(false)}>{say('Cancelar')}</Button>
+              <Link to="/estoque" className={buttonVariants({ size: 'sm' })}>{say('Ir para o estoque')}</Link>
             </div>
           </div>
         ) : (
           <form onSubmit={saveUse} className="space-y-4">
-            <Field label="Item em uso">{(id) => (
+            <Field label={say('Item em uso')}>{(id) => (
               <Choice id={id} name="item" required defaultValue="">
-                <option value="" disabled>Escolha</option>
+                <option value="" disabled>{say('Escolha')}</option>
                 {inUse.map((item) => (
                   <option key={item.id} value={item.id}>{item.productName}</option>
                 ))}
               </Choice>
             )}
             </Field>
-            <Field label="Dose (mg)">{(id) => <Input id={id} name="amount" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
+            <Field label={say('Dose (mg)')}>{(id) => <Input id={id} name="amount" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setLoggingUse(false)}>Cancelar</Button>
-              <Button type="submit">Registrar uso avulso</Button>
+              <Button type="button" variant="ghost" onClick={() => setLoggingUse(false)}>{say('Cancelar')}</Button>
+              <Button type="submit">{say('Registrar uso avulso')}</Button>
             </div>
           </form>
         )}
       </Dialog>
 
-      <Dialog open={batching} onClose={() => setBatching(false)} title="Confirmar lote" description="Duas aplicações já feitas, em mg. A soma sai do item em uso. Se ela fecha a dose de hoje, essa dose fica confirmada.">
+      <Dialog open={batching} onClose={() => setBatching(false)} title={say('Confirmar lote')} description={say('Duas aplicações já feitas, em mg. A soma sai do item em uso. Se ela fecha a dose de hoje, essa dose fica confirmada.')}>
         <form onSubmit={saveBatch} className="space-y-4">
-          <Field label="Item em uso">{(id) => (
+          <Field label={say('Item em uso')}>{(id) => (
             <Choice id={id} name="item" required defaultValue="">
-              <option value="" disabled>Escolha</option>
+              <option value="" disabled>{say('Escolha')}</option>
               {inUse.map((item) => (
                 <option key={item.id} value={item.id}>{item.productName}</option>
               ))}
@@ -547,12 +548,12 @@ export function TodayPage() {
           )}
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Primeira quantidade (mg)">{(id) => <Input id={id} name="first" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
-            <Field label="Segunda quantidade (mg)">{(id) => <Input id={id} name="second" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
+            <Field label={say('Primeira quantidade (mg)')}>{(id) => <Input id={id} name="first" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
+            <Field label={say('Segunda quantidade (mg)')}>{(id) => <Input id={id} name="second" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setBatching(false)}>Cancelar</Button>
-            <Button type="submit">Registrar lote</Button>
+            <Button type="button" variant="ghost" onClick={() => setBatching(false)}>{say('Cancelar')}</Button>
+            <Button type="submit">{say('Registrar lote')}</Button>
           </div>
         </form>
       </Dialog>

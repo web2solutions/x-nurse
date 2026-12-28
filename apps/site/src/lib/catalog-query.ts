@@ -33,7 +33,14 @@ export type View = 'grade' | 'tabela' | 'colateral';
 export const harmBase = '/controle-de-danos';
 
 /** The view of a list whose address names none: harm control is read by collateral. */
-export const defaultView = (base: string): View => (base === harmBase ? 'colateral' : 'grade');
+export const defaultView = (base: string): View => {
+  const path = base.split('?')[0] ?? base;
+  return path === harmBase
+    || path.endsWith('/controle-de-danos')
+    || path.endsWith('/harm-control')
+    ? 'colateral'
+    : 'grade';
+};
 
 export type SortKey = 'nome' | 'evidencia' | 'meia-vida' | 'massa';
 

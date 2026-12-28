@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins, ports } from './origins';
+import { origins, ports, ptSite } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { db } from './training-support';
 
@@ -180,7 +180,7 @@ test('AC-024.1, AC-029.1 a publish the site does not confirm stays published, re
 
   // The revalidated site serves the revised version to a fresh visitor.
   const visitor = await browser.newPage();
-  await visitor.goto(`${site}/peptideos/${slug}`);
+  await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo revisto com o site fora do ar.');
   await visitor.close();
 });

@@ -1,5 +1,5 @@
 import {
-  accountTimeZone, AesSecretBox, nodeHmacSha1, PostgresAttendanceStore,
+  accountTimeZone, authorizeAccess, PostgresAttendanceStore,
   PostgresGrantedReadingStore, PostgresPrescriptionAcceptance, PostgresPrescriptionStore,
   PostgresProfessionalStore,
 } from '@x-nurse/adapters';
@@ -8,6 +8,7 @@ import {
 } from '@x-nurse/application';
 import { attendancePaths, prescriptionPaths, professionalPaths } from '@x-nurse/contracts';
 import AttendanceController from '../attendance-controller';
+import NutritionServices from '../nutrition-services';
 import PrescriptionController from '../prescription-controller';
 import ProfessionalController from '../professional-controller';
 import Router, { type Route } from '../router';
@@ -28,27 +29,45 @@ export default class ProfessionalModule implements Module {
       vault,
     } = shared;
     const professionalStore = new PostgresProfessionalStore(database);
-    const professionalSignIn = new OperatorSignIn({
-      store: professionalStore,
-      box: new AesSecretBox(config.operatorSecretKey),
+    const nutritionServices = new NutritionServices({
+      sequelize: database,
       clock,
-      hasher: ports.hasher,
-      tokens: ports.tokens,
-      hmacSha1: nodeHmacSha1,
-      secondFactor: 'always',
-      label: 'x-nurse profissional',
-      mailer,
+      vault,
+      mealReader: null,
     });
+    const customerAccountOf = (token: string) => {
+      const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
+      return result.status === 'authorized' ? result.accountId : null;
+    };
+    const professionalSession = {
+      session: async (token: string) => {
+        const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
+        if (result.status !== 'authorized') {
+          return null;
+        }
+        await professionalStore.attachAccount(result.accountId);
+        const profile = await professionalStore.profileForAccount(result.accountId);
+        if (profile === null) {
+          return null;
+        }
+        return {
+          id: profile.id,
+          email: profile.email,
+          roles: profile.status === 'approved' ? [] : ['unapproved'],
+        };
+      },
+    };
     this.#attendance = new AttendanceController(
       new PostgresAttendanceStore(database, vault),
       gate,
       operators,
-      professionalSignIn,
+      professionalSession as unknown as OperatorSignIn,
     );
     this.#professional = new ProfessionalController({
       accounts: new ProfessionalAccounts({
         directory: professionalStore,
         mailer,
+        customerEnterLink: () => `${config.appOrigin}/entrar`,
         passwordLink: (token) => `${config.appOrigin}/profissional/senha#${token}`,
         tokens: ports.tokens,
         ids: ports.ids,
@@ -58,14 +77,22 @@ export default class ProfessionalModule implements Module {
         logs: ports.logs,
         saveAudit,
       }),
-      signIn: professionalSignIn,
       operators,
       reading: new PostgresGrantedReadingStore(database, vault),
+      meals: nutritionServices.meals,
+      foods: nutritionServices.loggableFoods,
+      member: nutritionServices.member,
+      vault,
       limits,
       tokens: ports.tokens,
       clock,
       timeZoneOf: (accountId) => accountTimeZone(database, accountId),
       dayIn: (timeZone, at) => localDayIn(timeZone)(at),
+      accountOf: customerAccountOf,
+      emailOf: async (accountId) => {
+        const account = await ports.store.findAccountById(accountId);
+        return account?.email ?? null;
+      },
     });
     this.#prescriptions = new PrescriptionController({
       store: new PostgresPrescriptionStore(database, vault),
@@ -74,8 +101,8 @@ export default class ProfessionalModule implements Module {
       ),
       accountOf: readAccess,
       professionalOf: async (token) => {
-        const session = await professionalSignIn.session(token);
-        return session?.id ?? null;
+        const session = await professionalSession.session(token);
+        return session && !session.roles.includes('unapproved') ? session.id : null;
       },
     });
   }
@@ -161,9 +188,18 @@ export default class ProfessionalModule implements Module {
       .add('POST', professionalPaths.removal, (request) => this.#professional.remove(request))
       .add('POST', professionalPaths.invitations, (request) => this.#professional.accept(request))
       .add('GET', professionalPaths.people, (request) => this.#professional.people(request))
+      .add('POST', professionalPaths.request, (request) => this.#professional.request(request))
+      .add('GET', professionalPaths.pending, (request) => this.#professional.pending(request))
       .add('POST', prescriptionPaths.professionalSuggest, (request) => (
         this.#prescriptions.professionalSuggest(request)
       ))
+      .add('PUT', professionalPaths.writeDiary, (request) => this.#professional.writeDiary(request))
+      .add('PUT', professionalPaths.writeRecord, (request) => this.#professional.writeRecord(request))
+      .add('PUT', professionalPaths.writeAssessment, (request) => (
+        this.#professional.writeAssessment(request)
+      ))
+      .add('PUT', professionalPaths.writePlan, (request) => this.#professional.writePlan(request))
+      .add('PUT', professionalPaths.writeBody, (request) => this.#professional.writeBody(request))
       .add('GET', professionalPaths.section, (request) => this.#professional.section(request))
       .add('GET', professionalPaths.adminProfessionals, (request) => (
         this.#professional.list(request)

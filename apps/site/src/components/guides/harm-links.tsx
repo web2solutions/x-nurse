@@ -1,20 +1,27 @@
 import type { CSSProperties } from 'react';
+import type { Locale } from '@x-nurse/i18n';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { siteSay } from '../../lib/site-say';
 import type { Product } from '../../lib/catalog';
 import { harmSignals, type Signal } from '../../lib/compound-scenes';
 import { accentOf, domainGuides } from '../../lib/domain-guides';
 import { harmCatalog, harmOf, noHarm } from '../../lib/harm-control';
+import { requestLocale } from '../../lib/site-request-locale';
+import SiteLocale from '../../lib/site-locale';
 import { EvidenceList } from './evidence-list';
 
 /** The most items one collateral names on a sheet; the list holds them all. */
 const SHOWN = 6;
 
-function Collateral({ signal, of, href }: {
+function Collateral({
+  signal, of, href, locale,
+}: {
   signal: Signal;
   /** The item of the sheet, when the sheet is one of harm control. */
   of: Product;
   href: string;
+  locale: Locale;
 }) {
   const own = signal.items.find(({ slug }) => slug === of.slug);
   const others = signal.items.filter((item) => item !== own);
@@ -30,7 +37,7 @@ function Collateral({ signal, of, href }: {
       {said.length ? <div className="mt-2"><EvidenceList sources={said} /></div> : null}
       {others.length ? (
         <>
-        <p className="mt-3 text-sm font-semibold">{own ? 'Também se usa' : 'O que se usa'}</p>
+        <p className="mt-3 text-sm font-semibold">{own ? siteSay(locale, 'Também se usa') : 'O que se usa'}</p>
         <ul className="mt-2 flex flex-wrap gap-2" aria-label={own ? `Outros em ${signal.label}` : `O que se usa em ${signal.label}`}>
           {others.slice(0, SHOWN).map((item) => (
             <li key={item.slug}>
@@ -52,10 +59,11 @@ function Collateral({ signal, of, href }: {
  * collaterals and what is used for them. Nothing for any other sheet.
  */
 export async function HarmLinks({ product }: { product: Product }) {
+  const locale = await requestLocale();
   const domain = await harmCatalog().catch(() => noHarm);
   const compound = domain.compounds.find(({ slug }) => slug === product.slug);
   const own = compound ? harmOf(domain, compound) : domain;
-  const signals = harmSignals(own.items, own).filter((signal) => (
+  const signals = harmSignals(own.items, own, locale).filter((signal) => (
     compound || signal.items.some(({ slug }) => slug === product.slug)));
   if (!signals.length) return null;
   const query = compound ? `uso=${compound.slug}&` : '';
@@ -66,10 +74,16 @@ export async function HarmLinks({ product }: { product: Product }) {
       aria-labelledby="usado-em"
       data-testid="harm-links"
     >
-      <h2 id="usado-em" className="public-display text-xl">{compound ? `Colaterais com ${product.name}, e o que se usa` : 'Usado para controlar'}</h2>
+      <h2 id="usado-em" className="public-display text-xl">{compound ? `Colaterais com ${product.name}, e o que se usa` : siteSay(locale, 'Usado para controlar')}</h2>
       <div className="mt-3 grid gap-5 lg:grid-cols-2">
         {signals.map((signal) => (
-          <Collateral key={signal.key} signal={signal} of={product} href={`/controle-de-danos?${query}faixa=${signal.key}`} />
+          <Collateral
+            key={signal.key}
+            signal={signal}
+            of={product}
+            href={`${SiteLocale.publicPath(locale, '/controle-de-danos')}?${query}faixa=${signal.key}`}
+            locale={locale}
+          />
         ))}
       </div>
     </section>

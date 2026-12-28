@@ -65,6 +65,8 @@ export default class NutritionServices {
 
   readonly meals: LogMeal;
 
+  readonly loggableFoods: LoggableFoods;
+
   readonly day: NutritionDay;
 
   readonly shelf: FoodShelf;
@@ -117,6 +119,7 @@ export default class NutritionServices {
       weights,
     });
     const foods = new LoggableFoods(this.foods.memberReader(), this.shelfStore);
+    this.loggableFoods = foods;
     this.meals = new LogMeal({
       foods,
       diary: this.diary,

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from '../lib/site-say';
 
 const stroke = {
   fill: 'var(--color-surface)',
@@ -174,6 +176,7 @@ type FactItem = {
 /** Published facts as small drawings. The value stays the published text. */
 export function HeroFacts({
   dose, halfLife, route, oral, injectable, presentation, storage, frequency, afterDays, afterText,
+  locale = 'pt',
 }: {
   dose: string;
   halfLife: string;
@@ -185,35 +188,36 @@ export function HeroFacts({
   frequency: string;
   afterDays: number | null;
   afterText: string;
+  locale?: Locale;
 }) {
   const items: FactItem[] = [];
   if (dose) {
     items.push({
-      key: 'dose', label: 'Quantidade usual', value: dose, art: <SyringeMark />,
+      key: 'dose', label: siteSay(locale, 'Quantidade usual'), value: dose, art: <SyringeMark />,
     });
   }
   if (halfLife) {
     items.push({
-      key: 'life', label: 'Meia-vida', value: halfLife, art: <HalfLife />,
+      key: 'life', label: siteSay(locale, 'Meia-vida'), value: halfLife, art: <HalfLife />,
     });
   }
   if (route) {
     items.push({
       key: 'route',
-      label: 'Via descrita',
+      label: siteSay(locale, 'Via descrita'),
       value: route,
       art: <RouteArt oral={oral} injectable={injectable} />,
     });
   }
   if (presentation) {
     items.push({
-      key: 'vial', label: 'Apresentação', value: presentation, art: <Vial />,
+      key: 'vial', label: siteSay(locale, 'Apresentação'), value: presentation, art: <Vial />,
     });
   }
   if (storage) {
     items.push({
       key: 'keep',
-      label: 'Conservação',
+      label: siteSay(locale, 'Conservação'),
       value: storage,
       art: <Thermometer cold={coldStorage(storage)} />,
     });
@@ -221,7 +225,7 @@ export function HeroFacts({
   if (frequency) {
     items.push({
       key: 'often',
-      label: 'Frequência descrita',
+      label: siteSay(locale, 'Frequência descrita'),
       value: frequency,
       art: <Cadence marks={cadenceMarks(frequency)} />,
     });
@@ -229,7 +233,7 @@ export function HeroFacts({
   if (afterText) {
     items.push({
       key: 'after',
-      label: 'Após preparo',
+      label: siteSay(locale, 'Após preparo'),
       value: afterText,
       href: '#armazenamento',
       art: <Calendar days={afterDays} />,
@@ -237,7 +241,7 @@ export function HeroFacts({
   }
   if (!items.length) return null;
   return (
-    <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2" aria-label="Fatos do registro">
+    <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2" aria-label={siteSay(locale, 'Fatos do registro')}>
       {items.map((item) => (
         <li key={item.key}>
           <Fact href={item.href} label={item.label} value={item.value}>{item.art}</Fact>

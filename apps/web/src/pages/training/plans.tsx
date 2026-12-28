@@ -16,6 +16,7 @@ import { useToken } from '../training-hooks';
 import {
   TrainerNav, goalText, originText, weekdayText, LoadFailed,
 } from './kit';
+import { say } from '../../say';
 
 /** Every query a change of plan moves (016/FR-020). */
 export const planQueries = [
@@ -40,8 +41,8 @@ export function usePlans() {
 
 /** The plan's stretch as it reads: "01/12/2026 a 18/12/2026", or "desde" while it is active. */
 export const stretchText = (plan: PlanSummaryView): string => {
-  if (!plan.firstDay) return 'Nunca usado';
-  if (plan.active) return `Ativo desde ${formatDay(plan.firstDay)}`;
+  if (!plan.firstDay) return say('Nunca usado');
+  if (plan.active) return `${say('Ativo desde ')}${formatDay(plan.firstDay)}`;
   return `${formatDay(plan.firstDay)} a ${formatDay(plan.lastDay ?? plan.firstDay)}`;
 };
 
@@ -66,20 +67,20 @@ export function ArchiveDialog({
     <Dialog
       open={plan !== null}
       onClose={onClose}
-      title={`Arquivar “${plan?.title ?? ''}”?`}
+      title={`${say('Arquivar “')}${plan?.title ?? ''}”?`}
       description={plan?.active
-        ? 'Ele deixa de ser o plano ativo e vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.'
-        : 'Ele vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.'}
+        ? say('Ele deixa de ser o plano ativo e vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.')
+        : say('Ele vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.')}
       footer={(
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{say('Cancelar')}</Button>
           <Button onClick={onConfirm} disabled={busy} data-testid="confirm-archive">
-            <Archive /> Arquivar
+            <Archive /> {say('Arquivar')}
           </Button>
         </div>
       )}
     >
-      {failed ? <p role="alert" className="text-sm text-danger">Não foi possível arquivar. Tente de novo.</p> : null}
+      {failed ? <p role="alert" className="text-sm text-danger">{say('Não foi possível arquivar. Tente de novo.')}</p> : null}
     </Dialog>
   );
 }
@@ -103,18 +104,18 @@ export function SwitchDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={`Usar “${target}”?`}
+      title={`${say('Usar “')}${target}”?`}
       description={current
-        ? `“${current}” deixa de ser o plano ativo. Os treinos e as estatísticas dele ficam guardados em Meus planos, e ele pode voltar quando você quiser.`
-        : 'Ele passa a ser o seu plano ativo: o Hoje e a semana seguem os dias dele.'}
+        ? `“${current}${say('” deixa de ser o plano ativo. Os treinos e as estatísticas dele ficam guardados em Meus planos, e ele pode voltar quando você quiser.')}`
+        : say('Ele passa a ser o seu plano ativo: o Hoje e a semana seguem os dias dele.')}
       footer={(
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
-          <Button onClick={onConfirm} disabled={busy} data-testid="confirm-switch">Usar este plano</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{say('Cancelar')}</Button>
+          <Button onClick={onConfirm} disabled={busy} data-testid="confirm-switch">{say('Usar este plano')}</Button>
         </div>
       )}
     >
-      {failed ? <p role="alert" className="text-sm text-danger">Não foi possível trocar de plano. Tente de novo.</p> : null}
+      {failed ? <p role="alert" className="text-sm text-danger">{say('Não foi possível trocar de plano. Tente de novo.')}</p> : null}
     </Dialog>
   );
 }
@@ -129,9 +130,9 @@ function PlanCard({
 }) {
   const adherence = adherenceOf(plan);
   const status = () => {
-    if (plan.active) return <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden /> Ativo</Badge>;
-    if (plan.archivedAt) return <Badge variant="outline">Arquivado</Badge>;
-    return <Badge variant="outline">Guardado</Badge>;
+    if (plan.active) return <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden /> {say('Ativo')}</Badge>;
+    if (plan.archivedAt) return <Badge variant="outline">{say('Arquivado')}</Badge>;
+    return <Badge variant="outline">{say('Guardado')}</Badge>;
   };
   return (
     <Card className="flex h-full flex-col gap-3 p-4" data-testid={`plan-card-${plan.id}`}>
@@ -146,13 +147,13 @@ function PlanCard({
         <p className="text-sm text-muted">{stretchText(plan)}</p>
       </div>
       <p className="text-sm">
-        {plan.dayLabels.length} {plan.dayLabels.length === 1 ? 'dia' : 'dias'} · {plan.exerciseCount} exercícios
+        {plan.dayLabels.length} {plan.dayLabels.length === 1 ? 'dia' : 'dias'} · {plan.exerciseCount} {say('exercícios')}
         {' · '}
         {plan.weekdays.map((day) => weekdayText[day]).join(', ')}
       </p>
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-muted">
-          <span>{plan.sessionsDone} de {plan.sessionsPlanned} treinos feitos</span>
+          <span>{plan.sessionsDone} {'de'} {plan.sessionsPlanned} {say('treinos feitos')}</span>
           <span className="font-mono tabular-nums">{adherence === null ? '—' : `${adherence}%`}</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-elevated" aria-hidden>
@@ -161,19 +162,19 @@ function PlanCard({
       </div>
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
         <Link to={`/treinos/planos/${plan.id}`} data-testid={`plan-open-${plan.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-          <BarChart3 /> Estatísticas
+          <BarChart3 /> {say('Estatísticas')}
         </Link>
         {plan.active ? (
-          <Link to="/treinos/plano" className={buttonVariants({ size: 'sm' })}>Abrir o plano</Link>
+          <Link to="/treinos/plano" className={buttonVariants({ size: 'sm' })}>{say('Abrir o plano')}</Link>
         ) : (
-          <Button size="sm" disabled={busy} data-testid={`plan-activate-${plan.id}`} onClick={onActivate}>Usar este plano</Button>
+          <Button size="sm" disabled={busy} data-testid={`plan-activate-${plan.id}`} onClick={onActivate}>{say('Usar este plano')}</Button>
         )}
         <Link to={`/treinos/rotinas/${plan.id}`} data-testid={`plan-edit-${plan.id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-          <PenLine /> Editar
+          <PenLine /> {say('Editar')}
         </Link>
         {plan.archivedAt ? null : (
           <Button variant="ghost" size="sm" disabled={busy} data-testid={`plan-archive-${plan.id}`} onClick={onArchive}>
-            <Archive /> Arquivar
+            <Archive /> {say('Arquivar')}
           </Button>
         )}
       </div>
@@ -227,35 +228,35 @@ export function TrainingPlansPage() {
 
   const content = () => {
     if (plans.isPending) return <Skeleton className="h-64 rounded-xl" />;
-    if (plans.isError) return <LoadFailed testId="plans-error" what="os seus planos" onRetry={() => { void plans.refetch(); }} />;
+    if (plans.isError) return <LoadFailed testId="plans-error" what={say('os seus planos')} onRetry={() => { void plans.refetch(); }} />;
     if (plans.data.length === 0) {
       return (
         <ListEmpty
           testId="plans-empty"
           variant="treino"
-          title="Nenhum plano ainda"
-          description="Monte um plano pelo assistente, use um programa da equipe ou monte a sua própria rotina."
+          title={say('Nenhum plano ainda')}
+          description={say('Monte um plano pelo assistente, use um programa da equipe ou monte a sua própria rotina.')}
         />
       );
     }
     return (
       <div className="space-y-8">
-        {activate.isError && !switching ? <p role="alert" className="text-sm text-danger">Não foi possível usar este plano. Tente de novo.</p> : null}
+        {activate.isError && !switching ? <p role="alert" className="text-sm text-danger">{say('Não foi possível usar este plano. Tente de novo.')}</p> : null}
         <section aria-labelledby="active-title" className="space-y-3">
-          <h2 id="active-title" className="text-lg font-semibold">Plano ativo</h2>
+          <h2 id="active-title" className="text-lg font-semibold">{say('Plano ativo')}</h2>
           {active ? grid([active], 'plans-active') : (
-            <p className="text-sm text-muted" data-testid="plans-no-active">Nenhum plano ativo. Escolha um abaixo ou monte um novo.</p>
+            <p className="text-sm text-muted" data-testid="plans-no-active">{say('Nenhum plano ativo. Escolha um abaixo ou monte um novo.')}</p>
           )}
         </section>
         {kept.length ? (
           <section aria-labelledby="kept-title" className="space-y-3">
-            <h2 id="kept-title" className="text-lg font-semibold">Outros planos</h2>
+            <h2 id="kept-title" className="text-lg font-semibold">{say('Outros planos')}</h2>
             {grid(kept, 'plans-kept')}
           </section>
         ) : null}
         {archived.length ? (
           <section aria-labelledby="archived-title" className="space-y-3">
-            <h2 id="archived-title" className="text-lg font-semibold">Arquivados</h2>
+            <h2 id="archived-title" className="text-lg font-semibold">{say('Arquivados')}</h2>
             {grid(archived, 'plans-archived')}
           </section>
         ) : null}
@@ -266,13 +267,13 @@ export function TrainingPlansPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <TrainerNav />
-      <PageHeader title="Meus planos" description="Um plano fica ativo por vez. Os outros guardam os treinos e as estatísticas." />
+      <PageHeader title={say('Meus planos')} description={say('Um plano fica ativo por vez. Os outros guardam os treinos e as estatísticas.')} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <Button size="lg" data-testid="plans-wizard" onClick={() => go('/treinos/novo-plano')}><Sparkles /> Novo plano pelo assistente</Button>
-        <Button size="lg" variant="outline" data-testid="plans-programs" onClick={() => go('/treinos#programas')}><Users /> Programas da equipe</Button>
-        <Button size="lg" variant="outline" data-testid="plans-own" onClick={() => go('/treinos/rotinas/nova')}><PenLine /> Montar minha rotina</Button>
+        <Button size="lg" data-testid="plans-wizard" onClick={() => go('/treinos/novo-plano')}><Sparkles /> {say('Novo plano pelo assistente')}</Button>
+        <Button size="lg" variant="outline" data-testid="plans-programs" onClick={() => go('/treinos#programas')}><Users /> {say('Programas da equipe')}</Button>
+        <Button size="lg" variant="outline" data-testid="plans-own" onClick={() => go('/treinos/rotinas/nova')}><PenLine /> {say('Montar minha rotina')}</Button>
       </div>
-      {archive.isError ? <p role="alert" className="text-sm text-danger">Não foi possível arquivar. Tente de novo.</p> : null}
+      {archive.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível arquivar. Tente de novo.')}</p> : null}
       {content()}
       <SwitchDialog
         open={switching !== null}

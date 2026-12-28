@@ -1,11 +1,27 @@
 import {
   afterAll, beforeAll, describe, expect, mock, test,
 } from 'bun:test';
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
+import { SiteLocaleProvider } from './components/site-locale-provider';
+
+function inPortuguese(view: ReactNode): ReactNode {
+  return createElement(
+    SiteLocaleProvider,
+    { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+  );
+}
 
 const api = new LiveCoverageApi();
+
+mock.module('server-only', () => ({}));
+
+mock.module('./lib/site-request-locale', () => ({
+  requestLocale: async () => 'pt' as const,
+  requestPath: async () => '/pt',
+}));
 
 mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),
@@ -38,7 +54,7 @@ async function paint(view: ReactNode): Promise<HTMLElement> {
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(await FrontEndCoverage.resolveServerTree(view));
+    root.render(inPortuguese(await FrontEndCoverage.resolveServerTree(view)));
   });
   await FrontEndCoverage.waitUntilSettled(host, act);
   await FrontEndCoverage.interact(host, act, 16);
@@ -92,10 +108,10 @@ describe('024/FR-006 public training pages against the live API', () => {
     programSheet.remove();
 
     const exerciseGuide = await paint(await ExerciseGuidePage());
-    expect(exerciseGuide.querySelector('a[href="/exercicios"]')).not.toBeNull();
+    expect(exerciseGuide.querySelector('a[href="/pt/exercises"]')).not.toBeNull();
     exerciseGuide.remove();
     const programGuide = await paint(await ProgramGuidePage());
-    expect(programGuide.querySelector('a[href="/programas"]')).not.toBeNull();
+    expect(programGuide.querySelector('a[href="/pt/programs"]')).not.toBeNull();
     programGuide.remove();
   }, 360_000);
 
@@ -107,13 +123,13 @@ describe('024/FR-006 public training pages against the live API', () => {
     } = await import('./components/training-pages');
     const exercises = await catalog.publicExerciseCatalog();
     const programs = await catalog.publicProgramCatalog();
-    const emptyExercises = await paint(TrainingCatalog({
+    const emptyExercises = await paint(await TrainingCatalog({
       kind: 'exercises', catalog: { ...exercises, exercises: [] },
     }));
     expect(emptyExercises.querySelector('[data-testid="empty-exercises"]')?.textContent)
       .toContain('Nenhum exercício público disponível');
     emptyExercises.remove();
-    const emptyPrograms = await paint(TrainingCatalog({
+    const emptyPrograms = await paint(await TrainingCatalog({
       kind: 'programs', catalog: { ...programs, programs: [] },
     }));
     expect(emptyPrograms.querySelector('[data-testid="empty-programs"]')?.textContent)

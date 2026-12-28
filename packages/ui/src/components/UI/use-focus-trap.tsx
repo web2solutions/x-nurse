@@ -57,12 +57,12 @@ export default function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
     activeTraps.add(root);
     const onKey = (event: KeyboardEvent) => {
       if ([...activeTraps].at(-1) !== root) return;
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         escapeRef.current();
         return;
       }
-      if (event.key !== 'Tab') {
+      if (event.key !== "Tab") {
         return;
       }
       const controls = items();

@@ -152,6 +152,45 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     );
   }
 
+  async endAllSessions(operatorId: string, now: Date): Promise<void> {
+    await this.#run(
+      `UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
+       WHERE professional_id = :operatorId AND ended_at IS NULL`,
+      { operatorId, now },
+    );
+  }
+
+  async trustedDeviceHolds(tokenHash: string, operatorId: string, now: Date): Promise<boolean> {
+    const rows = await this.#run(
+      `SELECT token_hash FROM professional_trusted_devices
+       WHERE token_hash = :tokenHash AND professional_id = :operatorId AND expires_at > :now`,
+      { tokenHash, operatorId, now },
+    );
+    return rows.length === 1;
+  }
+
+  async saveTrustedDevice(
+    tokenHash: string,
+    operatorId: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<void> {
+    await this.#run(
+      `INSERT INTO professional_trusted_devices (token_hash, professional_id, created_at, expires_at)
+       VALUES (:tokenHash, :operatorId, :now, :expiresAt)`,
+      {
+        tokenHash, operatorId, now, expiresAt,
+      },
+    );
+  }
+
+  async clearTrustedDevices(operatorId: string): Promise<void> {
+    await this.#run(
+      'DELETE FROM professional_trusted_devices WHERE professional_id = :operatorId',
+      { operatorId },
+    );
+  }
+
   /** The operator audit holds operators only; what a professional reads is in the grant history. */
   // eslint-disable-next-line class-methods-use-this
   async audit(): Promise<void> {
@@ -161,26 +200,96 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
   async register(input: ProfessionalRegistration & {
     id: string; email: string; linkHash: string; linkExpiresAt: Date; now: Date;
   }): Promise<'registered' | 'taken' | 'customer_email'> {
-    const customers = await this.#run(
-      'SELECT 1 FROM accounts WHERE email = :email AND email_confirmed_at IS NOT NULL',
+    const customers = await this.#run<{ id: string }>(
+      'SELECT id FROM accounts WHERE email = :email AND email_confirmed_at IS NOT NULL',
       input,
     );
-    if (customers.length > 0) {
-      return 'customer_email';
-    }
+    const accountId = customers[0]?.id ?? null;
     const created = await this.#run(
       `INSERT INTO professional_accounts
          (id, email, name, council, region, registration, kind, country, authority,
-          link_hash, link_expires_at, created_at)
+          link_hash, link_expires_at, created_at, account_id)
        VALUES (:id, :email, :name, :council, :region, :registration, :kind, :country, :authority,
-          :linkHash, :linkExpiresAt, :now)
+          :linkHash, :linkExpiresAt, :now, :accountId)
        ON CONFLICT (email) DO UPDATE
           SET name = EXCLUDED.name, council = EXCLUDED.council, region = EXCLUDED.region,
               registration = EXCLUDED.registration, kind = EXCLUDED.kind,
               country = EXCLUDED.country, authority = EXCLUDED.authority,
               link_hash = EXCLUDED.link_hash,
-              link_expires_at = EXCLUDED.link_expires_at
-        WHERE professional_accounts.password_hash IS NULL
+              link_expires_at = EXCLUDED.link_expires_at,
+              account_id = COALESCE(professional_accounts.account_id, EXCLUDED.account_id)
+        WHERE professional_accounts.account_id IS NULL
+       RETURNING id`,
+      {
+        ...input,
+        kind: input.kind ?? null,
+        country: input.country ?? null,
+        authority: input.authority ?? null,
+        accountId,
+      },
+    );
+    return created.length === 1 ? 'registered' : 'taken';
+  }
+
+  async attachAccount(accountId: string): Promise<void> {
+    await this.#run(
+      `UPDATE professional_accounts p
+          SET account_id = a.id
+         FROM accounts a
+        WHERE a.id = :accountId
+          AND a.email = p.email
+          AND a.email_confirmed_at IS NOT NULL
+          AND p.account_id IS NULL
+          AND p.link_hash IS NOT NULL
+          AND p.link_expires_at > now()`,
+      { accountId },
+    );
+  }
+
+  /** Attaches every waiting invitation whose customer address is now confirmed (032, 033). */
+  async attachConfirmedInvitations(): Promise<void> {
+    await this.#run(
+      `UPDATE professional_accounts p
+          SET account_id = a.id
+         FROM accounts a
+        WHERE a.email = p.email
+          AND a.email_confirmed_at IS NOT NULL
+          AND p.account_id IS NULL
+          AND p.link_hash IS NOT NULL
+          AND p.link_expires_at > now()`,
+      {},
+    );
+  }
+
+  async profileForAccount(accountId: string): Promise<ProfessionalProfile | null> {
+    const [row] = await this.#run<ProfileRow>(
+      `${profileSelect} WHERE p.account_id = :accountId`,
+      { accountId },
+    );
+    return row === undefined ? null : PostgresProfessionalStore.#listing(row);
+  }
+
+  async requestForAccount(input: ProfessionalRegistration & {
+    id: string; accountId: string; email: string; now: Date;
+  }): Promise<'requested' | 'taken'> {
+    const existing = await this.profileForAccount(input.accountId);
+    if (existing !== null) {
+      return 'taken';
+    }
+    const created = await this.#run(
+      `INSERT INTO professional_accounts
+         (id, email, name, council, region, registration, kind, country, authority,
+          created_at, account_id, status)
+       VALUES (:id, :email, :name, :council, :region, :registration, :kind, :country, :authority,
+          :now, :accountId, 'pending')
+       ON CONFLICT (email) DO UPDATE
+          SET name = EXCLUDED.name, council = EXCLUDED.council, region = EXCLUDED.region,
+              registration = EXCLUDED.registration, kind = EXCLUDED.kind,
+              country = EXCLUDED.country, authority = EXCLUDED.authority,
+              account_id = EXCLUDED.account_id, status = 'pending',
+              status_reason = NULL, decided_by = NULL, decided_at = NULL
+        WHERE professional_accounts.account_id IS NULL
+           OR professional_accounts.account_id = EXCLUDED.account_id
        RETURNING id`,
       {
         ...input,
@@ -189,7 +298,7 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
         authority: input.authority ?? null,
       },
     );
-    return created.length === 1 ? 'registered' : 'taken';
+    return created.length === 1 ? 'requested' : 'taken';
   }
 
   async saveLink(email: string, linkHash: string, expiresAt: Date): Promise<boolean> {
@@ -203,7 +312,7 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
   async resendInvitation(email: string, linkHash: string, expiresAt: Date): Promise<boolean> {
     return (await this.#run(
       `UPDATE professional_accounts SET link_hash = :linkHash, link_expires_at = :expiresAt
-       WHERE email = :email AND password_hash IS NULL RETURNING id`,
+       WHERE email = :email AND account_id IS NULL RETURNING id`,
       { email, linkHash, expiresAt },
     )).length === 1;
   }
@@ -211,7 +320,7 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
   async revokeInvitation(email: string): Promise<boolean> {
     return (await this.#run(
       `UPDATE professional_accounts SET link_hash = NULL, link_expires_at = NULL
-       WHERE email = :email AND password_hash IS NULL RETURNING id`,
+       WHERE email = :email AND account_id IS NULL RETURNING id`,
       { email },
     )).length === 1;
   }
@@ -231,6 +340,9 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
        ), ended AS (
          UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
           WHERE professional_id IN (SELECT id FROM changed)
+       ), cleared AS (
+         DELETE FROM professional_trusted_devices
+          WHERE professional_id IN (SELECT id FROM changed)
        )
        SELECT id FROM changed`,
       { linkHash, passwordHash, now },
@@ -242,7 +354,14 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
   }
 
   async passwordHash(id: string): Promise<string | null> {
-    return (await this.findById(id))?.passwordHash ?? null;
+    const [row] = await this.#run<{ password_hash: string | null }>(
+      `SELECT COALESCE(c.password_hash, p.password_hash) AS password_hash
+         FROM professional_accounts p
+         LEFT JOIN account_credentials c ON c.account_id = p.account_id
+        WHERE p.id = :id`,
+      { id },
+    );
+    return row?.password_hash ?? null;
   }
 
   async correct(id: string, input: ProfessionalRegistration): Promise<boolean> {
@@ -271,7 +390,7 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
   async list(status: ProfessionalStatus | null): Promise<ProfessionalListing[]> {
     const rows = await this.#run<ProfileRow>(
       `${profileSelect}
-        WHERE p.password_hash IS NOT NULL AND (:status::text IS NULL OR p.status = :status)
+        WHERE p.account_id IS NOT NULL AND (:status::text IS NULL OR p.status = :status)
         ORDER BY CASE WHEN p.status = 'pending' THEN p.created_at END, p.created_at DESC
         LIMIT 200`,
       { status },
@@ -295,7 +414,7 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     return (await this.#run(
       `UPDATE professional_accounts
           SET status = :status, status_reason = :reason, decided_by = :operatorId, decided_at = :now
-        WHERE id = :id AND password_hash IS NOT NULL AND status IN (:from)
+        WHERE id = :id AND account_id IS NOT NULL AND status IN (:from)
           AND (:name::text IS NULL OR (name, council, region, registration)
             = (:name, :council, :region, :registration))
         RETURNING id`,
@@ -314,17 +433,14 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     )).length === 1;
   }
 
-  async resetSecondFactor(id: string, now: Date): Promise<boolean> {
+  // Port keeps `now` for audit; this store does not stamp the row yet.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- ProfessionalDirectory
+  async resetSecondFactor(id: string, _now: Date): Promise<boolean> {
     return (await this.#run(
-      `WITH changed AS (
-         UPDATE professional_accounts SET totp_secret_sealed = NULL, totp_last_step = NULL
-          WHERE id = :id AND totp_secret_sealed IS NOT NULL RETURNING id
-       ), ended AS (
-         UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
-          WHERE professional_id IN (SELECT id FROM changed)
-       )
-       SELECT id FROM changed`,
-      { id, now },
+      `UPDATE professional_accounts SET totp_secret_sealed = NULL, totp_last_step = NULL
+        WHERE id = :id AND totp_secret_sealed IS NOT NULL
+        RETURNING id`,
+      { id },
     )).length === 1;
   }
 

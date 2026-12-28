@@ -32,19 +32,20 @@ import {
   useEvolution, useHealthBooks, useNutritionDay, useRun, type RangeQuery,
 } from './use-nutrition';
 import { Notice } from './notice';
+import { say, spoken, spokenTree } from '../../say';
 
-const parts = [
+const parts = spokenTree([
   { id: 'corpo', label: 'Corpo' },
   { id: 'meta', label: 'Meta' },
   { id: 'qualidade', label: 'Qualidade da dieta' },
   { id: 'exames', label: 'Exames' },
-] as const;
+] as const);
 
 type Part = (typeof parts)[number]['id'];
 
-const presetNames: Record<number, string> = {
+const presetNames: Record<number, string> = spoken({
   7: '7 dias', 30: '30 dias', 90: '90 dias', 365: '1 ano',
-};
+});
 
 const isDay = (text: string | null): text is string => /^\d{4}-\d{2}-\d{2}$/u.test(text ?? '');
 
@@ -76,35 +77,35 @@ function Tile({
       <p className="text-sm text-muted">{label}</p>
       <p className={cn('mt-1 tabular-nums', empty ? 'text-base text-subtle' : 'text-2xl font-semibold tracking-tight')}>{value}</p>
       <p className="text-xs text-muted">{hint}</p>
-      {before === null ? null : <p className="mt-2 border-t border-border pt-2 text-xs text-muted" data-testid={`${testId}-before`}>{`Período anterior: ${before}`}</p>}
+      {before === null ? null : <p className="mt-2 border-t border-border pt-2 text-xs text-muted" data-testid={`${testId}-before`}>{`${say('Período anterior: ')}${before}`}</p>}
     </Card>
   );
 }
 
 type Summary = EvolutionView['summary'];
 
-const weightText = ({ weight }: Summary) => (weight === null ? 'sem peso' : formatKg(weight.last.weightKg));
-const waistText = ({ waistCm }: Summary) => (waistCm === null ? 'sem medida' : `${formatNumber(waistCm.last)} cm`);
+const weightText = ({ weight }: Summary) => (weight === null ? say('sem peso') : formatKg(weight.last.weightKg));
+const waistText = ({ waistCm }: Summary) => (waistCm === null ? say('sem medida') : `${formatNumber(waistCm.last)} cm`);
 const insideText = ({ adherence }: Summary) => (
-  adherence.compared === 0 ? 'ainda sem dias' : `${adherence.inside} de ${adherence.compared}`
+  adherence.compared === 0 ? say('ainda sem dias') : `${adherence.inside} de ${adherence.compared}`
 );
 const planText = ({ plan }: Summary) => adherenceText(plan);
-const energyText = ({ intake }: Summary) => (intake.mean === null ? 'sem registro' : `${formatNumber(intake.mean.calories, 0)} kcal`);
+const energyText = ({ intake }: Summary) => (intake.mean === null ? say('sem registro') : `${formatNumber(intake.mean.calories, 0)} kcal`);
 
 function Tiles({ view }: { view: EvolutionView }) {
   const { summary, previous } = view;
   const { weight, waistCm, intake } = summary;
   const only = view.weights.at(-1);
   const lone = weight === null && only !== undefined;
-  const noChange = lone ? 'Mais um peso mostra a mudança' : 'Registre em Progresso';
+  const noChange = lone ? say('Mais um peso mostra a mudança') : say('Registre em Progresso');
   const earlier = (text: (one: Summary) => string) => (previous === null ? null : text(previous));
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
-      <Tile testId="tile-weight" label="Peso" value={lone ? formatKg(only.weightKg) : weightText(summary)} empty={weight === null && !lone} before={earlier(weightText)} hint={weight === null ? noChange : `${signed(weight.changeKg)} kg em ${weight.spanDays} dias`} />
-      <Tile testId="tile-waist" label="Cintura" value={waistText(summary)} empty={waistCm === null} before={earlier(waistText)} hint={waistCm === null ? 'Registre em Medidas' : `${signed(waistCm.last - waistCm.first)} cm no período`} />
-      <Tile testId="tile-inside" label="Dentro da faixa" value={insideText(summary)} empty={summary.adherence.compared === 0} before={earlier(insideText)} hint={summary.adherence.compared === 0 ? 'Conta dias completos, com registro e meta' : 'dias com registro e meta'} />
-      <Tile testId="tile-energy" label="Energia por dia" value={energyText(summary)} empty={intake.mean === null} before={earlier(energyText)} hint={`média de ${intake.days} de ${summary.totalDays} dias`} />
-      <Tile className="col-span-2 xl:col-span-1" testId="tile-plan" label="Plano seguido" value={planText(summary)} empty={summary.plan.planned === 0} before={earlier(planText)} hint="refeições planejadas, sem contar hoje" />
+      <Tile testId="tile-weight" label={say('Peso')} value={lone ? formatKg(only.weightKg) : weightText(summary)} empty={weight === null && !lone} before={earlier(weightText)} hint={weight === null ? noChange : `${signed(weight.changeKg)}${say(' kg em ')}${weight.spanDays} dias`} />
+      <Tile testId="tile-waist" label={say('Cintura')} value={waistText(summary)} empty={waistCm === null} before={earlier(waistText)} hint={waistCm === null ? say('Registre em Medidas') : `${signed(waistCm.last - waistCm.first)}${say(' cm no período')}`} />
+      <Tile testId="tile-inside" label={say('Dentro da faixa')} value={insideText(summary)} empty={summary.adherence.compared === 0} before={earlier(insideText)} hint={summary.adherence.compared === 0 ? say('Conta dias completos, com registro e meta') : say('dias com registro e meta')} />
+      <Tile testId="tile-energy" label={say('Energia por dia')} value={energyText(summary)} empty={intake.mean === null} before={earlier(energyText)} hint={`${say('média de ')}${intake.days} de ${summary.totalDays} dias`} />
+      <Tile className="col-span-2 xl:col-span-1" testId="tile-plan" label={say('Plano seguido')} value={planText(summary)} empty={summary.plan.planned === 0} before={earlier(planText)} hint={say('refeições planejadas, sem contar hoje')} />
     </div>
   );
 }
@@ -132,13 +133,15 @@ function MarkRow({
         const next = days[(days.indexOf(chosen) + 1) % days.length]!;
         const Icon = markIcons[group[0]!.kind];
         const at = totalDays === 1 ? 50 : ((dayCount(from, days[0]!) - 1) / (totalDays - 1)) * 100;
-        const spoken = group.map((mark) => `${shortDay(mark.localDay)}, ${markText(mark)}`).join('; ');
+        const spokenMarks = group
+          .map((mark) => `${shortDay(mark.localDay)}, ${markText(mark)}`)
+          .join('; ');
         return (
           <button
             key={days[0]}
             type="button"
-            aria-label={`Marcos: ${spoken}`}
-            title={spoken}
+            aria-label={`${say('Marcos: ')}${spokenMarks}`}
+            title={spokenMarks}
             onClick={() => onChoose(next)}
             className={cn(
               'absolute top-0.5 flex h-7 min-w-7 -translate-x-1/2 items-center justify-center gap-1 rounded-full border bg-elevated px-1.5 text-xs tabular-nums hover:border-foreground [&_svg]:size-3.5',
@@ -167,12 +170,12 @@ function Timeline({
   const weight = pointAt(recorded, chosen);
   const series = [
     {
-      name: 'Peso', color: seriesColors[0], points: recorded, dots: true,
+      name: say('Peso'), color: seriesColors[0], points: recorded, dots: true,
     },
-    { name: 'Média de 7 dias', color: seriesColors[1], points: averaged },
+    { name: say('Média de 7 dias'), color: seriesColors[1], points: averaged },
   ];
   const facts = [
-    weight === undefined ? 'sem peso até este dia' : `${formatKg(weight.value)}${weight.day === chosen ? '' : ` em ${shortDay(weight.day)}`}`,
+    weight === undefined ? say('sem peso até este dia') : `${formatKg(weight.value)}${weight.day === chosen ? '' : ` em ${shortDay(weight.day)}`}`,
     day.intake === null ? evolutionCopy.unlogged : `${formatNumber(day.intake.calories, 0)} kcal`,
     ...(day.target === null ? [] : [`meta ${formatNumber(day.target.calories, 0)} kcal`]),
     ...(day.intake === null || day.target === null
@@ -183,33 +186,33 @@ function Timeline({
   const named = dayText(chosen, { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <Card className="p-4 sm:p-5">
-      <section aria-label="Linha do tempo" className="space-y-3">
+      <section aria-label={say('Linha do tempo')} className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex min-w-0 items-center gap-1">
-            <Button variant="ghost" size="icon" aria-label="Dia anterior na linha do tempo" disabled={chosen <= summary.from} onClick={() => onChoose(shiftDay(chosen, -1))}><ChevronLeft /></Button>
+            <Button variant="ghost" size="icon" aria-label={say('Dia anterior na linha do tempo')} disabled={chosen <= summary.from} onClick={() => onChoose(shiftDay(chosen, -1))}><ChevronLeft /></Button>
             <div className="min-w-0" data-testid="chosen-day" data-day={chosen}>
               <p className="text-sm font-semibold first-letter:uppercase">{named}</p>
               <p className="text-xs text-muted">{facts}</p>
             </div>
-            <Button variant="ghost" size="icon" aria-label="Próximo dia na linha do tempo" disabled={chosen >= summary.to} onClick={() => onChoose(shiftDay(chosen, 1))}><ChevronRight /></Button>
+            <Button variant="ghost" size="icon" aria-label={say('Próximo dia na linha do tempo')} disabled={chosen >= summary.to} onClick={() => onChoose(shiftDay(chosen, 1))}><ChevronRight /></Button>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {recorded.length === 0 ? null : <Legend items={series} />}
           <Link
-            to={`/nutricao?dia=${chosen}`}
+            to={`${'/nutricao?dia='}${chosen}`}
             data-testid="open-day"
             className="rounded-lg border border-input px-3 py-1.5 text-sm font-medium hover:bg-elevated"
           >
-            Abrir dia
+            {say('Abrir dia')}
           </Link>
           </div>
         </div>
         <LineChart
-          label="Dia escolhido na linha do tempo"
+          label={say('Dia escolhido na linha do tempo')}
           slider={`${named}: ${facts}`}
           range={summary}
           series={recorded.length === 0 ? [] : series}
-          reference={recorded.length === 0 || view.weightGoal === null ? undefined : { name: 'Peso-alvo', value: view.weightGoal.weightKg }}
+          reference={recorded.length === 0 || view.weightGoal === null ? undefined : { name: say('Peso-alvo'), value: view.weightGoal.weightKg }}
           chosen={chosen}
           onChoose={onChoose}
           format={(value) => formatKg(value)}
@@ -220,9 +223,9 @@ function Timeline({
         )}
         {recorded.length === 0 ? (
           <p className="text-sm text-muted">
-            Nenhum peso neste período.
+            {say('Nenhum peso neste período.')}
             {' '}
-            <Link to="/progresso" className="font-medium text-primary-text underline-offset-2 hover:underline">Registrar em Progresso</Link>
+            <Link to="/progresso" className="font-medium text-primary-text underline-offset-2 hover:underline">{say('Registrar em Progresso')}</Link>
           </p>
         ) : null}
       </section>
@@ -248,9 +251,9 @@ function DateRange({
         event.preventDefault();
         const days = dayCount(start, end);
         if (days < 1) {
-          setProblem('O primeiro dia vem antes do último.');
+          setProblem(say('O primeiro dia vem antes do último.'));
         } else if (days > 365) {
-          setProblem('Escolha até 365 dias.');
+          setProblem(say('Escolha até 365 dias.'));
         } else {
           setProblem(null);
           onApply(start, end);
@@ -258,14 +261,14 @@ function DateRange({
       }}
     >
       <label htmlFor={`${id}-from`} className="text-xs text-muted">
-        De
+        {say('De')}
         <DayField id={`${id}-from`} required max={today} value={start} data-testid="range-from" onChange={(event) => setStart(event.target.value)} />
       </label>
       <label htmlFor={`${id}-to`} className="text-xs text-muted">
-        Até
+        {say('Até')}
         <DayField id={`${id}-to`} required max={today} value={end} data-testid="range-to" onChange={(event) => setEnd(event.target.value)} />
       </label>
-      <Button type="submit" variant="secondary">Aplicar</Button>
+      <Button type="submit" variant="secondary">{say('Aplicar')}</Button>
       {problem === null ? null : <p role="alert" className="w-full text-sm text-danger">{problem}</p>}
     </form>
   );
@@ -328,7 +331,7 @@ export function NutritionEvolutionPage() {
         <NutritionNav />
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Evolução</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{say('Evolução')}</h1>
             {view === undefined ? null : (
               <p className="text-sm text-muted" data-testid="evolution-range">
                 {`${dayText(view.summary.from, { day: 'numeric', month: 'long', year: 'numeric' })} a ${dayText(view.summary.to, { day: 'numeric', month: 'long', year: 'numeric' })}`}
@@ -338,20 +341,20 @@ export function NutritionEvolutionPage() {
           <div className="flex gap-2">
             <Button variant="outline" disabled={view === undefined || view.summary.intake.days === 0} data-testid="evolution-csv" onClick={() => download(view!)}>
               <Download />
-              Baixar CSV
+              {say('Baixar CSV')}
             </Button>
             <Button variant="outline" disabled={view === undefined} data-testid="evolution-print" onClick={() => window.print()}>
               <Printer />
-              Imprimir
+              {say('Imprimir')}
             </Button>
           </div>
         </header>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <Choice
-            label="Período"
+            label={say('Período')}
             name="range"
             value={dating ? 'dates' : String('days' in range ? range.days : 'dates')}
-            options={[...evolutionPresets.map((days) => ({ id: String(days), label: presetNames[days]! })), { id: 'dates', label: 'Datas' }]}
+            options={[...evolutionPresets.map((days) => ({ id: String(days), label: presetNames[days]! })), { id: 'dates', label: say('Datas') }]}
             onChange={(id) => {
               setDating(id === 'dates');
               if (id !== 'dates') put({ dias: id, de: null, ate: null });
@@ -359,7 +362,7 @@ export function NutritionEvolutionPage() {
           />
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" className="tick size-5" data-testid="compare" checked={compare} onChange={(event) => put({ comparar: event.target.checked ? '1' : null })} />
-            Comparar com o período anterior
+            {say('Comparar com o período anterior')}
           </label>
           {dating && view !== undefined ? (
             <DateRange
@@ -373,12 +376,12 @@ export function NutritionEvolutionPage() {
         </div>
         {query.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-            <p>Não foi possível abrir este período.</p>
-            <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>Tentar de novo</Button>
-            <Button size="sm" variant="outline" onClick={() => { setDating(false); setParams(new URLSearchParams()); }}>Abrir 30 dias</Button>
+            <p>{say('Não foi possível abrir este período.')}</p>
+            <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
+            <Button size="sm" variant="outline" onClick={() => { setDating(false); setParams(new URLSearchParams()); }}>{say('Abrir 30 dias')}</Button>
           </div>
         ) : null}
-        {view === undefined && !query.isError ? <p role="status" className="text-sm text-muted">Abrindo a evolução…</p> : null}
+        {view === undefined && !query.isError ? <p role="status" className="text-sm text-muted">{say('Abrindo a evolução…')}</p> : null}
         {view === undefined || chosen === undefined ? null : (
           <div className={cn('space-y-6 transition-opacity', query.isPlaceholderData && 'opacity-60')} aria-busy={query.isPlaceholderData}>
             <Tiles view={view} />
@@ -387,9 +390,9 @@ export function NutritionEvolutionPage() {
             </div>
             {view.weights.length === 0 ? null : (
               <DataTable
-                caption="Peso do período"
-                label="Ver pesos em tabela"
-                head={['Dia', 'Peso', 'Média de 7 dias']}
+                caption={say('Peso do período')}
+                label={say('Ver pesos em tabela')}
+                head={[say('Dia'), say('Peso'), say('Média de 7 dias')]}
                 rows={view.weights.map((one) => [
                   dayText(one.localDay, { dateStyle: 'short' }), formatKg(one.weightKg), formatKg(one.mean7),
                 ])}
@@ -397,11 +400,11 @@ export function NutritionEvolutionPage() {
             )}
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0 space-y-6">
-                <Tabs label="Partes da evolução" tabs={[...parts]} value={part} onChange={(id) => put({ parte: id })} />
+                <Tabs label={say('Partes da evolução')} tabs={[...parts]} value={part} onChange={(id) => put({ parte: id })} />
                 {unread ? (
                   <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-                    <p>{part === 'corpo' ? 'Não foi possível ler as fotos.' : 'Não foi possível ler os exames.'}</p>
-                    <Button size="sm" variant="outline" onClick={() => { book.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+                    <p>{part === 'corpo' ? say('Não foi possível ler as fotos.') : say('Não foi possível ler os exames.')}</p>
+                    <Button size="sm" variant="outline" onClick={() => { book.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
                   </div>
                 ) : null}
                 {part === 'corpo' ? <BodyPart {...shared} photos={photos} /> : null}
@@ -411,7 +414,7 @@ export function NutritionEvolutionPage() {
               </div>
               <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
             </div>
-            <Notice of="own" />
+            <Notice of={'own'} />
           </div>
         )}
         <ToastViewport toasts={toasts} />

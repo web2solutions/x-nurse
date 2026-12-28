@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 // A published steroid, SARM, and supply open the compound dossier under the hero, carrying
 // the class, route, frequency, half-life, and cycle the seed already stored. A supplement
@@ -111,7 +111,7 @@ test('a published page of each catalog opens the stored guide', async ({ page })
       await previous;
       const row = rows.find((candidate) => candidate.type === item.type);
       if (!row) throw new Error(item.type);
-      await page.goto(`${site}/${item.section}/${row.slug}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${ptSite(site, `/${item.section}/${row.slug}`)}`, { waitUntil: 'domcontentloaded' });
       await expect(page.getByTestId('guide-kicker')).toContainText(item.kicker);
       const dossier = page.getByTestId('compound-dossier');
       await expect(dossier).toBeVisible();
@@ -129,7 +129,7 @@ test('a published page of each catalog opens the stored guide', async ({ page })
     // A supplement keeps the peptide guide sections from the stored fields.
     const supplement = rows.find((candidate) => candidate.type === 'supplement');
     if (!supplement) throw new Error('supplement');
-    await page.goto(`${site}/suplementos/${supplement.slug}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${ptSite(site, '/suplementos')}/${supplement.slug}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('guide-kicker')).toContainText('Guia de suplementos');
     await expect(page.getByTestId('guide-range-record')).toContainText('Uma vez ao dia');
     await expect(page.getByTestId('guide-cycle-record')).toContainText('4–8 semanas');
@@ -139,7 +139,7 @@ test('a published page of each catalog opens the stored guide', async ({ page })
     await expect(page.getByText('Ficha em preparação')).toHaveCount(0);
 
     // A supply with a peptide guide keeps the peptide reading (hCG pattern).
-    await page.goto(`${site}/controle-de-danos/${hcg.slug}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${ptSite(site, '/controle-de-danos')}/${hcg.slug}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('guide-kicker')).toContainText('Guia de controle de danos');
     await expect(page.getByTestId('guide-range-record')).toContainText('Uma vez ao dia');
     await expect(page.getByTestId('guide-cycle-record')).toContainText('4–8 semanas');

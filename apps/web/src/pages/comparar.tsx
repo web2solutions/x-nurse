@@ -6,15 +6,16 @@ import type { Category, InventoryItem, Product } from '@x-nurse/contracts';
 import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
+import { say, spoken } from '../say';
 
-const typeLabels: Record<Product['type'], string> = {
+const typeLabels: Record<Product['type'], string> = spoken({
   peptide: 'Peptídeo',
   steroid: 'Esteróide',
   SARM: 'SARM',
   supplement: 'Suplemento',
   supply: 'Controle de danos',
   blend: 'Combinação',
-};
+});
 
 const text = (value: { pt?: string; en?: string } | undefined): string => {
   const content = value?.pt ?? value?.en;
@@ -73,17 +74,17 @@ export function ComparePage() {
   );
 
   const rows: { key: string; label: string; value: (product: Product) => string }[] = [
-    { key: 'category', label: 'Categoria', value: categoryName },
-    { key: 'type', label: 'Tipo', value: (product) => typeLabels[product.type] },
-    { key: 'mechanism', label: 'Mecanismo', value: (product) => text(product.texts.mechanism) },
-    { key: 'benefits', label: 'Benefícios', value: (product) => text(product.texts.benefits) },
-    { key: 'risks', label: 'Riscos', value: (product) => text(product.texts.risks) },
-    { key: 'dose', label: 'Dose usual', value: (product) => product.facts.commonDose ?? '—' },
-    { key: 'frequency', label: 'Frequência', value: (product) => product.profile.doseFrequency ?? '—' },
-    { key: 'route', label: 'Via', value: (product) => product.facts.primaryRoute ?? '—' },
+    { key: 'category', label: say('Categoria'), value: categoryName },
+    { key: 'type', label: say('Tipo'), value: (product) => typeLabels[product.type] },
+    { key: 'mechanism', label: say('Mecanismo'), value: (product) => text(product.texts.mechanism) },
+    { key: 'benefits', label: say('Benefícios'), value: (product) => text(product.texts.benefits) },
+    { key: 'risks', label: say('Riscos'), value: (product) => text(product.texts.risks) },
+    { key: 'dose', label: say('Dose usual'), value: (product) => product.facts.commonDose ?? '—' },
+    { key: 'frequency', label: say('Frequência'), value: (product) => product.profile.doseFrequency ?? '—' },
+    { key: 'route', label: say('Via'), value: (product) => product.facts.primaryRoute ?? '—' },
     {
       key: 'shelf',
-      label: 'Validade após reconstituição',
+      label: say('Validade após reconstituição'),
       value: (product) => shelf(product.facts.reconstitutedShelfDays),
     },
   ];
@@ -91,19 +92,19 @@ export function ComparePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        title="Comparar produtos"
-        description="Escolha dois produtos do catálogo e veja as fichas lado a lado, com a marca de qual já está no seu estoque."
+        title={say('Comparar produtos')}
+        description={say('Escolha dois produtos do catálogo e veja as fichas lado a lado, com a marca de qual já está no seu estoque.')}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-          Não foi possível carregar o catálogo. Tente de novo.
+          {say('Não foi possível carregar o catálogo. Tente de novo.')}
         </p>
       ) : null}
       {products !== null && products !== 'failed' && options.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-subtle" data-testid="compare-empty">
-              Nenhum produto publicado no catálogo ainda.
+              {say('Nenhum produto publicado no catálogo ainda.')}
             </p>
           </CardContent>
         </Card>
@@ -113,28 +114,28 @@ export function ComparePage() {
           <CardContent className="space-y-4 pt-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="compare-first">Primeiro produto</Label>
+                <Label htmlFor="compare-first">{say('Primeiro produto')}</Label>
                 <Choice
                   id="compare-first"
                   data-testid="compare-first"
                   value={firstId}
                   onChange={(event) => setFirstId(event.target.value)}
                 >
-                  <option value="">Escolha um produto…</option>
+                  <option value="">{say('Escolha um produto…')}</option>
                   {options.map((product) => (
                     <option key={product.id} value={product.id}>{product.name}</option>
                   ))}
                 </Choice>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="compare-second">Segundo produto</Label>
+                <Label htmlFor="compare-second">{say('Segundo produto')}</Label>
                 <Choice
                   id="compare-second"
                   data-testid="compare-second"
                   value={secondId}
                   onChange={(event) => setSecondId(event.target.value)}
                 >
-                  <option value="">Escolha um produto…</option>
+                  <option value="">{say('Escolha um produto…')}</option>
                   {options.map((product) => (
                     <option key={product.id} value={product.id}>{product.name}</option>
                   ))}
@@ -143,7 +144,7 @@ export function ComparePage() {
             </div>
             {first !== null && second !== null && first.id === second.id ? (
               <p role="alert" className="text-sm text-danger" data-testid="compare-same">
-                Escolha dois produtos diferentes para comparar.
+                {say('Escolha dois produtos diferentes para comparar.')}
               </p>
             ) : null}
           </CardContent>
@@ -155,7 +156,7 @@ export function ComparePage() {
             <Table data-testid="compare-table">
               <THead>
                 <TR>
-                  <TH className="w-40">Atributo</TH>
+                  <TH className="w-40">{say('Atributo')}</TH>
                   <TH data-testid="compare-head-a">{first.name}</TH>
                   <TH data-testid="compare-head-b">{second.name}</TH>
                 </TR>
@@ -169,12 +170,12 @@ export function ComparePage() {
                   </TR>
                 ))}
                 <TR>
-                  <TH scope="row" className="font-normal text-subtle">Seu estoque</TH>
+                  <TH scope="row" className="font-normal text-subtle">{say('Seu estoque')}</TH>
                   <TD data-testid="compare-stock-a">
-                    {inStock(first) ? <Badge>Em seu estoque</Badge> : <span className="text-subtle">Não está no estoque</span>}
+                    {inStock(first) ? <Badge>{say('Em seu estoque')}</Badge> : <span className="text-subtle">{say('Não está no estoque')}</span>}
                   </TD>
                   <TD data-testid="compare-stock-b">
-                    {inStock(second) ? <Badge>Em seu estoque</Badge> : <span className="text-subtle">Não está no estoque</span>}
+                    {inStock(second) ? <Badge>{say('Em seu estoque')}</Badge> : <span className="text-subtle">{say('Não está no estoque')}</span>}
                   </TD>
                 </TR>
               </TBody>

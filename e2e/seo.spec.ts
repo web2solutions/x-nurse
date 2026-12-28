@@ -1,5 +1,5 @@
 import { expect, test as base } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 
 // XNU-55 (005/FR-017, FR-018; amendment 2026-12-17 — single-language product, so no language
@@ -44,10 +44,11 @@ const test = base.extend<{ product: PublicProduct }>({
 
 test('AC-017.1 a product page declares canonical, title, description, sharing preview, and structured data', async ({ page, product }) => {
   const section = sectionOf(product.type) as string;
-  await page.goto(`${site}/${section}/${product.slug}`);
+  const productPath = ptPublicPath(`/${section}/${product.slug}`);
+  await page.goto(`${ptSite(site, `/${section}/${product.slug}`)}`);
 
   const canonical = page.locator('link[rel="canonical"]');
-  await expect(canonical).toHaveAttribute('href', new RegExp(`/${section}/${product.slug}$`, 'u'));
+  await expect(canonical).toHaveAttribute('href', new RegExp(`${productPath}$`, 'u'));
 
   await expect(page).toHaveTitle(/.+/u);
   const description = page.locator('meta[name="description"]');
@@ -58,15 +59,15 @@ test('AC-017.1 a product page declares canonical, title, description, sharing pr
   const ogDescription = page.locator('meta[property="og:description"]');
   await expect(ogDescription).toHaveAttribute('content', /.+/u);
   const ogUrl = page.locator('meta[property="og:url"]');
-  await expect(ogUrl).toHaveAttribute('content', new RegExp(`/${section}/${product.slug}$`, 'u'));
+  await expect(ogUrl).toHaveAttribute('content', new RegExp(`${productPath}$`, 'u'));
 
   const jsonLd = page.locator('script[type="application/ld+json"]');
   await expect(jsonLd.first()).toBeAttached();
   const data = JSON.parse(await jsonLd.first().innerText()) as { '@context': string };
   expect(data['@context']).toBe('https://schema.org');
 
-  // Single-language product (amendment 2026-12-17): no language alternates.
-  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveCount(1);
 });
 
 test('AC-017.1 the fixed pages declare a canonical and a sharing preview', async ({ page }) => {
@@ -75,9 +76,10 @@ test('AC-017.1 the fixed pages declare a canonical and a sharing preview', async
   const paths = ['/', '/busca', '/calculadoras', '/glossario', '/termos', '/privacidade'];
   await paths.reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     const canonical = page.locator('link[rel="canonical"]');
-    await expect(canonical).toHaveAttribute('href', new RegExp(`${path === '/' ? '/?$' : `${path}$`}`, 'u'));
+    const publicPath = ptPublicPath(path);
+    await expect(canonical).toHaveAttribute('href', new RegExp(`${publicPath === '/pt' ? '/pt/?$' : `${publicPath}$`}`, 'u'));
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/u);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /.+/u);
   }, Promise.resolve());
@@ -91,10 +93,12 @@ test('AC-018.1 the page list covers the indexable pages once and the robots poli
   const body = await sitemap.text();
 
   const listed = [`/${section}/${product.slug}`, `/${section}`, '/termos', '/privacidade', '/busca', '/calculadoras', '/glossario'];
-  listed.forEach((path) => expect(body, `sitemap lists ${path}`).toContain(`${path}</loc>`));
-  // Each page listed once (single-language amendment 2026-12-17: no duplicate per language).
-  const occurrences = body.split(`/${section}/${product.slug}</loc>`).length - 1;
-  expect(occurrences, 'product page appears exactly once').toBe(1);
+  listed.forEach((path) => {
+    expect(body, `sitemap lists pt ${path}`).toContain(`${ptPublicPath(path)}</loc>`);
+    expect(body, `sitemap lists en ${path}`).toContain(`${ptPublicPath(path).replace('/pt/', '/en/')}</loc>`);
+  });
+  const occurrences = body.split(`${ptPublicPath(`/${section}/${product.slug}`)}</loc>`).length - 1;
+  expect(occurrences, 'Portuguese product page appears once').toBe(1);
   // Internal routes never join the page list (005/FR-018).
   expect(body).not.toContain('/internal');
 

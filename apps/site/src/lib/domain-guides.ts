@@ -3,8 +3,9 @@ import {
   readableChain, residueInfo, residueLegend, type ResidueClass,
 } from '@x-nurse/ui/residues';
 import { figureKinds } from '@x-nurse/ui/scene-layout';
+import type { Locale } from '@x-nurse/i18n';
 import {
-  catalog, productHref, type Product, type ProductType,
+  catalog, productHref, publicProductHref, type Product, type ProductType,
 } from './catalog';
 import HomeDomains, { type DomainKind, type HomeDomain } from './home-domains';
 
@@ -81,11 +82,14 @@ export const publishedDomains = cache(async (): Promise<OpenDomain[]> => (
 export type DrawnChain = { slug: string; name: string; href: string; tokens: string[] };
 
 /** The chains of a list, from the shortest to the longest. Items in doubt are left out. */
-export function drawnChains(products: readonly Product[]): DrawnChain[] {
+export function drawnChains(products: readonly Product[], locale?: Locale): DrawnChain[] {
   return products.flatMap((product) => {
     const tokens = product.type === 'peptide' ? readableChain(product.index?.sequence) : null;
     return tokens ? [{
-      slug: product.slug, name: product.name, href: productHref(product), tokens,
+      slug: product.slug,
+      name: product.name,
+      href: locale ? publicProductHref(locale, product) : productHref(product),
+      tokens,
     }] : [];
   }).sort((a, b) => a.tokens.length - b.tokens.length || a.name.localeCompare(b.name, 'pt-BR'));
 }
@@ -96,9 +100,13 @@ const filled = (product: Product): number => [
 ].filter(Boolean).length + (product.facts.evidenceGrade === 'A' ? 1 : 0);
 
 /** The chains that open the guide: the most complete sheets, of a size the eye can follow. */
-export function guideChains(products: readonly Product[], limit = 12): DrawnChain[] {
+export function guideChains(
+  products: readonly Product[],
+  limit = 12,
+  locale?: Locale,
+): DrawnChain[] {
   const score = new Map(products.map((product) => [product.slug, filled(product)]));
-  const chains = drawnChains(products);
+  const chains = drawnChains(products, locale);
   const clear = chains.filter(({ tokens }) => tokens.length >= 5 && tokens.length <= 45);
   return (clear.length ? clear : chains)
     .sort((a, b) => (score.get(b.slug) ?? 0) - (score.get(a.slug) ?? 0)

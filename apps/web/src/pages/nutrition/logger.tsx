@@ -25,6 +25,7 @@ import { MealPanel, portionsOf } from './meal-panel';
 import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
 import { undoLog, useFoodShelf, type Run } from './use-nutrition';
+import { say } from '../../say';
 
 /** How the day stays after saving, before saving (014/FR-005). */
 function Preview({ day, items }: { day: NutritionDayView; items: readonly BasketItem[] }) {
@@ -35,7 +36,7 @@ function Preview({ day, items }: { day: NutritionDayView; items: readonly Basket
   return (
     <div className="space-y-1 text-sm" data-testid="nutrition-preview" aria-live="polite">
       <p>
-        <span className="text-muted">Depois de salvar: </span>
+        <span className="text-muted">{say('Depois de salvar:')} </span>
         <span className="font-semibold tabular-nums">{formatNumber(after, 0)}</span>
         {day.target === null ? ' kcal' : ` de ${formatNumber(day.target.calories, 0)} kcal`}
       </p>
@@ -85,7 +86,7 @@ export function Logger({
 
   useEffect(() => {
     if (added !== null && finePointer()) {
-      const field = body.current?.querySelector<HTMLInputElement>(`[data-quantity="${added}"]`);
+      const field = body.current?.querySelector<HTMLInputElement>(`${'[data-quantity="'}${added}"]`);
       field?.focus();
       field?.select();
     }
@@ -101,7 +102,7 @@ export function Logger({
   };
   const calories = items.reduce((sum, item) => sum + nutrientIn(item.food, 'calories', gramsOf(item)), 0);
   const ready = items.length > 0 && items.every((item) => gramsOf(item) > 0) && !busy;
-  const count = items.length === 1 ? '1 alimento' : `${items.length} alimentos`;
+  const count = items.length === 1 ? say('1 alimento') : `${items.length} ${say('alimentos')}`;
   const save = () => {
     if (!ready) {
       return;
@@ -137,7 +138,7 @@ export function Logger({
       setLeaving(true);
     }
   };
-  const when = day.localDay === day.today ? 'Hoje' : dayText(day.localDay, { weekday: 'long', day: 'numeric', month: 'long' });
+  const when = day.localDay === day.today ? say('Hoje') : dayText(day.localDay, { weekday: 'long', day: 'numeric', month: 'long' });
 
   if (ownFood !== null) {
     return (
@@ -146,8 +147,8 @@ export function Logger({
         side
         open
         onClose={() => setOwnFood(null)}
-        title={ownFood.food === null ? 'Criar meu alimento' : 'Editar meu alimento'}
-        description="Copie os valores do rótulo. Só você vê este alimento."
+        title={ownFood.food === null ? say('Criar meu alimento') : say('Editar meu alimento')}
+        description={say('Copie os valores do rótulo. Só você vê este alimento.')}
       >
         <OwnFoodForm
           food={ownFood.food}
@@ -190,7 +191,7 @@ export function Logger({
     };
     return (
       <CodeReader
-        action="Pôr na refeição"
+        action={say('Pôr na refeição')}
         onFood={(food) => goOn(() => add([{ food }]))}
         onEdit={(food) => goOn(() => setOwnFood({ food }))}
         onNew={(code) => goOn(() => setOwnFood({ food: null, code }))}
@@ -204,17 +205,17 @@ export function Logger({
       side
       open
       onClose={leave}
-      title={replacing ? `O que você comeu no lugar: ${mealNames[slot]}` : `Registrar em ${mealNames[slot]}`}
+      title={replacing ? `${say('O que você comeu no lugar: ')}${mealNames[slot]}` : `${say('Registrar em ')}${mealNames[slot]}`}
       description={when}
       footer={items.length === 0 ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Preview day={day} items={items} />
           <div className="flex w-full gap-2 sm:w-auto">
             <Button variant="outline" className="flex-1 lg:hidden" data-testid="nutrition-review" onClick={() => setReviewing(!reviewing)}>
-              {reviewing ? 'Escolher mais' : `Ver ${count}`}
+              {reviewing ? say('Escolher mais') : `${say('Ver ')}${count}`}
             </Button>
             <Button className="flex-1" data-testid="nutrition-log" disabled={!ready} onClick={save}>
-              {`Salvar ${formatNumber(calories, 0)} kcal`}
+              {`${say('Salvar ')}${formatNumber(calories, 0)} kcal`}
             </Button>
           </div>
         </div>
@@ -232,14 +233,14 @@ export function Logger({
         }}
       >
         <div className="grid grid-cols-[1fr_8rem] gap-3 lg:max-w-md">
-          <Field label="Refeição">
+          <Field label={say('Refeição')}>
             {(id) => (
               <Choice id={id} data-testid="nutrition-slot" disabled={replacing} value={slot} onChange={(event) => setSlot(event.target.value as MealSlot)}>
                 {mealSlots.map((one) => <option key={one} value={one}>{mealNames[one]}</option>)}
               </Choice>
             )}
           </Field>
-          <Field label="Horário">
+          <Field label={say('Horário')}>
             {(id) => (
               <TimeField id={id} data-testid="nutrition-time" value={eatenAt} onChange={(event) => setEatenAt(event.target.value)} />
             )}
@@ -250,17 +251,17 @@ export function Logger({
         )}
         {leaving ? (
           <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-elevated p-3 text-sm">
-            <p className="flex-1">{`${count} sem salvar.`}</p>
-            <Button size="sm" variant="outline" onClick={() => setLeaving(false)}>Continuar</Button>
-            <Button size="sm" variant="destructive" onClick={onClose}>Descartar</Button>
+            <p className="flex-1">{`${count}${say(' sem salvar.')}`}</p>
+            <Button size="sm" variant="outline" onClick={() => setLeaving(false)}>{say('Continuar')}</Button>
+            <Button size="sm" variant="destructive" onClick={onClose}>{say('Descartar')}</Button>
           </div>
         ) : null}
         {fromPhoto ? (
           <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" data-testid="photo-review">
-            <p>{`Revise antes de salvar. ${photoCopy.limits} ${photoCopy.allergens}`}</p>
+            <p>{`${say('Revise antes de salvar. ')}${photoCopy.limits} ${photoCopy.allergens}`}</p>
             {unmatched.length === 0 ? null : (
               <div className="flex flex-wrap items-center gap-2">
-                <span>Ainda sem correspondência:</span>
+                <span>{say('Ainda sem correspondência:')}</span>
                 {unmatched.map((name) => (
                   <Button
                     key={name}
@@ -296,14 +297,14 @@ export function Logger({
             />
           </div>
           <section
-            aria-label="Nesta refeição"
+            aria-label={say('Nesta refeição')}
             className={cn('space-y-3', !reviewing && 'hidden lg:block')}
           >
-            <h3 className="text-sm font-semibold">Nesta refeição</h3>
+            <h3 className="text-sm font-semibold">{say('Nesta refeição')}</h3>
             <MealPanel items={items} />
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-                Escolha os alimentos. Você ajusta as porções aqui.
+                {say('Escolha os alimentos. Você ajusta as porções aqui.')}
               </p>
             ) : (
               <ul className="space-y-2">

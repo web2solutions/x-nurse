@@ -385,6 +385,10 @@ export default class AttendanceController {
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = token ? await this.#professionals.session(token) : null;
     if (session) request.identify?.(session.id);
-    return session ? work(session.id) : fail(401, 'session_ended');
+    if (!session) return fail(401, 'session_ended');
+    // 021/AC-021.2, 027: a signed-in customer who is not an approved professional is refused
+    // as not found, the same answer as a missing grant.
+    if (session.roles.includes('unapproved')) return fail(404, 'not_found');
+    return work(session.id);
   }
 }

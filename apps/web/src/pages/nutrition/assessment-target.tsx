@@ -21,6 +21,7 @@ import {
 } from './copy';
 import { Section, signed } from './evolution-parts';
 import { useTargetPreview, type Writer } from './use-nutrition';
+import { say, spokenTree } from '../../say';
 
 type Computed = NonNullable<TargetView['target']>;
 
@@ -29,7 +30,7 @@ const barColor = { protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-su
 const goals = ['lose-fat', 'maintain', 'gain-muscle'] as const;
 
 const missingText = (missing: readonly string[]) => (
-  `Complete: ${missing.map((key) => missingNames[key] ?? key).join(', ')}.`
+  `${say('Complete: ')}${missing.map((key) => missingNames[key] ?? key).join(', ')}.`
 );
 
 /** The recorded target, with where each number comes from (008/FR-005, FR-007). */
@@ -37,17 +38,17 @@ function CurrentTarget({ view, target }: { view: TargetView; target: Computed })
   const weightKg = view.weightKg ?? 0;
   const { settings } = view;
   const steps = [
-    { label: 'Taxa basal', text: `${formatNumber(view.basalRate ?? 0)} kcal`, testId: 'nutrition-basal' },
-    { label: 'Fator de atividade', text: `× ${formatNumber(settings.factor, 2)}` },
-    { label: 'Gasto estimado', text: `${formatNumber(target.dayCalories - settings.adjustmentKcal, 0)} kcal` },
-    { label: `Ajuste: ${assessmentCopy.goals[settings.goal].name.toLowerCase()}`, text: `${signed(settings.adjustmentKcal, 0)} kcal` },
+    { label: say('Taxa basal'), text: `${formatNumber(view.basalRate ?? 0)} kcal`, testId: 'nutrition-basal' },
+    { label: say('Fator de atividade'), text: `× ${formatNumber(settings.factor, 2)}` },
+    { label: say('Gasto estimado'), text: `${formatNumber(target.dayCalories - settings.adjustmentKcal, 0)} kcal` },
+    { label: `${say('Ajuste: ')}${assessmentCopy.goals[settings.goal].name.toLowerCase()}`, text: `${signed(settings.adjustmentKcal, 0)} kcal` },
   ];
   return (
-    <Section title="Meta atual" testId="nutrition-target">
+    <Section title={say('Meta atual')} testId="nutrition-target">
       <div data-testid="nutrition-target-macros" className="space-y-4">
         <p>
           <span className="text-4xl font-semibold tabular-nums">{formatNumber(target.dayCalories, 0)}</span>
-          <span className="text-sm text-muted"> kcal por dia</span>
+          <span className="text-sm text-muted"> {say('kcal por dia')}</span>
         </p>
         <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
           {macrosOf(target).filter(({ share }) => share > 0).map(({ macro, share }) => (
@@ -62,15 +63,14 @@ function CurrentTarget({ view, target }: { view: TargetView; target: Computed })
                 {`${macroNames[macro]} `}
                 <span className="font-medium tabular-nums">{`${formatNumber(grams)} g`}</span>
               </span>
-              <span className="text-xs tabular-nums text-muted">{`${formatNumber(share * 100, 0)}% · ${formatNumber(grams / weightKg)} g/kg`}</span>
+              <span className="text-xs tabular-nums text-muted">{`${formatNumber(share * 100, 0)}% · ${formatNumber(grams / weightKg)}${' g/kg'}`}</span>
             </li>
           ))}
         </ul>
       </div>
       {target.inconsistent ? (
         <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning" data-testid="nutrition-inconsistent">
-          Proteína e gordura já passam da energia do dia, e o carboidrato ficou em zero.
-          Reduza uma delas.
+          {say('Proteína e gordura já passam da energia do dia, e o carboidrato ficou em zero. Reduza uma delas.')}
         </p>
       ) : null}
       <dl className="space-y-1.5 border-t border-border pt-4 text-sm">
@@ -83,7 +83,7 @@ function CurrentTarget({ view, target }: { view: TargetView; target: Computed })
       </dl>
       {view.weightDay === null || view.weightSource === null ? null : (
         <p className="text-xs text-muted" data-testid="nutrition-weight-source">
-          {`Peso de ${formatDay(view.weightDay)}: ${formatKg(weightKg)}, registrado em ${weightSources[view.weightSource]}.`}
+          {`${say('Peso de ')}${formatDay(view.weightDay)}: ${formatKg(weightKg)}${say(', registrado em ')}${weightSources[view.weightSource]}.`}
         </p>
       )}
     </Section>
@@ -110,7 +110,7 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
     .some((field) => data[field] !== recorded[field]);
   const profileChanged = changed && (['sex', 'birthDay', 'height', 'activity'] as const)
     .some((field) => data[field] !== recorded[field]);
-  const asked = (key: string) => (view.missing.includes(key) ? { error: 'Falta para calcular a meta.' } : {});
+  const asked = (key: string) => (view.missing.includes(key) ? { error: say('Falta para calcular a meta.') } : {});
   const set = (field: keyof Data) => (event: { target: { value: string } }) => (
     setDraft({ ...draft, [field]: event.target.value })
   );
@@ -128,7 +128,7 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
       if (data.weight !== '') {
         await api.logTrainingWeight(token, Number(data.weight));
       }
-      return 'Dados salvos';
+      return say('Dados salvos');
     });
     setFailure(problem);
     if (problem === null) {
@@ -138,7 +138,7 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
   };
   return (
     <form onSubmit={(event) => { save(event).catch(() => undefined); }}>
-      <Section title="Seus dados" testId="assessment-data" note="Os mesmos do seu perfil. Mudar aqui muda lá.">
+      <Section title={say('Seus dados')} testId="assessment-data" note={say('Os mesmos do seu perfil. Mudar aqui muda lá.')}>
         {view.missing.length === 0 ? null : (
           <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm" data-testid="nutrition-missing">
             {missingText(view.missing)}
@@ -146,11 +146,11 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Field label="Sexo biológico" {...asked('biologicalSex')}>
+          <Field label={say('Sexo biológico')} {...asked('biologicalSex')}>
             {(id) => (
               <span className="relative block">
                 <Choice id={id} data-testid="data-sex" value={data.sex} onChange={set('sex')}>
-                  <option value="">Não informado</option>
+                  <option value="">{say('Não informado')}</option>
                   {Object.entries(assessmentCopy.sexes)
                     .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </Choice>
@@ -158,20 +158,20 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
               </span>
             )}
           </Field>
-          <Field label="Data de nascimento" {...asked('dateOfBirth')}>
+          <Field label={say('Data de nascimento')} {...asked('dateOfBirth')}>
             {(id) => <DayField id={id} data-testid="data-birth" value={data.birthDay} onChange={set('birthDay')} />}
           </Field>
-          <Field label="Altura (cm)" {...asked('height')}>
+          <Field label={say('Altura (cm)')} {...asked('height')}>
             {(id) => <Input id={id} type="number" inputMode="decimal" min="50" max="300" step="0.1" data-testid="data-height" value={data.height} onChange={set('height')} />}
           </Field>
-          <Field label="Peso de hoje (kg)" {...asked('weight')} {...(view.weightKg === null || view.weightDay === null ? {} : { hint: `Último: ${formatKg(view.weightKg)} em ${formatDay(view.weightDay)}` })}>
+          <Field label={say('Peso de hoje (kg)')} {...asked('weight')} {...(view.weightKg === null || view.weightDay === null ? {} : { hint: `${say('Último: ')}${formatKg(view.weightKg)} em ${formatDay(view.weightDay)}` })}>
             {(id) => <Input id={id} type="number" inputMode="decimal" min="1" max="700" step="0.1" data-testid="data-weight" placeholder={view.weightKg === null ? undefined : formatNumber(view.weightKg)} value={data.weight} onChange={set('weight')} />}
           </Field>
-          <Field label="Nível de atividade" {...(view.settings.factorEdited ? { hint: 'O fator foi editado e não segue o nível.' } : {})}>
+          <Field label={say('Nível de atividade')} {...(view.settings.factorEdited ? { hint: say('O fator foi editado e não segue o nível.') } : {})}>
             {(id) => (
               <span className="relative block">
                 <Choice id={id} data-testid="settings-activity" value={data.activity} onChange={set('activity')}>
-                  <option value="">Não informado</option>
+                  <option value="">{say('Não informado')}</option>
                   {Object.entries(assessmentCopy.levels)
                     .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </Choice>
@@ -180,7 +180,7 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
             )}
           </Field>
           <div className="sm:pt-[1.625rem]">
-            <Button type="submit" variant={view.missing.length === 0 ? 'secondary' : 'default'} data-testid="data-save" disabled={busy || !changed}>Salvar dados</Button>
+            <Button type="submit" variant={view.missing.length === 0 ? 'secondary' : 'default'} data-testid="data-save" disabled={busy || !changed}>{say('Salvar dados')}</Button>
           </div>
         </div>
         {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
@@ -193,7 +193,7 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
 function Comparison({ current, tried }: { current: Computed; tried: Computed }) {
   const rows = [
     {
-      name: 'Energia', unit: 'kcal', places: 0, from: current.dayCalories, to: tried.dayCalories,
+      name: say('Energia'), unit: 'kcal', places: 0, from: current.dayCalories, to: tried.dayCalories,
     },
     {
       name: macroNames.protein, unit: 'g', places: 1, from: current.proteinGrams, to: tried.proteinGrams,
@@ -207,13 +207,13 @@ function Comparison({ current, tried }: { current: Computed; tried: Computed }) 
   ];
   return (
     <table className="w-full text-sm tabular-nums" data-testid="target-comparison">
-      <caption className="sr-only">Meta atual e meta com a mudança</caption>
+      <caption className="sr-only">{say('Meta atual e meta com a mudança')}</caption>
       <thead className="text-xs text-muted">
         <tr>
-          <th scope="col" className="py-1 text-left font-medium"><span className="sr-only">Item</span></th>
-          <th scope="col" className="py-1 text-right font-medium">Atual</th>
-          <th scope="col" className="py-1 text-right font-medium text-foreground">Nova</th>
-          <th scope="col" className="py-1 text-right font-medium">Diferença</th>
+          <th scope="col" className="py-1 text-left font-medium"><span className="sr-only">{say('Item')}</span></th>
+          <th scope="col" className="py-1 text-right font-medium">{say('Atual')}</th>
+          <th scope="col" className="py-1 text-right font-medium text-foreground">{say('Nova')}</th>
+          <th scope="col" className="py-1 text-right font-medium">{say('Diferença')}</th>
         </tr>
       </thead>
       <tbody>
@@ -242,7 +242,7 @@ type FineField = {
   slide: readonly [number, number];
 };
 
-const fine: readonly FineField[] = [
+const fine: readonly FineField[] = spokenTree([
   {
     field: 'adjustmentKcal', label: 'Energia a mais ou a menos (kcal)', hint: 'À esquerda reduz, à direita aumenta. Trocar o objetivo traz o número dele.', testId: 'settings-adjustment', min: '-2000', max: '2000', step: '1', slide: [-1000, 1000],
   },
@@ -255,7 +255,7 @@ const fine: readonly FineField[] = [
   {
     field: 'factor', label: 'Fator de atividade', hint: 'Vem do nível. Ao salvar outro número, ele deixa de seguir o nível.', testId: 'settings-factor', min: '0.01', max: '2.5', step: '0.01', slide: [1.2, 2],
   },
-];
+]);
 
 /**
  * One fine value of the target. The slider and the field write the same value, and each one has
@@ -272,7 +272,7 @@ function FineControl({ item, value, onChange }: {
         <span className="flex items-center gap-3">
           <input
             type="range"
-            aria-label={`${item.label}, controle deslizante`}
+            aria-label={`${item.label}${say(', controle deslizante')}`}
             className="size-slider h-10 min-w-0 flex-1 cursor-pointer"
             data-testid={`${item.testId}-slide`}
             min={from}
@@ -338,7 +338,7 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
     }
     const problem = await run(async (token) => {
       await api.updateNutritionSettings(token, patch);
-      return 'Meta salva. Ela vale a partir de hoje.';
+      return say('Meta salva. Ela vale a partir de hoje.');
     });
     setFailure(problem);
     if (problem === null) {
@@ -348,9 +348,9 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
   };
   return (
     <form onSubmit={(event) => { save(event).catch(() => undefined); }}>
-      <Section title="Objetivo e ajustes" testId="target-form" note="Escolha e veja a nova meta antes de salvar. Dias anteriores não mudam.">
+      <Section title={say('Objetivo e ajustes')} testId="target-form" note={say('Escolha e veja a nova meta antes de salvar. Dias anteriores não mudam.')}>
         <fieldset className="grid gap-2 sm:grid-cols-3">
-          <legend className="sr-only">Objetivo</legend>
+          <legend className="sr-only">{say('Objetivo')}</legend>
           {goals.map((id) => (
             <label
               key={id}
@@ -380,17 +380,17 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
           {tried === undefined ? null : (
             <div className="space-y-3 rounded-lg bg-elevated p-4" data-testid="target-preview">
               {view.target === null || tried.target === null
-                ? <p className="text-sm text-muted">{`A nova meta aparece quando os seus dados estiverem completos. ${missingText(tried.missing)}`}</p>
+                ? <p className="text-sm text-muted">{`${say('A nova meta aparece quando os seus dados estiverem completos. ')}${missingText(tried.missing)}`}</p>
                 : <Comparison current={view.target} tried={tried.target} />}
-              {tried.target?.inconsistent ? <p className="text-sm text-warning">Proteína e gordura passam da energia do dia: o carboidrato fica em zero.</p> : null}
+              {tried.target?.inconsistent ? <p className="text-sm text-warning">{say('Proteína e gordura passam da energia do dia: o carboidrato fica em zero.')}</p> : null}
             </div>
           )}
         </div>
         {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
         {patch === null ? null : (
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" data-testid="target-discard" onClick={clear}>Descartar</Button>
-            <Button type="submit" data-testid="target-save" disabled={busy}>Salvar meta</Button>
+            <Button variant="ghost" data-testid="target-discard" onClick={clear}>{say('Descartar')}</Button>
+            <Button type="submit" data-testid="target-save" disabled={busy}>{say('Salvar meta')}</Button>
           </div>
         )}
       </Section>

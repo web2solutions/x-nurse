@@ -17,10 +17,13 @@ const phoneAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) '
 
 async function signIn(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
+  await page.getByLabel(/^(Senha|Password)$/u).fill(password);
+  await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
+  // 018 assertions name the English security copy; 032 defaults the shell to Portuguese.
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 }
 
 async function confirmEnd(page: Page, password: string): Promise<void> {
@@ -87,9 +90,9 @@ test('the account screen lists sessions and ends one or all after the password',
   await expect(page).toHaveURL(/\/entrar/u);
   await page.goto('/configuracoes');
   await expect(page).toHaveURL(/\/entrar/u);
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
+  await page.getByLabel(/^(Senha|Password)$/u).fill(password);
+  await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
   await expect(page).not.toHaveURL(/\/entrar/u);
 });
 

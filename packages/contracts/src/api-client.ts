@@ -8,6 +8,7 @@ import {
   csrfHeaderName,
   forgotPasswordResponseSchema,
   meResponseSchema,
+  languageResponseSchema,
   changeEmailResponseSchema,
   confirmEmailChangeResponseSchema,
   resetPasswordResponseSchema,
@@ -18,6 +19,8 @@ import {
   type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
+  type LanguageRequest,
+  type LanguageResponse,
   type ResetPasswordRequest,
   type SessionProbe,
   type SessionResponse,
@@ -70,10 +73,10 @@ import {
 import {
   grantedPeopleSchema, grantedSectionViewSchema, grantInvitationSchema, grantListSchema,
   grantReadListSchema, professionalListingSchema, professionalListSchema, professionalMeSchema,
-  professionalPaths, type GrantedPersonView, type GrantedSectionResponse, type GrantInviteInput,
-  type GrantPeriodValue, type GrantReadView, type GrantSectionValue, type GrantView,
-  type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
-  type ProfessionalRegistrationInput, type ProfessionalStatusValue,
+  professionalPaths, waitingAccessListSchema, type GrantedPersonView, type GrantedSectionResponse,
+  type GrantInviteInput, type GrantPeriodValue, type GrantReadView, type GrantSectionValue,
+  type GrantView, type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
+  type ProfessionalRegistrationInput, type ProfessionalStatusValue, type WaitingAccessView,
 } from './professional';
 import {
   contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
@@ -604,6 +607,17 @@ export default class ApiClient {
     return meResponseSchema.parse(await this.#call(appAuthPaths.me, {
       headers: { accept: 'application/json', authorization: `Bearer ${accessToken}` },
     }));
+  }
+
+  /** Reads the signed-in account language (032/FR-002). */
+  async language(accessToken: string): Promise<LanguageResponse> {
+    return languageResponseSchema.parse(await this.#get(appAuthPaths.language, accessToken));
+  }
+
+  /** Stores the signed-in account language (032/FR-002). */
+  async saveLanguage(accessToken: string, input: LanguageRequest): Promise<LanguageResponse> {
+    const body = await this.#post(appAuthPaths.language, input, ApiClient.#bearer(accessToken), 'PUT');
+    return languageResponseSchema.parse(body);
   }
 
   async adminSignIn(input: AdminSignInRequest): Promise<AdminSignInResponse> {
@@ -3201,6 +3215,15 @@ export default class ApiClient {
     return professionalMeSchema.parse(await this.#get(professionalPaths.me, token));
   }
 
+  async requestProfessional(
+    token: string,
+    input: ProfessionalRegistrationInput,
+  ): Promise<ProfessionalMe> {
+    return professionalMeSchema.parse(
+      await this.#post(professionalPaths.request, input, ApiClient.#bearer(token)),
+    );
+  }
+
   async correctRegistration(
     token: string,
     input: ProfessionalRegistrationInput,
@@ -3221,6 +3244,52 @@ export default class ApiClient {
 
   async grantedPeople(token: string): Promise<GrantedPersonView[]> {
     return grantedPeopleSchema.parse(await this.#get(professionalPaths.people, token)).people;
+  }
+
+  async waitingAccesses(token: string): Promise<WaitingAccessView[]> {
+    return waitingAccessListSchema.parse(await this.#get(professionalPaths.pending, token)).pending;
+  }
+
+  /** Logs a meal on the patient's diary when the grant allows (033/FR-009). */
+  async writeGrantedDiary(token: string, id: string, input: MealLogInput): Promise<void> {
+    const path = catalogPath(professionalPaths.writeDiary, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedPlan(
+    token: string,
+    id: string,
+    input: import('./professional').ProfessionalPlanWrite,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writePlan, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedBody(
+    token: string,
+    id: string,
+    input: import('./professional').ProfessionalBodyWrite,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeBody, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedRecord(
+    token: string,
+    id: string,
+    input: import('./nutrition').DayCheckIn,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeRecord, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedAssessment(
+    token: string,
+    id: string,
+    input: import('./nutrition').AssessmentInput,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeAssessment, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
   }
 
   async grantedSection(

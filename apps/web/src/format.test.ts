@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'bun:test';
 import {
-  EnglishFormat, formatDate, formatDay, formatKg, formatNumber, formatNutrient,
+  beforeEach, describe, expect, it,
+} from 'bun:test';
+import {
+  EnglishFormat, FormatLocale, formatDate, formatDay, formatKg, formatNumber, formatNutrient,
 } from './format';
 
 describe('pt-BR formatting (011/FR-002)', () => {
+  beforeEach(() => {
+    FormatLocale.set('pt');
+  });
+
   it('writes numbers and weights with a comma', () => {
     expect(formatNumber(1359)).toBe('1.359,0');
     expect(formatNumber(130, 0)).toBe('130');
@@ -21,6 +27,10 @@ describe('pt-BR formatting (011/FR-002)', () => {
 });
 
 describe('English formatting (decision 0027)', () => {
+  beforeEach(() => {
+    FormatLocale.set('en');
+  });
+
   it('uses a point and keeps whole hours short', () => {
     expect(EnglishFormat.number(1359)).toBe('1,359.0');
     expect(EnglishFormat.kg(45.1)).toBe('45.1 kg');
@@ -34,6 +44,6 @@ describe('English formatting (decision 0027)', () => {
   });
 
   it('029/FR-003 writes the day of a moment as the member reads it', () => {
-    expect(formatDate(new Date(2026, 11, 4, 23, 59))).toBe('04/12/2026');
+    expect(formatDate(new Date(2026, 11, 4, 23, 59))).toBe('4 Dec 2026');
   });
 });

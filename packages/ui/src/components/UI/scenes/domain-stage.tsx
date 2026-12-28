@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../../ui-locale';
+
 import {
   useEffect, useRef, useState, type KeyboardEvent, type ReactNode,
 } from 'react';
@@ -60,6 +62,7 @@ export function DomainStage({
   poster: ReactNode;
   className?: string;
 }) {
+  const say = useUiSay();
   const host = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLSpanElement>(null);
   const scene = useRef<StageScene | null>(null);
@@ -175,7 +178,7 @@ export function DomainStage({
     <div
       role="application"
       tabIndex={0}
-      aria-label={`${label}. Setas escolhem e aproximam${onOpen ? ', Enter abre' : ''}, Esc volta.`}
+      aria-label={`${label}. Setas escolhem e aproximam${onOpen ? say(", Enter abre") : ''}, Esc volta.`}
       onKeyDown={press}
       className={cn('relative isolate overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--domain)]', className)}
       data-stage={spec.kind}
@@ -187,10 +190,10 @@ export function DomainStage({
       <div ref={host} className={cn('absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none [mask-composite:intersect] [mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] [&>canvas]:block', !live && 'pointer-events-none opacity-0')} />
       <span ref={tag} hidden aria-hidden className="pointer-events-none absolute left-0 top-0 max-w-60 truncate rounded-full border border-[var(--domain)] bg-background/90 px-3 py-1 text-sm font-semibold text-foreground" />
       {live ? (
-        <div className="absolute bottom-3 right-3 flex gap-2 max-md:right-16" role="group" aria-label="Câmera">
-          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label="Afastar" onClick={() => scene.current?.zoom(1 / 1.35)}><Minus className="size-4" aria-hidden /></button>
-          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label="Aproximar" onClick={() => scene.current?.zoom(1.35)}><Plus className="size-4" aria-hidden /></button>
-          <button type="button" className={control} aria-label="Voltar a câmera" onClick={() => { scene.current?.reset(); if (spec.kind !== 'domains') onPick?.(null); }}><RotateCcw className="size-4" aria-hidden /></button>
+        <div className="absolute bottom-3 right-3 flex gap-2 max-md:right-16" role="group" aria-label={say("Câmera")}>
+          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say("Afastar")} onClick={() => scene.current?.zoom(1 / 1.35)}><Minus className="size-4" aria-hidden /></button>
+          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say("Aproximar")} onClick={() => scene.current?.zoom(1.35)}><Plus className="size-4" aria-hidden /></button>
+          <button type="button" className={control} aria-label={say("Voltar a câmera")} onClick={() => { scene.current?.reset(); if (spec.kind !== 'domains') onPick?.(null); }}><RotateCcw className="size-4" aria-hidden /></button>
         </div>
       ) : null}
     </div>

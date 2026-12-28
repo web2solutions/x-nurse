@@ -8,6 +8,7 @@ import {
 import { api } from '../api';
 import { Skeleton } from '../skeletons';
 import { useToken } from './training-hooks';
+import { say } from '../say';
 
 const statusLabels: Record<Follow['status'], string> = {
   pending: 'pendente',
@@ -98,8 +99,8 @@ export function TrainingSocialPage() {
   const incomingList = () => {
     if (follows.isPending) {
       return (
-        <div role="status" aria-label="Carregando seguidores…" className="space-y-2">
-          <span className="sr-only">Carregando seguidores…</span>
+        <div role="status" aria-label={say('Carregando seguidores…')} className="space-y-2">
+          <span className="sr-only">{say('Carregando seguidores…')}</span>
           {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
         </div>
       );
@@ -114,7 +115,7 @@ export function TrainingSocialPage() {
               className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
             >
               <span className="flex-1 font-mono text-xs" title={follow.followerId}>
-                {`Seguidor ····${follow.followerId.slice(-4)}`}
+                {`${say('Seguidor ····')}${follow.followerId.slice(-4)}`}
               </span>
               <Badge variant={follow.blockedAt ? 'danger' : 'default'}>
                 {follow.blockedAt ? 'bloqueado' : statusLabels[follow.status]}
@@ -127,7 +128,7 @@ export function TrainingSocialPage() {
                     data-testid={`accept-follow-${follow.followerId}`}
                     onClick={() => answer.mutate({ followId: follow.id, verdict: 'accepted' })}
                   >
-                    Aceitar
+                    {say('Aceitar')}
                   </Button>
                   <Button
                     size="sm"
@@ -135,7 +136,7 @@ export function TrainingSocialPage() {
                     data-testid={`reject-follow-${follow.followerId}`}
                     onClick={() => answer.mutate({ followId: follow.id, verdict: 'rejected' })}
                   >
-                    Recusar
+                    {say('Recusar')}
                   </Button>
                 </>
               ) : null}
@@ -146,7 +147,7 @@ export function TrainingSocialPage() {
                   data-testid={`revoke-${follow.followerId}`}
                   onClick={() => revoke.mutate(follow.followerId)}
                 >
-                  Revogar
+                  {say('Revogar')}
                 </Button>
               ) : null}
               {follow.blockedAt ? (
@@ -156,7 +157,7 @@ export function TrainingSocialPage() {
                   data-testid={`lift-block-${follow.followerId}`}
                   onClick={() => liftBlock.mutate(follow.followerId)}
                 >
-                  Desbloquear
+                  {say('Desbloquear')}
                 </Button>
               ) : null}
             </li>
@@ -164,14 +165,14 @@ export function TrainingSocialPage() {
         </ul>
       );
     }
-    return <p className="text-sm text-subtle">Ninguém te segue ainda.</p>;
+    return <p className="text-sm text-subtle">{say('Ninguém te segue ainda.')}</p>;
   };
 
   const outgoingList = () => {
     if (follows.isPending) {
       return (
-        <div role="status" aria-label="Carregando quem você segue…" className="space-y-2">
-          <span className="sr-only">Carregando quem você segue…</span>
+        <div role="status" aria-label={say('Carregando quem você segue…')} className="space-y-2">
+          <span className="sr-only">{say('Carregando quem você segue…')}</span>
           {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
         </div>
       );
@@ -186,7 +187,7 @@ export function TrainingSocialPage() {
               className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
             >
               <span className="flex-1 font-mono text-xs" title={follow.authorId}>
-                {`Autor ····${follow.authorId.slice(-4)}`}
+                {`${say('Autor ····')}${follow.authorId.slice(-4)}`}
               </span>
               <Badge variant="default">{statusLabels[follow.status]}</Badge>
               {follow.status === 'accepted' ? (
@@ -196,7 +197,7 @@ export function TrainingSocialPage() {
                   data-testid={`feed-${follow.authorId}`}
                   onClick={() => setAuthorId(follow.authorId)}
                 >
-                  Ver mural
+                  {say('Ver mural')}
                 </Button>
               ) : null}
               {follow.status === 'accepted' || follow.status === 'pending' ? (
@@ -206,7 +207,7 @@ export function TrainingSocialPage() {
                   data-testid={`withdraw-${follow.authorId}`}
                   onClick={() => withdraw.mutate(follow.authorId)}
                 >
-                  Deixar de seguir
+                  {say('Deixar de seguir')}
                 </Button>
               ) : null}
             </li>
@@ -214,22 +215,22 @@ export function TrainingSocialPage() {
         </ul>
       );
     }
-    return <p className="text-sm text-subtle">Você ainda não segue ninguém.</p>;
+    return <p className="text-sm text-subtle">{say('Você ainda não segue ninguém.')}</p>;
   };
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
-        title="Colegas de treino"
-        description="Compartilhe seu código, acompanhe o mural de quem você segue e comente."
+        title={say('Colegas de treino')}
+        description={say('Compartilhe seu código, acompanhe o mural de quem você segue e comente.')}
       />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Seu código</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{say('Seu código')}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="font-mono text-lg" data-testid="follow-code">
-              {preferences.data?.followCode ?? 'Nenhum código ativo'}
+              {preferences.data?.followCode ?? say('Nenhum código ativo')}
             </p>
             <Button
               variant="outline"
@@ -237,16 +238,16 @@ export function TrainingSocialPage() {
               disabled={issueCode.isPending}
               onClick={() => issueCode.mutate()}
             >
-              Gerar novo código
+              {say('Gerar novo código')}
             </Button>
-            <p className="text-xs text-subtle">Ao gerar um novo código, o anterior para de valer.</p>
+            <p className="text-xs text-subtle">{say('Ao gerar um novo código, o anterior para de valer.')}</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Seguir alguém</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{say('Seguir alguém')}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <Label htmlFor="follow-code-input">Código do colega</Label>
+            <Label htmlFor="follow-code-input">{say('Código do colega')}</Label>
             <Input
               id="follow-code-input"
               data-testid="follow-code-input"
@@ -258,22 +259,22 @@ export function TrainingSocialPage() {
               disabled={!code.trim() || request.isPending}
               onClick={() => request.mutate()}
             >
-              Pedir para seguir
+              {say('Pedir para seguir')}
             </Button>
-            {request.isError ? <p role="alert" className="text-sm text-danger">Código inválido.</p> : null}
+            {request.isError ? <p role="alert" className="text-sm text-danger">{say('Código inválido.')}</p> : null}
           </CardContent>
         </Card>
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Pedidos e seguidores</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Pedidos e seguidores')}</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {incomingList()}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Você segue</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Você segue')}</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {outgoingList()}
         </CardContent>
@@ -281,7 +282,7 @@ export function TrainingSocialPage() {
 
       {authorId ? (
         <Card>
-          <CardHeader><CardTitle>Mural</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{say('Mural')}</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {feed.data?.length ? (
               <ul className="space-y-2">
@@ -293,7 +294,7 @@ export function TrainingSocialPage() {
                       className="w-full rounded-lg border border-border p-3 text-left text-sm transition-colors hover:border-primary/40"
                       onClick={() => setPostId(item.id)}
                     >
-                      <p className="font-medium">{item.localDay} · {item.routineTitle ?? 'Sessão livre'}</p>
+                      <p className="font-medium">{item.localDay} · {item.routineTitle ?? say('Sessão livre')}</p>
                       <p className="text-subtle">
                         {item.lines.map((line) => `${line.exerciseName} ${line.setCount}×`).join(' · ')}
                       </p>
@@ -301,7 +302,7 @@ export function TrainingSocialPage() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-subtle">Nada publicado ainda.</p>}
+            ) : <p className="text-sm text-subtle">{say('Nada publicado ainda.')}</p>}
           </CardContent>
         </Card>
       ) : null}
@@ -310,14 +311,14 @@ export function TrainingSocialPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              Publicação de {post.data.post.localDay}
+              {say('Publicação de')} {post.data.post.localDay}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <ul className="space-y-1 text-sm">
               {post.data.post.lines.map((line) => (
                 <li key={line.exerciseName}>
-                  {line.exerciseName}: {line.setCount} séries · repetições {line.reps.join(', ')}
+                  {line.exerciseName}: {line.setCount} {say('séries · repetições')} {line.reps.join(', ')}
                 </li>
               ))}
             </ul>
@@ -327,7 +328,7 @@ export function TrainingSocialPage() {
               data-testid="react-like"
               onClick={() => react.mutate()}
             >
-              <Heart /> {post.data.reacted ? 'Curtido' : 'Curtir'} · {post.data.reactionCount}
+              <Heart /> {post.data.reacted ? say('Curtido') : say('Curtir')} · {post.data.reactionCount}
             </Button>
             <ul className="space-y-2">
               {post.data.comments.map((item) => (
@@ -340,12 +341,12 @@ export function TrainingSocialPage() {
               ))}
             </ul>
             <div className="flex gap-2">
-              <Label htmlFor="comment-input" className="sr-only">Comentário</Label>
+              <Label htmlFor="comment-input" className="sr-only">{say('Comentário')}</Label>
               <Input
                 id="comment-input"
                 data-testid="comment-input"
                 value={comment}
-                placeholder="Escreva um comentário"
+                placeholder={say('Escreva um comentário')}
                 onChange={(event) => setComment(event.target.value)}
               />
               <Button
@@ -353,7 +354,7 @@ export function TrainingSocialPage() {
                 disabled={!comment.trim() || commentMutation.isPending}
                 onClick={() => commentMutation.mutate()}
               >
-                <MessageSquare /> Comentar
+                <MessageSquare /> {say('Comentar')}
               </Button>
             </div>
           </CardContent>

@@ -7,6 +7,7 @@ import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { routineCopy } from './copy';
 import type { Writer } from './use-nutrition';
+import { say } from '../../say';
 
 const { scales } = routineCopy;
 
@@ -23,9 +24,9 @@ export function checkInFacts(record: DayCheckIn): { name: string; value: string 
   return [
     ...scaleKeys.flatMap((key) => {
       const level = record[key];
-      return level === null ? [] : [{ name: scales[key].name, value: `${scales[key].levels[level - 1]!} (${level} de 5)` }];
+      return level === null ? [] : [{ name: scales[key].name, value: `${scales[key].levels[level - 1]!} (${level}${say(' de 5)')}` }];
     }),
-    ...(record.sleepHours === null ? [] : [{ name: 'Sono', value: `${formatNumber(record.sleepHours)} h` }]),
+    ...(record.sleepHours === null ? [] : [{ name: say('Sono'), value: `${formatNumber(record.sleepHours)} h` }]),
   ];
 }
 
@@ -55,7 +56,7 @@ function Scale({ scale, value, onChange }: {
       <legend className="sr-only">{name}</legend>
       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm" aria-hidden>
         <span className="font-medium">{name}</span>
-        <span className="text-muted">{value === null ? 'sem resposta' : levels[value - 1]}</span>
+        <span className="text-muted">{value === null ? say('sem resposta') : levels[value - 1]}</span>
       </div>
       <div className="flex gap-1">
         {levels.map((level, index) => (
@@ -73,7 +74,7 @@ function Scale({ scale, value, onChange }: {
         ))}
       </div>
       {value === null ? null : (
-        <Button variant="link" size="sm" className="h-auto px-0 pt-1 text-xs" aria-label={`Limpar ${name}`} onClick={() => onChange(null)}>Limpar</Button>
+        <Button variant="link" size="sm" className="h-auto px-0 pt-1 text-xs" aria-label={`${say('Limpar ')}${name}`} onClick={() => onChange(null)}>{say('Limpar')}</Button>
       )}
     </fieldset>
   );
@@ -91,7 +92,7 @@ export function CheckIn({ day, act }: {
   );
   const save = (record: DayCheckIn) => {
     act.run((token) => api.saveCheckIn(token, record).then(() => ({
-      text: 'Como foi o dia: salvo',
+      text: say('Como foi o dia: salvo'),
       undo: async (bearer) => { await api.saveCheckIn(bearer, saved ?? blank(day.localDay)); },
     }))).then((reason) => {
       act.onFailure(reason);
@@ -100,15 +101,15 @@ export function CheckIn({ day, act }: {
   };
   return (
     <Card className="p-4 sm:p-5">
-      <section aria-label="Como foi o dia" data-testid="check-in" className="space-y-4">
+      <section aria-label={say('Como foi o dia')} data-testid="check-in" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">Como foi o dia</h2>
-            <p className="text-xs text-muted">{`Fome, disposição, digestão e sono. ${routineCopy.privacy}`}</p>
+            <h2 className="text-base font-semibold">{say('Como foi o dia')}</h2>
+            <p className="text-xs text-muted">{`${say('Fome, disposição, digestão e sono. ')}${routineCopy.privacy}`}</p>
           </div>
           {draft === null ? (
             <Button variant="secondary" size="sm" data-testid="check-in-open" onClick={() => setDraft(saved ?? blank(day.localDay))}>
-              {saved === null ? 'Responder' : 'Mudar'}
+              {saved === null ? say('Responder') : say('Mudar')}
             </Button>
           ) : null}
         </div>
@@ -131,19 +132,19 @@ export function CheckIn({ day, act }: {
                 />
               ))}
               <div>
-                <label htmlFor={`${id}-sleep`} className="mb-1.5 block text-sm font-medium">Horas de sono na noite anterior</label>
-                <Input id={`${id}-sleep`} type="number" inputMode="decimal" min="0" max="24" step="0.5" placeholder="Ex.: 7,5" data-testid="check-in-sleep" value={draft.sleepHours ?? ''} onChange={(event) => change({ sleepHours: event.target.value === '' ? null : Number(event.target.value) })} />
+                <label htmlFor={`${id}-sleep`} className="mb-1.5 block text-sm font-medium">{say('Horas de sono na noite anterior')}</label>
+                <Input id={`${id}-sleep`} type="number" inputMode="decimal" min="0" max="24" step="0.5" placeholder={say('Ex.: 7,5')} data-testid="check-in-sleep" value={draft.sleepHours ?? ''} onChange={(event) => change({ sleepHours: event.target.value === '' ? null : Number(event.target.value) })} />
               </div>
             </div>
             <div>
-              <label htmlFor={`${id}-note`} className="mb-1.5 block text-sm font-medium">Observação</label>
-              <RichText id={`${id}-note`} rows={2} maxLength={500} placeholder="O que marcou o dia" data-testid="check-in-note" value={draft.note} onChange={(note) => change({ note })} />
+              <label htmlFor={`${id}-note`} className="mb-1.5 block text-sm font-medium">{say('Observação')}</label>
+              <RichText id={`${id}-note`} rows={2} maxLength={500} placeholder={say('O que marcou o dia')} data-testid="check-in-note" value={draft.note} onChange={(note) => change({ note })} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={act.busy} data-testid="check-in-save">Salvar</Button>
-              <Button variant="ghost" onClick={() => setDraft(null)}>Cancelar</Button>
+              <Button type="submit" disabled={act.busy} data-testid="check-in-save">{say('Salvar')}</Button>
+              <Button variant="ghost" onClick={() => setDraft(null)}>{say('Cancelar')}</Button>
               {saved === null ? null : (
-                <Button variant="ghost" className="ml-auto" disabled={act.busy} data-testid="check-in-clear" onClick={() => save(blank(day.localDay))}>Apagar respostas</Button>
+                <Button variant="ghost" className="ml-auto" disabled={act.busy} data-testid="check-in-clear" onClick={() => save(blank(day.localDay))}>{say('Apagar respostas')}</Button>
               )}
             </div>
           </form>

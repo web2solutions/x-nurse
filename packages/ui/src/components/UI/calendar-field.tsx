@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../cn';
 import { dayAsMask, dayFromTyped } from '../../calendar-mask';
+import { useUiDate, useUiLocale, useUiSay } from '../../ui-locale';
 
 const field = 'w-full min-w-0 rounded-lg border border-input bg-surface px-3 text-sm placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-primary aria-invalid:border-danger';
 
@@ -10,11 +11,10 @@ const iso = /^\d{4}-\d{2}-\d{2}$/u;
 
 export { dayAsMask, dayFromTyped };
 
-const monthLabel = (year: number, month: number) => (
-  new Date(Date.UTC(year, month, 1)).toLocaleDateString('pt-BR', {
-    month: 'long', year: 'numeric', timeZone: 'UTC',
-  })
-);
+const weekdays = {
+  pt: ['seg', 'ter', 'qua', 'qui', 'sex', "sáb", 'dom'],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+} as const;
 
 /**
  * A day field with a typed mask and a calendar. The stored value stays YYYY-MM-DD.
@@ -36,6 +36,9 @@ export function CalendarField({
   'data-testid'?: string;
   'aria-label'?: string;
 }) {
+  const say = useUiSay();
+  const locale = useUiLocale();
+  const date = useUiDate();
   const root = useRef<HTMLDivElement>(null);
   const [inner, setInner] = useState(defaultValue);
   const day = value ?? inner;
@@ -98,12 +101,12 @@ export function CalendarField({
         max={max}
         inputMode="numeric"
         autoComplete="off"
-        placeholder="DD/MM/AAAA"
+        placeholder={say("DD/MM/AAAA")}
         className={cn(field, 'h-10')}
         value={text}
         onFocus={() => setOpen(true)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') {
+          if (event.key === "Escape") {
             setOpen(false);
           }
         }}
@@ -139,9 +142,9 @@ export function CalendarField({
                   : { year: current.year, month: current.month - 1 }
               ))}
             >
-              Mês anterior
+              {say('Mês anterior')}
             </button>
-            <p className="text-sm font-medium first-letter:uppercase">{monthLabel(cursor.year, cursor.month)}</p>
+            <p className="text-sm font-medium first-letter:uppercase">{date(new Date(Date.UTC(cursor.year, cursor.month, 1)), { month: 'long', year: 'numeric', timeZone: 'UTC' })}</p>
             <button
               type="button"
               className="rounded-md px-2 py-1 text-sm hover:bg-elevated"
@@ -151,11 +154,11 @@ export function CalendarField({
                   : { year: current.year, month: current.month + 1 }
               ))}
             >
-              Próximo mês
+              {say('Próximo mês')}
             </button>
           </div>
           <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
-            {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((label) => <span key={label}>{label}</span>)}
+            {weekdays[locale].map((label) => <span key={label}>{label}</span>)}
             {cells.map((candidate, index) => (
               candidate === '' ? <span key={`empty-${index}`} /> : (
                 <button
@@ -177,7 +180,7 @@ export function CalendarField({
               )
             ))}
           </div>
-          <button type="button" className="mt-2 text-sm text-muted" onClick={() => setOpen(false)}>Fechar calendário</button>
+          <button type="button" className="mt-2 text-sm text-muted" onClick={() => setOpen(false)}>{say('Fechar calendário')}</button>
         </div>
       ) : null}
     </div>

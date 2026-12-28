@@ -102,22 +102,31 @@ describe('024/FR-006 professional granted sections', () => {
   test('024/AC-006.2 renders every granted section, filled and empty', async () => {
     FrontEndCoverage.ensureDom();
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+    const { default: FormatLocale } = await import('./format');
+    FormatLocale.set('pt');
     const { act } = await import('react');
     const { createRoot } = await import('react-dom/client');
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
     const expected = [
-      'Arroz branco', 'No food logged this week.',
-      '82.0 cm', 'No weight or measurement in the last 180 days.',
-      'Frango', 'No meal planned this week.',
-      'Treino leve.', 'No daily check-in this week.',
-      'Acompanhar o peso.', 'The person has not filled in the assessment yet.',
+      'Arroz branco', 'Nenhum alimento registrado nesta semana.',
+      '82,0 cm', 'Nenhum peso ou medida nos últimos 180 dias.',
+      'Frango', 'Nenhuma refeição planejada nesta semana.',
+      'Treino leve.', 'Nenhum check-in diário nesta semana.',
+      'Acompanhar o peso.', 'A pessoa ainda não preencheu a avaliação.',
     ];
     await filled.reduce(async (previous, content, index) => {
       await previous;
       await act(async () => {
-        root.render(createElement(GrantedContent, { content }));
+        root.render(createElement(GrantedContent, {
+          content,
+          personId: 'person-1',
+          token: 'token',
+          today: '2026-12-20',
+          writable: false,
+          onWritten: () => {},
+        }));
       });
       const text = expected[index];
       if (!text) throw new Error(`Missing expectation for ${content.section}.`);

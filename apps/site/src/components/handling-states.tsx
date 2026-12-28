@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DiscardDate, publishedSentences } from '@x-nurse/ui/guide';
+import { useSiteLocale, useSiteSay } from './site-locale-provider';
+import { siteLower } from '../lib/site-say';
 
 type Face = 'sealed' | 'mixed';
 
@@ -41,26 +43,29 @@ function clockClass(text: string): string {
 }
 
 /** A token already written in the sentence, used as the cell's figure. */
-function noteLead(text: string): string {
+function noteLead(text: string, locale: 'en' | 'pt'): string {
   const ratio = text.match(/(\d+)\s*:\s*(\d+)/u);
   if (ratio) return `${ratio[1]}:${ratio[2]}`;
   const measure = text.match(/\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(?:mg|mcg|%|semanas?|dias?|meses)/iu);
   if (measure) return measure[0].replace(/\s+/gu, ' ').trim();
   const when = text.match(/noite|manhã|jejum/iu);
-  if (when) return when[0].toLocaleLowerCase('pt-BR');
+  if (when) return siteLower(locale, when[0]);
   return '';
 }
 
-function noteHandle(text: string): string {
-  return noteLead(text) || text.split(/\s+/u).slice(0, 2).join(' ');
+function noteHandle(text: string, locale: 'en' | 'pt'): string {
+  return noteLead(text, locale) || text.split(/\s+/u).slice(0, 2).join(' ');
 }
 
 function NoteList({ notes, className }: { notes: string[]; className?: string }) {
+  const say = useSiteSay();
+  const locale = useSiteLocale();
+
   const [picked, setPicked] = useState(0);
   if (!notes.length) return null;
   const index = Math.min(picked, notes.length - 1);
   const note = notes[index] ?? '';
-  const lead = noteLead(note);
+  const lead = noteLead(note, locale);
   if (notes.length === 1) {
     return (
       <div className={className ?? ''}>
@@ -73,7 +78,7 @@ function NoteList({ notes, className }: { notes: string[]; className?: string })
   }
   return (
     <div className={className ?? ''}>
-      <div role="tablist" aria-label="Notas do registro" className="flex flex-wrap gap-1">
+      <div role="tablist" aria-label={say('Notas do registro')} className="flex flex-wrap gap-1">
         {notes.map((item, itemIndex) => (
           <button
             key={item}
@@ -85,7 +90,7 @@ function NoteList({ notes, className }: { notes: string[]; className?: string })
             className="min-h-9 rounded-lg border border-border px-2 text-left text-[11px] aria-selected:border-accent aria-selected:bg-accent/10"
           >
             <span className="font-mono text-[10px] text-muted">{itemIndex + 1}</span>
-            <span className="ml-1 font-medium">{noteHandle(item)}</span>
+            <span className="ml-1 font-medium">{noteHandle(item, locale)}</span>
           </button>
         ))}
       </div>
@@ -101,6 +106,8 @@ function NoteList({ notes, className }: { notes: string[]; className?: string })
 export function HandlingStates({
   caption, aside, sealed, mixed, temperature, note, minDays, maxDays, why,
 }: HandlingProps) {
+  const say = useSiteSay();
+
   const hasSealed = sealed.length > 0;
   const hasMixed = Boolean(mixed || temperature || note || maxDays);
   const root = useRef<HTMLDivElement>(null);
@@ -117,7 +124,7 @@ export function HandlingStates({
   if (!hasSealed && !hasMixed && !caption && !aside) {
     return (
       <p className="text-sm leading-relaxed">
-        O registro não traz um aviso específico além do aviso geral.
+        {say('O registro não traz um aviso específico além do aviso geral.')}
       </p>
     );
   }
@@ -129,7 +136,7 @@ export function HandlingStates({
       className="scroll-mt-40 space-y-3"
     >
       {hasSealed || hasMixed ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Estado do frasco">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={say('Estado do frasco')}>
           {hasSealed ? (
             <button
               type="button"
@@ -137,7 +144,7 @@ export function HandlingStates({
               className={tone(face === 'sealed')}
               onClick={() => setPicked('sealed')}
             >
-              Lacrado
+              {say('Lacrado')}
             </button>
           ) : null}
           {hasMixed ? (
@@ -147,7 +154,7 @@ export function HandlingStates({
               className={tone(face === 'mixed')}
               onClick={() => setPicked('mixed')}
             >
-              Reconstituído
+              {say('Reconstituído')}
             </button>
           ) : null}
         </div>
@@ -168,7 +175,7 @@ export function HandlingStates({
               {note ? <p className="text-sm leading-relaxed">{note}</p> : null}
               {maxDays && why ? (
                 <p className="text-sm leading-relaxed text-muted">
-                  <strong className="text-foreground">Por que este prazo. </strong>
+                  <strong className="text-foreground">{say('Por que este prazo.')} </strong>
                   {why}
                 </p>
               ) : null}

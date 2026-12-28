@@ -1,0 +1,247 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { origins } from './origins';
+import {
+  api, bearer, db, memberToken, newEmail, readDay, resetAttempts, signUpMember,
+} from './nutrition-support';
+import { publishProduct } from './support';
+import { memberPassword } from './training-support';
+
+// 032: English and Portuguese on the customer area and the public site.
+// Real screen, real API, real Postgres.
+
+const { site } = origins;
+
+async function scan(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((animation) => (
+      animation.finished.catch(() => undefined)
+    )));
+  });
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
+  expect(await page.evaluate(() => (
+    document.documentElement.scrollWidth - document.documentElement.clientWidth
+  ))).toBeLessThanOrEqual(0);
+}
+
+test.beforeEach(async () => {
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+});
+
+async function signOutIfNeeded(page: import('@playwright/test').Page): Promise<void> {
+  await page.goto('/hoje');
+  const email = page.getByTestId('signed-in-email');
+  if (await email.isVisible().catch(() => false)) {
+    await page.getByRole('button', { name: /^(Sair|Sign out)$/u }).click();
+    await expect(page).toHaveURL(/\/entrar$/u);
+  }
+}
+
+async function signIn(page: import('@playwright/test').Page, email: string): Promise<void> {
+  await page.goto('/entrar');
+  await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
+  await page.getByLabel(/^(Senha|Password)$/u).fill(memberPassword);
+  await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
+  await expect(page).toHaveURL(/\/hoje$/u, { timeout: 20_000 });
+}
+
+test('AC-001.1 AC-001.2 AC-008.1 the shell selector switches Hoje and keeps the session', async ({ page, request }) => {
+  const email = newEmail('language');
+  await signUpMember(request, email);
+  await signIn(page, email);
+  await page.goto('/hoje');
+  await expect(page.getByTestId('language-selector')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Hoje', exact: true }).first()).toBeVisible();
+
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Today', exact: true }).first()).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByTestId('signed-in-email')).toBeVisible();
+
+  await page.getByTestId('language-selector').getByRole('button', { name: 'PT' }).click();
+  await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+});
+
+test('AC-002.1 AC-002.2 a signed-in choice survives reload and the next sign-in', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  await signOutIfNeeded(page);
+  const email = newEmail('language-keep');
+  await signUpMember(request, email);
+  const token = await memberToken(request, email);
+  await signIn(page, email);
+  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/hoje');
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.getByTestId('language-selector').getByRole('button', { name: 'EN' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (
+    (await (await request.get(`${api}/v1/app/language`, { headers: bearer(token) })).json() as { language: string }).language
+  ), { timeout: 15_000 }).toBe('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: /^(Sair|Sign out)$/u }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+  await signIn(page, email);
+  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/hoje');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 20_000 });
+});
+
+test('AC-004.1 AC-006.1 the site switch keeps the catalog page and declares the alternate', async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const published = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: null,
+  });
+  try {
+    await page.goto(`${site}/pt/peptides`, { timeout: 60_000, waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('language-selector')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    await page.getByTestId('language-selector').getByRole('link', { name: 'EN' }).click();
+    await expect(page).toHaveURL(/\/en\/peptides/u);
+    await expect(page.getByTestId('language-selector')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/peptides$/u);
+    await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/peptides$/u);
+    await page.goto(`${site}/en/peptides/compare/5-amino-1mq-vs-ace-031`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/peptides\/compare\/5-amino-1mq-vs-ace-031$/u);
+    await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/peptides\/compare\/5-amino-1mq-vs-ace-031$/u);
+    await page.goto(`${site}/en/stacks/aesthetic-lean-bulk-sarm`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/stacks\/aesthetic-lean-bulk-sarm$/u);
+    await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/stacks\/aesthetic-lean-bulk-sarm$/u);
+  } finally {
+    await published.archive();
+  }
+});
+
+test('AC-005.1 a first visit follows the browser language and falls back to English', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const portuguese = await browser.newContext({ locale: 'pt-BR' });
+  const other = await browser.newContext({ locale: 'fr-FR' });
+  try {
+    const ptPage = await portuguese.newPage();
+    await ptPage.goto(`${site}/`, { timeout: 60_000, waitUntil: 'domcontentloaded' });
+    await expect(ptPage).toHaveURL(/\/pt\/?$/u, { timeout: 60_000 });
+    await expect(ptPage.getByTestId('language-selector')).toBeVisible({ timeout: 60_000 });
+    const enPage = await other.newPage();
+    await enPage.goto(`${site}/`, { timeout: 60_000, waitUntil: 'domcontentloaded' });
+    await expect(enPage).toHaveURL(/\/en\/?$/u, { timeout: 60_000 });
+    await expect(enPage.getByTestId('language-selector')).toBeVisible({ timeout: 60_000 });
+    const cookies = await enPage.context().cookies();
+    expect(cookies.some((cookie) => /lang|locale|language/iu.test(cookie.name))).toBe(false);
+  } finally {
+    await portuguese.close();
+    await other.close();
+  }
+});
+
+test('AC-003.1 AC-003.2 dates, decimals, and typed food names follow the language rules', async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const email = newEmail('language-format');
+  await signUpMember(request, email);
+  const token = await memberToken(request, email);
+  const typed = `Nome digitado ${Date.now()}`;
+  const own = await request.post(`${api}/v1/app/nutrition/own-foods`, {
+    headers: bearer(token),
+    data: {
+      name: typed,
+      brand: null,
+      portionGrams: 100,
+      values: {
+        calories: 120,
+        protein: 10,
+        carbohydrate: 12,
+        fat: 3,
+        fiber: null,
+        sodium: null,
+        calcium: null,
+      },
+    },
+  });
+  expect(own.status()).toBe(201);
+  const ownId = (await own.json() as { ownFoodId: string | null }).ownFoodId;
+  expect(ownId).toEqual(expect.any(String));
+  if (ownId === null) {
+    throw new Error('Own food create returned no ownFoodId');
+  }
+  const { today } = await readDay(request, token);
+  expect((await request.post(`${api}/v1/app/nutrition/diary/meals`, {
+    headers: bearer(token),
+    data: {
+      localDay: today,
+      mealSlot: 'lunch',
+      eatenAt: null,
+      items: [{
+        foodId: null, ownFoodId: ownId, quantity: 100.5, unit: 'g',
+      }],
+    },
+  })).status()).toBe(201);
+  await signIn(page, email);
+  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/nutricao');
+  await expect(page.locator('[data-testid^="diary-open-"]').filter({ hasText: typed })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('100,5 g').first()).toBeVisible();
+  await page.getByTestId('day-previous').click();
+  const portugueseDay = page.getByTestId('nutrition-day-title');
+  await expect(portugueseDay).not.toHaveText('Hoje');
+  const portugueseTitle = await portugueseDay.innerText();
+
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 20_000 });
+  await expect(page.getByTestId('nutrition-day-title')).not.toHaveText(portugueseTitle, { timeout: 20_000 });
+  await page.getByTestId('day-today').click();
+  await expect(page.getByTestId('nutrition-day-title')).toHaveText('Today', { timeout: 20_000 });
+  await expect(page.locator('[data-testid^="diary-open-"]').filter({ hasText: typed })).toBeVisible();
+  await expect(page.getByText('100.5 g').first()).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('AC-007.1 a missing translation falls back and the rest of the page stays in the chosen language', async ({ page, request }) => {
+  const email = newEmail('language-fallback');
+  await signUpMember(request, email);
+  await signIn(page, email);
+  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/hoje');
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByTestId('language-selector')).toContainText('Idioma desta área');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const email = newEmail('language-a11y');
+  await signUpMember(request, email);
+  await signIn(page, email);
+  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+  await page.goto('/hoje');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByTestId('language-selector')).toBeVisible();
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await scan(page);
+
+  await page.goto(`${site}/pt/peptides`);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByTestId('language-selector')).toBeVisible();
+  await page.getByTestId('language-selector').getByRole('link', { name: 'EN' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/en\/peptides/u);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await scan(page);
+});

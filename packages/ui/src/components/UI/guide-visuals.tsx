@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import { useId, useState } from 'react';
 import {
   ClipboardCheck, Droplets, FlaskConical, ShieldCheck, Snowflake, Syringe,
@@ -16,8 +18,9 @@ import {
 
 /** Editorial diagram of the preparation: sealed powder, diluent down the glass, clear solution, syringe. */
 export function PreparationArt() {
+  const say = useUiSay();
   const id = useId().replace(/[^a-zA-Z0-9_-]/gu, '');
-  return <GuidePhoto mediaKey="prep-reconstitution"><svg viewBox="0 0 360 160" className="h-full max-w-full" role="img" aria-label="Frasco com pó, diluente escorrendo pela parede, solução reconstituída e seringa">
+  return <GuidePhoto mediaKey="prep-reconstitution"><svg viewBox="0 0 360 160" className="h-full max-w-full" role="img" aria-label={say("Frasco com pó, diluente escorrendo pela parede, solução reconstituída e seringa")}>
     <defs><linearGradient id={`${id}-flow`} x1="0" x2="1"><stop stopColor="#38bdf8" stopOpacity=".2" /><stop offset="1" stopColor="#38bdf8" /></linearGradient></defs>
     <VialArt mixed={false} x={8} y={4} width={84} height={148} />
     <path d="M100 80h44" stroke={`url(#${id}-flow)`} strokeWidth="3" strokeLinecap="round" /><path d="m138 72 9 8-9 8" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
@@ -28,7 +31,8 @@ export function PreparationArt() {
 }
 
 export function MaterialsGrid({ materials }: { materials: string[] }) {
-  return <ul className="guide-fill-3 !gap-3" aria-label="Materiais descritos">
+  const say = useUiSay();
+  return <ul className="guide-fill-3 !gap-3" aria-label={say("Materiais descritos")}>
     {materials.map((material, index) => {
       let Icon = FlaskConical;
       if (/seringa|syringe/iu.test(material)) Icon = Syringe;
@@ -44,25 +48,26 @@ export function StorageWidget({ temperature, sealedDays, mixedDays, sealedText, 
   temperature?: string; sealedDays?: number | null; mixedDays?: number | null;
   sealedText?: string; mixedText?: string; content?: string;
 }) {
+  const say = useUiSay();
   const [state, setState] = useState<'sealed' | 'mixed'>('sealed');
   const days = state === 'sealed' ? sealedDays : mixedDays;
   const publishedText = state === 'sealed' ? sealedText : mixedText;
   return <div className="grid gap-6 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
     <div className="rounded-2xl border border-accent/20 bg-accent/5 p-6">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Estado do produto">
-        <button type="button" aria-pressed={state === 'sealed'} onClick={() => setState('sealed')} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">Lacrado</button>
-        <button type="button" aria-pressed={state === 'mixed'} onClick={() => setState('mixed')} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">Reconstituído</button>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={say("Estado do produto")}>
+        <button type="button" aria-pressed={state === 'sealed'} onClick={() => setState('sealed')} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{say("Lacrado")}</button>
+        <button type="button" aria-pressed={state === 'mixed'} onClick={() => setState('mixed')} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{say("Reconstituído")}</button>
       </div>
       <div className="my-5 flex items-end justify-center gap-6">
-        <GuidePhoto mediaKey={state === 'sealed' ? 'vial-powder' : 'vial-mixed'} className="w-32"><VialArt mixed={state === 'mixed'} fill={0.55} className="h-40" label={state === 'sealed' ? 'Frasco lacrado com o pó no fundo' : 'Frasco com a solução reconstituída'} /></GuidePhoto>
+        <GuidePhoto mediaKey={state === 'sealed' ? 'vial-powder' : 'vial-mixed'} className="w-32"><VialArt mixed={state === 'mixed'} fill={0.55} className="h-40" label={state === 'sealed' ? say("Frasco lacrado com o pó no fundo") : say("Frasco com a solução reconstituída")} /></GuidePhoto>
         {sealedDays && mixedDays ? <div className="flex h-36 items-end gap-2" aria-hidden>
           {[sealedDays, mixedDays].map((value, index) => <div key={index} className="flex w-7 flex-col items-center gap-1"><span className="font-mono text-[10px] text-muted">{value}d</span><span className={`w-full rounded-t-md ${index === (state === 'sealed' ? 0 : 1) ? 'bg-accent' : 'bg-border'}`} style={{ height: `${Math.max(6, (value / Math.max(sealedDays, mixedDays)) * 100)}px` }} /></div>)}
         </div> : null}
       </div>
-      <div aria-live="polite"><p className="text-xs text-muted">{state === 'sealed' ? 'Prazo lacrado informado' : 'Prazo após reconstituição informado'}</p><p className="mt-2 font-mono text-2xl font-semibold">{days === null || days === undefined ? publishedText || 'Consulte o rótulo' : `${days} dias`}</p></div>
-      {temperature ? <p className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-sm text-accent"><Snowflake className="size-4 shrink-0" aria-hidden />Temperatura descrita: {temperature}</p> : null}
+      <div aria-live="polite"><p className="text-xs text-muted">{state === 'sealed' ? say("Prazo lacrado informado") : say("Prazo após reconstituição informado")}</p><p className="mt-2 font-mono text-2xl font-semibold">{days === null || days === undefined ? publishedText || say("Consulte o rótulo") : `${days} dias`}</p></div>
+      {temperature ? <p className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-sm text-accent"><Snowflake className="size-4 shrink-0" aria-hidden />{say("Temperatura descrita:")} {temperature}</p> : null}
     </div>
-    {content ? <div><h3 className="mb-4 text-base font-semibold">Conservação e cuidados</h3><GuideText content={content} /></div> : <p className="self-center text-sm text-muted">Confira os prazos e as condições do registro. A validade do seu item depende também do rótulo e da data de preparo.</p>}
+    {content ? <div><h3 className="mb-4 text-base font-semibold">{say("Conservação e cuidados")}</h3><GuideText content={content} /></div> : <p className="self-center text-sm text-muted">{say("Confira os prazos e as condições do registro. A validade do seu item depende também do rótulo e da data de preparo.")}</p>}
   </div>;
 }
 
@@ -77,6 +82,7 @@ function figureLeft(content: string, rotationShown: boolean): string {
 }
 
 export function TechniqueWidget({ content, additional }: { content: string; additional?: string }) {
+  const say = useUiSay();
   const all = `${content} ${additional ?? ''}`;
   const areas = applicationAreas(all);
   const named = bodySites(all);
@@ -102,24 +108,24 @@ export function TechniqueWidget({ content, additional }: { content: string; addi
   const leftover = areas.length ? figureLeft(content, rotation) : '';
   const sideButton = 'min-h-9 rounded-lg px-3 text-xs aria-pressed:bg-accent/15 aria-pressed:text-accent';
   const figureLabel = subcutaneous
-    ? 'Áreas documentadas para aplicação subcutânea'
-    : 'Locais citados no registro';
+    ? say("Áreas documentadas para aplicação subcutânea")
+    : say("Locais citados no registro");
   const viewCard = (view: BodySide, list: ApplicationArea[]) => (
     <div className="rounded-2xl border border-border bg-background/50 p-4">
-      <p className="mb-2 text-center text-xs font-medium text-foreground">{view === 'frente' ? 'Frente' : 'Costas'}</p>
+      <p className="mb-2 text-center text-xs font-medium text-foreground">{view === 'frente' ? say("Frente") : say("Costas")}</p>
       <GuidePhoto mediaKey={view === 'frente' ? 'body-front' : 'body-back'}>
-        <AnatomyFigure view={view} className="h-72" label={`${figureLabel}, vista ${view === 'frente' ? 'da frente' : 'das costas'}`} sites={marksFor(list)} />
+        <AnatomyFigure view={view} className="h-72" label={`${figureLabel}, vista ${view === 'frente' ? say("da frente") : say("das costas")}`} sites={marksFor(list)} />
       </GuidePhoto>
-      <ul className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label={view === 'frente' ? 'Áreas da frente' : 'Áreas das costas'}>
-        {list.map((region) => <li key={region.label} className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">{region.label}{region.cited ? ' · citado' : ''}</li>)}
+      <ul className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label={view === 'frente' ? say("Áreas da frente") : say("Áreas das costas")}>
+        {list.map((region) => <li key={region.label} className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">{say(region.label)}{region.cited ? say(" · citado") : ''}</li>)}
       </ul>
     </div>
   );
   return <div className="grid gap-6 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
     <div className="space-y-4">
       {bothSides ? <div className="space-y-3">
-        <div className="flex justify-center gap-1 lg:hidden" role="group" aria-label="Vista do corpo">
-          {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? 'Frente' : 'Costas'}</button>)}
+        <div className="flex justify-center gap-1 lg:hidden" role="group" aria-label={say("Vista do corpo")}>
+          {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? say("Frente") : say("Costas")}</button>)}
         </div>
         <div className="hidden gap-3 lg:grid lg:grid-cols-2">
           {viewCard('frente', areas.filter((site) => site.side === 'frente'))}
@@ -127,40 +133,41 @@ export function TechniqueWidget({ content, additional }: { content: string; addi
         </div>
         <div className="lg:hidden">{viewCard(side, areas.filter((site) => site.side === side))}</div>
       </div> : <div className="rounded-2xl border border-border bg-background/50 p-5">
-        {hasBack ? <div className="mb-3 flex justify-center gap-1" role="group" aria-label="Vista do corpo">
-          {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? 'Frente' : 'Costas'}</button>)}
+        {hasBack ? <div className="mb-3 flex justify-center gap-1" role="group" aria-label={say("Vista do corpo")}>
+          {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? say("Frente") : say("Costas")}</button>)}
         </div> : null}
         <GuidePhoto mediaKey={side === 'frente' ? 'body-front' : 'body-back'}><AnatomyFigure view={side} className="h-72" label={figureLabel} sites={marksFor(shown)} /></GuidePhoto>
       </div>}
-      <p className="text-center text-[11px] text-muted">{subcutaneous ? 'As cinco áreas documentadas para aplicação subcutânea. O preenchido é o local citado no registro; o tracejado é a mesma via, nos dois lados do corpo.' : 'Ilustração dos locais citados · sem registro pessoal'}</p>
+      <p className="text-center text-[11px] text-muted">{subcutaneous ? say("As cinco áreas documentadas para aplicação subcutânea. O preenchido é o local citado no registro; o tracejado é a mesma via, nos dois lados do corpo.") : say("Ilustração dos locais citados · sem registro pessoal")}</p>
     </div>
     <div className="min-w-0">
-      {areas.length ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={subcutaneous ? 'Áreas documentadas para aplicação subcutânea' : 'Locais citados'}>{areas.map((region) => <button key={region.label} type="button" onClick={() => pick(region)} aria-pressed={selected === region.label} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{region.label}{region.cited && subcutaneous ? <span className="ml-1.5 text-[10px] text-accent">citado</span> : null}</button>)}</div> : null}
-      {selected ? <p className="mb-4 text-sm text-accent" role="status">{selected} destacado na ilustração.</p> : null}
-      {rotation ? <ol className="mb-4 flex flex-wrap gap-2 text-xs text-muted" aria-label="Ordem de rodízio na ordem do texto">
-        {named.map((region, index) => <li key={region.label} className="rounded-full border border-border px-3 py-1"><span className="font-mono text-accent">{index + 1}</span> {region.label}</li>)}
+      {areas.length ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={subcutaneous ? say("Áreas documentadas para aplicação subcutânea") : say("Locais citados")}>{areas.map((region) => <button key={region.label} type="button" onClick={() => pick(region)} aria-pressed={selected === region.label} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{say(region.label)}{region.cited && subcutaneous ? <span className="ml-1.5 text-[10px] text-accent">{say("citado")}</span> : null}</button>)}</div> : null}
+      {selected ? <p className="mb-4 text-sm text-accent" role="status">{say(selected)} {say("destacado na ilustração.")}</p> : null}
+      {rotation ? <ol className="mb-4 flex flex-wrap gap-2 text-xs text-muted" aria-label={say("Ordem de rodízio na ordem do texto")}>
+        {named.map((region, index) => <li key={region.label} className="rounded-full border border-border px-3 py-1"><span className="font-mono text-accent">{index + 1}</span> {say(region.label)}</li>)}
       </ol> : null}
       {areas.length ? (
         leftover ? <p className="text-sm leading-relaxed">{leftover}</p> : null
       ) : <GuideText content={content} />}
       {angles.length ? <div className="mt-5 max-w-xl"><GuidePhoto mediaKey="skin-section"><SkinSection angles={angles} /></GuidePhoto></div> : null}
-      {additional && additional !== content ? <div className="mt-4"><GuideDisclosure title="Etapas descritas no registro" content={additional} /></div> : null}
+      {additional && additional !== content ? <div className="mt-4"><GuideDisclosure title={say("Etapas descritas no registro")} content={additional} /></div> : null}
     </div>
   </div>;
 }
 
 export function PublishedRows({ rows, title }: { rows: Record<string, string | number | null>[]; title: string }) {
+  const say = useUiSay();
   const [selected, setSelected] = useState(0);
   const row = rows[Math.min(selected, rows.length - 1)];
   if (!row) return null;
   const known: Record<string, string> = {
-    vial: 'Apresentação', ml: 'Diluente (mL)', concentration: 'Concentração', name: 'Faixa',
-    dose: 'Quantidade descrita', frequency: 'Frequência descrita', route: 'Via descrita',
-    duration: 'Duração descrita', sourceType: 'Classificação', note: 'Observação',
+    vial: say("Apresentação"), ml: say("Diluente (mL)"), concentration: say("Concentração"), name: say("Faixa"),
+    dose: say("Quantidade descrita"), frequency: say("Frequência descrita"), route: say("Via descrita"),
+    duration: say("Duração descrita"), sourceType: say("Classificação"), note: say("Observação"),
   };
   const translated: Record<string, string> = {
-    community: 'Relato da comunidade', Beginner: 'Iniciante', Moderate: 'Moderada',
-    Aggressive: 'Avançada', Daily: 'Diária', subcutaneous: 'Subcutânea',
+    community: say("Relato da comunidade"), Beginner: say("Iniciante"), Moderate: say("Moderada"),
+    Aggressive: say("Avançada"), Daily: say("Diária"), subcutaneous: say("Subcutânea"),
   };
   const show = (key: string, value: string) => {
     const text = translated[value] ?? value;
@@ -182,6 +189,6 @@ export function PublishedRows({ rows, title }: { rows: Record<string, string | n
         </button>;
       })}
     </div>
-    <dl className="mt-2 divide-y divide-border border-y border-border text-sm" aria-live="polite">{Object.entries(row).filter(([, value]) => value !== null && value !== '').map(([key, value]) => <div key={key} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 py-1.5"><dt className="text-[11px] uppercase text-muted">{known[key] ?? 'Detalhe'}</dt><dd className="break-words">{show(key, String(value))}</dd></div>)}</dl>
+    <dl className="mt-2 divide-y divide-border border-y border-border text-sm" aria-live="polite">{Object.entries(row).filter(([, value]) => value !== null && value !== '').map(([key, value]) => <div key={key} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 py-1.5"><dt className="text-[11px] uppercase text-muted">{known[key] ?? say("Detalhe")}</dt><dd className="break-words">{show(key, String(value))}</dd></div>)}</dl>
   </div>;
 }

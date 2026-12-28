@@ -1,12 +1,15 @@
+import InterfaceCopy from './interface-copy';
+
 export type GuideScalar = string | number | null;
 
 /** An amount in micrograms, with the unit it was published in. */
 export type Dose = { mcg: number; unit: 'mcg' | 'mg'; raw: string };
 export type DoseRange = { min: Dose; max: Dose; raw: string };
 
-/** Portuguese number formatting with at most `digits` decimals. */
+/** Number formatting with at most `digits` decimals. Follows the document language (032/FR-003). */
 export function formatNumber(value: number, digits = 2): string {
-  return Number(value.toFixed(digits)).toLocaleString('pt-BR');
+  const tag = InterfaceCopy.document() === 'en' ? 'en-GB' : 'pt-BR';
+  return Number(value.toFixed(digits)).toLocaleString(tag);
 }
 
 /** Parses published amounts such as `100 mcg`, `1,5 mg` or `100 – 200 mcg`. */

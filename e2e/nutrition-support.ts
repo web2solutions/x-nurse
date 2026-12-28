@@ -9,7 +9,7 @@ import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 
 import {
   api, backoffice, bearer, createOperator, db, type Db,
-  memberToken, newEmail, signUpMember, site, totp,
+  memberPassword, memberToken, newEmail, signUpMember, site, totp,
 } from './training-support';
 
 // Shared helpers of the 008 end-to-end specs: food seeds, the import CLI, operator tokens.
@@ -17,6 +17,7 @@ import {
 export {
   api, backoffice, bearer, db, memberToken, newEmail, signUpMember, site,
 };
+export { ptSite } from './origins';
 export {
   accountId, resetAttempts, shareGroup, createOperator, signInMemberUi, totp,
 } from './training-support';
@@ -213,6 +214,42 @@ export async function inviteProfessional(
   expect(invited.status()).toBe(202);
 }
 
+/** Customer account with an approved professional registration (027). */
+export async function readyProfessional(
+  request: APIRequestContext,
+  email: string,
+  name: string,
+  extra: Record<string, string> = {},
+): Promise<string> {
+  await inviteProfessional(request, email, name, extra);
+  await signUpMember(request, email);
+  const client = await db();
+  try {
+    const approved = await client.query(
+      `UPDATE professional_accounts p
+          SET account_id = a.id,
+              status = 'approved',
+              decided_at = now()
+         FROM accounts a
+        WHERE a.email = p.email AND p.email = $1`,
+      [email],
+    );
+    expect(approved.rowCount).toBe(1);
+  } finally {
+    await client.end();
+  }
+  return memberToken(request, email);
+}
+
+/** Signs a professional in on the customer screen (032/FR-001, 033). */
+export async function signInProfessionalUi(page: Page, email: string): Promise<void> {
+  await page.goto('/entrar');
+  await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
+  await page.getByLabel(/^(Senha|Password)$/u, { exact: true }).fill(memberPassword);
+  await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
+  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+}
+
 /** The bearer token of an operator signed in through the admin route (003/FR-002). */
 export async function operatorToken(request: APIRequestContext, email: string): Promise<string> {
   const res = await request.post(`${api}/v1/admin/auth/sign-in`, {
@@ -255,15 +292,107 @@ export async function withFoodCatalogWrite<T>(work: (client: Db) => T | Promise<
   }
 }
 
+function severPgClient(client: Db): void {
+  const { connection } = client as { connection?: { stream?: { destroy(): void } } };
+  connection?.stream?.destroy();
+  client.end().catch(() => undefined);
+}
+
+type CatalogLockPlaywrightTimeout = {
+  timeout: number;
+  _deadline?: () => { deadline: number };
+};
+
+/**
+ * Arms abort for `holdRecipeCatalog`. In `beforeAll`, pass the same milliseconds as
+ * `test.setTimeout` — Playwright 1.65 does not refresh `testInfo.timeout` or `_deadline`
+ * there. In a test body, pass `test.info()` so the timer tracks the remaining test time.
+ */
+export function recipeCatalogLockTimeout(
+  waitBudget: number | CatalogLockPlaywrightTimeout,
+): {
+    signal: AbortSignal;
+    cancel: () => void;
+  } {
+  let remainingMs: number;
+  if (typeof waitBudget === 'number') {
+    remainingMs = waitBudget;
+  } else {
+    // Playwright 1.65: internal deadline = remaining test time (monotonic).
+    // eslint-disable-next-line no-underscore-dangle
+    const playwrightDeadline = waitBudget._deadline?.().deadline;
+    remainingMs = playwrightDeadline !== undefined
+      ? Math.floor(playwrightDeadline - performance.now())
+      : waitBudget.timeout;
+  }
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+    throw new Error('Playwright left no time to wait for the recipe catalog lock.');
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new Error('Recipe catalog lock wait timed out.'));
+  }, remainingMs);
+  return {
+    signal: controller.signal,
+    cancel: () => clearTimeout(timer),
+  };
+}
+
 /**
  * Keeps the recipe catalog to one suite and answers how to let it go. The import retires a
  * recipe that is not in its file (029/T-022), and a recipe of another suite changes the counts.
  * The connection owns the lock, so a worker that dies releases it.
  */
-export async function holdRecipeCatalog(): Promise<() => Promise<void>> {
+export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Promise<void>> {
   const client = await db();
-  await client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]);
-  return () => client.end();
+  let abandoned = false;
+  const abortError = () => signal?.reason ?? new Error('Recipe catalog lock wait aborted.');
+  const dropSession = async (): Promise<void> => {
+    try {
+      await client.end();
+    } catch {
+      // Hook timeout may race with lock grant; ending must not throw outward.
+    }
+  };
+  if (signal?.aborted) {
+    severPgClient(client);
+    throw abortError();
+  }
+  let lockHeld = false;
+  let onAbort: (() => void) | undefined;
+  const aborted = signal ? new Promise<never>((_, reject) => {
+    const finish = () => {
+      if (lockHeld) {
+        return;
+      }
+      abandoned = true;
+      severPgClient(client);
+      reject(abortError());
+    };
+    onAbort = finish;
+    signal.addEventListener('abort', finish, { once: true });
+  }) : null;
+  try {
+    await (aborted
+      ? Promise.race([client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]), aborted])
+      : client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]));
+    lockHeld = true;
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
+    if (abandoned) {
+      severPgClient(client);
+      throw abortError();
+    }
+  } catch (error) {
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
+    if (!abandoned) severPgClient(client);
+    throw error;
+  }
+  let released = false;
+  return async () => {
+    if (released) return;
+    released = true;
+    await dropSession();
+  };
 }
 
 /** Writes a food snapshot file to a temp dir and answers its path (008/FR-018). */

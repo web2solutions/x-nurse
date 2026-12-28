@@ -458,6 +458,8 @@ export default class FrontEndCoverage {
     'Record',
     'Apagar gravação',
     'Delete recording',
+    'EN',
+    'PT',
     'Sair',
     'Sign out',
     'Sair sem salvar',
