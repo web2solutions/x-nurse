@@ -48,7 +48,7 @@ describe('professional store sessions and links (021/FR-020, FR-021)', () => {
     await database.close();
   });
 
-  it('033/AC-009.1 enrolls the second factor, opens a session, and ends it', async () => {
+  it('covers leftover OperatorStore session methods still on the professional adapter', async () => {
     expect(await store.findByPendingTicket(ticketHash)).toBeNull();
     await store.savePending(id, 'sealed-secret', ticketHash, later);
     const pending = await store.findByPendingTicket(ticketHash);
@@ -97,7 +97,7 @@ describe('professional store sessions and links (021/FR-020, FR-021)', () => {
     await store.audit();
   });
 
-  it('033/AC-009.1 saves a password link only for an existing account', async () => {
+  it('covers leftover saveLink on the professional adapter', async () => {
     const linkHash = 'd'.repeat(64);
     expect(await store.saveLink('nobody@example.com', linkHash, later)).toBe(false);
     expect(await store.saveLink(email, linkHash, later)).toBe(true);
