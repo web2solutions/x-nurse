@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
 
 Linear holds the state of the work. This table traces requirements to tests. The test of a
 task is written first and fails before the code. A box is checked only when its end-to-end
@@ -21,7 +21,7 @@ test passes through the real screen, the API, and Postgres.
 | T-012 | Recipes in pages of up to 24 | FR-031 / AC-031.1 | T-001 | Contract test and e2e |
 | T-013 | Diet tag that fails returns and says so | FR-035 / AC-035.1 | T-010 | e2e with a refused write |
 | T-014 | The tab of an inner page stays marked | FR-001 | T-001 | e2e on a diet and on a recipe |
-| T-015 | Portuguese in the whole area, except `access.tsx` until XNU-327 lands | FR-003 / AC-003.1 | T-001 | e2e on each page and dialog |
+| T-015 | Portuguese in the whole area, including Quem vê | FR-003, FR-070 / AC-003.1, AC-070.1 | T-001 | e2e on each page and dialog |
 | T-016 | One true notice for each screen | FR-006 / AC-006.1 | T-015 | e2e counts one, and reads it |
 | **D3** | **Real recipes (XNU-334, XNU-342)** | | | |
 | T-020 | `DietCatalogRules`: duplicates, minimum energy, occasion, menu floor, diet limits | FR-033, FR-034, FR-042 / AC-034.1, AC-042.1 | T-001 | Unit with one failing example for each rule |
@@ -54,6 +54,10 @@ test passes through the real screen, the API, and Postgres.
 | T-046 | Eating window that moves, with 5:2 kept | FR-045 / AC-045.1 | T-045 | e2e, and the 5:2 tests of 020 pass |
 | T-047 | One meal at a time in 3D on the day and on the plan | FR-016 / AC-016.1 | T-027, T-029 | Unit for the first meal, and e2e |
 | T-048 | Monte o prato, with the limits of each diet stored | FR-047 / AC-047.1, AC-047.2, AC-047.3 | T-027, T-029 | Unit for the rounds and the goals, and e2e that reads the plan |
+| T-049 | Living plate: eat, plan with a name, save, missing goal, portion carbohydrate, refusal reason | FR-047 / AC-047.4, AC-047.5, AC-047.6, AC-047.7 | T-048, T-045 | e2e |
+| T-063 | Shells of the long nutrition pages | FR-071 / AC-071.1, AC-071.2 | T-045, T-049 | e2e at 375 px and at desktop |
+| T-064 | Plate and foods in one view of Monte o prato | FR-047 / AC-047.8 | T-049 | e2e at desktop and at 375 px |
+| T-065 | Entenda a dieta: illustrated explanation, catalog charts, paragraph cards | FR-046 / AC-046.1, AC-046.3, AC-046.4 | T-028 | Unit for the chart means, and e2e |
 | **D6** | **Resultado, Minha meta, and Quem vê (XNU-339)** | | | |
 | T-050 | The first sentence, and the days that count | FR-050, FR-052 / AC-050.1, AC-050.2, AC-052.1 | T-001 | Unit with zero, one, and two weights, and e2e |
 | T-051 | One chosen day through the whole screen | FR-051 / AC-051.1 | T-050 | e2e |
@@ -98,24 +102,28 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-036
 - [x] T-037
 - [x] T-038
-- [ ] T-040
-- [ ] T-041
-- [ ] T-042
+- [x] T-040
+- [x] T-041
+- [x] T-042
 - [ ] T-043
-- [ ] T-044
-- [ ] T-045
-- [ ] T-046
+- [x] T-044
+- [x] T-045
+- [x] T-046
 - [x] T-047
 - [x] T-048
-- [ ] T-050
-- [ ] T-051
-- [ ] T-052
-- [ ] T-053
-- [ ] T-054
-- [ ] T-055
-- [ ] T-060
+- [x] T-049
+- [x] T-050
+- [x] T-051
+- [x] T-052
+- [x] T-053
+- [x] T-054
+- [x] T-055
+- [x] T-060
 - [ ] T-061
-- [ ] T-062
+- [x] T-062
+- [x] T-063
+- [x] T-064
+- [x] T-065
 
 ## Visual review of D2
 
@@ -136,19 +144,38 @@ delayed network, so T-030 and T-031 are closed.
 The audit of every tab, with what was fixed and the task that closes the rest, is in
 [audit.md](audit.md).
 
+## Visual review of D5
+
+Reviewed on 2026-12-27, before the pull request, on the screens of XNU-394 and XNU-464.
+
+| Finding | Mitigation |
+| --- | --- |
+| A diet mixed the training day with the rest day when the two answers came out of order: the grams of one day on the dishes of the other, and a sum that was of neither | An answer that is not of the chosen day is dropped, and the test compares the sum on the screen with the energy of the strip (AC-041.1) |
+| A statement that is a myth was the title of a card, with nothing that said so, before the game asked about it | Each title says Verdade or Mito, and the cards open only on request (AC-046.3) |
+| The eating window was two lists, and FR-045 asks for a clock | A dial of 24 hours, moved by drag, touch, or keys, with the meals on it |
+| The strip of a diet was four lines of text | A card for the diary, the energy, the protein, and the limit, each with its bar |
+| Quem vê said that a professional was reading, with no access in force | The strip says that nobody reads, or joins what every access in force opens |
+| Comi isto was on the last step only, and pressed another button of the page | It is on every step, with the same action as the strip (FR-032) |
+| The dish on the plate of the day could no longer be chosen | The meals of the day are back under the plate |
+| The names of the recipes ran into each other below a chart | One bar for each recipe, with its name and its grams |
+| The browser suite of the shells needed the catalog of another suite | `diet-catalog-seed.ts` writes it for each suite |
+
+T-043 stays open: the strip reads the limits stored with each diet, which were approved with the
+recipes. The review of every food of the catalog by diet is XNU-396.
+
 ## Writes that still have no undo
 
 FR-005 asks for an undo on every write that can go back. T-010 gives it to a logged meal, a
 planned meal, a meal eaten as planned or replaced, adjusted portions, a copied recipe, the
 goal weight, and the active diet. An entry deleted from the diary already had one. D4 gives it
 to the amount and the meal of an entry, the copy of a logged meal or day, water, a favorite, a
-saved meal, the check-in, the copy of the plan, a filled week, and the shopping list. The
+saved meal, the check-in, the copy of the plan, a filled week, and the shopping list. T-041
+gives it to a food at home, an own food, a food measure, and a food to avoid. The
 writes below say that they were saved and have no way back yet. Each one is closed by the
 task that rebuilds its screen, and that task is not checked before it.
 
 | Write | Closed by |
 | --- | --- |
-| Own food, food measure, and own recipe: create, edit, and delete | T-041 |
 | Marks on the chart | T-052 |
 | Goal, measures, and the assessment record | T-054 |
 
@@ -245,3 +272,33 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 - AC-005.1 and AC-005.2. Reproduce the stale button and repeat the two real
   device flows in Chromium against the API and isolated PostgreSQL. Keep the
   six-second undo window, the actual second write and all persistence checks.
+
+## Visual review of D6
+
+| Screen | Finding | Mitigation |
+| --- | --- | --- |
+| Resultado | The mean of the period counted today, which is still open | The server leaves it out of every mean (AC-052.1) |
+| Resultado | A mark typed while the last one was saving was erased | The field keeps what was typed after the save began |
+| Resultado | On a phone Marcas was a second row of tabs, and at desktop its address opened an empty part | One row of tabs; with room for the marks beside the parts, that address opens Corpo |
+| Resultado | A new member saw a wall of empty cards | A number with no record has no card, and an empty Corpo is one card |
+| Resultado | In the list of measurements the value covered the name | One column until there is room for two |
+| Minha meta | The usual step of losing fat could pass the basal rate | It stops at the end of the control (AC-061.1) |
+| Ficha | Five blank text boxes | One question open at a time, with the answer in sight when it is closed |
+| Quem vê | With no access the screen only said that nobody reads | It offers the invitation |
+| Dietas | A diet that did not open said "Abrindo" forever, with no title | A title, and a button to try again |
+| `nutrition-a11y` | It passed only after another suite wrote the diets | It writes its own catalog |
+| Qualidade | A member who logged only today read that nothing was logged, and the chosen day was empty | The text says that today enters the mean tomorrow, and the chosen day shows its foods |
+| Resultado | With a measure already saved, no link led to Medidas | A button in the header, always there |
+| Resultado | The CSV was closed for a member who logged only today | It opens with any logged day |
+| Qualidade | A member without sex or birth date in the record read that the chosen day had no food | Every nutrient of the day is shown, with no comparison when there is no reference |
+| Semana | A tap on a meal right after a tap on a day was lost while the address changed | A day of the week on the screen no longer blocks its meals |
+| Two quick taps in Agora or Semana lost the first one: the second was built from the address on the screen (found by CI speed, 029/AC-014.1) | `useAddress` keeps the last address asked for; the e2e of AC-014.1 taps twice in a row |
+
+## Open after the close
+
+| Open | Why | Next step |
+| --- | --- | --- |
+| T-061 | Keyboard, 375 px, 200% zoom, reduced motion, and names are tested. A person has not read the seven tabs with a screen reader | The owner or a tester does it with VoiceOver. A finding becomes an issue |
+| T-043 | The review of every food by diet is XNU-396, on `claude/food-shelves` | It lands with its own pull request. The strip reads the stored limits until then |
+| T-026 | The hosted database is not touched without the owner's request | It waits for that request |
+| `apps/web/public/food` | The photographs have no reader left | They stay until the owner agrees to remove them |

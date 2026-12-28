@@ -45,7 +45,7 @@ async function ownFoods(request: Parameters<typeof readDay>[0], who: Member) {
 
 const foodsPage = async (page: Page) => {
   await openNutrition(page);
-  await page.getByRole('link', { name: 'Alimentos' }).click();
+  await page.getByRole('link', { name: 'Cozinha' }).click();
   await expect(page.getByTestId('own-food-new')).toBeVisible();
 };
 
@@ -80,7 +80,7 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-002.2 and AC-003.1 a typed code is kept, 
   expect((await readDay(request, a.token)).entries).toHaveLength(1);
 
   // Editing opens the label as it was written, with its portion and its code.
-  await page.getByRole('link', { name: 'Alimentos' }).click();
+  await page.getByRole('link', { name: 'Cozinha' }).click();
   await findCode(page, code);
   await page.getByRole('button', { name: 'O rótulo mudou' }).click();
   await expect(page.getByTestId('own-food-barcode')).toHaveValue(code);
@@ -157,4 +157,77 @@ test('AC-003.2 and NFR-003 a code moves only after the member says so, on a phon
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const codes = (await ownFoods(request, a)).map(({ name, label }) => [name, label.barcode]);
   expect(codes.sort()).toEqual([['Primeira', null], ['Segunda', '0036000291452']]);
+});
+
+test('029/FR-005 an own food that was created, changed, or deleted goes back with its code', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const a = await member(request, 'own-undo');
+  const code13 = '4006381333931';
+  const values = {
+    calories: 160, protein: 12, carbohydrate: 16, fat: 6, fiber: null, sodium: null, calcium: null,
+  };
+  expect((await request.post(`${api}/v1/app/nutrition/own-foods`, {
+    headers: bearer(a.token),
+    data: {
+      name: 'Primeira', brand: null, portionGrams: 40, values, barcode: code13,
+    },
+  })).status()).toBe(201);
+  const before = await ownFoods(request, a);
+  await signInMemberUi(page, a.email);
+  await foodsPage(page);
+  const undo = async () => {
+    await page.getByRole('button', { name: 'Desfazer' }).click();
+    // The notice of the undo before this one can still be on the screen.
+    await expect(page.getByText('Desfeito').last()).toBeVisible();
+  };
+
+  // A new food that took the code: the food leaves, and the code returns to its first food.
+  await page.getByTestId('own-food-new').click();
+  await fillLabel(page, 'Segunda');
+  await page.getByTestId('own-food-barcode').fill(code13);
+  await page.getByTestId('nutrition-own-food-save').click();
+  await page.getByTestId('barcode-move').click();
+  await expect(page.getByText('Segunda salvo em Meus alimentos')).toBeVisible();
+  expect(await ownFoods(request, a)).toHaveLength(2);
+  await undo();
+  // The word of the first undo can still be on the screen, so the server has the last one.
+  await expect.poll(() => ownFoods(request, a)).toEqual(before);
+
+  // A changed label returns with its values and its day.
+  await page.getByRole('tab', { name: 'Meus' }).click();
+  const row = page.getByTestId(/^nutrition-food-/u).filter({ hasText: 'Primeira' });
+  const edit = async () => {
+    await row.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
+  };
+  await edit();
+  await page.getByLabel('Calorias (kcal)').fill('200');
+  await page.getByTestId('nutrition-own-food-save').click();
+  await expect(page.getByText('Primeira salvo em Meus alimentos')).toBeVisible();
+  expect(await ownFoods(request, a)).not.toEqual(before);
+  await undo();
+  // The word of the first undo can still be on the screen, so the server has the last one.
+  await expect.poll(() => ownFoods(request, a)).toEqual(before);
+
+  // A deleted food leaves the screen at once and the server only when the time is over.
+  const remove = async () => {
+    await edit();
+    await page.getByRole('button', { name: 'Excluir', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirmar exclusão' }).click();
+    await expect(page.getByText('Primeira excluído')).toBeVisible();
+    await expect(row).toHaveCount(0);
+  };
+  await remove();
+  expect(await ownFoods(request, a)).toEqual(before);
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(row).toBeVisible();
+
+  // A refused deletion says so and shows the food again.
+  await page.route('**/v1/app/nutrition/own-foods/*', (route) => route.abort());
+  await remove();
+  await expect(page.getByText('Primeira não foi excluído. Tente de novo.')).toBeVisible({ timeout: 15_000 });
+  await expect(row).toBeVisible();
+  await page.unroute('**/v1/app/nutrition/own-foods/*');
+  await remove();
+  await expect.poll(async () => (await ownFoods(request, a)).length, { timeout: 15_000 }).toBe(0);
 });

@@ -109,6 +109,7 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await signInMemberUi(page, owner.email);
   await page.goto('/nutricao');
   await page.getByTestId('nutrition-nav-acessos').click();
+  await page.getByRole('tab', { name: 'Convite' }).click();
   await expect(page.getByTestId('invite-section-diary')).toBeChecked();
   await Promise.all(['body', 'plan', 'record', 'assessment'].map((section) => (
     expect(page.getByTestId(`invite-section-${section}`)).not.toBeChecked()
@@ -117,6 +118,7 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await page.getByTestId('grant-create').click();
   const link = await page.getByLabel('Link do convite').inputValue();
   expect(link).toContain('/profissional/convite#');
+  await page.getByRole('tab', { name: 'Acessos' }).click();
   const memberCard = page.getByTestId(/^grant-[0-9a-f]{8}-/u);
   await expect(memberCard.getByTestId('grant-state')).toHaveText('Convite aberto');
 
@@ -166,10 +168,10 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await pro.getByRole('link', { name: 'Go to the patient list' }).click();
   await expect(pro.getByText('Nobody has confirmed your access yet.')).toBeVisible();
   await page.reload();
-  await expect(memberCard.getByTestId('grant-state')).toHaveText('Esperando você confirmar');
+  await expect(memberCard.getByTestId('grant-state')).toHaveText('Esperando a sua confirmação');
   await expect(memberCard).toContainText(name);
   await expect(memberCard.getByTestId('grant-registration'))
-    .toHaveText('nutritionist · CRN · BR · cadastro 12345');
+    .toHaveText('nutritionist · CRN · BR · registro 12345');
   await memberCard.getByRole('button', { name: 'Confirmar acesso' }).click();
   await expect(memberCard.getByTestId('grant-state')).toHaveText('Ativo');
 
@@ -200,9 +202,11 @@ test('021 a member opens the diary to a checked professional and ends it', async
 
   // AC-026.1: the member sees who read what.
   await page.reload();
+  await page.getByRole('tab', { name: 'Leituras' }).click();
   await expect(page.getByTestId('grant-history')).toContainText(`${name} · Diário e meta`);
 
   // AC-025.1: ending the access stops the next read.
+  await page.getByRole('tab', { name: 'Acessos' }).click();
   await memberCard.getByRole('button', { name: 'Encerrar acesso' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Encerrar acesso' }).click();
   await expect(page.getByTestId('grant-notice')).toHaveText('Acesso encerrado.');
@@ -210,6 +214,7 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await pro.getByRole('button', { name: 'Previous week' }).click();
   await expect(pro.getByTestId('access-gone')).toBeVisible();
   expect(await readSection(request, token, id, 'diary')).toBe(404);
+  await page.getByRole('tab', { name: 'Leituras' }).click();
   await expect(page.getByTestId('grant-history')).toContainText(name);
 });
 
@@ -245,6 +250,10 @@ test('021 a professional reads every granted part and only of its own people', a
   await put('/v1/app/nutrition/check-ins', {
     localDay: today, hunger: 4, energy: 2, digestion: 3, sleepHours: 7.5, note: 'Dormi tarde',
   });
+  // 029/FR-030: what is at home is not in any granted part.
+  const homeName = `Pimenta secreta ${tag}`;
+  const [pepper] = await seedFoods([{ namePt: homeName, nutrients: { calories: 40 } }]);
+  await put('/v1/app/nutrition/home-foods', { foods: [{ foodId: pepper!, ownFoodId: null }] });
   await put('/v1/app/nutrition/assessment', {
     reason: 'Correr 10 km', history: '', allergies: 'Amendoim', restrictions: '', routine: '',
   });
@@ -314,6 +323,22 @@ test('021 a professional reads every granted part and only of its own people', a
   await part('Plan', 'No meal planned this week.');
   await part('Daily check-in', 'Dormi tarde');
   await part('Assessment', 'Amendoim');
+  // 029/FR-030: no granted part names what is at home, and a professional reads only an own list.
+  const parts = await Promise.all(all.map(async (section) => {
+    const answer = await request.get(`${api}/v1/professional/people/${anaGrant}/${section}`, {
+      headers: bearer(pro.token),
+    });
+    expect(answer.status()).toBe(200);
+    return answer.text();
+  }));
+  expect(parts.join('')).not.toContain(homeName);
+  expect(parts.join('')).not.toContain(pepper!);
+  // A professional signs in with an own customer account (032), so this read answers its own list.
+  const ownFoods = await request.get(`${api}/v1/app/nutrition/home-foods`, { headers: bearer(pro.token) });
+  expect(ownFoods.status()).toBe(200);
+  const ownFoodsText = await ownFoods.text();
+  expect(ownFoodsText).not.toContain(homeName);
+  expect(ownFoodsText).not.toContain(pepper!);
   // Decision 0027: the page is in English, and so are its shared controls.
   await expect(pro.page.locator('html')).toHaveAttribute('lang', 'en');
 
@@ -402,4 +427,24 @@ test('021 refusals: old invitations, a suspended account, and a group owner', as
   await confirmOfficeWrite(page, true);
   await expect(detail.getByTestId('professional-state')).toHaveText('Suspenso');
   expect(await readSection(request, pro.token, id, 'diary')).toBe(403);
+});
+
+test('029/AC-070.1 closing Corpo shows it closed and the next professional read is refused', async ({ browser, page, request }) => {
+  test.setTimeout(240_000);
+  const name = `Lia Costa ${Date.now()}`;
+  const owner = await member(request, 'grant-preview');
+  const pro = await approved(browser, request, name);
+  const grantId = await grant(request, owner, pro.token, ['diary', 'body']);
+  expect(await readSection(request, pro.token, grantId, 'body')).toBe(200);
+  await signInMemberUi(page, owner.email);
+  await page.goto('/nutricao/acessos');
+  await expect(page.getByTestId('grant-preview')).toContainText('Peso e medidas');
+  const card = page.getByTestId(`grant-${grantId}`);
+  await card.getByRole('button', { name: 'Mudar partes' }).click();
+  await card.getByTestId(`grant-section-${grantId}-body`).uncheck();
+  await expect(page.getByTestId('grant-preview')).toContainText('Fechado: Peso e medidas');
+  await card.getByRole('button', { name: 'Salvar partes' }).click();
+  await expect(page.getByTestId('grant-preview')).toContainText('Fechado: Peso e medidas');
+  expect(await readSection(request, pro.token, grantId, 'body')).toBe(404);
+  expect(await readSection(request, pro.token, grantId, 'diary')).toBe(200);
 });

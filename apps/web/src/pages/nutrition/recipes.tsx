@@ -71,7 +71,9 @@ export function RecipeList({
                   {`${meal.yieldPortions === null ? '' : say(' por porção')} · ${macros.map((macro) => `${macroNames[macro]} ${formatNumber(one(macro), 0)} g`).join(' · ')}`}
                 </span>
               </p>
-              <p className="text-xs text-muted">{meal.items.map(({ foodName }) => foodName).join(', ')}</p>
+              <p className="text-xs text-muted">
+                {meal.items.map(({ foodName, grams }) => `${foodName} ${formatNumber(grams)} g`).join(', ')}
+              </p>
             </Card>
           </li>
         );

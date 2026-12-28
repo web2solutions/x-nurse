@@ -18,6 +18,8 @@ test('027/AC-004.1 e2e-main discover excludes legal acceptance', () => {
 });
 
 test('027/AC-006.1 isolated discover lists only that suite', () => {
-  expect(discover.list('e2e-site-cache')).toEqual(['e2e/site-cache/tagged-cache.spec.ts']);
+  expect(discover.list('e2e-site-cache')).toEqual([
+    'e2e/site-cache/static-pages.spec.ts', 'e2e/site-cache/tagged-cache.spec.ts',
+  ]);
   expect(discover.list('e2e-legal')).toEqual(['e2e/legal-acceptance.spec.ts']);
 });

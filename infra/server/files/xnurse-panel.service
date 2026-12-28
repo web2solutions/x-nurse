@@ -3,7 +3,7 @@
 [Unit]
 Description=X-Nurse panel
 After=network.target xnurse-panel-agent.service
-Wants=xnurse-panel-agent.service
+Wants=xnurse-panel-agent.service xnurse-panel-outside.service xnurse-pg-view.service
 
 [Service]
 User=xnurse-panel

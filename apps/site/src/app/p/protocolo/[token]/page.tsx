@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CalendarClock, Pill, ShieldAlert } from 'lucide-react';
 import { Badge, PageHeader } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
+import Link from '../../../../components/page-link';
 import { siteDate, siteNumber, siteSay } from '../../../../lib/site-say';
 import { catalog } from '../../../../lib/catalog';
 import { requestLocale } from '../../../../lib/site-request-locale';

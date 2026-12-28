@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Locale } from '@x-nurse/i18n';
+import Link from '../page-link';
 import { siteSay } from '../../lib/site-say';
 import { catalog, type Product } from '../../lib/catalog';
 import { requestLocale } from '../../lib/site-request-locale';
@@ -172,7 +172,7 @@ export async function CompoundGuidePage({ kind }: { kind: CompoundKind }) {
     list, noun, toy, glance, questions,
   } = worldsFor(locale)[kind];
   return (
-    <GuideFrame kind={kind} list={list} action={`${siteSay(locale, 'Ver os')} ${products.length} ${siteSay(locale, noun)}`} toy={toy(products, domain)} questions={questions}>
+    <GuideFrame locale={locale} kind={kind} list={list} action={`${siteSay(locale, 'Ver os')} ${products.length} ${siteSay(locale, noun)}`} toy={toy(products, domain)} questions={questions}>
       {glance(products, domain)}
     </GuideFrame>
   );

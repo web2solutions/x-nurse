@@ -30,6 +30,13 @@ function unitOf(key: string): string {
   return minerals.has(key) || key.startsWith('vitamin') ? 'mg' : 'g';
 }
 
+/**
+ * The nutrients that the evolution sums. Vitamin A is absent there, because the catalog holds it
+ * in two units (XNU-187), so a chosen day leaves it out too.
+ */
+export const isSummed = (key: string): boolean => key === 'fiber' || minerals.has(key)
+  || key === 'selenium' || (key.startsWith('vitamin') && key !== 'vitaminA');
+
 export type SheetGroup = {
   title: string;
   lines: { key: string; label: string; unit: string; per100: number | null }[];

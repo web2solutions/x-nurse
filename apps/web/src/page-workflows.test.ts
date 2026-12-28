@@ -524,7 +524,7 @@ describe('024/FR-006 remaining customer workflows', () => {
   }, 360_000);
 
   test('024/AC-006.2 opens a food sheet, a finished session, and inventory actions', async () => {
-    const foods = await mount('/nutricao/alimentos');
+    const foods = await mount('/nutricao/alimentos?parte=catalogo');
     const search = foods.host.querySelector('[data-testid="foods-search"]');
     if (search instanceof HTMLInputElement) {
       await foods.act(async () => {

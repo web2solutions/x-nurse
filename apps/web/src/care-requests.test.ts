@@ -924,6 +924,14 @@ describe('024/T-007 024/FR-006 customer forms against the live API', () => {
       expect(board.activeCoaches).toEqual([]);
       const suggestion = board.suggestions.find((entry) => entry.body.doseText === 'Teste de acesso');
       expect(suggestion).toMatchObject({ authorKind: 'coach', acceptedParts: [] });
+      // A dose without its substance is not a protocol, so the answer names what is missing.
+      const pending = [...card.querySelectorAll('[data-testid="prescription-suggestion"]')]
+        .find((node) => node.textContent?.includes('Teste de acesso'));
+      await page.button('Aceitar dose', pending);
+      await page.text(/Não foi aceita: falta /u);
+      expect(pending?.querySelector('[role="alert"]')?.textContent).toMatch(/^Não foi aceita: falta /u);
+      expect((await page.act(() => prescriptions(token))).suggestions
+        .find(({ id }) => id === suggestion!.id)?.acceptedParts).toEqual([]);
     } finally {
       await page.close();
     }

@@ -325,6 +325,7 @@ test('037 section 10 a food that leaves the catalog hides neither the recipe nor
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.goto('/nutricao/dietas/vegana');
+  await page.getByTestId('diet-day-kind-training').click();
   await expect(page.getByTestId('diet-menus')).toContainText(recipe.name);
   await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
   await office(page, `?estado=reread&receita=${recipe.id}`);
@@ -364,6 +365,7 @@ test('037 section 10 a tighter diet limit hides neither the published recipe nor
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.goto('/nutricao/dietas/vegana');
+  await page.getByTestId('diet-day-kind-training').click();
   await expect(page.getByTestId('diet-menus')).toContainText(published.name);
   await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
 
@@ -404,6 +406,7 @@ test('037 section 10 a new version that breaks a rule waits, and members keep th
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.goto('/nutricao/dietas/vegana');
+  await page.getByRole('tab', { name: 'Pratos' }).click();
   await expect(page.getByText(before.name).first()).toBeVisible();
 
   await office(page, `?estado=blocked&receita=${before.id}`);

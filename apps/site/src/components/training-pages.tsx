@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   ArrowLeft, ChevronDown, Dumbbell, ListChecks,
 } from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
 import type { ProgramPage } from '@x-nurse/contracts';
+import Link from './page-link';
 import { siteSay } from '../lib/site-say';
 import { catalog } from '../lib/catalog';
 import { requestLocale } from '../lib/site-request-locale';

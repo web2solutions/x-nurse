@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { KeptAddress } from './kept-address';
 import { CustomerShell } from './shell';
 import {
   ConfirmEmailChangePage, ConfirmPage, DeletionConfirmPage, ForgotPasswordPage, ResetPasswordPage,
@@ -146,9 +147,9 @@ export function App() {
         <Route path="/nutricao/avaliacao" element={<NutritionAssessmentPage />} />
         <Route path="/nutricao/acessos" element={<NutritionAccessPage />} />
         {/* The addresses before spec 014 open the matching part (014/AC-040.5). */}
-        <Route path="/nutricao/meta" element={<Navigate to="/nutricao/avaliacao" replace />} />
-        <Route path="/nutricao/ajustes" element={<Navigate to="/nutricao/avaliacao" replace />} />
-        <Route path="/nutricao/medidas" element={<Navigate to="/nutricao/avaliacao?parte=medidas" replace />} />
+        <Route path="/nutricao/meta" element={<KeptAddress to="/nutricao/avaliacao" />} />
+        <Route path="/nutricao/ajustes" element={<KeptAddress to="/nutricao/avaliacao" />} />
+        <Route path="/nutricao/medidas" element={<KeptAddress to="/nutricao/avaliacao" part="medidas" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       </Route>

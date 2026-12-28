@@ -259,7 +259,7 @@ export function ProtocolsPage() {
                       {memberName(protocol)}
                       {protocol.doseMg !== null ? ` · ${mg(protocol.doseMg)}` : ''}
                       {` · ${frequencyLabel(protocol)}`}
-                      {protocol.times.length > 0 ? ` · ${protocol.times.join(' e ')}` : ''}
+                      {protocol.times.length > 0 ? ` · ${protocol.times.join(say(' e '))}` : ''}
                     </p>
                     <p className="text-xs text-muted">
                       {say('Início')} {localDate(protocol.startedOn)}

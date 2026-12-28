@@ -1,11 +1,11 @@
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { residueInfo, residueLegend, sequenceTokens } from '@x-nurse/ui/guide';
 import type { Locale } from '@x-nurse/i18n';
+import Link from './page-link';
+import { type Product, publicProductHref } from '../lib/catalog';
 import { requestLocale } from '../lib/site-request-locale';
 import { siteNumber, siteSay } from '../lib/site-say';
-import { publicProductHref, type Product } from '../lib/catalog';
 import SiteLocale from '../lib/site-locale';
 import { routeLabel } from '../lib/catalog-query';
 import type { HomeDomain, HomeStack } from '../lib/home-domains';

@@ -1,6 +1,6 @@
-import Link from 'next/link';
-import type { Locale } from '@x-nurse/i18n';
 import { Logo } from '@x-nurse/ui';
+import type { Locale } from '@x-nurse/i18n';
+import Link from './page-link';
 import { siteSay } from '../lib/site-say';
 import SiteLocale from '../lib/site-locale';
 

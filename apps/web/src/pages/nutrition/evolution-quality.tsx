@@ -3,18 +3,20 @@ import { Link } from 'react-router';
 import type { EvolutionView, NutritionDayView } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import { formatNumber, formatNutrient } from '../../format';
-import { nutrientName } from '../../nutrients';
+import { isSummed, nutrientName } from '../../nutrients';
 import { seriesColors } from './chart';
 import { evolutionCopy, missingNames } from './copy';
 import {
   Choice, DayTag, Nothing, Section, type PartProps,
 } from './evolution-parts';
+import { useFoodShelf } from './use-nutrition';
 import { say } from '../../say';
 
 type Nutrient = EvolutionView['nutrients'][number];
 
-type Line = Pick<Nutrient, 'key' | 'unit' | 'known' | 'foods' | 'reference' | 'sources'> & {
+type Line = Pick<Nutrient, 'key' | 'unit' | 'known' | 'foods' | 'sources'> & {
   value: number | null;
+  reference: Pick<NonNullable<Nutrient['reference']>, 'amount'> | null;
 };
 
 /** From a hundred up, a decimal says nothing. */
@@ -34,7 +36,7 @@ function NutrientRow({ line }: { line: Line }) {
         <span className="font-medium">{nutrientName(line.key)}</span>
         <span className="tabular-nums">
           <span className="font-semibold">{amount(value, line.unit)}</span>
-          {reference === null ? null : <span className="text-muted">{` de ${readable(reference.amount)} ${line.unit}`}</span>}
+          {reference === null ? null : <span className="text-muted">{` ${say('de')} ${readable(reference.amount)} ${line.unit}`}</span>}
         </span>
       </div>
       {share === null ? null : (
@@ -45,7 +47,7 @@ function NutrientRow({ line }: { line: Line }) {
         </span>
       )}
       <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-xs text-muted">
-        {line.known === line.foods ? null : <span>{`${line.known} de ${line.foods}${say(' alimentos com o dado')}`}</span>}
+        {line.known === line.foods ? null : <span>{`${line.known} ${say('de')} ${line.foods}${say(' alimentos com o dado')}`}</span>}
         {scarce && line.reference !== null ? <span>{say('Poucos dados para comparar')}</span> : null}
         {share === null ? null : <span className="tabular-nums">{`${formatNumber(share, 0)}${say('% da referência')}`}</span>}
       </div>
@@ -64,19 +66,29 @@ export function QualityPart({ view, chosen, day }: PartProps & {
   const [scope, setScope] = useState<'range' | 'day'>('range');
   const [all, setAll] = useState(false);
   const eaten = day?.localDay === chosen ? day.nutrients : [];
-  const byDay = new Map(eaten.map((one) => [one.key, one]));
+  const amounts: Readonly<Record<string, number>> = useFoodShelf().data?.reference.amounts ?? {};
   const lines: Line[] = scope === 'range'
     ? view.nutrients.map((one) => ({ ...one, value: one.mean }))
-    : view.nutrients.flatMap((one) => {
-      const found = byDay.get(one.key);
-      return found === undefined ? [] : [{
-        ...one, value: found.total, known: found.known, foods: found.foods, sources: [],
-      }];
+    : eaten.filter(({ key }) => isSummed(key)).map((one) => {
+      // A day of today alone has no line in the range, so its reference comes from the member.
+      const daily = amounts[one.key];
+      return {
+        ...one,
+        value: one.total,
+        reference: view.nutrients.find(({ key }) => key === one.key)?.reference
+          ?? (daily === undefined ? null : { amount: daily }),
+        sources: [],
+      };
     });
+  // Today is still open and enters no mean (029/AC-052.1), so the empty part says it.
+  const onlyToday = view.days.some(({ intake }) => intake !== null) && view.variety.entries === 0;
+  const nothing = onlyToday
+    ? say('O dia de hoje entra na média amanhã. Escolha Dia escolhido para ver o que já foi registrado.')
+    : say('Nenhum alimento registrado neste período.');
   const compared = lines.filter(({ reference }) => reference !== null);
   const others = lines.filter(({ reference }) => reference === null);
   const shown = compared.length === 0 || all ? lines : compared;
-  const missing = view.referenceMissing.map((key) => missingNames[key] ?? key).join(' e ');
+  const missing = view.referenceMissing.map((key) => missingNames[key] ?? key).join(say(' e '));
   const { groups } = view.variety;
   const top = Math.max(1, ...groups.map(({ entries }) => entries));
   return (
@@ -98,7 +110,7 @@ export function QualityPart({ view, chosen, day }: PartProps & {
             <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">{say('Completar ficha')}</Link>
           </p>
         )}
-        {lines.length === 0 ? <Nothing>{scope === 'day' ? say('Nenhum alimento registrado neste dia.') : say('Nenhum alimento registrado neste período.')}</Nothing> : (
+        {lines.length === 0 ? <Nothing>{scope === 'day' ? say('Nenhum alimento registrado neste dia.') : nothing}</Nothing> : (
           <ul className={cn('grid divide-y divide-border gap-x-8 lg:grid-cols-2 lg:divide-y-0')}>
             {shown.map((line) => <NutrientRow key={line.key} line={line} />)}
           </ul>
@@ -112,16 +124,16 @@ export function QualityPart({ view, chosen, day }: PartProps & {
       </Section>
       <Section
         title={say('Variedade')}
-        note={`${view.variety.foods} ${view.variety.foods === 1 ? say('alimento diferente') : say('alimentos diferentes')} em ${view.variety.entries}${say(' registros do período.')}`}
+        note={`${view.variety.foods} ${view.variety.foods === 1 ? say('alimento diferente') : say('alimentos diferentes')} ${say('em')} ${view.variety.entries}${say(' registros do período.')}`}
         testId="evolution-variety"
       >
-        {groups.length === 0 ? <Nothing>{say('Nenhum alimento registrado neste período.')}</Nothing> : (
+        {groups.length === 0 ? <Nothing>{onlyToday ? say('O dia de hoje entra na variedade amanhã.') : nothing}</Nothing> : (
           <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {groups.map(({ category, entries }) => (
               <li key={category ?? 'own'} className="text-sm">
                 <span className="flex justify-between gap-3">
                   <span>{category ?? say('Meus alimentos')}</span>
-                  <span className="text-muted tabular-nums">{`${entries} ${entries === 1 ? 'vez' : 'vezes'}`}</span>
+                  <span className="text-muted tabular-nums">{`${entries} ${entries === 1 ? say('vez') : say('vezes')}`}</span>
                 </span>
                 <span aria-hidden className="mt-1 block h-2 rounded-r" style={{ width: `${(entries / top) * 100}%`, background: seriesColors[2] }} />
               </li>

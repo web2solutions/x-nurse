@@ -1,0 +1,20 @@
+# 035/FR-007 (plan 2.9), written by infra/server/setup.sh: the daily copy of the database.
+[Unit]
+Description=X-Nurse daily database copy
+After=postgresql@16-main.service
+ConditionPathExists=/etc/xnurse/backup.env
+ConditionPathExists=/opt/xnurse/current
+
+[Service]
+Type=oneshot
+User=xnurse-backup
+EnvironmentFile=/etc/xnurse/backup.env
+ExecStart=/usr/local/lib/xnurse/backup.sh backup
+ReadWritePaths=/var/lib/xnurse/backups
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+TimeoutStartSec=1800

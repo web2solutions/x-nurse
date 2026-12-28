@@ -185,7 +185,7 @@ export function InventoryPage() {
         batch: String(data.get('batch') ?? '') || null,
       }), say('Item atualizado.'));
     } else if (action.kind === 'discard') {
-      void run(() => api.discardItem(token, item.id), `${item.productName} descartado.`);
+      void run(() => api.discardItem(token, item.id), `${item.productName} ${say('descartado.')}`);
     } else if (action.kind === 'reconstitute') {
       const day = String(data.get('day') ?? '');
       if (day === '') {
@@ -280,7 +280,8 @@ export function InventoryPage() {
   const proposalHint = say('Sugerido pela leitura do rótulo — confira o valor.');
   // Stock items point at published products; the group's formulas wait for review and publish.
   const published = catalog.filter((product) => product.lifecycle === 'published');
-  const formulas = catalog.filter((product) => product.compounded);
+  const formulas = catalog.filter((product) => (
+    product.compounded && product.creatorGroupId !== null));
   const adicionarKnown = published.some((product) => product.slug === adicionar);
   let draftSlug = '';
   if (draft) {
@@ -327,7 +328,7 @@ export function InventoryPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title={say('Estoque')}
-        description={items ? `${items.length} ${items.length === 1 ? 'item' : 'itens'} ${view === 'archive' ? say('no arquivo') : 'ativos'}` : say('Carregando…')}
+        description={items ? `${items.length} ${items.length === 1 ? say('item') : say('itens')} ${view === 'archive' ? say('no arquivo') : say('ativos')}` : say('Carregando…')}
         actions={(
           <div className="flex gap-2">
             <Button variant="secondary" data-testid="new-formula" onClick={() => { setComponents([blankComponent()]); setFormulaOpen(true); }}><Plus /> {say('Nova fórmula')}</Button>

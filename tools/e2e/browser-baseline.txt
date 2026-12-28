@@ -169,7 +169,7 @@ e2e/nutrition-assessment.spec.ts 21c1ab64b799fc25d958-41c955af5d689ff9d64b
 e2e/nutrition-assessment.spec.ts 21c1ab64b799fc25d958-482c237185590ecc28c8
 e2e/nutrition-assessment.spec.ts 21c1ab64b799fc25d958-833e0eca91039727e343
 e2e/nutrition-assessment.spec.ts 21c1ab64b799fc25d958-905a03a8293d380a1bba
-e2e/nutrition-assessment.spec.ts 21c1ab64b799fc25d958-a4d05a4cd26e859ced3e
+e2e/nutrition-assessment.spec.ts 21c1ab64b799fc25d958-ccd79cc517e70fd56907
 e2e/nutrition-assessment.spec.ts 21c1ab64b799fc25d958-c199f2402e9d2da49ef1
 e2e/nutrition-barcode-camera.spec.ts b91fef92df78c41d0099-7ee3f34c31ecd8495a1a
 e2e/nutrition-barcode.spec.ts 9844729e591c8d0dcafe-0b572382f2413d5a821e

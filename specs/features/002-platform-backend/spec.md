@@ -217,3 +217,4 @@ Nothing in this spec is still open.
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): stored renewal row and account token, operator session, audit justification and result, scheduled-run status, hourly exchange rate with a manual reason, device validity, idempotency request hash, and sealed lab proposals for 5 days. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Onboarding audit (XNU-315), resolved at the owner's request: client address from the declared host header only (FR-021, AC-021.2) and an unexpected error is never silent (NFR-006, AC-032.2). | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-028 names the account mail service and not Gmail, because the owner accepted decision 0057 (spec 035). | Claude Code for Eduardo Almeida |
+| 2026-12-27 | FR-024 read with spec 039: the refresh first clears the read cache and then generates the pages, for every write of public content. | Claude Code for Eduardo Almeida |

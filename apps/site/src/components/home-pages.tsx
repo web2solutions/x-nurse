@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import Link from './page-link';
 import { siteNumber, siteSay } from '../lib/site-say';
 import { publishedArticles, publishedNews } from '../lib/editorial';
 import type { DomainKind, HomeDomain } from '../lib/home-domains';

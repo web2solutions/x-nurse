@@ -1,7 +1,7 @@
 import type { Locale } from '@x-nurse/i18n';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@x-nurse/ui';
+import Link from './page-link';
 import { requestLocale } from '../lib/site-request-locale';
 import { siteSay } from '../lib/site-say';
 import SiteLocale from '../lib/site-locale';

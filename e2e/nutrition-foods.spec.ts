@@ -19,7 +19,8 @@ test.beforeEach(async () => {
 
 async function openFoods(page: Page): Promise<void> {
   await page.getByTestId('nutrition-nav-alimentos').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Alimentos' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cozinha' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Catálogo' }).click();
 }
 
 async function findFood(page: Page, id: string, name: string): Promise<void> {
@@ -74,7 +75,7 @@ test('AC-045.1 and AC-045.2 a recipe is logged by portion and edited without tou
   const logOne = async (slot: string) => {
     await page.getByTestId('nutrition-nav-hoje').click();
     await openLogger(page, slot);
-    await page.getByRole('tab', { name: 'Refeições' }).click();
+    await page.getByRole('dialog').getByRole('tab', { name: 'Refeições' }).click();
     await page.getByRole('listitem').filter({ hasText: 'Panqueca' }).getByRole('button', { name: 'Usar' }).click();
     await page.getByTestId('nutrition-log').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -201,6 +202,50 @@ test('AC-047.2 a member counts with their own measure, which nobody else sees', 
   expect(JSON.stringify(await other.json())).not.toContain('pote azul');
 });
 
+test('029/FR-005 a measure and a food to avoid go back from the sheet of the food', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const name = `Farofa ${Date.now()}`;
+  const [foodId] = await seedFoods([{ namePt: name, nutrients: { calories: 400 } }]);
+  const a = await member(request, 'sheet-undo');
+  const shelf = async () => {
+    const answer = await request.get(`${api}/v1/app/nutrition/shelf`, { headers: bearer(a.token) });
+    const { measures, avoided } = await answer.json() as {
+      measures: { id: string | null; label: string; grams: number }[]; avoided: { name: string }[];
+    };
+    return {
+      measures: measures.filter(({ id }) => id !== null).map(({ label, grams }) => [label, grams]),
+      avoided: avoided.map((food) => food.name),
+    };
+  };
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await openFoods(page);
+  await findFood(page, foodId!, name);
+  await page.getByTestId(`nutrition-food-${foodId}`).click();
+  const undo = page.getByRole('button', { name: 'Desfazer' });
+  const drop = page.getByRole('button', { name: 'Excluir pote azul' });
+  const add = async () => {
+    await page.getByLabel('Minha medida').fill('pote azul');
+    await page.getByLabel('Gramas').fill('35');
+    await page.getByTestId('measure-add').click();
+    await expect(drop).toBeVisible();
+  };
+  await add();
+  await undo.click();
+  await expect(drop).toHaveCount(0);
+  await expect.poll(shelf).toEqual({ measures: [], avoided: [] });
+  await add();
+  await drop.click();
+  await expect(page.getByText('pote azul excluída')).toBeVisible();
+  await undo.last().click();
+  await expect(drop).toBeVisible();
+  await page.getByTestId('food-avoid').click();
+  await expect(page.getByText(`${name} entrou nos alimentos a evitar`)).toBeVisible();
+  await undo.last().click();
+  await expect(page.getByTestId('food-avoid')).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(shelf).toEqual({ measures: [['pote azul', 35]], avoided: [] });
+});
+
 test('AC-048.1 recipes, foods to avoid, and own measures are exported and deleted', async ({ request }) => {
   test.setTimeout(120_000);
   const [foodId] = await seedFoods([{ namePt: `Exporta ${Date.now()}`, nutrients: { calories: 100 } }]);
@@ -232,7 +277,7 @@ test('NFR-002 at 375 px the foods screen and the comparison have no side scroll'
   const a = await member(request, 'foods-phone');
   await page.setViewportSize({ width: 375, height: 812 });
   await signInMemberUi(page, a.email);
-  await page.goto('/nutricao/alimentos');
+  await page.goto('/nutricao/alimentos?parte=catalogo');
   await findFood(page, ids[0]!, names[0]!);
   await page.getByTestId(`food-compare-${ids[0]}`).click();
   await findFood(page, ids[1]!, names[1]!);

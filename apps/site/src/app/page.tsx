@@ -10,7 +10,6 @@ import { OpenPages } from '../components/home-pages';
 import { catalog, sectionOf, type Category } from '../lib/catalog';
 import HomeDomains from '../lib/home-domains';
 import HomeShowcase from '../lib/home-showcase';
-import { loadSearchRecords } from '../lib/search-data';
 import { APP_URL } from '../lib/urls';
 import { pageMeta } from '../lib/seo';
 import { AccountOffer } from '../components/account-nav';
@@ -29,10 +28,9 @@ const homeDomains = new HomeDomains(catalog);
 
 /** The compound catalogs first, then every public page and every app (005/FR-001, FR-027). */
 export default async function Home() {
-  const [{ products, stacks, domains: loaded }, categories, records, locale] = await Promise.all([
+  const [{ products, stacks, domains: loaded }, categories, locale] = await Promise.all([
     homeDomains.load(),
     catalog.publicCategories().catch(() => [] as Category[]),
-    loadSearchRecords(),
     requestLocale(),
   ]);
   const domains = loaded.map((domain) => ({
@@ -74,7 +72,7 @@ export default async function Home() {
             </div>
             <p className="mt-3 text-sm text-muted">{siteSay(locale, 'Área do cliente para maiores de 21 anos.')}</p>
             {domains.length ? (
-              <div className="mt-8 max-w-xl"><SiteSearch records={records} variant="hero" locale={locale} /></div>
+              <div className="mt-8 max-w-xl"><SiteSearch variant="hero" locale={locale} /></div>
             ) : null}
             <p className="mt-3 text-xs text-muted">{siteSay(locale, 'Conteúdo público, informativo e versionado')}</p>
           </div>

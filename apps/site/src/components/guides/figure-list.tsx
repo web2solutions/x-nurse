@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   DomainStage, PropRow, type Prop, type SceneSpec,
 } from '@x-nurse/ui/scenes';
+import { openPage } from '../../lib/address';
 import { useSiteSay } from '../site-locale-provider';
 import { ItemPanel, type PanelItem } from './item-panel';
 import { StageStep } from './stage-step';
@@ -26,7 +26,6 @@ export function FigureList({
 }) {
   const say = useSiteSay();
   const aboutText = about ?? say('Dois cliques abrem');
-  const router = useRouter();
   const first = layout === 'domains' ? 0 : null;
   const [chosen, setChosen] = useState<string | null>(null);
   const found = entries.findIndex(({ href }) => href === chosen);
@@ -46,7 +45,7 @@ export function FigureList({
         label={label}
         selected={at}
         onPick={pick}
-        onOpen={(index) => { const entry = entries[index]; if (entry) router.push(entry.href); }}
+        onOpen={(index) => { const entry = entries[index]; if (entry) openPage(entry.href); }}
         nameOf={(index) => entries[index]?.name}
         className="h-[min(64svh,38rem)] min-h-96"
         poster={<PropRow props={figures} selected={at} />}

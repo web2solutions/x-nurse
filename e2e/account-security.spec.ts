@@ -212,6 +212,7 @@ test('AC-031.1 the owner exports the group once after the current password', asy
 
   await page.getByTestId('nutrition-nav-avaliacao').click();
   await page.getByRole('tab', { name: 'Ficha' }).click();
+  await page.getByTestId('assessment-open-history').click();
   await page.getByTestId('assessment-history').fill('Gastrite tratada em 2024');
   await page.getByTestId('assessment-save').click();
   await expect(page.getByText('Ficha salva')).toBeVisible();

@@ -481,7 +481,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   const ordinaryEntry = await logMeal(request, account.token, ordinaryId, 5, 'g');
   const linkedEntry = await logMeal(request, account.token, linkedId, 5, 'g');
   await signInMemberUi(page, account.email);
-  await page.goto(`${origins.web}/nutricao`);
+  await page.goto(`${origins.web}/nutricao?parte=refeicoes`);
   await expect(page.getByTestId(`diary-entry-${entryId}`)).toContainText(leftoverName);
   await expect(page.getByTestId(`diary-entry-${ordinaryEntry}`)).toContainText(ordinaryName);
   await expect(page.getByTestId(`diary-entry-${linkedEntry}`)).toContainText(linkedName);
@@ -534,7 +534,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   expect(afterCopy.entries.filter(
     (entry) => entry.foodName === ordinaryName,
   )).toHaveLength(ordinaryToday + 1);
-  await page.goto(`${origins.web}/nutricao?dia=${yesterday}`);
+  await page.goto(`${origins.web}/nutricao?dia=${yesterday}&parte=refeicoes`);
   await expect(page.getByTestId(`diary-entry-${yesterdayEntryId}`)).toContainText(leftoverName);
 
   const links = await db();

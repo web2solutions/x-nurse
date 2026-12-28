@@ -41,6 +41,15 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
        WHERE slug LIKE 'sessao-%'`,
     );
     await client.query(
+      `DELETE FROM diary_entries
+       WHERE food_id IN (
+         SELECT id FROM foods
+         WHERE name_pt IN ('Grão da sessão', 'Carne da sessão')
+            OR name_pt LIKE 'Grão da sessão %'
+            OR name_pt LIKE 'Carne da sessão %'
+       )`,
+    );
+    await client.query(
       `DELETE FROM foods
        WHERE name_pt IN ('Grão da sessão', 'Carne da sessão')
           OR name_pt LIKE 'Grão da sessão %'
@@ -211,10 +220,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         .getByTestId('food-glycemic'),
     ).toHaveCount(0);
     await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(grainName)}`);
+    await expect(page.locator('[data-design="food-card"]')).toHaveCount(1);
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
     await page.goto(`${ptSite(site, '/alimentos')}?dieta=cetogenica`);
     await expect(
-      page.locator('[data-design="food-card"]').getByText(meatName),
+      page.locator('[data-design="food-card"]').getByText(meatName, { exact: true }),
     ).toBeVisible();
     await expect(
       page.locator('[data-design="food-card"]').getByText(grainName),
@@ -300,9 +310,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         'DELETE FROM catalog_recipes WHERE id = ANY($1::uuid[])',
         [[recipeId, ketoRecipe]],
       );
+      const gone = [foodId, meatId, ...extraMeatIds].filter(Boolean);
+      await cleanup.query('DELETE FROM diary_entries WHERE food_id = ANY($1::uuid[])', [gone]);
       await cleanup.query(
         'DELETE FROM foods WHERE id = ANY($1::uuid[])',
-        [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
+        [gone],
       );
     } finally {
       await releaseCatalog?.();

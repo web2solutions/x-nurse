@@ -3,13 +3,16 @@ import {
   HealthFieldVault, HmacAccessIssuer, HttpGoogleIdTokenVerifier, HttpSiteCaller, MailpitMailer,
   nodeHmacSha1, PostgresAlertsStore, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresCatalogStore, PostgresFileStore, PostgresOperatorStore, PostgresRecommendationStore,
-  PostgresReminderStore, PostgresSiteRefreshQueue, RandomTokens, SmtpMailer, SystemClock,
+  PostgresReminderStore, PostgresScheduledNews, PostgresSiteRefreshQueue,
+  RandomTokens, RedisCacheStore, type RequestTrace, SmtpMailer, SystemClock,
   UuidSource, WebPushSender,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CustomerSessions, CustomerSignUp, DeviceAlerts, DeviceAlertTick, DevicePush,
-  GuideRecommendations, NutritionReminderRun, OperatorSignIn, SiteRefresh, type AuthPorts,
+  AttemptLimits, ContentEvents, CustomerSessions, CustomerSignUp, DeviceAlerts, DeviceAlertTick,
+  DevicePush, GuideRecommendations, NutritionReminderRun, OperatorSignIn, ReadCache, SiteRefresh,
+  type AuthPorts,
 } from '@x-nurse/application';
+import { contentGroups } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import type ApiConfig from './api-config';
 import CustomerGate from './customer-gate';
@@ -22,6 +25,7 @@ export type SharedServicesInput = {
   readonly database: Sequelize;
   readonly fetchImpl: HttpFetch;
   readonly nameGuard: PublicNameGuard | null;
+  readonly trace?: RequestTrace | null;
 };
 
 /** The adapters and use cases that more than one module needs, made once (decision 0059). */
@@ -33,6 +37,9 @@ export default class SharedServices {
   readonly fetchImpl: HttpFetch;
 
   readonly nameGuard: PublicNameGuard | null;
+
+  /** Writes one record of the product in the log of the process, as JSON. */
+  readonly writeLog: (record: object) => void;
 
   readonly clock: SystemClock;
 
@@ -58,6 +65,13 @@ export default class SharedServices {
 
   readonly siteRefresh: SiteRefresh;
 
+  /** The cache of the public reads, or null when this host has none (039/FR-008). */
+  readonly readCache: ReadCache | null;
+
+  readonly siteCaller: HttpSiteCaller;
+
+  readonly #cacheStore: RedisCacheStore | null;
+
   readonly recommendations: GuideRecommendations;
 
   readonly vault: HealthFieldVault;
@@ -74,15 +88,20 @@ export default class SharedServices {
   readonly saveAudit: (row: Parameters<PostgresAuditStore['audit']>[0]) => Promise<void>;
 
   constructor({
-    config, database, fetchImpl, nameGuard,
+    config, database, fetchImpl, nameGuard, trace = null,
   }: SharedServicesInput) {
+    this.writeLog = (record) => {
+      const line = JSON.stringify(record);
+      if (trace) { trace.log(line); } else { process.stderr.write(`${line}\n`); }
+    };
     this.config = config;
     this.database = database;
     this.fetchImpl = fetchImpl;
     this.nameGuard = nameGuard;
     const clock = new SystemClock();
     this.clock = clock;
-    const mailer = SharedServices.#mailer(config, fetchImpl);
+    const plain = SharedServices.#mailer(config, fetchImpl);
+    const mailer = trace?.mailer(plain) ?? plain;
     this.mailer = mailer;
     this.ports = {
       store: new PostgresAuthStore(database),
@@ -98,7 +117,7 @@ export default class SharedServices {
         emailChange: (token) => `${config.appOrigin}/confirmar-email#${token}`,
       },
       // Operational records (002/FR-032) go to the process log as JSON; no secrets inside.
-      logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
+      logs: { write: this.writeLog },
       breached: bundledBreachedPasswords(),
       ...(config.google
         ? {
@@ -136,16 +155,27 @@ export default class SharedServices {
     this.auditStore = new PostgresAuditStore(database);
     this.saveAudit = (row) => this.auditStore.audit(row);
     this.catalogStore = new PostgresCatalogStore(database);
+    this.#cacheStore = config.readCache ? RedisCacheStore.open(config.readCache.url) : null;
+    this.readCache = this.#cacheStore && config.readCache
+      ? new ReadCache(this.#cacheStore, config.readCache) : null;
+    this.siteCaller = new HttpSiteCaller(
+      fetchImpl,
+      config.siteInternalOrigins,
+      config.siteRefreshSecrets,
+      undefined,
+      contentGroups,
+    );
     // The signed site refresh between a public-content write and its confirmation (002/FR-024):
     // one call to each instance of the site, and a retry queue the sweep drains as app_job.
     this.siteRefresh = new SiteRefresh(
       new PostgresSiteRefreshQueue(database, 'app_operator', ports.ids),
-      new HttpSiteCaller(
-        fetchImpl,
-        config.siteInternalOrigins,
-        config.siteRefreshSecrets,
-      ),
+      // The cache of the reads first: the site makes its pages from them (039/FR-007).
+      new ContentEvents([
+        { contentChanged: async (scope) => { await this.readCache?.clear([scope]); } },
+        { contentChanged: (scope) => this.siteCaller.call(scope) },
+      ]),
       clock,
+      new PostgresScheduledNews(database),
     );
     this.recommendations = new GuideRecommendations(
       new PostgresRecommendationStore(database),
@@ -176,6 +206,11 @@ export default class SharedServices {
         },
       }),
     ]);
+  }
+
+  /** Closes what is not the database. */
+  close(): void {
+    this.#cacheStore?.close();
   }
 
   /** The SMTP queue or Mailpit. Never both. */

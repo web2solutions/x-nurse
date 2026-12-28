@@ -91,25 +91,31 @@ const operatorMechanismPt = `(SELECT body FROM product_texts WHERE product_texts
     AND kind = 'mechanism' AND language = 'pt' LIMIT 1)`;
 const operatorMechanismEn = `(SELECT body FROM product_texts WHERE product_texts.product_id = products.id
     AND kind = 'mechanism' AND language = 'en' LIMIT 1)`;
-const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL AND NOT EXISTS
+// Each `->` on a stored guide opens the whole document again, so a row opens it once. Reading it
+// sixteen times took a second for the list of the site. `OFFSET 0` stops the planner undoing it.
+// A product without a guide gets the JSON value `null` from the object, so NULLIF makes it NULL.
+const sheetJoin = `CROSS JOIN LATERAL (
+  SELECT NULLIF(jsonb_build_object('guide', products.guide)->'guide', 'null'::jsonb) AS guide
+  OFFSET 0) sheet`;
+const searchIndexColumn = `CASE WHEN sheet.guide IS NULL AND NOT EXISTS
     (SELECT 1 FROM product_texts WHERE product_texts.product_id = products.id AND kind = 'mechanism')
     THEN NULL ELSE jsonb_build_object(
-    'synonyms', to_jsonb(products)->'guide'->'scalars'->'synonyms',
-    'casNumber', to_jsonb(products)->'guide'->'scalars'->'casNumber',
-    'peptideClass', to_jsonb(products)->'guide'->'scalars'->'peptideClass',
-    'molarMass', to_jsonb(products)->'guide'->'scalars'->'molarMass',
-    'sequence', left(to_jsonb(products)->'guide'->'scalars'->>'aminoAcidSequence', 200),
+    'synonyms', sheet.guide->'scalars'->'synonyms',
+    'casNumber', sheet.guide->'scalars'->'casNumber',
+    'peptideClass', sheet.guide->'scalars'->'peptideClass',
+    'molarMass', sheet.guide->'scalars'->'molarMass',
+    'sequence', left(sheet.guide->'scalars'->>'aminoAcidSequence', 200),
     'mechanism', left(coalesce(
       ${operatorMechanismPt},
       ${operatorMechanismEn},
-      to_jsonb(products)->'guide'->'texts'->'mechanism'->>'pt',
-      to_jsonb(products)->'guide'->'texts'->'mechanism'->>'en'), 400),
-    'hasChemistry', coalesce(to_jsonb(products)->'guide'->'scalars'->>'pubChemCid', '') ~ '^[0-9]+$',
-    'hasTrial', coalesce(jsonb_typeof(to_jsonb(products)->'guide'->'insights'->'trials') = 'array'
-      AND jsonb_array_length(to_jsonb(products)->'guide'->'insights'->'trials') > 0, false),
+      sheet.guide->'texts'->'mechanism'->>'pt',
+      sheet.guide->'texts'->'mechanism'->>'en'), 400),
+    'hasChemistry', coalesce(sheet.guide->'scalars'->>'pubChemCid', '') ~ '^[0-9]+$',
+    'hasTrial', coalesce(jsonb_typeof(sheet.guide->'insights'->'trials') = 'array'
+      AND jsonb_array_length(sheet.guide->'insights'->'trials') > 0, false),
     'drawsStructure', position('CONECT' in coalesce(
-      to_jsonb(products)->'guide'->'scalars'->>'moleculeStructure', '')) > 0,
-    'hasStructure', coalesce(to_jsonb(products)->'guide'->'scalars'->>'moleculeStructure', '') <> ''
+      sheet.guide->'scalars'->>'moleculeStructure', '')) > 0,
+    'hasStructure', coalesce(sheet.guide->'scalars'->>'moleculeStructure', '') <> ''
   ) END AS search_index`;
 
 const draftJoin = 'LEFT JOIN product_half_life_drafts draft ON draft.product_id = products.id';
@@ -557,8 +563,8 @@ export default class PostgresCatalogStore implements CatalogStore {
   ): Promise<ProductRecord[]> {
     const rows = await this.#query(
       transaction,
-      `SELECT ${productColumns(operator)}, to_jsonb(products)->>'guide' IS NOT NULL AS has_guide${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}${includeIndex ? `, ${searchIndexColumn}` : ''}
-       FROM products ${operator ? draftJoin : ''} ${where} ORDER BY name`,
+      `SELECT ${productColumns(operator)}, jsonb_typeof(products.guide) <> 'null' IS TRUE AS has_guide${includeGuide ? ', sheet.guide AS guide' : ''}${includeIndex ? `, ${searchIndexColumn}` : ''}
+       FROM products ${operator ? draftJoin : ''} ${includeGuide || includeIndex ? sheetJoin : ''} ${where} ORDER BY name`,
       replacements,
     ) as ProductRow[];
     if (rows.length === 0) {

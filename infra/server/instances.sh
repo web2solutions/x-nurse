@@ -3,7 +3,8 @@
 # (T-018) uses these steps in this order, and the administrator can run them alone, as root:
 #
 #   instances.sh try RELEASE   starts one instance of RELEASE beside the ones in use, on another
-#                              port, waits for its health, and ends it. Nothing in use changes
+#                              port, waits for its health and for its public pages (039/FR-002), and
+#                              ends it. Nothing in use changes
 #   instances.sh reload [SERVICE]  replaces the instances by the version that /opt/xnurse/current names.
 #                              No request is lost
 #   instances.sh check         fails unless every instance runs that version, stays up, and answers
@@ -71,6 +72,20 @@ runs() {
   done <<< "$list"
 }
 
+# The site on trial makes every public page, with the API on trial. A page that fails stops the release.
+wait_pages() {
+  local state="$1/pages/.state.json" end=$((SECONDS + 900)) failed
+  [ -d "$1/pages" ] || return 0
+  until jq -e .complete "$state" >/dev/null 2>&1; do
+    [ "$SECONDS" -lt "$end" ] || fail "the pages were not ready in 15 minutes"
+    runs site site-try 1 "$1" >/dev/null || fail "the new site ended while it made the pages: journalctl -u xnurse-site"
+    sleep 3
+  done
+  failed="$(jq -r '.failures[:3][] | "\(.path) (\(.reason))"' "$state" | paste -sd ' ')"
+  [ -z "$failed" ] || fail "pages were not made: $failed"
+  echo "try: $(jq -r '"\(.last.pages) pages in \(.last.seconds) s"' "$state")"
+}
+
 cmd_try() {
   local release service port path tries
   release="$(readlink -f "${1:-}")" || fail "usage: instances.sh try RELEASE" 2
@@ -94,8 +109,8 @@ cmd_try() {
       sleep 0.5
     done
     runs "$service" "$service-try" 1 "$release" || fail "the new $service did not stay up"
-    run_pm2 "$service" -- delete "$service-try" >/dev/null
   done
+  wait_pages "$release"
   echo "try: the new version answers"
 }
 

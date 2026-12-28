@@ -1,6 +1,7 @@
 import ClientAddress from './client-address';
 import CorrelationId from './correlation-id';
 import CsrfGuard from './csrf-guard';
+import FailureAnswer from './failure-answer';
 import FailureLine from './failure-line';
 import Router from './router';
 import type { ApiResponse, Route } from './router';
@@ -31,6 +32,16 @@ const tooLarge = 'payload_too_large';
 /** The CSRF check of the pipeline; injectable for tests. */
 export type CsrfCheck = (method: string, path: string, headers: Record<string, string>) => boolean;
 
+/** What follows a request from its start to its answer (038). */
+export type TracePort = {
+  run: (
+    asked: { method: string; route: string; correlation: string },
+    work: () => Promise<Response>,
+  ) => Promise<Response>;
+  step: <Result>(what: 'case', name: string, work: () => Promise<Result>) => Promise<Result>;
+  fail: (error: unknown) => void;
+};
+
 export type RequestPipelineOptions = {
   readonly router: Router;
   readonly allowedOrigins: readonly string[];
@@ -41,6 +52,8 @@ export type RequestPipelineOptions = {
   readonly address?: ClientAddress;
   /** Where unexpected errors go; standard error unless given (002/AC-032.2). */
   readonly report?: (line: string) => void;
+  /** Follows every request, and keeps the unexpected errors in place of `report` (038). */
+  readonly trace?: TracePort | undefined;
 };
 
 /**
@@ -63,6 +76,8 @@ export default class RequestPipeline {
 
   readonly #report: (line: string) => void;
 
+  readonly #trace: TracePort | undefined;
+
   constructor(options: RequestPipelineOptions) {
     this.#router = options.router;
     this.#allowedOrigins = new Set(options.allowedOrigins);
@@ -71,6 +86,7 @@ export default class RequestPipeline {
     this.#csrf = options.csrf ?? CsrfGuard.allows;
     this.#address = options.address ?? new ClientAddress(null);
     this.#report = options.report ?? ((line) => { process.stderr.write(`${line}\n`); });
+    this.#trace = options.trace;
   }
 
   add(routes: readonly Route[]): void {
@@ -80,16 +96,33 @@ export default class RequestPipeline {
   /** Always answers: an unexpected error is reported and becomes a 500 without its detail. */
   async respond(request: Request, socketAddress: string | undefined): Promise<Response> {
     const correlation = new CorrelationId(request.headers.get(CorrelationId.header) ?? undefined);
+    const work = () => this.#answerTo(request, socketAddress, correlation);
+    return this.#trace ? this.#trace.run({
+      method: request.method, route: this.#routeOf(request), correlation: correlation.value,
+    }, work) : work();
+  }
+
+  async #answerTo(
+    request: Request,
+    socketAddress: string | undefined,
+    correlation: CorrelationId,
+  ): Promise<Response> {
     try {
       return await this.#serve(request, socketAddress, correlation);
     } catch (error) {
-      this.#report(
-        `request failed ${correlation.value} ${request.method} ${this.#pathOf(request)} ${FailureLine.of(error)}`,
-      );
-      return RequestPipeline.#answer(
-        { status: 500, body: { code: 'internal', fields: [] } },
-        correlation.headers(),
-      );
+      const answer = FailureAnswer.of(error);
+      // A refusal is no failure, so nothing is kept (038/FR-003).
+      if (answer.status < 500) {
+        return RequestPipeline.#answer(answer, correlation.headers());
+      }
+      if (this.#trace) {
+        this.#trace.fail(error);
+      } else {
+        this.#report(
+          `request failed ${correlation.value} ${request.method} ${this.#pathOf(request)} ${FailureLine.of(error)}`,
+        );
+      }
+      return RequestPipeline.#answer(answer, correlation.headers());
     }
   }
 
@@ -136,7 +169,7 @@ export default class RequestPipeline {
         { ...cors, ...correlation.headers() },
       );
     }
-    const answer = await this.#router.handle({
+    const handle = () => this.#router.handle({
       identify: (id) => { principal = id; },
       method,
       path: url.pathname,
@@ -145,6 +178,7 @@ export default class RequestPipeline {
       body,
       ...(remoteAddress ? { remoteAddress } : {}),
     });
+    const answer = await (this.#trace?.step('case', this.#routeOf(request), handle) ?? handle());
     await record(answer, body);
     const response = RequestPipeline.#answer(answer, { ...cors, ...correlation.headers() });
     // Correlation id, method, path, and status only: the body (loads, reps, rest, plates) is
@@ -164,6 +198,7 @@ export default class RequestPipeline {
       'access-control-allow-credentials': 'true',
       'access-control-allow-headers': 'content-type, authorization, idempotency-key, x-locale, x-csrf-token, x-correlation-id',
       'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+      ...(this.#trace ? { 'access-control-expose-headers': 'x-request-code' } : {}),
     };
   }
 
@@ -174,6 +209,12 @@ export default class RequestPipeline {
   #pathOf(request: Request): string {
     const pathname = Router.pathnameForLog(RequestPipeline.#targetOf(request));
     return pathname === null ? '(invalid target)' : this.#router.loggable(pathname);
+  }
+
+  /** The pattern of the route. An address that has none is never written: it can carry anything. */
+  #routeOf(request: Request): string {
+    const pathname = Router.pathnameForLog(RequestPipeline.#targetOf(request));
+    return `${request.method} ${(pathname && this.#router.patternOf(pathname, request.method)) ?? '(no route)'}`;
   }
 
   /** What the caller asked for, without the host it named: the host is never trusted. */

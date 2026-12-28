@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import {
   Check, ChevronLeft, ChevronRight, CopyPlus, MoonStar, Plus,
 } from 'lucide-react';
-import { mealSlots, type MealSlot } from '@x-nurse/contracts';
+import { mealSlots, type MealSlot, type NutritionDayView } from '@x-nurse/contracts';
 import {
   Button, Card, Dialog, Field, ToastViewport, Toasts, buttonVariants,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { Choice } from '../../choice';
 import { api } from '../../api';
+import { formatNumber } from '../../format';
 import { NutritionNav } from '../nutrition-hooks';
 import {
   clock, dayText, dayWithout, refOf, shiftDay, slotNow,
@@ -32,6 +33,7 @@ import {
 } from './use-nutrition';
 import { DietShortcut } from './diets';
 import { Notice } from './notice';
+import { partOf, Shell, useAddress } from './shell';
 import { say } from '../../say';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
@@ -83,9 +85,17 @@ function CopyDay({
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+const formatDayConsumed = (day: Pick<NutritionDayView, 'consumed' | 'target' | 'left'>) => {
+  const eaten = `${formatNumber(day.consumed.calories, 0)} ${say('kcal comidas')}`;
+  if (day.target === null || day.left === null) {
+    return eaten;
+  }
+  return `${eaten}. ${say('Faltam')} ${formatNumber(Math.max(0, day.left.calories), 0)} ${say('kcal.')}`;
+};
+
 /** The nutrition day: plate and balance, meals, week, water, weight, and nutrients (spec 014). */
 export function NutritionDayPage() {
-  const [params, setParams] = useSearchParams();
+  const { params, live, setParams } = useAddress();
   const asked = params.get('dia');
   const wanted = asked !== null && dayPattern.test(asked) ? asked : undefined;
   const query = useNutritionDay(wanted);
@@ -102,10 +112,31 @@ export function NutritionDayPage() {
   const [swap, setSwap] = useState<{ slot: MealSlot; key: string } | null>(null);
 
   const day = query.data === undefined ? undefined : dayWithout(query.data, gone);
+  const agoraParts = ['prato', 'refeicoes', 'dia'] as const;
+  const part = partOf(params.get('parte'), agoraParts, 'prato');
   const open = (next: string) => {
     setFailure(null);
     setPicked(null);
-    setParams(day !== undefined && next === day.today ? {} : { dia: next });
+    const address: Record<string, string> = {};
+    if (day === undefined || next !== day.today) {
+      address.dia = next;
+    }
+    const current = partOf(live().get('parte'), agoraParts, 'prato');
+    if (current !== 'prato') {
+      address.parte = current;
+    }
+    setParams(address);
+  };
+  const openPart = (id: string) => {
+    const address: Record<string, string> = {};
+    const dia = live().get('dia');
+    if (dia !== null) {
+      address.dia = dia;
+    }
+    if (id !== 'prato') {
+      address.parte = id;
+    }
+    setParams(address, { replace: true });
   };
   const isToday = day?.localDay === day?.today;
   const start = (slot?: MealSlot, replacing = false) => setLogging({
@@ -138,7 +169,7 @@ export function NutritionDayPage() {
           { ...refOf(food), quantity: grams, unit: 'g' as const }
         )),
       };
-      const text = `${dish} em ${mealNames[slot!]}`;
+      const text = `${dish} ${say('em')} ${mealNames[slot!]}`;
       if (planned) {
         await api.closePlannedMeal(token, {
           ...meal, outcome: 'replaced', ...seenIn(plannedIn(slot!)),
@@ -168,6 +199,19 @@ export function NutritionDayPage() {
     };
   });
   const act = { run, busy, onFailure: setFailure };
+  const jump = (id: string) => {
+    const target = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    target?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    if (part !== 'refeicoes' || picked === null) {
+      return;
+    }
+    jump(`meal-${picked}`);
+  }, [part, picked]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -192,12 +236,6 @@ export function NutritionDayPage() {
     ? base : withDish(base, tableOfDish(coming, offered));
   const plannedNext = coming === null
     ? undefined : day?.plan.find((meal) => meal.mealSlot === coming && meal.outcome === null);
-  const jump = (id: string) => {
-    const target = document.querySelector<HTMLElement>(`${'[data-testid="'}${id}"]`);
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
-    target?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
-  };
 
   return (
     <div className="space-y-6 pb-16 sm:pb-0">
@@ -246,114 +284,141 @@ export function NutritionDayPage() {
             </div>
           </header>
           {failure === null ? null : <p role="alert" data-testid="nutrition-failure" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
-          <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]" aria-busy={query.isPlaceholderData}>
-            <div className="min-w-0 space-y-6">
-              <DayStrip
-                day={day}
-                next={coming}
-                onMeal={(slot, logged) => {
-                  if (logged) {
-                    setPicked(slot);
-                    jump(`meal-${slot}`);
-                  } else if (table.some((meal) => meal.slot === slot)) {
-                    setPicked(slot);
-                  } else {
-                    start(slot);
-                  }
-                }}
-                onWater={() => jump('water')}
-              />
-              {next === undefined || next.mealSlot !== null ? null : (
-                <Card className="flex flex-wrap items-center gap-4 p-4 sm:p-5" data-testid="day-closed" role="status">
-                  <MoonStar className="size-8 shrink-0 text-accent" aria-hidden />
-                  <div className="min-w-48 flex-1">
-                    <h2 className="text-lg font-semibold">{say('O dia está fechado')}</h2>
-                    <p className="text-sm text-muted">{say('Nenhuma refeição vem depois da última que você registrou.')}</p>
-                  </div>
-                  <Link className={buttonVariants({ variant: 'outline' })} to={`${'/nutricao/plano?dia='}${shiftDay(day.today, 1)}`}>{say('Ver amanhã')}</Link>
-                </Card>
-              )}
-              {coming === null || plannedNext !== undefined || offered !== undefined ? null : (
-                <p className="text-sm text-muted" data-testid="next-none">
-                  {`${say('Nenhum prato seu ou do catálogo serve agora para ')}${mealNames[coming].toLowerCase()}${say('. Registre os alimentos.')}`}
+          <Shell
+            label={say('Agora')}
+            tabs={[
+              { id: 'prato', label: say('Prato') },
+              { id: 'refeicoes', label: say('Refeições') },
+              { id: 'dia', label: say('Dia') },
+            ]}
+            value={part}
+            onChange={openPart}
+            strip={(
+              <>
+                <DayStrip
+                  day={day}
+                  next={coming}
+                  onMeal={(slot, logged) => {
+                    if (logged) {
+                      openPart('refeicoes');
+                      setPicked(slot);
+                    } else if (table.some((meal) => meal.slot === slot)) {
+                      setPicked(slot);
+                    } else {
+                      start(slot);
+                    }
+                  }}
+                  onWater={() => {
+                    openPart('dia');
+                    jump('water');
+                  }}
+                />
+                <p className="text-sm text-muted" data-testid="agora-strip">
+                  {`${formatDayConsumed(day)}`}
                 </p>
-              )}
-              {isToday && ahead.isPending ? <Card className="min-h-96" aria-busy data-testid="meal-table-wait" /> : (
-              <MealTable
-                key={`table-${day.localDay}`}
-                meals={table}
-                picked={picked}
-                onPick={setPicked}
-                next={coming}
-                day={{ consumed: day.consumed, target: day.target }}
-                now={isToday ? slotNow() : null}
-                energy={day.consumed.calories}
-                target={day.target?.calories ?? null}
-                stateNames={{
-                  logged: say('No diário'),
-                  planned: say('Planejado, ainda não comido'),
-                  suggested: say('Conta com o que falta hoje, não é orientação'),
-                }}
-                empty={(
-                  <>
-                    <h2 className="text-2xl font-bold tracking-tight">{say('O prato deste dia está vazio')}</h2>
-                    <Button data-testid="meal-table-start" onClick={() => start()}>
-                      <Plus />
-                      {`${say('Pôr ')}${mealNames[isToday ? slotNow() : 'breakfast'].toLowerCase()}${say(' no prato')}`}
-                    </Button>
-                  </>
-                )}
-                actions={(meal, size) => {
-                  const { slot, state, gone: missing } = meal;
-                  return slot === null ? null : (
-                  <>
-                    {state === 'planned' ? (
-                      <Button data-testid="meal-table-eat" disabled={busy || missing.length > 0} onClick={() => eat(slot, size)}>
-                        <Check />
-                        {say('Comi este prato')}
-                      </Button>
-                    ) : null}
-                    {state === 'suggested' ? (
-                      <Button data-testid="meal-table-eat" disabled={busy} onClick={() => eatDish(meal, plannedNext !== undefined)}>
-                        <Check />
-                        {say('Comi isto')}
-                      </Button>
-                    ) : null}
-                    <Button variant="outline" data-testid="meal-table-add" onClick={() => start(slot, state === 'planned' || (state === 'suggested' && plannedNext !== undefined))}>
-                      {state === 'logged' ? say('Pôr mais no prato') : say('Comi outra coisa')}
-                    </Button>
-                  </>
-                  );
-                }}
-                below={({ slot, state }) => (
-                  slot === null || slot !== coming || state === 'logged' || next === undefined ? null : (
-                    <NextDishes
-                      dishes={next.dishes}
-                      planned={plannedNext === undefined ? null : mealTitle(plannedNext)}
-                      value={own ?? (first === undefined ? 'plan' : offeredKey(first))}
-                      onChange={(key) => setSwap(key === 'plan' ? null : { slot, key })}
-                    />
-                  )
-                )}
-              />
-              )}
-              <Balance day={day} />
-              <Meals
-                day={day}
-                act={act}
-                onAdd={start}
-                onEat={eat}
-                onReplace={(slot) => start(slot, true)}
-                onReopen={reopen}
-                onCopy={(from, slot) => {
-                  copy(from, slot).then(setFailure).catch(() => undefined);
-                }}
-                onDelete={remove}
-              />
-              <CheckIn key={`check-in-${day.localDay}`} day={day} act={act} />
+              </>
+            )}
+          >
+            <div aria-busy={query.isPlaceholderData}>
+              <div hidden={part !== 'prato'} className="min-w-0 space-y-6">
+                  {next === undefined || next.mealSlot !== null ? null : (
+                    <Card className="flex flex-wrap items-center gap-4 p-4 sm:p-5" data-testid="day-closed" role="status">
+                      <MoonStar className="size-8 shrink-0 text-accent" aria-hidden />
+                      <div className="min-w-48 flex-1">
+                        <h2 className="text-lg font-semibold">{say('O dia está fechado')}</h2>
+                        <p className="text-sm text-muted">{say('Nenhuma refeição vem depois da última que você registrou.')}</p>
+                      </div>
+                      <Link className={buttonVariants({ variant: 'outline' })} to={`/nutricao/plano?dia=${shiftDay(day.today, 1)}&parte=dia`}>{say('Ver amanhã')}</Link>
+                    </Card>
+                  )}
+                  {coming === null || plannedNext !== undefined || offered !== undefined ? null : (
+                    <p className="text-sm text-muted" data-testid="next-none">
+                      {`${say('Nenhum prato seu ou do catálogo serve agora para')} ${mealNames[coming].toLowerCase()}. ${say('Registre os alimentos.')}`}
+                    </p>
+                  )}
+                  {isToday && ahead.isPending && ahead.data === undefined ? <Card className="min-h-96" aria-busy data-testid="meal-table-wait" /> : (
+                  <MealTable
+                    key={`table-${day.localDay}`}
+                    meals={table}
+                    picked={picked}
+                    onPick={setPicked}
+                    next={coming}
+                    day={{ consumed: day.consumed, target: day.target }}
+                    now={isToday ? slotNow() : null}
+                    energy={day.consumed.calories}
+                    target={day.target?.calories ?? null}
+                    stateNames={{
+                      logged: say('No diário'),
+                      planned: say('Planejado, ainda não comido'),
+                      suggested: say('Conta com o que falta hoje, não é orientação'),
+                    }}
+                    empty={(
+                      <>
+                        <h2 className="text-2xl font-bold tracking-tight">{say('O prato deste dia está vazio')}</h2>
+                        <Button data-testid="meal-table-start" onClick={() => start()}>
+                          <Plus />
+                          {`${say('Pôr')} ${mealNames[isToday ? slotNow() : 'breakfast'].toLowerCase()} ${say('no prato')}`}
+                        </Button>
+                      </>
+                    )}
+                    actions={(meal, size) => {
+                      const { slot, state, gone: missing } = meal;
+                      return slot === null ? null : (
+                      <>
+                        {state === 'planned' ? (
+                          <Button data-testid="meal-table-eat" disabled={busy || missing.length > 0} onClick={() => eat(slot, size)}>
+                            <Check />
+                            {say('Comi este prato')}
+                          </Button>
+                        ) : null}
+                        {state === 'suggested' ? (
+                          <Button data-testid="meal-table-eat" disabled={busy} onClick={() => eatDish(meal, plannedNext !== undefined)}>
+                            <Check />
+                            {say('Comi isto')}
+                          </Button>
+                        ) : null}
+                        <Button variant="outline" data-testid="meal-table-add" onClick={() => start(slot, state === 'planned' || (state === 'suggested' && plannedNext !== undefined))}>
+                          {state === 'logged' ? say('Pôr mais no prato') : say('Comi outra coisa')}
+                        </Button>
+                      </>
+                      );
+                    }}
+                    below={({ slot, state }) => (
+                      slot === null || slot !== coming || state === 'logged' || next === undefined ? null : (
+                        <NextDishes
+                          dishes={next.dishes}
+                          planned={plannedNext === undefined ? null : mealTitle(plannedNext)}
+                          value={own ?? (first === undefined ? 'plan' : offeredKey(first))}
+                          onChange={(key) => setSwap(key === 'plan' ? null : { slot, key })}
+                        />
+                      )
+                    )}
+                  />
+                  )}
+                </div>
+              <div hidden={part !== 'refeicoes'}>
+                <Meals
+                  day={day}
+                  act={act}
+                  onAdd={start}
+                  onEat={eat}
+                  onReplace={(slot) => start(slot, true)}
+                  onReopen={reopen}
+                  onCopy={(from, slot) => {
+                    copy(from, slot).then(setFailure).catch(() => undefined);
+                  }}
+                  onDelete={remove}
+                />
+              </div>
+              <div hidden={part !== 'dia'} className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]">
+                  <div className="min-w-0 space-y-6">
+                    <Balance day={day} />
+                    <CheckIn key={`check-in-${day.localDay}`} day={day} act={act} />
+                  </div>
+                  <Rail day={day} act={act} onOpen={open} />
+              </div>
             </div>
-            <Rail day={day} act={act} onOpen={open} />
-          </div>
+          </Shell>
           <DietShortcut />
           <Notice of={'own'} />
           <Button size="lg" className="glow fixed bottom-20 right-4 z-30 rounded-full sm:hidden" data-testid="nutrition-start-mobile" onClick={() => start()}>

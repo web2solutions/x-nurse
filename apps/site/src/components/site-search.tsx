@@ -3,31 +3,36 @@
 import {
   useEffect, useId, useMemo, useRef, useState,
 } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
+import Link from './page-link';
+import { openPage } from '../lib/address';
 import { useSiteSay } from './site-locale-provider';
 import {
-  matchSearch, searchHref, searchKindLabel, type SearchRecord,
+  matchSearch, searchHref, searchKindLabel,
 } from '../lib/search';
+import { useSearchIndex } from './use-search-index';
 
 const limit = 8;
+
+const emptyText = {
+  waiting: 'Buscando…',
+  ready: 'Nada publicado com esse texto. Enter abre a busca.',
+  failed: 'A busca não respondeu. Digite de novo para tentar.',
+};
 
 /**
  * Header and hero field. Suggestions follow the keys immediately; Enter opens the
  * highlighted row or the full search page.
  */
 export function SiteSearch({
-  records,
   variant = 'header',
   initial = '',
   focusOnOpen = false,
   onNavigate,
   locale,
 }: {
-  records: SearchRecord[];
   variant?: 'header' | 'hero';
   initial?: string;
   /** The field takes the focus when it mounts: it was just opened by a control. */
@@ -36,8 +41,7 @@ export function SiteSearch({
   locale?: Locale;
 }) {
   const say = useSiteSay();
-
-  const router = useRouter();
+  const { records, status, load } = useSearchIndex();
   const listId = useId();
   const [query, setQuery] = useState(initial);
   const [open, setOpen] = useState(false);
@@ -67,7 +71,7 @@ export function SiteSearch({
 
   const go = (href: string) => {
     leave();
-    router.push(href);
+    openPage(href);
   };
 
   return (
@@ -102,11 +106,15 @@ export function SiteSearch({
             )}
             value={query}
             onChange={(event) => {
+              load();
               setQuery(event.target.value);
               setActive(0);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              load();
+              setOpen(true);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault();
@@ -164,7 +172,7 @@ export function SiteSearch({
               </Link>
             </li>
           )) : (
-            <li className="px-3 py-3 text-sm text-muted">{say('Nada publicado com esse texto. Enter abre a busca.')}</li>
+            <li className="px-3 py-3 text-sm text-muted">{say(emptyText[status])}</li>
           )}
           {shown.length ? (
             <li className="border-t border-border px-3 py-2 text-xs">

@@ -89,6 +89,27 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     await api.start();
     await api.seedFoodComparisons();
     api.connectBrowser();
+    // The page reads the index once, so every search of this file shares it.
+    api.searchIndex = [
+      ...Array.from({ length: 42 }, (_, index) => ({
+        id: `entry-${index}`,
+        kind: 'peptide',
+        title: `Registro ${index}`,
+        href: `/peptideos/entry-${index}`,
+        hint: 'Peptídeo',
+        snippet: 'Resumo',
+        keywords: 'registro',
+      })),
+      {
+        id: 'bpc-157',
+        kind: 'peptide',
+        title: 'BPC-157',
+        href: '/peptideos/bpc-157',
+        hint: 'Peptídeo',
+        snippet: 'BPC-157',
+        keywords: 'bpc',
+      },
+    ];
   }, 300_000);
 
   afterAll(async () => {
@@ -217,20 +238,11 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
 
   test('024/T-007 024/AC-006.2 caps search results and keeps the address in sync', async () => {
     const { SearchScreen } = await import('./components/search-screen');
-    const records = Array.from({ length: 42 }, (_, index) => ({
-      id: `entry-${index}`,
-      kind: 'peptide' as const,
-      title: `Registro ${index}`,
-      href: `/peptideos/entry-${index}`,
-      hint: 'Peptídeo',
-      snippet: 'Resumo',
-      keywords: 'registro',
-    }));
-    const view = await mount(createElement(SearchScreen, {
-      records, initialQuery: 'registro', initialKind: '',
-    }));
+    FrontEndCoverage.visit('/buscar?q=registro');
+    const view = await mount(createElement(SearchScreen));
     const { host, act } = view;
     try {
+      await FrontEndCoverage.waitUntilText(host, act, /Mostrando 40/u);
       expect(host.querySelectorAll('li a[href^="/peptideos/entry-"]')).toHaveLength(40);
       expect(host.textContent).toContain('Mostrando 40 de 42');
       const input = host.querySelector<HTMLInputElement>('#busca-q');
@@ -332,8 +344,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
   });
 
   test('024/T-007 024/AC-006.2 links each diet and ranks foods against published peers', async () => {
-    const { NutritionFoodList, NutritionFoodPage, foodMeta } = await import('./components/nutrition-pages');
-    const all = await mount(await NutritionFoodList({ params: {} }));
+    const { NutritionFoodIndex, NutritionFoodPage, foodMeta } = await import('./components/nutrition-pages');
+    const all = await mount(await NutritionFoodIndex());
     expect(all.host.querySelector('[data-testid="food-rank"]')?.textContent).toContain('º de 3');
     expect(all.host.textContent).toContain('Ver dietas');
     expect(all.host.textContent).toContain('Vegana');
@@ -350,23 +362,24 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
 
   test('024/T-007 024/AC-006.2 shows the published stacks and food as tables or empty results', async () => {
     const { StackIndex } = await import('./components/stack-index');
-    const { NutritionFoodList } = await import('./components/nutrition-pages');
-    const params = { vista: 'tabela' };
-    const stacks = await mount(await StackIndex({ params }));
+    const { NutritionFoodIndex } = await import('./components/nutrition-pages');
+    FrontEndCoverage.visit('/stacks?vista=tabela');
+    const stacks = await mount(await StackIndex());
     expect(stacks.host.querySelector('table tbody')?.textContent).toContain('Base diária');
     await stacks.close();
-    const foods = await mount(await NutritionFoodList({ params }));
+    const foods = await mount(await NutritionFoodIndex());
     expect(foods.host.querySelector('table tbody')?.textContent).toContain('Arroz branco');
     expect(foods.host.querySelectorAll('nav[aria-label="Índice de A a Z"] a').length)
       .toBeGreaterThan(1);
     await foods.close();
-    const noResults = { q: 'no-such-published-item' };
-    const empty = await mount(await StackIndex({ params: noResults }));
+    FrontEndCoverage.visit('/stacks?q=no-such-published-item');
+    const empty = await mount(await StackIndex());
     expect(empty.host.textContent).toContain('Nada encontrado');
     await empty.close();
-    const emptyFoods = await mount(await NutritionFoodList({ params: noResults }));
+    const emptyFoods = await mount(await NutritionFoodIndex());
     expect(emptyFoods.host.textContent).toContain('Nada encontrado');
     await emptyFoods.close();
+    FrontEndCoverage.visit('/');
   });
 
   test('024/AC-006.2 plays the time, jar, chain, and search widgets', async () => {
@@ -488,15 +501,6 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
 
     const search = await mount(createElement(SiteSearch, {
       variant: 'hero',
-      records: [{
-        id: 'bpc-157',
-        kind: 'peptide',
-        title: 'BPC-157',
-        href: '/peptideos/bpc-157',
-        hint: 'Peptídeo',
-        snippet: 'BPC-157',
-        keywords: 'bpc',
-      }],
     }));
     const field = search.host.querySelector('input');
     if (!field) throw new Error('The search widget needs an input.');
@@ -506,6 +510,11 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     await search.act(async () => {
       FrontEndCoverage.writeField(field, 'BPC');
     });
+    await FrontEndCoverage.waitUntilSelector(
+      search.host,
+      search.act,
+      'a[href="/peptideos/bpc-157"]',
+    );
     await key('ArrowDown');
     await key('ArrowUp');
     expect(search.host.querySelector('a[href="/peptideos/bpc-157"]')?.textContent)
@@ -709,19 +718,18 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     expect(periods[1]?.textContent).toContain('8–12 sem');
     await source.close();
 
-    const control = async (params: Record<string, string>) => mount(
-      await FrontEndCoverage.resolveServerTree(await ControlPage({
-        searchParams: Promise.resolve(params),
-      })),
-    );
-    const controls = await control({});
+    const control = async (address: string) => {
+      FrontEndCoverage.visit(address);
+      return mount(await FrontEndCoverage.resolveServerTree(ControlPage()));
+    };
+    const controls = await control('/controle-de-danos');
     expect(controls.host.textContent).toContain('Contexto gravado');
     // 023/FR-007, AC-008.2: a marked steroid and its collateral stay on the steroid sheet.
     expect(controls.host.textContent).not.toContain('Efeito publicado');
     expect(controls.host.querySelector('a[href="/esteroides/cobertura-esteroide"]')).toBeNull();
     await controls.close();
     // 023/AC-008.3: a result without the supply shows no collateral.
-    const none = await control({ q: 'nada-com-este-nome' });
+    const none = await control('/controle-de-danos?q=nada-com-este-nome');
     expect(none.host.querySelector('[data-collateral]')).toBeNull();
     await none.close();
 
@@ -738,9 +746,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
       .toContain('Fármaco');
     await signals.close();
 
-    const stacks = await mount(await FrontEndCoverage.resolveServerTree(
-      await StackIndex({ params: { vista: 'tabela' } }),
-    ));
+    FrontEndCoverage.visit('/stacks?vista=tabela');
+    const stacks = await mount(await FrontEndCoverage.resolveServerTree(await StackIndex()));
     expect(stacks.host.querySelector('nav[aria-label="Duração"]')?.textContent)
       .toContain('De 9 a 16');
     expect(stacks.host.querySelectorAll('nav[aria-label="Índice de A a Z"] a')).toHaveLength(2);
@@ -753,6 +760,7 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     const programs = await catalog.publicProgramCatalog();
     const [program] = programs.programs.filter((entry) => entry.volume);
     if (!program) throw new Error('The seeded program has no published volume.');
+    FrontEndCoverage.visit('/programas?faixa=2-dias');
     const one = await mount(await FrontEndCoverage.resolveServerTree(await TrainingCatalog({
       kind: 'programs',
       catalog: {
@@ -764,7 +772,6 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
           },
         ],
       },
-      band: '2-dias',
     })));
     const active = one.host.querySelector('nav[aria-label="Dias de treino"] a[aria-current="true"]');
     expect(active?.textContent).toContain('2 dias');

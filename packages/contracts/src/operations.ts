@@ -7,6 +7,8 @@ export const operationsPaths = {
   adminRates: '/v1/admin/exchange-rates',
   /** The backoffice read of the site refresh queue (003/FR-029). */
   adminSiteRefresh: '/v1/admin/site-refresh',
+  /** The generated pages of the site: their state, and a generation by hand (039/FR-003). */
+  adminSitePages: '/v1/admin/site-pages',
   /** The retry sweep pg_cron calls with the job secret (002/FR-024). */
   jobSiteRefresh: '/v1/jobs/site-refresh',
   /** The hourly PTAX refresh pg_cron calls with the job secret (002/FR-012). */
@@ -23,6 +25,49 @@ export const siteRefreshStatusSchema = z.object({
   lastSucceededAt: z.string().nullable(),
 });
 
+/** One signed call from the API to the site (002/FR-024, 039/FR-003). */
+export const siteCallSchema = z.union([
+  /** The instance forgets its reads. It forgets them when the call ends, and not before. */
+  z.object({ tags: z.array(z.string().min(1).max(256)) }).strict(),
+  /** Makes the pages of changed content, in a call of its own after every instance forgot. */
+  z.object({ changed: z.array(z.string().min(1).max(256)) }).strict(),
+  /** `all`, or the address of one page. */
+  z.object({ generate: z.union([z.literal('all'), z.string().regex(/^\//u).max(300)]) }).strict(),
+  z.object({ state: z.literal(true) }).strict(),
+]);
+
+const pageRunSchema = z.object({
+  reason: z.string(), done: z.number().int(), total: z.number().int(), startedAt: z.string(),
+});
+
+/** What the site says about its generated pages; `kept` is false where it makes none. */
+export const sitePagesSchema = z.union([
+  z.object({ kept: z.literal(false) }),
+  z.object({
+    kept: z.literal(true),
+    complete: z.boolean(),
+    pages: z.number().int(),
+    running: pageRunSchema.nullable(),
+    last: z.object({
+      reason: z.string(), pages: z.number().int(), seconds: z.number(), finishedAt: z.string(),
+    }).nullable(),
+    lastFullAt: z.string().nullable(),
+    failures: z.array(z.object({ path: z.string(), reason: z.string() })),
+    /** Every address that has a page. */
+    addresses: z.array(z.string()),
+  }),
+]);
+
+/** Clears the cache of the reads, and makes pages again (039/FR-003). */
+export const sitePagesActionSchema = z.discriminatedUnion('scope', [
+  z.object({ scope: z.literal('all') }).strict(),
+  z.object({ scope: z.literal('cache') }).strict(),
+  z.object({ scope: z.literal('page'), path: z.string().regex(/^\//u).max(300) }).strict(),
+]);
+
+export type SiteCall = z.infer<typeof siteCallSchema>;
+export type SitePagesView = z.infer<typeof sitePagesSchema>;
+export type SitePagesAction = z.infer<typeof sitePagesActionSchema>;
 export type SiteRefreshStateView = z.infer<typeof siteRefreshStateSchema>;
 export type SiteRefreshStatusView = z.infer<typeof siteRefreshStatusSchema>;
 

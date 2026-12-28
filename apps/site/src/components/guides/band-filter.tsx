@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
+import Link from '../page-link';
 import type { Band } from '../../lib/list-bands';
 import { siteSay } from '../../lib/site-say';
 
@@ -22,7 +22,6 @@ export function BandFilter({
         <Link
           key={one.key}
           href={to(one.key)}
-          scroll={false}
           aria-current={band === one.key ? 'true' : undefined}
           className={cn('inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold transition-colors', band === one.key ? 'border-[var(--domain)] bg-[var(--domain)] text-background' : 'border-border bg-background/60 hover:border-[var(--domain)]')}
         >

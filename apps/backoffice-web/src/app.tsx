@@ -25,6 +25,7 @@ import { EditorialPage } from './pages/editorial';
 import { LegalPage } from './pages/legal';
 import { AffiliatesPage } from './pages/affiliates';
 import { JobsPage, RatesPage } from './pages/operations';
+import { SitePagesPage } from './pages/site-pages';
 import { DeletionsPage } from './pages/deletions';
 import { AcceptInvitePage } from './pages/accept-invite';
 import { officeToasts } from './toasts';
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
         { path: '/afiliados', element: <AffiliatesPage /> },
         { path: '/rotinas', element: <JobsPage /> },
         { path: '/cambio', element: <RatesPage /> },
+        { path: '/site', element: <SitePagesPage /> },
         { path: '/catalogo', element: <CatalogPage /> },
         { path: '/controle-de-danos', element: <HarmControlAdminPage /> },
         { path: '/catalogo/:id', element: <ProductEditorPage /> },

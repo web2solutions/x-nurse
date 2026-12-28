@@ -75,6 +75,16 @@ describe('IntakeSeries (014/FR-023, FR-028)', () => {
     expect(series.adherence('2026-12-17')).toEqual({ compared: 1, inside: 1 });
   });
 
+  it('029/AC-052.1 leaves the open day out of the means', () => {
+    const series = new IntakeSeries([
+      day('2026-12-15', 1800), day('2026-12-16', 2000), day('2026-12-17', 400),
+    ]).finished('2026-12-17');
+    expect(series.mean()).toMatchObject({ days: 2, mean: { calories: 1900 } });
+    expect(series.weeks()).toHaveLength(1);
+    expect(new IntakeSeries([day('2026-12-17', 400)]).finished('2026-12-17').mean().mean)
+      .toBeNull();
+  });
+
   it('splits the range into weeks and weekdays, Monday first', () => {
     // 2026-12-13 is a Sunday.
     const series = new IntakeSeries([

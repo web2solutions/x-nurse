@@ -1,9 +1,8 @@
-import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
-import { requestLocale } from '../../lib/site-request-locale';
+import Link from '../page-link';
 import { domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
 import { siteSay } from '../../lib/site-say';
@@ -17,8 +16,8 @@ export function Heading({ id, children }: { id: string; children: ReactNode }) {
 }
 
 /** The page of one domain guide: its toy, the domain at a glance, and short answers. */
-export async function GuideFrame({
-  kind, list, action, toy, questions, children,
+export function GuideFrame({
+  kind, list, action, toy, questions, children, locale,
 }: {
   kind: DomainKind;
   list: string;
@@ -27,9 +26,8 @@ export async function GuideFrame({
   toy: ReactNode;
   questions: [string, string][];
   children: ReactNode;
+  locale: Locale;
 }) {
-  const locale = await requestLocale();
-
   const { color, line } = domainGuides[kind];
   return (
     <main style={{ '--domain': color } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>

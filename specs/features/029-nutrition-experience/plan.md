@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (`Approved` on 2026-12-24)
 - **Status:** Draft
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
 
 ## 1. Constitution check
 
@@ -71,13 +71,16 @@ food has its own drawing or the drawing of its category. The categories are the 
 | FR-020, FR-021, FR-022 | `plan-week.tsx` over `PlanView`, with logged meals in the week | e2e |
 | FR-023 | `WeekFill` rule, `POST /nutrition/plan/fill` and its undo | Unit for the choice; e2e for fill and undo |
 | FR-024 | `NutritionPlan` shopping without closed meals or past days | Unit and e2e |
-| FR-030 | `HomeFoods` store, `GET` and `PUT /nutrition/home-foods` | Isolation test, export and deletion test, e2e |
+| FR-030 | `HomeKitchen` rule, `HomeFoods` use case, `GET` and `PUT /nutrition/home-foods`, `GET /nutrition/kitchen` | Unit for the order, isolation test, export and deletion test, e2e |
 | FR-031 | Page and cursor on `GET /nutrition/diet-recipes` | Contract test and e2e |
 | FR-032 | `recipe-dialog.tsx`, used by every tab; `/nutricao/receitas/:id` opens it | e2e |
 | FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files. Since 037 a person reviews each recipe in the backoffice, in the area Receitas (FR-033) | Unit, seed test, e2e of 037 |
 | FR-035 | Tag mutation with rollback and message | e2e with a refused write |
-| FR-040 | `excludes` of each diet in `diets.json`; `GET /nutrition/diets/:slug/day` | e2e, with an empty diary too |
-| FR-041, FR-043 | `DietDay` rule: scale, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
+| FR-040 | Stored `limits` of each diet; `GET /nutrition/diets/:slug/day`; diet shell strip | e2e, with an empty diary too |
+| FR-041, FR-043 | `DietDay` in `packages/domain/src/diet-day.ts`: one factor, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
+| FR-046 | Entenda a dieta: illustrated plate, foods in and out, catalog charts, paragraph cards, quiz | Unit for the chart means; e2e AC-046.1, AC-046.3, AC-046.4 |
+| FR-047 | Plate and twelve foods in one view; eat, plan with a name, save | Unit for the goals; e2e AC-047.1 to AC-047.8 |
+| FR-071 | Shells of Agora, Semana, diet, recipe, Cozinha recipes, Resultado rail, Quem vê | e2e AC-071.1 and AC-071.2 |
 | FR-044 | Existing choice, then the fill of FR-023; the screen names planned meals that stay | e2e for AC-044.1 and AC-044.2 |
 | FR-045 | Start hour of the window in the diet choice | e2e; the 5:2 tests of 020 stay |
 | FR-050 to FR-052 | `ResultSentence` in `evolution-data.ts` over the existing evolution endpoint | Unit with zero, one, and two weights; e2e |
@@ -98,7 +101,7 @@ food has its own drawing or the drawing of its category. The categories are the 
 | `catalog_recipes.reviewed_by`, `reviewed_on` | Written from the file. Both or neither. Null keeps the recipe out of the catalog. The file also says in `review` whether the person read the recipe alone or approved it with the others | D3 |
 | `catalog_recipes.steps` | Each step becomes `{ text, minutes }`, with `minutes` null when the step has no wait. The reader accepts the old text form | D3 |
 | `limits` in `diets.json` | Categories and foods the diet leaves out, its exceptions, and the most carbohydrate and sodium of one portion. Read by the importer | D3 |
-| `diet_pages.excludes` | `jsonb` with categories and foods the diet leaves out | D5 |
+| `diet_pages.limits` | Already stored. Categories and foods the diet leaves out, portion carbohydrate, sodium. Used instead of a second `excludes` column | D5 |
 | `planned_dishes` | Account, day, meal, dish name, recipe or saved meal, scale, and `fill_id`. One row for each planned meal that came from a dish. Forced row-level security | D4 |
 | `home_foods` | Account and food or own food. One row for each food. Forced row-level security | D5 |
 | `member_diet_choices.window_start` | Whole hour from 0 to 16, 12 by default, which keeps the current 12:00 to 20:00 | D5 |
@@ -118,8 +121,10 @@ All under `/v1/app`, with the member's session. Schemas go to `packages/contract
 | `POST /nutrition/plan/meals` | Existing, plus an optional dish | Existing | 409 meal already logged |
 | `POST /nutrition/plan/fill` | Week, today | `fillId`, meals filled, meals left free with the reason | 409 nothing free |
 | `DELETE /nutrition/plan/fill/:id` | None | Meals cleared. A meal changed or logged after the fill stays | 404 |
-| `GET`, `PUT /nutrition/home-foods` | The whole set | The set | 422 unknown food |
-| `GET /nutrition/diets/:slug/day` | `day` | Scaled dishes, totals against the target, shortage, state of the limit, foods of today that leave | 404 diet, 409 no target |
+| `GET`, `PUT /nutrition/home-foods` | `PUT` sends the whole set | `GET`: the foods at home, and the foods of the dishes that can be cooked with how many dishes use each. `PUT`: 204 | 422 unknown food |
+| `GET /nutrition/kitchen` | `diet`, `after`, `limit` up to 24 | Dishes by missing foods, then by time, with each food marked as at home or not, the total, and how many lack nothing | 422 diet, limit, or cursor |
+| `GET /nutrition/diets/:slug/day` | `day`, `kind=training\|rest` | Factor, scaled dishes, totals, target or null, protein shortage, state of the limit, foods of today that leave, and whether today is a lower-energy day | 404 diet, 422 invalid day. No target is 200 with `target: null` |
+| `PUT` of the diet choice | Existing, plus `windowStart` | Existing, plus the start hour | 422 hour outside 0 to 16 |
 
 The undo of a logged dish deletes the entries whose ids the log returned, through the
 existing `diary/:id`. `PUT` for the foods at home sends the whole set, so a repeated
@@ -191,3 +196,89 @@ check alongside the receipt check to avoid spending the undo window on serial re
 - **Phone.** The days of the current week that are over stay behind one button, so today comes first.
 - **Undo of a copied plan.** Each space goes back with a check of what the copy left there, so a
   later change is not replaced (AC-005.4).
+
+## Choices of D5, Cozinha
+
+- **Place.** The foods at home are the first tab of Alimentos, "Em casa". The page takes the name
+  Cozinha and opens on it since T-060. A line on Catálogo says how many dishes can be cooked now.
+- **What is a dish.** The same as in Agora: the catalog recipes and the saved meals of the member,
+  without a dish that has an avoided food, a food that left the catalog, or an unknown energy.
+- **Diet.** The dishes follow the active diet, and the screen says so. One button shows every diet.
+- **Order.** Missing foods, then time, then name. A dish whose steps say no time comes after the
+  ones that do. A food that comes twice in a dish is missing once.
+- **Same food.** A food at home is that food of the catalog. The product does not guess that two
+  foods replace each other.
+- **What to mark.** The foods of the dishes come first, the most used before. Any other food of
+  the catalog, or an own food, is found by the search.
+- **Undo.** Each mark can be undone for six seconds. The undo takes back that food alone, so it
+  does not replace what was marked after it.
+- **Undo of an own food.** A new food is deleted, and a changed one gets its earlier label back,
+  with its day. A code that moved returns to the food that had it. A deleted food leaves every
+  screen at once and the server after six seconds, because its measures, its marks, and its place
+  in the recipes go with it. Leaving the page deletes it at once.
+- **Phone.** The foods slide in two rows, so the dishes come right after them.
+
+## Choices of D5, Dietas
+
+- **Answers out of order.** The scaled day carries its kind, and the screen shows it only for the
+  chosen kind.
+- **Hours of the meals.** The server answers for the stored window. The screen moves them with the
+  dial, from the breakfast, so the hours follow before the window is saved.
+- **Limit.** The limit carries its nutrient, and the unit comes from it.
+- **Dishes placed in a row.** A dish that lands while the last one is still being written waits for
+  its turn, so none is lost and each undo gives back the right meal. The tray keeps one height, so
+  the spaces do not move when a dish is picked up (AC-021.1).
+- **Migration.** The start of the window is in `20270107150000`, after the last one of `dev`.
+
+## Choices of D6
+
+**Resultado**
+
+- **Today in the means.** The server leaves the open day out of every mean: the period, the weeks,
+  the weekdays, the meals, the nutrients, the variety, and the observed expenditure (FR-052). The
+  screen counts the finished days of the period. The CSV and the day itself still show today.
+- **First sentence.** It uses the first and the last weight of the period, as recorded. It says the
+  change and the distance to the target weight, and it never says if that is good or bad. With no
+  weight, or with one, it asks for the next one in place. A second weight on the same day would
+  replace the first, so then it sends the member to Progresso, where the day is chosen.
+- **One day.** The weight line is above the tabs, so the chosen day is in every part.
+- **State of a day.** Each state has its own shape beside its color.
+- **Measurements.** The body figure and a list choose one measurement. The change is since the
+  record before it, and the chart shows that measurement alone.
+- **Nothing recorded.** A number that has no record has no card, and an empty Corpo is one card.
+- **Undo.** Writing a mark and removing one can both be undone.
+
+**Minha meta**
+
+- **The control.** It moves in steps of 25 kcal, from the basal rate, rounded up to a step, to
+  500 kcal above the expenditure, or to the stored goal when that is higher. Below zero the goal is
+  Perder gordura, at zero Manter, above zero Ganhar músculo, each with its own protein and fat of
+  008/FR-007. The three names on the control go to the usual step of each goal, and never below the
+  basal rate.
+- **Ajuste fino.** The exact fields accept an energy below the basal rate, because a professional may
+  ask for it. The screen says so.
+- **The plate.** It draws the three macronutrients of a lunch of the tried goal, 30% of the day, as
+  one food each: tofu for protein, rice for carbohydrate, and avocado for fat, so it suits every
+  diet. The screen says that it is a drawing of proportions and not a dish to eat. It needs no
+  catalog, so it is there also when Agora has nothing to suggest.
+- **Pace.** The step of energy in seven days divided by 7,700 kcal per kilogram, the number of
+  014/FR-027. The screen says it is an estimate.
+- **What is missing.** Only the missing fields are shown, each with its reason. The others stay
+  closed, one step away.
+- **Undo of the goal.** The earlier goal returns whole. A factor that followed the level follows it
+  again: the settings accept `factor: null` for that. The weight of the day is not undone here, it is
+  corrected in Progresso.
+- **Ficha.** One question open at a time, with its answer in sight when it is closed.
+
+## Choices of the close (T-060 to T-062)
+
+- **Tabs on a phone.** Seven links in one row, each with its icon over its name. A name of two words
+  takes two lines, so nothing slides and nothing is cut at 375 px.
+- **Medidas.** The page keeps its address and is a page of Resultado, with a way back to it. Minha
+  meta has two parts, Meta and Ficha.
+- **Cozinha.** It opens on Em casa. Each part has its own `parte`, so the catalog is one address.
+- **Addresses that moved.** `/nutricao/meta`, `/nutricao/ajustes`, and `/nutricao/medidas` open the
+  new page and keep their query.
+- **Test ids.** `nutrition-nav-*` keep the old words, so the branches of other agents still pass.
+- **Lint.** The rule reads the screens of the area. The food drawings, which have their own colors,
+  live in `packages/ui`.

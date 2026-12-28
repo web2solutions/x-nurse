@@ -294,7 +294,7 @@ export function ExamsPage() {
       <PageHeader
         title={say('Exames')}
         description={say('Resultados de exames do grupo, guardados à mão.')}
-        actions={<Link to="/nutricao/evolucao?parte=exames" className={buttonVariants({ variant: 'outline' })}>{say('Ver na Evolução')}</Link>}
+        actions={<Link to="/nutricao/evolucao?parte=exames" className={buttonVariants({ variant: 'outline' })}>{say('Ver no Resultado')}</Link>}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>
@@ -338,7 +338,7 @@ export function ExamsPage() {
                     <Badge variant="secondary">{sourceLabels[exam.source]}</Badge>
                     {exam.origin === 'proposal' ? <Badge variant="secondary">{say('Proposta')}</Badge> : null}
                     <Badge variant="secondary">
-                      {`${exam.values.length} ${exam.values.length === 1 ? 'analito' : 'analitos'}`}
+                      {`${exam.values.length} ${exam.values.length === 1 ? say('analito') : say('analitos')}`}
                     </Badge>
                   </p>
                   <p className="text-sm text-muted">

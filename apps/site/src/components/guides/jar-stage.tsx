@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
+import { openPage } from '../../lib/address';
+import Link from '../page-link';
 import { siteLower } from '../../lib/site-say';
 import { useSiteLocale, useSiteSay } from '../site-locale-provider';
 import type { Objective } from '../../lib/objectives';
@@ -16,8 +16,6 @@ import { StageStep } from './stage-step';
 export function JarStage({ objectives }: { objectives: Objective[] }) {
   const say = useSiteSay();
   const locale = useSiteLocale();
-
-  const router = useRouter();
   // It opens on the fullest jar: the one with the most to see.
   const [chosen, setChosen] = useState(() => (
     [...objectives].sort((a, b) => b.items.length - a.items.length)[0]?.key
@@ -53,7 +51,7 @@ export function JarStage({ objectives }: { objectives: Objective[] }) {
         label={`${say('Pote de')} ${siteLower(locale, say(shown.label))} ${say('com')} ${shown.items.length} ${say('suplementos em 3D')}`}
         selected={at}
         onPick={setAt}
-        onOpen={(index) => { const open = shown.items[index]; if (open) router.push(open.href); }}
+        onOpen={(index) => { const open = shown.items[index]; if (open) openPage(open.href); }}
         nameOf={(index) => shown.items[index]?.name}
         className={guideStage}
         poster={<PropArt prop={{ kind: 'jar', color: shown.color, pills: shown.items.length }} className="h-[80%]" />}

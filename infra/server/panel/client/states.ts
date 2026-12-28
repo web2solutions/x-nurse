@@ -1,0 +1,278 @@
+import type { Live } from '../live.ts';
+import type { SiteKey } from '../nginx-settings.ts';
+import {
+  bytes, decimal, lasting, many, percent, short, speed, whole, type Tone,
+} from './words.ts';
+
+type State = readonly [string, Tone];
+export type ServiceCard = {
+  key: string;
+  name: string;
+  what: string;
+  state: State;
+  lines: string[];
+  screen: string;
+  address?: string;
+  errors?: { count: number; host: string };
+};
+
+const day = 86_400_000;
+const good = (words = 'No ar'): State => [words, 'good'];
+export const share = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100);
+
+/** The apps of the product, each with the address that a visitor opens (035/AC-017.10). */
+export function appsOf(
+  {
+    nginx, uptime, release, processes, services,
+  }: Partial<Live>,
+  now: number,
+): ServiceCard[] {
+  if (!nginx || !uptime || !release || !processes || !services) {
+    return [];
+  }
+  const card = (
+    key: string,
+    name: string,
+    what: string,
+    site: SiteKey,
+    traffic: Live['nginx']['pages'],
+    end = '/',
+    service = '',
+  ): ServiceCard => {
+    const found = nginx.sites.find((each) => each.key === site)!;
+    const count = processes.filter(
+      (each) => each.service === service && each.status === 'online',
+    ).length;
+    const stateOf = (): State => {
+      if (key !== 'panel' && release.current === null) {
+        return ['Sem versão instalada', 'warn'];
+      }
+      if (!found.published) {
+        return ['Endereço não ligado', 'warn'];
+      }
+      if (nginx.settings[`${site}.maintenance`] === true) {
+        return ['Manutenção', 'warn'];
+      }
+      return uptime[key]?.up === false || services.nginx !== 'active'
+        ? ['Fora do ar', 'bad']
+        : good();
+    };
+    const errors = traffic.refused + traffic.limited + traffic.failed;
+    return {
+      key,
+      name,
+      what: service === '' ? what : `${what}, ${many(count, 'instância', 'instâncias')}`,
+      state: stateOf(),
+      address: found.published ? `https://${found.name}${end}` : undefined,
+      screen: service === '' ? 'nginx' : 'servidor',
+      lines: [
+        traffic.requests === 0
+          ? 'Nenhum pedido em 15 min'
+          : `${many(traffic.requests, 'pedido', 'pedidos')} em 15 min, ${speed(traffic.averageMs)} em média`,
+        ...(found.certificateEnds === null
+          ? []
+          : [`Certificado por mais ${Math.floor((found.certificateEnds - now) / day)} dias`]),
+      ],
+      ...(errors > 0 ? { errors: { count: errors, host: found.name } } : {}),
+    } as ServiceCard;
+  };
+  const traffic = (key: SiteKey) => nginx.sites.find((each) => each.key === key)!.traffic;
+  return [
+    card('site', 'Site', 'Páginas públicas', 'site', nginx.pages, '/', 'site'),
+    card('app', 'Aplicativo', 'Cliente e profissional', 'site', nginx.app, '/app/'),
+    card('api', 'API', 'Conta, dados e regras', 'api', traffic('api'), '/v1/health', 'api'),
+    card('office', 'Backoffice', 'Operação interna', 'office', traffic('office')),
+    card(
+      'panel',
+      'Painel',
+      'Fora dos apps: responde mesmo com eles parados',
+      'panel',
+      traffic('panel'),
+    ),
+  ];
+}
+
+export function servicesOf(
+  {
+    host,
+    database,
+    nginx,
+    uptime,
+    services,
+    cache,
+    pages,
+    backup,
+    release,
+    jobs,
+    mailWaiting,
+  }: Partial<Live>,
+  now: number,
+): ServiceCard[] {
+  if (
+    !host
+    || !nginx
+    || !uptime
+    || !services
+    || !release
+    || !jobs
+    || database === undefined
+    || cache === undefined
+    || pages === undefined
+    || backup === undefined
+    || mailWaiting === undefined
+  ) {
+    return [];
+  }
+  const up = (key: string): State => (uptime[key]?.up === false ? ['Fora do ar', 'bad'] : good());
+  const disk = host.disks[0]!;
+  const slow = database?.queries?.slow.length ?? 0;
+  const deploy = (): State => {
+    if (release.running) {
+      return ['Instalando', 'warn'];
+    }
+    if (release.newest?.state === 'failed' || release.newest?.state === 'refused') {
+      return ['Falhou', 'bad'];
+    }
+    return release.automatic ? good('Ligado') : ['Pausado', 'warn'];
+  };
+  const pagesState = (): State => {
+    if (pages === null) {
+      return ['Versão antiga', 'warn'];
+    }
+    if (pages.failures.length > 0) {
+      return [many(pages.failures.length, 'falha', 'falhas'), 'bad'];
+    }
+    return pages.running ? ['Gerando', 'good'] : good('Em dia');
+  };
+  return [
+    {
+      key: 'server',
+      name: 'Servidor',
+      what: 'Máquina inteira',
+      screen: 'servidor',
+      state: up('server'),
+      lines: [
+        `Ligado há ${lasting(now - host.bootedAt)}`,
+        `CPU ${percent(host.cpuPercent)}, memória ${percent(share(host.memory.usedBytes, host.memory.totalBytes))}, disco ${percent(share(disk.usedBytes, disk.totalBytes))}`,
+      ],
+    },
+    {
+      key: 'nginx',
+      name: 'nginx',
+      what: 'Porta de entrada',
+      screen: 'nginx',
+      state: up('nginx'),
+      lines: [
+        nginx.status
+          ? many(nginx.status.active, 'conexão aberta', 'conexões abertas')
+          : 'Sem resposta',
+        nginx.requestsPerSecond === null
+          ? 'Medindo o ritmo'
+          : `${decimal(nginx.requestsPerSecond)} pedidos por segundo`,
+      ],
+    },
+    {
+      key: 'database',
+      name: 'PostgreSQL',
+      what: 'Banco do produto',
+      screen: 'postgresql',
+      state:
+        uptime.database?.up !== false && slow > 0
+          ? [many(slow, 'consulta lenta', 'consultas lentas'), 'warn']
+          : up('database'),
+      lines:
+        database === null
+          ? ['Sem leitura']
+          : [
+            `${whole(database.connections.active + database.connections.idle + database.connections.held)} de ${database.connections.most} conexões`,
+            `${bytes(database.sizeBytes)} de dados`,
+          ],
+    },
+    {
+      key: 'cache',
+      name: 'Redis',
+      what: 'Respostas prontas da API',
+      screen: 'servidor',
+      state: up('cache'),
+      lines:
+        cache === null
+          ? ['Sem ele a API lê direto do banco']
+          : [
+            `${whole(cache.entries)} respostas, ${bytes(cache.usedBytes)} de ${bytes(cache.mostBytes)}`,
+            cache.hitPercent === null
+              ? 'Nenhuma leitura ainda'
+              : `${percent(cache.hitPercent)} das leituras sem ir ao banco`,
+          ],
+    },
+    {
+      key: 'guard',
+      name: 'Proteção',
+      what: 'Firewall e fail2ban',
+      screen: 'acessos',
+      state: up('guard'),
+      lines: ['Fecha quem ataca, por mais tempo a cada volta'],
+    },
+    {
+      key: 'mail',
+      name: 'E-mail do servidor',
+      what: 'Fila de saída',
+      screen: 'servidor',
+      state: up('mail'),
+      lines: [mailWaiting === 0 ? 'Fila vazia' : `${mailWaiting} na fila`],
+    },
+    {
+      key: 'data',
+      name: 'pg-view',
+      what: 'Aba Dados',
+      screen: 'dados',
+      state: up('data'),
+      lines: ['Só lê o que um visitante pode ver'],
+    },
+    {
+      key: 'pages',
+      name: 'Páginas do site',
+      what: 'Arquivos prontos',
+      screen: 'problemas',
+      state: pagesState(),
+      lines:
+        pages === null
+          ? ['A versão em uso monta cada página na hora']
+          : [
+            pages.running
+              ? `${whole(pages.running.done)} de ${whole(pages.running.total)} feitas`
+              : `${whole(pages.count)} páginas prontas`,
+          ],
+    },
+    {
+      key: 'backup',
+      name: 'Cópia do banco',
+      what: 'Todo dia às 3h',
+      screen: 'postgresql',
+      state: backup !== null && now - backup.at < 2 * day ? good('Em dia') : ['Atrasada', 'bad'],
+      lines: [
+        backup === null
+          ? 'Nenhuma cópia neste servidor'
+          : `Há ${lasting(now - backup.at)}, ${bytes(backup.bytes)}`,
+      ],
+    },
+    {
+      key: 'deploy',
+      name: 'Deploy automático',
+      what: `Em uso: ${short(release.current)}`,
+      screen: 'deploy',
+      state: deploy(),
+      lines: [`Na main: ${short(release.newest?.commit)}`],
+    },
+    {
+      key: 'jobs',
+      name: 'Tarefas agendadas',
+      what: 'Lembretes, limpezas, renovação',
+      screen: 'logs',
+      state:
+        jobs.failed.length > 0
+          ? [many(jobs.failed.length, 'falhou', 'falharam'), 'bad']
+          : good('Em dia'),
+      lines: [`${jobs.active} ligadas`, ...jobs.failed],
+    },
+  ];
+}

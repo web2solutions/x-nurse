@@ -8,6 +8,7 @@ import {
 import { routeLabel } from './catalog-query';
 import type { SiteTerm } from './editorial';
 import SiteLocale from './site-locale';
+import { siteSay } from './site-say';
 
 const publicHref = (path: string, locale?: Locale): string => (
   locale ? SiteLocale.publicPath(locale, path) : path
@@ -251,13 +252,29 @@ export function buildSearchIndex(source: {
   ];
 }
 
-/** Nav entries for kinds that actually have a published row, in catalog order. */
+const countLabel = (kind: SearchKind, total: number, locale: Locale): string => {
+  if (kind === 'stack') {
+    return total === 1 ? siteSay(locale, '1 combinação') : `${total} ${siteSay(locale, 'combinações')}`;
+  }
+  return total === 1 ? siteSay(locale, '1 ficha') : `${total} ${siteSay(locale, 'fichas')}`;
+};
+
+/**
+ * Nav entries for kinds that actually have a published row, in catalog order, with their count.
+ * Without a language, the entries carry the paths of the file system and the source words.
+ */
 export function catalogsFromRecords(
   records: SearchRecord[],
-): Array<{ href: string; label: string }> {
-  return kindOrder
-    .filter((item) => records.some((record) => record.kind === item.kind))
-    .map(({ href, label }) => ({ href, label }));
+  locale?: Locale,
+): Array<{ href: string; label: string; count: string }> {
+  return kindOrder.flatMap(({ kind, href, label }) => {
+    const total = records.filter((record) => record.kind === kind).length;
+    return total === 0 ? [] : [{
+      href: publicHref(href, locale),
+      label: siteSay(locale ?? 'pt', label),
+      count: countLabel(kind, total, locale ?? 'pt'),
+    }];
+  });
 }
 
 const haystackOf = (record: SearchRecord): string => (

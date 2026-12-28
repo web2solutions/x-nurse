@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState, type DragEvent } from 'react';
-import Link from 'next/link';
 import { Plus, Search, X } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
 import { useSiteSay } from '../site-locale-provider';
 import {
   plateFull, plateProp, plateTotal, type PlateFood,

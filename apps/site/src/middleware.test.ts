@@ -65,6 +65,17 @@ describe('site language prefix (032/FR-004, FR-005)', () => {
     expect(response.headers.get('location')).toBe('https://x-coach.app/pt/harm-control');
   });
 
+  it('039/AC-001.3 gives each language its own search index, and one address to a structure', async () => {
+    const index = await middleware(new NextRequest('https://x-coach.app/en/busca.json', {
+      headers: { 'accept-language': 'pt-BR' },
+    }));
+    expect(index.headers.get('x-middleware-rewrite')).toBe('https://x-coach.app/busca.json');
+    expect(index.headers.get('x-middleware-request-x-site-locale')).toBe('en');
+    const structure = await middleware(new NextRequest('https://x-coach.app/molecula/bpc-157'));
+    expect(structure.status).toBe(200);
+    expect(structure.headers.get('location')).toBeNull();
+  });
+
   it('032/FR-004 keeps the rewrite when the second middleware pass sees the stamped locale', async () => {
     const response = await middleware(new NextRequest('https://x-coach.app/peptideos', {
       headers: { 'accept-language': 'en', 'x-site-locale': 'pt', 'x-site-path': '/pt/peptides' },

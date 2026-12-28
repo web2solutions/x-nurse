@@ -18,6 +18,7 @@ const food = (
   macros: null,
   scientificName: null,
   glycemicIndex: null,
+  aliases: [],
   diets: [],
 });
 

@@ -1,8 +1,9 @@
 import {
   afterEach, beforeEach, describe, expect, it,
 } from 'bun:test';
+import { harmControlPaths, nutritionPaths, trainingPaths } from '@x-nurse/contracts';
 import {
-  cacheTagsFor, catalog, SELF_REVALIDATE_SECONDS,
+  cacheTagsFor, catalog, forBrowser, SELF_REVALIDATE_SECONDS, type Product,
 } from './catalog';
 
 // 005/T-026: every cached public read carries the refresh scope its backoffice write
@@ -14,9 +15,15 @@ describe('cacheTagsFor', () => {
     expect(cacheTagsFor('http://api.test/v1/public/catalog/products?type=peptide')).toEqual(['catalog']);
     expect(cacheTagsFor('http://api.test/v1/public/catalog/products/algum-peptideo')).toEqual(['catalog']);
     expect(cacheTagsFor('http://api.test/v1/public/catalog/categories')).toEqual(['catalog']);
-    expect(cacheTagsFor('http://api.test/v1/public/stacks')).toEqual(['catalog']);
-    expect(cacheTagsFor('http://api.test/v1/public/programas')).toEqual(['catalog']);
-    expect(cacheTagsFor('http://api.test/v1/public/alimentos')).toEqual(['catalog']);
+  });
+
+  it('AC-008.1 — tags each other kind of content with its own group, and no other read', () => {
+    expect(cacheTagsFor('http://api.test/v1/public/stacks')).toEqual(['stacks', 'catalog']);
+    expect(cacheTagsFor(`http://api.test${trainingPaths.publicPrograms}`)).toEqual(['training']);
+    expect(cacheTagsFor(`http://api.test${nutritionPaths.publicFoods}`))
+      .toEqual(['nutrition', 'catalog']);
+    expect(cacheTagsFor(`http://api.test${harmControlPaths.publicContexts}`))
+      .toEqual(['harm', 'catalog']);
   });
 
   it('tags editorial reads with the kind scope an editorial publish confirms', () => {
@@ -26,7 +33,7 @@ describe('cacheTagsFor', () => {
   });
 
   it('tags legal reads with both kind scopes a legal publish confirms', () => {
-    expect(cacheTagsFor('http://api.test/v1/public/legal')).toEqual(['legal:privacy', 'legal:terms']);
+    expect(cacheTagsFor('http://api.test/v1/public/legal')).toEqual(['legal:terms', 'legal:privacy']);
   });
 
   it('keeps the self-refresh bound at the 60 seconds FR-019 allows', () => {
@@ -88,5 +95,18 @@ describe('public read cache gate', () => {
     expect(calls).toHaveLength(1);
     const headers = new Headers(calls[0]?.init?.headers);
     expect(headers.has('x-vercel-protection-bypass')).toBe(false);
+  });
+});
+
+describe('forBrowser (023/FR-008)', () => {
+  it('leaves the field of the private notes on the server, and keeps the rest', () => {
+    const product = {
+      slug: 'tudca', name: 'TUDCA', profile: { productClass: 'bile acid', sourceNotes: null },
+    } as unknown as Product;
+    const [shown] = forBrowser([product]);
+    expect(JSON.stringify(shown)).toBe(
+      '{"slug":"tudca","name":"TUDCA","profile":{"productClass":"bile acid"}}',
+    );
+    expect(product.profile).toHaveProperty('sourceNotes');
   });
 });

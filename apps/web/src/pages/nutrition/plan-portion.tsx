@@ -66,7 +66,7 @@ export function PlanPortion({
                       />
                     )}
                   <span className="line-clamp-2 text-xs text-muted">
-                    {there === undefined ? 'livre' : mealTitle(there)}
+                    {there === undefined ? say('livre') : mealTitle(there)}
                   </span>
                 </span>
               </label>

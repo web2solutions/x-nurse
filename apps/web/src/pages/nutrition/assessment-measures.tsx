@@ -41,7 +41,7 @@ function Guide({
     return (
       <Nothing>
         {`${assessmentCopy.methodNeedsSex} `}
-        <Link to="/nutricao/avaliacao" className={linkStyle}>{say('Abrir Meta')}</Link>
+        <Link to="/nutricao/avaliacao" className={linkStyle}>{say('Abrir Minha meta')}</Link>
       </Nothing>
     );
   }
@@ -58,7 +58,17 @@ function Guide({
         ...(percentChanged
           ? { manualBodyFatPercent: percent === '' ? null : Number(percent) } : {}),
       });
-      return say('Medidas salvas');
+      return {
+        text: say('Medidas salvas'),
+        undo: async (bearer) => {
+          await api.saveNutritionMeasurement(bearer, {
+            values: Object.fromEntries(Object.keys(values).map((field) => (
+              [field, stored.values[field] ?? null]
+            ))),
+            ...(percentChanged ? { manualBodyFatPercent: stored.manualBodyFatPercent } : {}),
+          });
+        },
+      };
     });
     setFailure(problem);
     if (problem === null) {
@@ -157,7 +167,7 @@ const rowText = (row: Measured) => {
   const sum = folds.reduce((total, value) => total + value, 0);
   return [
     ...centimetres,
-    ...(folds.length === 0 ? [] : [`${folds.length} ${folds.length === 1 ? 'dobra' : 'dobras'}${say(', soma ')}${formatNumber(sum)} mm`]),
+    ...(folds.length === 0 ? [] : [`${folds.length} ${folds.length === 1 ? say('dobra') : say('dobras')}${say(', soma ')}${formatNumber(sum)} ${say('mm')}`]),
   ].join(' · ');
 };
 
@@ -169,7 +179,7 @@ function MeasureHistory() {
     <Section
       title={say('Histórico de medidas')}
       testId="measurement-history"
-      actions={rows.length === 0 ? undefined : <Link to="/nutricao/evolucao?dias=365" className={cn('text-sm', linkStyle)}>{say('Ver em Evolução')}</Link>}
+      actions={rows.length === 0 ? undefined : <Link to="/nutricao/evolucao?dias=365" className={cn('text-sm', linkStyle)}>{say('Ver em Resultado')}</Link>}
     >
       {history.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível abrir o histórico. Recarregue a página.')}</p> : null}
       {history.isSuccess && rows.length === 0

@@ -31,8 +31,11 @@ const half = 'M99 52 L111 54 L112 72 C122 80 140 80 147 94 C153 110 154 148 160 
  * The sites of the chosen method on a body, numbered like the fields beside it. The fields carry
  * the same numbers and the words, so the drawing is hidden from assistive technology.
  */
-export function BodyFigure({ fields, active }: {
-  fields: readonly MeasureField[]; active: MeasureField | null;
+export function BodyFigure({ fields, active, onPick }: {
+  fields: readonly MeasureField[];
+  active: MeasureField | null;
+  /** The pointer chooses a site here; the keyboard does it in the list beside the figure. */
+  onPick?: (field: MeasureField) => void;
 }) {
   const views = (['front', 'back'] as const)
     .filter((view) => view === 'front' || fields.some((field) => spots[field].view === view));
@@ -53,7 +56,7 @@ export function BodyFigure({ fields, active }: {
               }
               const lit = active === field;
               return (
-                <g key={field}>
+                <g key={field} className={cn(onPick && 'cursor-pointer')} onPointerUp={() => onPick?.(field)} data-testid={`figure-${field}`}>
                   {spot.band === undefined ? null : (
                     <ellipse cx={spot.x} cy={spot.y} rx={spot.band} ry={spot.band / 5} className={cn('fill-none', lit ? 'stroke-accent' : 'stroke-primary')} strokeWidth={lit ? 4 : 2.5} />
                   )}

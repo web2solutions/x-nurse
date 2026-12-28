@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
 import type { ProgramPage } from '@x-nurse/contracts';
+import Link from '../page-link';
 import { useSiteSay } from '../site-locale-provider';
 import { dayBar, plateColor, restLabel } from '../../lib/training-scenes';
 

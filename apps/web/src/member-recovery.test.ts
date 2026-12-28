@@ -693,10 +693,10 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
     const page = await mount('/nutricao/acessos');
     try {
       await page.text(/Could not open the list/u);
-      expect(page.host.textContent).not.toContain('No professional can see your data.');
+      expect(page.host.textContent).not.toContain('No professional can read your data now.');
       server.connectBrowser();
       await page.button('Try again');
-      await page.text(/No professional can see your data/u);
+      await page.text(/No professional can read your data now/u);
       expect(await page.act(() => client.nutritionGrants(token))).toEqual([]);
     } finally {
       server.connectBrowser();

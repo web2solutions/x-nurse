@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import Link from '../page-link';
 import { useSiteSay } from '../site-locale-provider';
 
 export type FoodStripItem = { id: string; label: string; href: string };

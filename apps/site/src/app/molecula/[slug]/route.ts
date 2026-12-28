@@ -7,13 +7,20 @@ import { catalog } from '../../../lib/catalog';
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = await catalog.publicProduct(slug).catch(() => null);
+  let product;
+  try {
+    product = await catalog.publicProduct(slug);
+  } catch {
+    // An item that is not published gives null. A read that failed keeps the file (039/FR-004).
+    return new Response(null, { status: 503 });
+  }
   const structure = product ? new GuideModel(product.guide).scalar('moleculeStructure') : '';
   if (!structure) return new Response(null, { status: 404 });
   return new Response(structure, {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
-      'cache-control': 'public, max-age=60, stale-while-revalidate=600',
+      // The browser asks each time, so a published change shows on the next load (005/AC-019.1).
+      'cache-control': 'no-cache',
       'x-robots-tag': 'noindex',
     },
   });

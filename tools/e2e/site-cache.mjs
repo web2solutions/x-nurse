@@ -15,6 +15,8 @@ import '../tooling/optional-env.mjs';
 //
 // CI is unchanged: its Postgres service is already dedicated to the job, so the wrapper only
 // forwards to playwright there.
+import { mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -28,7 +30,12 @@ function fail(message) {
 }
 
 
-const env = { ...process.env, E2E_SUITE: 'site-cache' };
+// 039/FR-001: the pages of the last run belong to another database.
+const pages = join(tmpdir(), `x-nurse-site-pages-${process.env.E2E_PORT_OFFSET ?? '0'}`);
+rmSync(pages, { recursive: true, force: true });
+mkdirSync(pages, { recursive: true });
+
+const env = { ...process.env, E2E_SUITE: 'site-cache', SITE_PAGES_DIR: pages };
 delete env.SITE_PUBLIC_READS_CACHE;
 
 if (process.env.CI) {

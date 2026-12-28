@@ -1,16 +1,15 @@
 import type { CSSProperties } from 'react';
-import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
 import type { StackSummary } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
+import Link from '../page-link';
 import { siteSay } from '../../lib/site-say';
 import type {
   Cause, Effect, Link as Path, Signal, SignalItem,
 } from '../../lib/compound-scenes';
 import { accentOf, domainGuides } from '../../lib/domain-guides';
 import { stacksWith } from '../../lib/harm-map';
-import { requestLocale } from '../../lib/site-request-locale';
 import SiteLocale from '../../lib/site-locale';
 import { EvidenceList } from './evidence-list';
 import { Care } from './signal-stage';
@@ -21,7 +20,7 @@ const SHOWN = 2;
 const more = 'flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[var(--domain)] hover:underline [&::-webkit-details-marker]:hidden';
 
 const Chips = ({ causes, collateral, locale }: {
-  causes: readonly Cause[]; collateral: string; locale: Awaited<ReturnType<typeof requestLocale>>;
+  causes: readonly Cause[]; collateral: string; locale: Locale;
 }) => (
   <ul className="flex flex-wrap gap-2">
     {causes.map(({ slug, name }) => (
@@ -32,7 +31,7 @@ const Chips = ({ causes, collateral, locale }: {
 
 /** The compounds tied to a collateral: the ones named by themselves, and the rest of the class. */
 function Causes({ causes, collateral, locale }: {
-  causes: readonly Cause[]; collateral: string; locale: Awaited<ReturnType<typeof requestLocale>>;
+  causes: readonly Cause[]; collateral: string; locale: Locale;
 }) {
   const own = causes.filter((cause) => cause.own);
   const byClass = causes.filter((cause) => !cause.own);
@@ -72,7 +71,7 @@ const Item = ({ item }: { item: SignalItem }) => (
 
 /** What leads to a collateral, or what it leads to, each with the source of the path. */
 const Paths = ({ title, paths, locale }: {
-  title: string; paths: readonly Path[]; locale: Awaited<ReturnType<typeof requestLocale>>;
+  title: string; paths: readonly Path[]; locale: Locale;
 }) => (paths.length ? (
   <div>
     <h3 className="mb-2 text-sm font-semibold">{title}</h3>
@@ -129,10 +128,9 @@ const Effects = ({ effects, locale }: {
  * The domain read by collateral: what can cause it, what is used for it, and what public sources
  * say (023/FR-008, FR-017). An item stands in every block a record ties it to.
  */
-export async function CollateralGroups({ signals, stacks = [] }: {
-  signals: Signal[]; stacks?: readonly StackSummary[];
+export function CollateralGroups({ signals, stacks = [], locale }: {
+  signals: Signal[]; stacks?: readonly StackSummary[]; locale: Locale;
 }) {
-  const locale = await requestLocale();
   return (
     <div
       className="space-y-12"

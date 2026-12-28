@@ -38,6 +38,7 @@ export type GroupExportRecords = {
   ownFoods: Record<string, unknown>[];
   favoriteFoods: Record<string, unknown>[];
   avoidedFoods: Record<string, unknown>[];
+  homeFoods: Record<string, unknown>[];
   memberMeasures: Record<string, unknown>[];
   savedMeals: Record<string, unknown>[];
   savedMealItems: Record<string, unknown>[];

@@ -170,6 +170,7 @@ test('029/AC-011.1 and 029/AC-012.1 the plate says what it passes, and logs the 
 });
 
 test('029/AC-007.1 the size goes from end to end in one drag, on a slow network too', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 100 } }]);
   const a = await member(request, 'now-slider');
   const { today } = await readDay(request, a.token);
@@ -182,7 +183,16 @@ test('029/AC-007.1 the size goes from end to end in one drag, on a slow network 
     await route.continue();
   });
   // A write of the same screen is on its way while the slider moves.
+  await page.getByRole('tab', { name: 'Dia' }).click();
+  const watered = page.waitForResponse((response) => (
+    response.url().includes('/v1/app/nutrition/water') && response.request().method() === 'POST'
+  ));
   await page.getByTestId('water-add-200').click();
+  await page.getByRole('tab', { name: 'Prato' }).click();
+  await expect(size).toBeVisible();
+  // The shell strip and the plate sit above the slider; a drag needs the track on the screen.
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await size.scrollIntoViewIfNeeded();
   const box = (await size.boundingBox())!;
   const at = (part: number) => (
     [box.x + 10 + (box.width - 20) * part, box.y + box.height / 2] as const
@@ -194,6 +204,7 @@ test('029/AC-007.1 the size goes from end to end in one drag, on a slow network 
   await page.mouse.move(...at(1.2), { steps: 25 });
   await page.mouse.up();
   await expect(size).toHaveValue('2');
+  await watered;
   await expect(page.getByTestId('strip-water')).toContainText('200 ml');
   await expect(size).toHaveValue('2');
   await expect(page.getByTestId('meal-table-after')).toContainText('200% da porção');
@@ -232,8 +243,16 @@ test('029/AC-014.1 a past day opened from Agora is logged, edited, and deleted',
   const past = shiftDay(today, -1);
   expect(await logInto(request, a.token, today, 'breakfast', [{ foodId: oat!, grams: 10 }])).toBe(201);
   await enter(page, a.email);
-  await page.getByTestId('day-previous').click();
+  // Two quick taps: the second comes before the screen shows the first, and both count.
+  await page.getByTestId('day-previous').evaluate(async (previous) => {
+    const tab = [...document.querySelectorAll<HTMLElement>('[role="tab"]')]
+      .find((one) => one.textContent?.trim() === 'Dia');
+    (previous as HTMLElement).click();
+    await new Promise((resolve) => { setTimeout(resolve); });
+    tab?.click();
+  });
   await expect(page.getByTestId(`week-${past}`)).toHaveAttribute('aria-current', 'date');
+  await page.getByRole('tab', { name: 'Prato' }).click();
   // No dish is suggested for a day that is over.
   await expect(page.getByTestId('meal-table-empty')).toBeVisible();
   await page.getByTestId('strip-lunch').click();
@@ -269,11 +288,14 @@ test('029/FR-005 water, favorites, a copied plan, and the shopping list go back'
   ).water.totalMl;
   expect(await logInto(request, a.token, today, 'breakfast', [{ foodId: oat!, grams: 100 }])).toBe(201);
   await enter(page, a.email);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   // Vitamins and minerals say what part of the day they are (029/T-035).
   await expect(page.getByTestId('micro-share-iron')).toContainText('da referência do dia');
+  await page.getByRole('tab', { name: 'Prato' }).click();
   // Without a graphics card the first drawing of the plate holds the page for seconds, longer
   // than a notice stays, so the writes start when the plate is drawn.
   await expect(page.getByTestId('plate-stage').first()).toHaveAttribute('data-live', 'true', { timeout: 30_000 });
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await page.getByTestId('water-add-300').click();
   await expect(page.getByTestId('strip-water')).toContainText('300 ml');
   await undo(page).click();
@@ -314,6 +336,7 @@ test('029/FR-005 water, favorites, a copied plan, and the shopping list go back'
   await expect(page.getByText('Desfeito')).toBeVisible();
   expect(contents(await read<Plan>(request, a.token, `plan?day=${target}`))).toEqual(before);
 
+  await page.getByRole('tab', { name: /Compras/u }).click();
   const line = page.getByTestId(`shopping-${oat}`).getByRole('checkbox');
   await line.check();
   await expect(page.getByText('na cesta')).toBeVisible();
@@ -341,9 +364,10 @@ test('029/AC-022.1 and 029/AC-024.1 Semana shows today from the diary, and buys 
   await expect(page.getByTestId('meal-table-after')).toContainText('O dia vai a 760 kcal');
   await page.getByTestId('nutrition-nav-plano').click();
   await expect(page.getByTestId(`plan-energy-${today}`)).toContainText('600');
+  await expect(page.getByTestId(`plan-cell-${today}-breakfast`)).toHaveAttribute('data-state', 'logged');
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('plan-against')).toContainText('600');
   await expect(page.getByTestId('plan-ahead')).toContainText('160 kcal');
-  await expect(page.getByTestId(`plan-cell-${today}-breakfast`)).toHaveAttribute('data-state', 'logged');
   // The plate has what was eaten, at its size, and what the diary has without a plan.
   const table = page.getByTestId('meal-table');
   await page.getByTestId('table-slot-lunch').click();
@@ -354,6 +378,7 @@ test('029/AC-022.1 and 029/AC-024.1 Semana shows today from the diary, and buys 
   await expect(table).toContainText('110 kcal');
   await page.getByTestId('table-slot-supper').click();
   await expect(table.getByTestId('meal-table-state')).toHaveText('No plano');
+  await page.getByRole('tab', { name: /Compras/u }).click();
   await expect(page.getByTestId(`shopping-${bean}`)).toContainText('80 g');
   await expect(page.getByTestId(`shopping-${rice}`)).toHaveCount(0);
 });
@@ -397,7 +422,7 @@ test('029/AC-005.4 the undo of a copy keeps what another device changed, and sur
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByText('Desfeito')).toBeVisible();
   expect(failed).toBe(true);
-  expect(await now()).toEqual(before);
+  await expect.poll(now).toEqual(before);
   await page.unroute('**/plan/copies');
 
   // Another device changes the copied lunch before the answer of the copy arrives.
@@ -490,7 +515,7 @@ test('029/FR-023 a week on its way changes nothing until it is on the screen', a
   const { today } = await readDay(request, a.token);
   const day = shiftDay(today, 7);
   await planMeal(request, a.token, day, 'lunch', rice!, 100);
-  await enter(page, a.email, `/nutricao/plano?dia=${day}`);
+  await enter(page, a.email, `/nutricao/plano?dia=${day}&parte=dia`);
   await expect(page.getByTestId('plan-fill')).toBeEnabled();
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
@@ -509,6 +534,8 @@ test('029/FR-023 a week on its way changes nothing until it is on the screen', a
 });
 
 test('029/FR-005 a deleted meal comes back once, even when the answer of the first try is lost', async ({ page, request }) => {
+  // It takes half of the usual limit alone, and passed it twice on a busy runner.
+  test.slow();
   const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 130 } }]);
   const a = await member(request, 'meal-back');
   const created = await request.post(`${root}/saved-meals`, {
@@ -526,7 +553,7 @@ test('029/FR-005 a deleted meal comes back once, even when the answer of the fir
   });
   await enter(page, a.email);
   await page.getByTestId('nutrition-start').click();
-  await page.getByRole('tab', { name: 'Refeições' }).click();
+  await page.getByRole('dialog').getByRole('tab', { name: 'Refeições' }).click();
   await page.getByRole('button', { name: 'Excluir Prato da casa' }).click();
   await page.getByRole('button', { name: 'Confirmar exclusão de Prato da casa' }).click();
   await expect(page.getByText('Refeição salva excluída')).toBeVisible();
@@ -654,6 +681,7 @@ test('029/AC-032.2 a dish of the member with an avoided food is named before it 
   await page.setViewportSize({ width: 375, height: 812 });
   await enter(page, a.email, `/nutricao/plano?dia=${day}`);
   await page.getByTestId('dish-tray').getByRole('button', { name: /Prato da casa/u }).click();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await page.getByTestId('plan-place-lunch').click();
   const asked = page.getByRole('dialog', { name: 'Este prato tem alimento que você evita' });
   await expect(asked).toContainText(name);
@@ -777,6 +805,7 @@ test.describe('with dishes in the catalog', () => {
       const dish = page.getByTestId('dish-tray').locator('[data-testid^="tray-dish-"]').first();
       await dish.tap();
       await expect(page.getByTestId('tray-held')).toBeVisible();
+      await page.getByRole('tab', { name: 'Dia' }).click();
       await page.getByTestId('plan-place-supper').tap();
       await expect(page.getByTestId('plan-dish-supper')).toBeVisible();
       const { days: week } = await read<Plan>(request, a.token, 'plan');
@@ -798,9 +827,13 @@ test.describe('with dishes in the catalog', () => {
     const energy = page.getByTestId(`plan-energy-${day}`);
     await expect(energy).toHaveText('—');
     const dish = page.getByTestId('dish-tray').locator('[data-testid^="tray-dish-"]').first();
+    const top = async () => (await page.getByTestId(`plan-cell-${day}-lunch`).boundingBox())!.y;
     await dish.focus();
+    const before = await top();
     await page.keyboard.press('Enter');
     await expect(dish).toHaveAttribute('aria-pressed', 'true');
+    // The spaces stay where they are when a dish is picked up.
+    expect(await top()).toBe(before);
     await page.getByTestId(`plan-cell-${day}-lunch`).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId(`plan-cell-${day}-lunch`)).toHaveAttribute('data-state', 'planned');

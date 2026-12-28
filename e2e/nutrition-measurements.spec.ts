@@ -50,8 +50,8 @@ test('AC-008.1 the male of BMI 25 and age 30 shows Deurenberg 20.7 and no Jackso
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-avaliacao').click();
-  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await page.getByTestId('open-measures').click();
   await expect(page.getByTestId('body-fat-deurenberg')).toContainText('20,7%');
   await expect(page.getByTestId('body-fat-jackson-pollock-3')).toHaveCount(0);
   await expect(page.getByTestId('body-fat-jackson-pollock-7')).toHaveCount(0);
@@ -68,8 +68,8 @@ test('AC-008.2 a female Navy input without a hip hides Navy and keeps the manual
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-avaliacao').click();
-  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await page.getByTestId('open-measures').click();
   await expect(page.getByTestId('body-fat-us-navy')).toHaveCount(0);
   await expect(page.getByTestId('body-fat-manual')).toContainText('18,0%');
 });
@@ -84,8 +84,8 @@ test('AC-008.3 sex other with a manual value of 18 shows only the manual result'
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-avaliacao').click();
-  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await page.getByTestId('open-measures').click();
   const results = page.getByTestId('body-fat-results');
   await expect(results).toContainText('Manual: 18,0%');
   await expect(page.getByTestId('body-fat-deurenberg')).toHaveCount(0);
@@ -104,8 +104,8 @@ test('AC-008.4 two formulas label their results and their lean mass with the for
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-avaliacao').click();
-  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await page.getByTestId('open-measures').click();
   const navy = page.getByTestId('body-fat-us-navy');
   const deurenberg = page.getByTestId('body-fat-deurenberg');
   await expect(navy).toBeVisible();
@@ -131,16 +131,20 @@ test('AC-009.1 waist, chest, and thigh saved the same day land on one row', asyn
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-avaliacao').click();
-  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await page.getByTestId('open-measures').click();
   await page.getByTestId('measurement-waistCm').fill('90');
   await page.getByTestId('measurement-save').click();
   await expect(page.getByText('Medidas salvas')).toBeVisible();
   await page.locator('label').filter({ has: page.getByTestId('method-jp3') }).click();
   await page.getByTestId('measurement-chestMm').fill('10');
   await page.getByTestId('measurement-thighMm').fill('20');
+  // The notice of the first save is still on the screen, so the second one is waited by its answer.
+  const saved = page.waitForResponse((response) => (
+    response.url().includes('/nutrition/measurements') && response.request().method() === 'PUT'
+  ));
   await page.getByTestId('measurement-save').click();
-  await expect(page.getByText('Medidas salvas')).toBeVisible();
+  expect((await saved).ok()).toBe(true);
 
   const view = await request.get(`${api}/v1/app/nutrition/measurements`, { headers: bearer(a.token) });
   const body = await view.json() as { values: Record<string, number | null> };
@@ -172,8 +176,8 @@ test('AC-009.2 a skinfold of 0 or 101 mm is refused', async ({ page, request }) 
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-avaliacao').click();
-  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await page.getByTestId('open-measures').click();
   await page.locator('label').filter({ has: page.getByTestId('method-jp3') }).click();
   await page.getByTestId('measurement-chestMm').fill('0');
   await page.getByTestId('measurement-save').click();

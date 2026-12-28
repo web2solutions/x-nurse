@@ -96,9 +96,10 @@ import {
   type OwnAffiliateView, type PayoutDecisionInput,
 } from './affiliates';
 import {
-  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, siteRefreshStatusSchema,
+  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, sitePagesSchema,
+  siteRefreshStatusSchema,
   type ExchangeRatesView, type JobRerunView, type JobStatusView, type ManualRateInput,
-  type SiteRefreshStateView, type SiteRefreshStatusView,
+  type SitePagesAction, type SitePagesView, type SiteRefreshStateView, type SiteRefreshStatusView,
 } from './operations';
 import {
   alertPreferenceSchema, alertsPaths, deviceListSchema, feedSchema, pushKeySchema,
@@ -366,6 +367,7 @@ import {
   assessmentViewSchema,
   dietListSchema,
   dietPageSchema,
+  dietDaySchema,
   dietRecipeListSchema,
   dietRecipeSchema,
   dietCopySchema,
@@ -378,14 +380,20 @@ import {
   waterRemovedSchema,
   planViewSchema,
   nextMealSchema,
+  homeFoodsSchema,
+  kitchenPageSchema,
   planFillSchema,
   planUnfillSchema,
   type NextMealView,
+  type HomeFoodsInput,
+  type HomeFoodsView,
+  type KitchenPageView,
   type PlanFillView,
   bodyFatViewSchema,
   diaryEntryViewSchema,
   diaryListSchema,
   foodListSchema,
+  foodMeasureSchema,
   foodPageSchema,
   foodViewSchema,
   publicFoodListSchema,
@@ -417,6 +425,7 @@ import {
   type DietChoiceInput,
   type DietListView,
   type DietPageView,
+  type DietDayView,
   type DietRecipeListView,
   type DietRecipeView,
   type DietTagsInput,
@@ -452,6 +461,7 @@ import {
   type DiaryEditInput,
   type AvoidedInput,
   type FavoriteInput,
+  type FoodMeasure,
   type MeasureInput,
   type FoodShelfView,
   type MealLogInput,
@@ -1215,6 +1225,16 @@ export default class ApiClient {
   /** The site refresh queue read behind the backoffice pending state (003/FR-029). */
   async adminSiteRefresh(token: string): Promise<SiteRefreshStatusView> {
     return siteRefreshStatusSchema.parse(await this.#get(operationsPaths.adminSiteRefresh, token));
+  }
+
+  /** The generated pages of the site (039/FR-003). */
+  async adminSitePages(token: string): Promise<SitePagesView> {
+    return sitePagesSchema.parse(await this.#get(operationsPaths.adminSitePages, token));
+  }
+
+  /** Makes pages again, or clears the cache of the public reads. */
+  async adminSitePagesAct(token: string, action: SitePagesAction): Promise<void> {
+    await this.#post(operationsPaths.adminSitePages, action, ApiClient.#bearer(token));
   }
 
   /** The exchange rate in use and the last 48 hours (003/FR-020). */
@@ -2340,8 +2360,9 @@ export default class ApiClient {
     );
   }
 
-  async addTimelineNote(token: string, input: TimelineNoteInput): Promise<void> {
-    await this.#post(nutritionPaths.memberMarks, input, ApiClient.#bearer(token));
+  async addTimelineNote(token: string, input: TimelineNoteInput): Promise<{ id: string }> {
+    const body = await this.#post(nutritionPaths.memberMarks, input, ApiClient.#bearer(token));
+    return z.object({ id: z.string().min(1) }).parse(body);
   }
 
   async removeTimelineNote(token: string, id: string): Promise<void> {
@@ -2402,9 +2423,13 @@ export default class ApiClient {
     );
   }
 
-  async deleteOwnFood(token: string, id: string): Promise<void> {
+  async deleteOwnFood(token: string, id: string, keepalive = false): Promise<void> {
     const path = nutritionPath(nutritionPaths.memberOwnFood, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    await this.#call(path, {
+      method: 'DELETE',
+      headers: { accept: 'application/json', ...ApiClient.#bearer(token) },
+      keepalive,
+    });
   }
 
   async setFavoriteFood(token: string, input: FavoriteInput): Promise<void> {
@@ -2415,8 +2440,10 @@ export default class ApiClient {
     await this.#post(nutritionPaths.memberAvoided, input, ApiClient.#bearer(token), 'PUT');
   }
 
-  async addFoodMeasure(token: string, input: MeasureInput): Promise<void> {
-    await this.#post(nutritionPaths.memberMeasures, input, ApiClient.#bearer(token));
+  async addFoodMeasure(token: string, input: MeasureInput): Promise<FoodMeasure> {
+    return foodMeasureSchema.parse(
+      await this.#post(nutritionPaths.memberMeasures, input, ApiClient.#bearer(token)),
+    );
   }
 
   async deleteFoodMeasure(token: string, id: string): Promise<void> {
@@ -2493,6 +2520,20 @@ export default class ApiClient {
   async nutritionDiet(token: string, slug: string): Promise<DietPageView> {
     return dietPageSchema.parse(
       await this.#get(nutritionPath(nutritionPaths.memberDiet, { slug }), token),
+    );
+  }
+
+  async nutritionDietDay(
+    token: string,
+    slug: string,
+    query: { day?: string; kind?: 'training' | 'rest' } = {},
+  ): Promise<DietDayView> {
+    const params = new URLSearchParams();
+    if (query.day) params.set('day', query.day);
+    if (query.kind) params.set('kind', query.kind);
+    const suffix = params.size > 0 ? `?${params.toString()}` : '';
+    return dietDaySchema.parse(
+      await this.#get(`${nutritionPath(nutritionPaths.memberDietDay, { slug })}${suffix}`, token),
     );
   }
 
@@ -2586,6 +2627,27 @@ export default class ApiClient {
   }
 
   /** The next meal of a day, and the dishes that fit it (029/FR-010). */
+  async homeFoods(token: string): Promise<HomeFoodsView> {
+    return homeFoodsSchema.parse(await this.#get(nutritionPaths.memberHomeFoods, token));
+  }
+
+  /** Writes the whole set of foods at home (029/FR-030). */
+  async saveHomeFoods(token: string, input: HomeFoodsInput): Promise<void> {
+    await this.#post(nutritionPaths.memberHomeFoods, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async kitchen(
+    token: string,
+    page: { diet?: string | null; limit: number; after?: string | null },
+  ): Promise<KitchenPageView> {
+    const query = new URLSearchParams({
+      limit: String(page.limit),
+      ...(page.diet ? { diet: page.diet } : {}),
+      ...(page.after ? { after: page.after } : {}),
+    });
+    return kitchenPageSchema.parse(await this.#get(`${nutritionPaths.memberKitchen}?${query}`, token));
+  }
+
   async nextMeal(token: string, day: string): Promise<NextMealView> {
     const query = new URLSearchParams({ day });
     return nextMealSchema.parse(await this.#get(`${nutritionPaths.memberNextMeal}?${query}`, token));

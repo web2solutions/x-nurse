@@ -49,15 +49,15 @@ export function Plate({ day, chosen, onChoose }: {
           <stop offset="100%" stopColor="var(--color-surface)" />
         </radialGradient>
         <radialGradient id="plate-light" cx="35%" cy="25%">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.22" />
-          <stop offset="60%" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--color-foreground)" stopOpacity="0.22" />
+          <stop offset="60%" stopColor="var(--color-foreground)" stopOpacity="0" />
         </radialGradient>
       </defs>
       <g className="fill-none stroke-muted" strokeWidth="4" strokeLinecap={'round'} strokeLinejoin={'round'}>
         <path d="M-27 62v24a9 9 0 0 0 18 0V62M-18 62v126" />
         <path d="M258 188V62c-11 10-13 34-11 58h11" className="fill-muted/30" />
       </g>
-      <ellipse cx={center} cy={center + 8} rx="114" ry="110" fill="#000" opacity="0.35" />
+      <ellipse cx={center} cy={center + 8} rx="114" ry="110" className="fill-input" opacity="0.6" />
       <circle cx={center} cy={center} r="114" fill="url(#plate-china)" className="stroke-input" />
       <circle cx={center} cy={center} r="96" className={cn('fill-background', over ? 'stroke-foreground' : 'stroke-border')} strokeWidth="2" />
       {slices.map((slice) => (

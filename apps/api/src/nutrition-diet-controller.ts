@@ -1,6 +1,7 @@
-import { ServedDietMenus } from '@x-nurse/application';
+import { NutritionDay, ScaledDietDay, ServedDietMenus } from '@x-nurse/application';
 import {
-  dietChoiceInputSchema, dietRecipePageQuerySchema, dietSlugs, dietTagsInputSchema,
+  dietChoiceInputSchema, dietDayQuerySchema, dietRecipePageQuerySchema, dietSlugs,
+  dietTagsInputSchema,
 } from '@x-nurse/contracts';
 import NutritionGate, { fail, ok } from './nutrition-gate';
 import type NutritionServices from './nutrition-services';
@@ -54,6 +55,7 @@ export default class NutritionDietController {
           dietSlug: choice.dietSlug,
           fastingWindow: choice.fastingWindow,
           fastingLowDays: choice.fastingLowDays,
+          windowStart: choice.windowStart,
         },
         suggestion,
         trainingToday,
@@ -85,7 +87,12 @@ export default class NutritionDietController {
         : await new ServedDietMenus(this.#services.diets).of(memberId, slug);
       const menus = listed.map((menu) => ({
         ...menu,
-        serveAt: NutritionDietController.#serveAt(slug, choice.fastingWindow, menu.occasion),
+        serveAt: NutritionDietController.#serveAt(
+          slug,
+          choice.fastingWindow,
+          menu.occasion,
+          choice.windowStart,
+        ),
       }));
       return ok({
         ...page,
@@ -95,7 +102,7 @@ export default class NutritionDietController {
         tray: tray === null ? null : {
           maxCarbohydrate: tray.maxCarbohydrate,
           foods: tray.foods.map(({
-            foodId, foodName, category, per100, glycemicIndex, grams, leftOut,
+            foodId, foodName, category, per100, glycemicIndex, grams, leftOut, leaveOutReason,
           }) => ({
             food: {
               foodId,
@@ -110,9 +117,39 @@ export default class NutritionDietController {
             },
             grams,
             leftOut,
+            leaveOutReason,
           })),
         },
       });
+    });
+  }
+
+  async day(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.member(request, async (memberId) => {
+      const slug = request.params?.slug ?? '';
+      if (!(dietSlugs as readonly string[]).includes(slug)) {
+        return fail(404, 'not_found');
+      }
+      const page = await this.#services.diets.readPage(memberId, slug);
+      if (page === null) {
+        return fail(404, 'not_found');
+      }
+      const query = dietDayQuerySchema.safeParse({
+        day: request.query.get('day') ?? undefined,
+        kind: request.query.get('kind') ?? undefined,
+      });
+      if (!query.success) {
+        return fail(422, 'invalid', [
+          ...new Set(query.error.issues.map((issue) => issue.path.map(String).join('.'))),
+        ]);
+      }
+      const today = await this.#services.today(memberId);
+      const localDay = query.data.day ?? today;
+      if (!NutritionDay.allows(localDay, today)) {
+        return fail(422, 'invalid', ['day']);
+      }
+      return ok(await new ScaledDietDay(this.#services.diets)
+        .of(memberId, slug, localDay, query.data.kind));
     });
   }
 
@@ -177,12 +214,15 @@ export default class NutritionDietController {
         dietSlug: input.dietSlug,
         fastingWindow: input.fastingWindow,
         ...(input.fastingLowDays === undefined ? {} : { fastingLowDays: input.fastingLowDays }),
+        ...(input.windowStart === undefined ? {} : { windowStart: input.windowStart }),
       });
       const fasting = input.dietSlug === 'jejum-intermitente';
+      const saved = await this.#services.diets.choice(memberId);
       return ok({
         dietSlug: input.dietSlug,
         fastingWindow: fasting ? input.fastingWindow : null,
         fastingLowDays: fasting && input.fastingWindow === '5/2' ? (input.fastingLowDays ?? []) : [],
+        windowStart: saved.windowStart,
       });
     });
   }
@@ -223,11 +263,29 @@ export default class NutritionDietController {
     slug: string,
     window: '16/8' | '5/2' | null,
     occasion: string,
+    windowStart: number,
   ): string | null {
     if (slug !== 'jejum-intermitente' || window !== '16/8') {
       return null;
     }
-    return NutritionDietController.#windowTimes[occasion] ?? null;
+    const clock = NutritionDietController.#windowTimes[occasion];
+    if (clock === undefined) {
+      return null;
+    }
+    return NutritionDietController.#shiftClock(clock, windowStart - 12);
+  }
+
+  static #shiftClock(clock: string, hours: number): string {
+    const parts = clock.split(':');
+    const hourText = parts[0];
+    const minuteText = parts[1];
+    if (hourText === undefined || minuteText === undefined) {
+      return clock;
+    }
+    const hour = Number(hourText) + hours;
+    const minute = Number(minuteText);
+    const wrapped = ((hour % 24) + 24) % 24;
+    return `${String(wrapped).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
   }
 
   static readonly #windowTimes: Record<string, string> = {

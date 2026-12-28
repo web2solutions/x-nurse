@@ -15,7 +15,10 @@ describe('http site caller', () => {
 
     await caller.call('catalog');
 
-    expect(seen).toHaveLength(1);
+    // The pages come in a second call, after the reads were forgotten (039/AC-002.1).
+    expect(seen.map(({ init }) => init.body)).toEqual([
+      JSON.stringify({ tags: ['catalog'] }), JSON.stringify({ changed: ['catalog'] }),
+    ]);
     const sent = seen[0];
     if (!sent) throw new Error('expected one call');
     expect(sent.url).toBe('http://site.test/internal/refresh');
@@ -51,8 +54,9 @@ describe('http site caller', () => {
     await caller.call('catalog');
     expect(seen.map(({ url }) => url)).toEqual([
       'http://127.0.0.1:3100/internal/refresh', 'http://127.0.0.1:3101/internal/refresh',
+      'http://127.0.0.1:3100/internal/refresh',
     ]);
-    expect(new Set(seen.map(({ signature }) => signature)).size).toBe(1);
+    expect(new Set(seen.slice(0, 2).map(({ signature }) => signature)).size).toBe(1);
   });
 
   it('refreshes the other instances when some fail, and names each failure (T-036)', async () => {
@@ -68,6 +72,36 @@ describe('http site caller', () => {
       + 'http://127.0.0.1:3101: site refresh answered 503',
     );
     expect(reached).toHaveLength(3);
+  });
+
+  it('makes the pages when only another instance failed, and still asks for a retry', async () => {
+    const bodies: string[] = [];
+    const caller = new HttpSiteCaller(async (url, init) => {
+      bodies.push(`${new URL(url).port} ${String(init.body)}`);
+      return new Response(null, { status: url.includes(':3101') ? 503 : 204 });
+    }, ['http://127.0.0.1:3100', 'http://127.0.0.1:3101'], secrets);
+    await expect(caller.call('catalog')).rejects.toThrow('3101: site refresh answered 503');
+    expect(bodies.at(-1)).toBe('3100 {"changed":["catalog"]}');
+  });
+
+  it('forgets every read before the pages that an operator asks for (039/FR-003)', async () => {
+    const bodies: string[] = [];
+    const caller = new HttpSiteCaller(async (_url, init) => {
+      bodies.push(String(init.body));
+      return new Response(null, { status: 204 });
+    }, ['http://site.test'], secrets, 10_000, ['catalog', 'training']);
+    expect(await caller.generate('/peptideos')).toEqual({ status: 'ok' });
+    expect(bodies).toEqual(['{"tags":["catalog","training"]}', '{"generate":"/peptideos"}']);
+  });
+
+  it('039/FR-004 makes no page while an instance still keeps the old reads', async () => {
+    const bodies: string[] = [];
+    const caller = new HttpSiteCaller(async (_url, init) => {
+      bodies.push(String(init.body));
+      return new Response(null, { status: 500 });
+    }, ['http://site.test'], secrets, 10_000, ['catalog']);
+    expect(await caller.generate('all')).toEqual({ status: 'conflict', code: 'site_unavailable' });
+    expect(bodies).toEqual(['{"tags":["catalog"]}']);
   });
 
   it('refuses to exist without an address, which would confirm a refresh nobody received', () => {

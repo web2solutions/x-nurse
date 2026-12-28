@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { cn } from '@x-nurse/ui';
+import Link from './page-link';
 import { useSiteSay } from './site-locale-provider';
 
 export type GoalOption = {

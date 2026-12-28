@@ -247,7 +247,8 @@ export async function signInProfessionalUi(page: Page, email: string): Promise<v
   await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
   await page.getByLabel(/^(Senha|Password)$/u, { exact: true }).fill(memberPassword);
   await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
-  await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
+  // On a phone the address is inside the closed menu, so it is in the page and not visible.
+  await expect(page.getByTestId('signed-in-email')).toBeAttached({ timeout: 20_000 });
 }
 
 /** The bearer token of an operator signed in through the admin route (003/FR-002). */
@@ -493,9 +494,25 @@ export function shiftDay(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Opens one tab of a nutrition shell. */
+export async function openShellTab(page: Page, name: string | RegExp): Promise<void> {
+  await page.getByRole('tab', { name }).click();
+}
+
+/** Leaves the fill dialog that follows diet activation. */
+export async function skipDietFill(page: Page): Promise<void> {
+  const skip = page.getByTestId('diet-fill-skip');
+  await skip.waitFor({ state: 'visible' });
+  await skip.click();
+}
+
 /** Opens the logger from the day screen, on a wide or a narrow viewport. */
 export async function openLogger(page: Page, slot: string): Promise<void> {
-  await page.getByTestId(`meal-add-${slot}`).click();
+  const add = page.getByTestId(`meal-add-${slot}`);
+  if (!(await add.isVisible())) {
+    await page.getByRole('tab', { name: 'Refeições' }).click();
+  }
+  await add.click();
   await expect(page.getByRole('dialog')).toBeVisible();
 }
 

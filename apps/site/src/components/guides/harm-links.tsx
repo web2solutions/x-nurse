@@ -1,12 +1,13 @@
 import type { CSSProperties } from 'react';
 import type { Locale } from '@x-nurse/i18n';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import Link from '../page-link';
 import { siteSay } from '../../lib/site-say';
 import type { Product } from '../../lib/catalog';
 import { harmSignals, type Signal } from '../../lib/compound-scenes';
 import { accentOf, domainGuides } from '../../lib/domain-guides';
-import { harmCatalog, harmOf, noHarm } from '../../lib/harm-control';
+import { harmCatalog, noHarm } from '../../lib/harm-control';
+import { harmOf } from '../../lib/harm-use';
 import { requestLocale } from '../../lib/site-request-locale';
 import SiteLocale from '../../lib/site-locale';
 import { EvidenceList } from './evidence-list';

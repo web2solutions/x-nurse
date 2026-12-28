@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  Apple, BookOpen, CalendarClock, ChefHat, Coins, Dumbbell, FileText, Gauge, HandCoins,
+  Apple, BookOpen, CalendarClock, ChefHat, Coins, Dumbbell, FileText, Gauge, Globe, HandCoins,
   MessageSquare, Newspaper, Package, Scale, ScrollText, Stethoscope, Tags, Trash2, UserCog, Users,
 } from 'lucide-react';
 import type { OperatorNavGroup } from '@x-nurse/ui';
@@ -82,6 +82,9 @@ export const areas: readonly Area[] = [
   },
   {
     href: '/cambio', label: 'Câmbio', labelEn: 'Exchange rate', icon: <Coins />, group: 'Operação', roles: ['super admin'],
+  },
+  {
+    href: '/site', label: 'Site', labelEn: 'Site', icon: <Globe />, group: 'Operação', roles: ['super admin', 'catalog editor'],
   },
   {
     href: '/operadores', label: 'Operadores', labelEn: 'Operators', icon: <UserCog />, group: 'Operação', roles: ['super admin'],

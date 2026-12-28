@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PropArt } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
 import { siteNumber, siteSay } from '../../lib/site-say';
 import { catalog } from '../../lib/catalog';
 import { requestLocale } from '../../lib/site-request-locale';
@@ -39,6 +39,7 @@ export async function StackGuidePage() {
   const most = longest[0] ? weeksOf(longest[0])! : 1;
   return (
     <GuideFrame
+      locale={locale}
       kind="stack"
       list={SiteLocale.publicPath(locale, '/stacks')}
       action={`${siteSay(locale, 'Ver os')} ${stacks.length} stacks`}
@@ -84,6 +85,7 @@ export async function FoodGuidePage() {
   const starters = shelfFoods(foods).map(({ id }) => id);
   return (
     <GuideFrame
+      locale={locale}
       kind="food"
       list={SiteLocale.publicPath(locale, '/alimentos')}
       action={`${siteSay(locale, 'Ver os')} ${bank.length} ${siteSay(locale, 'alimentos')}`}
@@ -134,6 +136,7 @@ export async function ExerciseGuidePage() {
   const total = list.exercises.length;
   return (
     <GuideFrame
+      locale={locale}
       kind="exercise"
       list={SiteLocale.publicPath(locale, '/exercicios')}
       action={total === 1 ? siteSay(locale, 'Ver o exercício') : `${siteSay(locale, 'Ver os')} ${total} ${siteSay(locale, 'exercícios')}`}
@@ -180,6 +183,7 @@ export async function ProgramGuidePage() {
     })))).filter(({ days }) => days.length);
   return (
     <GuideFrame
+      locale={locale}
       kind="program"
       list={SiteLocale.publicPath(locale, '/programas')}
       action={programs.length === 1 ? siteSay(locale, 'Ver o programa') : `${siteSay(locale, 'Ver os')} ${programs.length} ${siteSay(locale, 'programas')}`}

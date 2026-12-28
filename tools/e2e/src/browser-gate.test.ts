@@ -177,6 +177,14 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
     writeFileSync(extra, '');
     expect(() => gate.verify('before-legal')).toThrow();
     rmSync(extra);
+    // The capture for a review has no lane. It may be there, but no lane may claim it.
+    const capture = path.join(root, 'e2e/clinic-proof-capture.spec.ts');
+    writeFileSync(capture, '');
+    expect(() => gate.verify('before-legal')).not.toThrow();
+    writeFileSync(path.join(root, 'e2e/another-capture.spec.ts'), '');
+    expect(() => gate.verify('before-legal')).toThrow(/on-disk/u);
+    rmSync(path.join(root, 'e2e/another-capture.spec.ts'));
+    rmSync(capture);
     const missing = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
     rmSync(missing);
     gate.record('main-0', one(0).map((item) => ({ ...item, id: `${'c'.repeat(20)}-${'a'.repeat(20)}` })));

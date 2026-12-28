@@ -24,7 +24,9 @@ import { seenIn } from './plan-data';
 import { MealPanel, portionsOf } from './meal-panel';
 import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
-import { undoLog, useFoodShelf, type Run } from './use-nutrition';
+import {
+  undoLog, useFoodShelf, useWithheldFoods, type Run,
+} from './use-nutrition';
 import { say } from '../../say';
 
 /** How the day stays after saving, before saving (014/FR-005). */
@@ -38,7 +40,7 @@ function Preview({ day, items }: { day: NutritionDayView; items: readonly Basket
       <p>
         <span className="text-muted">{say('Depois de salvar:')} </span>
         <span className="font-semibold tabular-nums">{formatNumber(after, 0)}</span>
-        {day.target === null ? ' kcal' : ` de ${formatNumber(day.target.calories, 0)} kcal`}
+        {day.target === null ? ' kcal' : ` ${say('de')} ${formatNumber(day.target.calories, 0)} kcal`}
       </p>
       <p className="text-xs text-muted">
         {macros.map((macro) => (
@@ -71,7 +73,10 @@ export function Logger({
   const [slot, setSlot] = useState(initialSlot);
   const [eatenAt, setEatenAt] = useState(time);
   const [chosen, setItems] = useState<readonly BasketItem[]>([]);
-  const items = withMeasures(shelf.data, chosen);
+  const gone = useWithheldFoods();
+  // An own food whose creation was undone cannot be logged.
+  const items = withMeasures(shelf.data, chosen)
+    .filter(({ food }) => food.ownFoodId === null || !gone.has(food.ownFoodId));
   const [reviewing, setReviewing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [ownFood, setOwnFood] = useState<{ food: ShelfFood | null; code?: string } | null>(null);
@@ -114,7 +119,7 @@ export function Logger({
         eatenAt: eatenAt === '' ? null : eatenAt,
         items: items.map((item) => ({ ...refOf(item.food), ...amountOf(item) })),
       };
-      const text = `${count} em ${mealNames[slot]}`;
+      const text = `${count} ${say('em')} ${mealNames[slot]}`;
       if (replacing) {
         await api.closePlannedMeal(token, {
           ...meal,

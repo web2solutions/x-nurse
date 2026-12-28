@@ -1,0 +1,45 @@
+# 035/AC-017.16 to AC-017.19 (T-042, decision 0065): the stress test of the owner's server. Only a person starts
+# it, only on main. The load is born inside the server: this job orders it and asks for its state each ten
+# seconds, so its own traffic stays small. It uses no secret: GitHub signs the identity of the job, and the
+# server accepts only this file on main.
+name: Stress test
+
+on:
+  workflow_dispatch:
+    inputs:
+      visitors:
+        description: Most visitors at the same time
+        required: true
+        type: choice
+        options: ['40', '80', '160', '320']
+        default: '40'
+      seconds:
+        description: Seconds of each step
+        required: true
+        type: choice
+        options: ['10', '20', '60']
+        default: '20'
+
+permissions: {}
+
+concurrency:
+  group: stress
+  cancel-in-progress: false
+
+jobs:
+  stress:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Order the test and follow it
+        env:
+          VISITORS: ${{ inputs.visitors }}
+          SECONDS_EACH: ${{ inputs.seconds }}
+        run: infra/server/stress.sh "$VISITORS" "$SECONDS_EACH"

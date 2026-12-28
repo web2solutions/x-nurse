@@ -1,8 +1,8 @@
 import type { Locale } from '@x-nurse/i18n';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
+import Link from '../../components/page-link';
 import { siteDate, siteSay } from '../../lib/site-say';
 import { pageMeta } from '../../lib/seo';
 import { DomainWheel } from '../../components/guides/domain-wheel';

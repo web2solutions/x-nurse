@@ -7,15 +7,11 @@ import './globals.css';
 import { UiLocaleProvider } from '@x-nurse/ui';
 import { SiteHeader } from '../components/site-header';
 import { SiteFooter } from '../components/site-footer';
+import { loadFrame } from '../lib/frame';
 import { SiteLocaleProvider } from '../components/site-locale-provider';
-import { catalogsFromRecords } from '../lib/search';
-import { loadSearchRecords } from '../lib/search-data';
-import { publishedDomains } from '../lib/domain-guides';
-import { publishedArticles, publishedNews } from '../lib/editorial';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../lib/seo';
 import { requestLocale, requestPath } from '../lib/site-request-locale';
 import { siteSay } from '../lib/site-say';
-import SiteLocale from '../lib/site-locale';
 
 const inter = localFont({
   src: [
@@ -61,23 +57,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// The navigation depends on what is published right now (005/FR-002), so no page is cached.
+// Next only makes the page. `StaticPages` keeps it as a file and makes it again when the content
+// changes (039/FR-001), so what Next answers is always what is published now (005/FR-002).
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const locale = await requestLocale();
-  const path = await requestPath();
-  const records = await loadSearchRecords();
-  const catalogs = catalogsFromRecords(records).map((item) => ({
-    href: SiteLocale.publicPath(locale, item.href),
-    label: siteSay(locale, item.label),
-  }));
-  // 005/FR-002, FR-009: the guide joins the navigation with a published domain or article, and
-  // the news with a published item.
-  const [domains, articles, news] = await Promise.all([
-    publishedDomains(), publishedArticles(), publishedNews(),
-  ]);
-  const guide = domains.length > 0 || articles.length > 0;
+  const [locale, path] = await Promise.all([requestLocale(), requestPath()]);
+  const { catalogs, guide, news } = await loadFrame(locale);
   const appearanceBoot = `try {
   const palette = localStorage.getItem('x-coach.appearance.palette');
   const mode = localStorage.getItem('x-coach.appearance.mode');
@@ -100,13 +86,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <SiteHeader
           catalogs={catalogs}
-          records={records}
           guide={guide}
           locale={locale}
           path={path}
         />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter catalogs={catalogs} guide={guide} news={news.length > 0} locale={locale} />
+        <SiteFooter catalogs={catalogs} guide={guide} news={news} locale={locale} />
         <AppearanceControl />
         </UiLocaleProvider>
         </SiteLocaleProvider>

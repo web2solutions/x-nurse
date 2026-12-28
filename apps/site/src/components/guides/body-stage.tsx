@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import {
   AtlasCredit, DomainStage, PropArt, type SceneSpec,
 } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
 import { useSiteSay } from '../site-locale-provider';
 import { muscleLabel, partId, type BodyPart } from '../../lib/training-scenes';
 

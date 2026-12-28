@@ -1,3 +1,4 @@
+import { locales } from '@x-nurse/i18n';
 import { NextResponse, type NextRequest } from 'next/server';
 import SiteLocale from './lib/site-locale';
 
@@ -44,6 +45,8 @@ function skipLocale(pathname: string): boolean {
     || pathname.startsWith('/app')
     || pathname.startsWith('/internal')
     || pathname.startsWith('/p/')
+    // The structures have no words: one address serves both languages (039/FR-001).
+    || pathname.startsWith('/molecula/')
     || pathname === '/pagina-ausente-idioma'
     || pathname === '/robots.txt'
     || pathname === '/sitemap.xml'
@@ -59,6 +62,12 @@ export async function middleware(request: NextRequest) {
   const url = new URL(request.url);
   if (url.pathname === '/v1' || url.pathname.startsWith('/v1/')) {
     return proxyApi(request);
+  }
+  const indexed = locales.find((one) => SiteLocale.searchIndex(one) === url.pathname);
+  if (indexed) {
+    const headers = new Headers(request.headers);
+    headers.set(SiteLocale.header, indexed);
+    return NextResponse.rewrite(new URL('/busca.json', request.url), { request: { headers } });
   }
   if (skipLocale(url.pathname)) {
     // Share links stay unprefixed (012). Stamp the browser language so the page

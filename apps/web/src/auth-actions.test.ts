@@ -251,17 +251,20 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     const page = await mount('/nutricao/acessos');
     const grants = () => client.nutritionGrants(server.memberToken);
     try {
-      const card = await page.find(`[data-testid="grant-${server.grantId}"]`);
+      await page.text(/Quem vê/u);
+      await page.find(`[data-testid="grant-${server.grantId}"]`);
+      await page.button('Leituras');
       const history = await page.find('[data-testid="grant-history"] li');
       expect(history.textContent).toContain('Clara Lima · Diário e meta');
+      await page.button('Acessos');
       const diary = `[data-testid="grant-section-${server.grantId}-diary"]`;
-      await page.button('Mudar partes', card);
+      await page.button('Mudar partes', await page.find(`[data-testid="grant-${server.grantId}"]`));
       await page.click(diary);
-      await page.button('Cancelar', card);
-      await page.button('Mudar partes', card);
+      await page.button('Cancelar', await page.find(`[data-testid="grant-${server.grantId}"]`));
+      await page.button('Mudar partes', await page.find(`[data-testid="grant-${server.grantId}"]`));
       expect((await page.input(diary)).checked).toBe(true);
       await page.click(diary);
-      await page.button('Salvar partes', card);
+      await page.button('Salvar partes', await page.find(`[data-testid="grant-${server.grantId}"]`));
       await page.text(/Partes atualizadas/u);
       expect(await page.act(grants)).toMatchObject([{ state: 'active', sections: ['plan', 'record'] }]);
       await page.find('[aria-label="Partes abertas"] li:last-child:nth-child(2)');
@@ -271,7 +274,9 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       await page.button('Encerrar acesso', await page.find('[role="dialog"]'));
       await page.text(/Acesso encerrado/u);
       expect((await page.act(grants)).some((grant) => grant.state === 'active')).toBe(false);
+      await page.button('Convite');
       await page.click('[data-testid="grant-create"]');
+      await page.button('Acessos');
       await page.text(/Cancelar convite/u);
       await page.button('Cancelar convite');
       await page.button('Cancelar convite', await page.find('[role="dialog"]'));
@@ -317,6 +322,8 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     const path = '/profissional/convite';
     let inviteToken = '';
     try {
+      await patient.text(/Quem vê/u);
+      await patient.button('Convite');
       await patient.click('[data-testid="invite-section-plan"]');
       await patient.click('[data-testid="grant-create"]');
       const invitation = await patient.input('[data-testid="grant-link"] input');
@@ -379,7 +386,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     server.restoreBrowserCookies(memberJarForUi);
     const confirmation = await mount('/nutricao/acessos');
     try {
-      await confirmation.text(/cadastro 54321/u);
+      await confirmation.text(/registro 54321/u);
       await confirmation.button('Confirmar acesso');
       await confirmation.text(/Acesso de Ana Lopes confirmado/u);
       const grants = await confirmation.act(() => client.nutritionGrants(server.memberToken));
@@ -527,7 +534,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     await useEnglishLocale(token);
     const access = await mount('/nutricao/acessos');
     try {
-      await access.text(/No professional can see your data/u);
+      await access.text(/No professional can read your data now/u);
       expect(await access.act(() => client.nutritionGrants(token))).toEqual([]);
     } finally {
       await access.close();

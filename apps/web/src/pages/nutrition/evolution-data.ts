@@ -15,6 +15,54 @@ export const pointAt = (points: readonly Point[], day: string): Point | undefine
   points.filter((point) => point.day <= day).at(-1)
 );
 
+export type Reading = { now: Point; before: Point | null };
+
+/** The value on a day, and the record before it (029/FR-053). */
+export function readingAt(points: readonly Point[], day: string): Reading | null {
+  const known = points.filter((point) => point.day <= day);
+  const now = known.at(-1);
+  return now === undefined ? null : { now, before: known.at(-2) ?? null };
+}
+
+export type Answer =
+  | { kind: 'none' }
+  | { kind: 'one'; weight: Point }
+  | {
+    kind: 'change';
+    first: number;
+    last: number;
+    changeKg: number;
+    spanDays: number;
+    /** `leftKg` is 0 once the target was reached, also when the weight went past it. */
+    goal: { weightKg: number; leftKg: number } | null;
+  };
+
+/** What the period says about the weight, or what is still missing to say it (029/FR-050). */
+export function answerOf({ summary, weights, weightGoal }: EvolutionView): Answer {
+  const only = weights.at(-1);
+  if (only === undefined) {
+    return { kind: 'none' };
+  }
+  if (summary.weight === null) {
+    return { kind: 'one', weight: { day: only.localDay, value: only.weightKg } };
+  }
+  const { changeKg, spanDays } = summary.weight;
+  const [first, last] = [summary.weight.first.weightKg, summary.weight.last.weightKg];
+  const goalOf = (weightKg: number) => {
+    const left = Math.round(Math.abs(last - weightKg) * 10) / 10;
+    const passed = (first - weightKg) * (last - weightKg) < 0;
+    return { weightKg, leftKg: passed ? 0 : left };
+  };
+  return {
+    kind: 'change',
+    first,
+    last,
+    changeKg,
+    spanDays,
+    goal: weightGoal === null ? null : goalOf(weightGoal.weightKg),
+  };
+}
+
 export const shortDay = (day: string): string => dayText(day, { day: '2-digit', month: '2-digit' });
 
 /** Round axis values that hold the data, from three to six of them. */

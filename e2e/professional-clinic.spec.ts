@@ -148,9 +148,9 @@ test('AC-009.1 AC-010.1 the professional logs food on a granted diary and the me
   )).toBe(true);
 
   await signInMemberUi(page, owner.email);
-  await page.goto('/nutricao');
-  await expect(page.getByText('Arroz clinic')).toBeVisible();
-  await page.goto('/nutricao/acessos');
+  await page.goto('/nutricao?parte=refeicoes');
+  await expect(page.getByText('Arroz clinic').first()).toBeVisible();
+  await page.goto('/nutricao/acessos?parte=leituras');
   await expect(page.getByTestId('grant-history')).not.toContainText(/Opening the history/u);
   await expect(page.getByTestId('grant-history')).toContainText(proName, { timeout: 15_000 });
   await expect(page.getByTestId('grant-history')).toContainText(/diary|diário/iu);
@@ -286,7 +286,7 @@ test('AC-009.4 AC-010.1 the professional writes plan and assessment on the chart
   }, { timeout: 20_000 }).toBe('Clinic plan assessment');
 
   await signInMemberUi(page, owner.email);
-  await page.goto('/nutricao/acessos');
+  await page.goto('/nutricao/acessos?parte=leituras');
   await expect(page.getByTestId('grant-history')).toContainText('Write Pro', { timeout: 15_000 });
   await expect(page.getByTestId('grant-history')).toContainText(/plan|plano/iu);
   await expect(page.getByTestId('grant-history')).toContainText(/assessment|avaliação/iu);

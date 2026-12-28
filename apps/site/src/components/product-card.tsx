@@ -1,5 +1,4 @@
 import type { Locale } from '@x-nurse/i18n';
-import Link from 'next/link';
 import {
   ArrowUpRight, Atom, CalendarRange, Clock, Repeat, Scale, Syringe,
 } from 'lucide-react';
@@ -7,6 +6,7 @@ import { Badge, PublishedText } from '@x-nurse/ui';
 import {
   ChainArt, MoleculeThumb, PropArt, readableChain,
 } from '@x-nurse/ui/scenes';
+import Link from './page-link';
 import { siteSay } from '../lib/site-say';
 import type { HarmDomain } from '../lib/harm-items';
 import { cardProp } from '../lib/card-prop';

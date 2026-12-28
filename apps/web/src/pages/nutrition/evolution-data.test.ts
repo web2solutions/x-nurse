@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { EvolutionView, LabResult, ProgressList } from '@x-nurse/contracts';
 import {
-  axisDays, axisTicks, dayCount, dayStatus, evolutionCsv, labNumber, labSeries, marksOf,
-  photoPair, photosOf, pointAt,
+  answerOf, axisDays, axisTicks, dayCount, dayStatus, evolutionCsv, labNumber, labSeries, marksOf,
+  photoPair, photosOf, pointAt, readingAt,
 } from './evolution-data';
 
 const amounts = (calories: number) => ({
@@ -119,5 +119,50 @@ describe('the days of the range (014/FR-023, FR-028, FR-029)', () => {
     expect(csv.trimEnd().split('\r\n').slice(1)).toEqual([
       '2026-12-15;1800;10,5;20;5;2000;;', '2026-12-17;400;10,5;20;5;;750;80,2',
     ]);
+  });
+});
+
+describe('the answer of Resultado (029/FR-050)', () => {
+  const weights = (...kg: number[]) => kg.map((weightKg, index) => (
+    { localDay: `2026-12-1${index}`, weightKg, mean7: weightKg }));
+  const view = (kg: number[], goal: number | null) => ({
+    weights: weights(...kg),
+    weightGoal: goal === null ? null : { weightKg: goal, setOn: '2026-12-01' },
+    summary: {
+      weight: kg.length < 2 ? null : {
+        first: { localDay: '2026-12-10', weightKg: kg[0]! },
+        last: { localDay: '2026-12-11', weightKg: kg.at(-1)! },
+        changeKg: kg.at(-1)! - kg[0]!,
+        spanDays: kg.length - 1,
+      },
+    },
+  }) as unknown as EvolutionView;
+
+  it('states no change with zero or one weight', () => {
+    expect(answerOf(view([], 62))).toEqual({ kind: 'none' });
+    expect(answerOf(view([65.6], 62))).toEqual({
+      kind: 'one', weight: { day: '2026-12-10', value: 65.6 },
+    });
+  });
+
+  it('says how far the target is, and when it was reached or passed', () => {
+    expect(answerOf(view([65.6, 63.9], 62))).toMatchObject({ goal: { leftKg: 1.9 } });
+    expect(answerOf(view([65.6, 62], 62))).toMatchObject({ goal: { leftKg: 0 } });
+    expect(answerOf(view([65.6, 61], 62))).toMatchObject({ goal: { leftKg: 0 } });
+    expect(answerOf(view([60, 63], 62))).toMatchObject({ goal: { leftKg: 0 } });
+    expect(answerOf(view([65.6, 66], 62))).toMatchObject({ goal: { leftKg: 4 } });
+    expect(answerOf(view([65.6, 63.9], null))).toMatchObject({ goal: null });
+  });
+});
+
+describe('the reading of a measurement (029/FR-053)', () => {
+  it('compares with the record before it, and not with the first', () => {
+    const points = [
+      { day: '2026-12-01', value: 90 }, { day: '2026-12-05', value: 86 },
+      { day: '2026-12-10', value: 84 },
+    ];
+    expect(readingAt(points, '2026-12-11')).toEqual({ now: points[2]!, before: points[1]! });
+    expect(readingAt(points, '2026-12-02')).toEqual({ now: points[0]!, before: null });
+    expect(readingAt(points, '2026-11-30')).toBeNull();
   });
 });

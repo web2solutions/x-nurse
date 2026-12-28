@@ -119,6 +119,7 @@ make_settings() {
   keep api.env SMTP_PORT 25
   keep api.env MAIL_FROM no-reply@x-coach.app
   keep api.env SECURITY_MAIL_TO "$mail"
+  keep api.env REDIS_URL redis+unix:///run/redis/redis-server.sock
   keep site.env APP_ENV production
   keep site.env API_ORIGIN http://127.0.0.1:8788
   keep site.env SITE_REFRESH_SECRET "$refresh"

@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { Locale } from '@x-nurse/i18n';
+import Link from '../page-link';
 import { siteSay } from '../../lib/site-say';
 
 /** Each bar represents a real count in the currently published catalog, not a health outcome. */

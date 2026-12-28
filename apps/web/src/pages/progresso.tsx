@@ -308,7 +308,7 @@ export function ProgressPage() {
       <PageHeader
         title={say('Progresso')}
         description={say('Peso e fotos de evolução de cada membro do grupo.')}
-        actions={<Link to="/nutricao/evolucao" className={buttonVariants({ variant: 'outline' })}>{say('Ver na Evolução')}</Link>}
+        actions={<Link to="/nutricao/evolucao" className={buttonVariants({ variant: 'outline' })}>{say('Ver no Resultado')}</Link>}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>
@@ -382,7 +382,7 @@ export function ProgressPage() {
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {localDate(record.day)} · {kg(record.weightKg)}
                       <Badge variant="secondary">
-                        {`${record.photos.length} ${record.photos.length === 1 ? 'foto' : 'fotos'}`}
+                        {`${record.photos.length} ${record.photos.length === 1 ? say('foto') : say('fotos')}`}
                       </Badge>
                     </p>
                     {record.note ? <p className="text-xs text-muted">{record.note}</p> : null}
@@ -432,7 +432,7 @@ export function ProgressPage() {
                           />
                           <img
                             src={photo.url}
-                            alt={`${say('Foto de ')}${angleLabels[photo.angle]} em ${localDate(record.day)}`}
+                            alt={`${say('Foto de ')}${angleLabels[photo.angle]} ${say('em')} ${localDate(record.day)}`}
                             className={`aspect-square w-24 rounded-lg border object-cover ${
                               selected.includes(photo.id) ? 'border-primary ring-2 ring-primary' : 'border-border'
                             }`}
@@ -445,7 +445,7 @@ export function ProgressPage() {
                           size="sm"
                           variant="ghost"
                           className="mt-1 w-full"
-                          aria-label={`${say('Remover foto ')}${angleLabels[photo.angle]} de ${localDate(record.day)}`}
+                          aria-label={`${say('Remover foto ')}${angleLabels[photo.angle]} ${say('de')} ${localDate(record.day)}`}
                           onClick={() => removePhoto(photo.id)}
                         >
                           {say('Remover')}
@@ -502,7 +502,7 @@ export function ProgressPage() {
               <figure key={photo.id}>
                 <img
                   src={photo.url}
-                  alt={`${say('Foto de ')}${angleLabels[photo.angle]} em ${localDate(photo.day)}`}
+                  alt={`${say('Foto de ')}${angleLabels[photo.angle]} ${say('em')} ${localDate(photo.day)}`}
                   className="w-full rounded-lg border border-border object-cover"
                 />
                 <figcaption className="mt-1 text-center text-xs text-muted">

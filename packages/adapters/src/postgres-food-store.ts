@@ -301,6 +301,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     glycemicIndex: number | null;
     glycemicCommunity: boolean;
     duplicateName: boolean;
+    aliases: string[];
     diets: string[];
   }[]> {
     const text = query.trim().replaceAll('%', '').replaceAll('_', '');
@@ -318,7 +319,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         `SELECT id, name_pt, name_en, category, scientific_name, m.macros,
            CASE WHEN :launched = false OR gi.food_id IS NOT NULL THEN glycemic_index END AS glycemic_index,
            glycemic_rank, 'duplicate-name' = ANY(f.flags) AS duplicate_name,
-                COALESCE(d.diets, '{}') AS diets
+                COALESCE(d.diets, '{}') AS diets,
+                (SELECT array_agg(a.name ORDER BY a.name) FROM food_aliases a
+                  WHERE a.food_id = f.id) AS aliases
          FROM foods f
          LEFT JOIN food_confirmations gi ON gi.food_id = f.id AND gi.field = 'glycemicIndex'
          LEFT JOIN LATERAL (
@@ -332,16 +335,13 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
              ) ELSE n.snapshot IS NULL OR n.snapshot = n.working END
            HAVING count(*) = 4
          ) m ON TRUE
-         LEFT JOIN LATERAL (
-           SELECT array_agg(diet_slug ORDER BY diet_slug) AS diets
-           FROM (
-             SELECT DISTINCT rd.diet_slug
-             FROM catalog_recipe_items i
-             JOIN catalog_recipes r ON r.id = i.recipe_id AND r.retired = false
-             JOIN catalog_recipe_diets rd ON rd.recipe_id = i.recipe_id
-             WHERE i.food_id = f.id
-           ) membership
-         ) d ON TRUE
+         LEFT JOIN (
+           SELECT i.food_id, array_agg(DISTINCT rd.diet_slug ORDER BY rd.diet_slug) AS diets
+           FROM catalog_recipe_items i
+           JOIN catalog_recipes r ON r.id = i.recipe_id AND r.retired = false
+           JOIN catalog_recipe_diets rd ON rd.recipe_id = i.recipe_id
+           GROUP BY i.food_id
+         ) d ON d.food_id = f.id
          WHERE TRUE ${named}
            AND ${leftoverFoodSql('f')}
            AND (
@@ -367,6 +367,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         glycemic_index: string | number | null;
         glycemic_rank: string | null;
         duplicate_name: boolean;
+        aliases: string[] | string | null;
         diets: string[] | string | null;
       }[];
       return rows.map((row) => ({
@@ -379,6 +380,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
         glycemicCommunity: row.glycemic_index !== null && row.glycemic_rank === 'community',
         duplicateName: row.duplicate_name,
+        aliases: row.aliases === null ? [] : TextArray.read(row.aliases),
         diets: row.diets === null ? [] : TextArray.read(row.diets),
       }));
     });

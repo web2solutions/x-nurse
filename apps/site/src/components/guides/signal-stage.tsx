@@ -1,11 +1,9 @@
 'use client';
 
 import {
-  startTransition, useEffect, useId, useMemo, useOptimistic, useRef, useState, type MouseEvent,
+  useEffect, useId, useMemo, useRef, useState, type MouseEvent,
   type ReactNode,
 } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
@@ -13,6 +11,8 @@ import {
   AtlasCredit, atlasOrgans, bodySystems, DomainStage, PropArt, systemLabels,
   type BodyPlace, type BodySystem, type Look, type SceneSpec, type Sex,
 } from '@x-nurse/ui/scenes';
+import { openPage } from '../../lib/address';
+import Link from '../page-link';
 import { siteLower } from '../../lib/site-say';
 import { useSiteSay } from '../site-locale-provider';
 import type {
@@ -107,7 +107,6 @@ function Names({
           ? (
             <Link
               href={hrefs[key]!}
-              scroll={false}
               onClick={here(() => onPick(index))}
               className={look}
               {...hot}
@@ -261,7 +260,7 @@ const Causes = ({
   <div className="flex flex-wrap items-baseline gap-x-5 border-b border-border px-4 py-1 lg:px-8" data-testid="signal-causes">
     <h2 className="text-sm font-semibold">{chain.causes.length ? say('Quem causa') : say('Sem causa com fonte')}</h2>
     {chain.causes.slice(0, SHOWN).map(({ id, own }) => (
-      <Link key={id} href={`${SiteLocale.publicPath(locale, '/controle-de-danos')}?faixa=${signal.key}&uso=${own.slug}`} scroll={false} className="inline-flex min-h-9 items-center text-sm hover:text-danger hover:underline" onPointerEnter={() => onHot(id)} onFocus={() => onHot(id)}>{own.name}</Link>
+      <Link key={id} href={`${SiteLocale.publicPath(locale, '/controle-de-danos')}?faixa=${signal.key}&uso=${own.slug}`} className="inline-flex min-h-9 items-center text-sm hover:text-danger hover:underline" onPointerEnter={() => onHot(id)} onFocus={() => onHot(id)}>{own.name}</Link>
     ))}
     {more(chain.causes, say) ? <a href={`#colateral-${signal.key}`} className="inline-flex min-h-9 items-center text-sm text-muted hover:text-foreground">{more(chain.causes, say)}</a> : null}
   </div>
@@ -346,7 +345,7 @@ function SystemFocus({ system, onFocus }: {
  */
 function SignalBoard({
   signals, at, compound = null, color, className, hrefs, header, rest = null, stacksOf,
-  busy = false, onPick, locale = 'pt',
+  onPick, locale = 'pt',
 }: {
   signals: Signal[]; at: number | null; compound?: Compound | null; color: string;
   className?: string;
@@ -357,7 +356,6 @@ function SignalBoard({
   rest?: ReactNode;
   stacksOf?: Record<string, StackLink[]>;
   /** The page of the last choice is still on its way. */
-  busy?: boolean;
   onPick: (index: number | null) => void;
   locale?: Locale;
 }) {
@@ -494,13 +492,11 @@ function SignalBoard({
       data-system={system ?? ''}
       data-sex={sex}
       data-looks={looked}
-      aria-busy={busy}
       className={cn('relative isolate flex flex-col overflow-hidden', className)}
     >
-      {busy ? <span aria-hidden className="absolute inset-x-0 top-0 z-40 h-0.5 animate-pulse bg-[var(--domain)] motion-reduce:animate-none" /> : null}
       <div className="relative z-30 px-4 pt-5 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:px-8">
         {header}
-        {signal && hrefs ? <Link data-back href={hrefs['']!} scroll={false} onClick={here(() => pick(null))} className={backLook}>{back}</Link> : null}
+        {signal && hrefs ? <Link data-back href={hrefs['']!} onClick={here(() => pick(null))} className={backLook}>{back}</Link> : null}
         {signal && !hrefs ? <button data-back type="button" onClick={() => pick(null)} className={backLook}>{back}</button> : null}
       </div>
       <div className={cn('relative lg:min-h-0 lg:flex-1', !signal && 'h-[35rem] lg:h-auto')}>
@@ -566,7 +562,7 @@ function SignalBoard({
           {placed || (signal.place && !seen.length) ? <span data-pin={lit ?? at} className="invisible absolute left-0 top-0 z-20 rounded-full bg-[var(--domain)] px-3 py-1 text-sm font-semibold text-background">{placed?.place.name ?? signal.label}</span> : null}
           {chain.drivers.filter(({ to }) => dots[to] !== undefined).map(({ id, to, own }) => (
             hrefs?.[own.key]
-              ? <Link key={id} data-pin={dots[to]} href={hrefs[own.key]!} scroll={false} onClick={here(() => pick(to))} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground hover:underline">{own.label}</Link>
+              ? <Link key={id} data-pin={dots[to]} href={hrefs[own.key]!} onClick={here(() => pick(to))} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground hover:underline">{own.label}</Link>
               : <span key={id} data-pin={dots[to]} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground">{own.label}</span>
           ))}
         </>
@@ -650,22 +646,12 @@ export function ListSignals({
   guide: string; color: string; className?: string; locale?: Locale;
 }) {
   const say = useSiteSay();
-
-  const router = useRouter();
   const id = useId();
-  // The scene already holds every collateral, so a choice answers before its page arrives.
-  const asked = { chosen, use: use.chosen, busy: false };
-  const [now, expect] = useOptimistic(asked);
-  const found = signals.findIndex(({ key }) => key === now.chosen);
+  const found = signals.findIndex(({ key }) => key === chosen);
   const at = found < 0 ? null : found;
-  const go = (href: string | undefined, next: Partial<typeof asked>) => {
-    if (!href) return;
-    startTransition(() => {
-      expect({ ...now, ...next, busy: true });
-      router.push(href, { scroll: false });
-    });
-  };
-  const choose = (key: string) => go(hrefs[key], { chosen: key });
+  // The page already holds every collateral, so a choice asks nothing of the server (039/FR-005).
+  const go = (href: string | undefined) => { if (href) openPage(href); };
+  const choose = (key: string) => go(hrefs[key]);
   const header = (
     <>
       <div className="flex items-center justify-between gap-4">
@@ -674,7 +660,7 @@ export function ListSignals({
       </div>
       <p className="text-2xl font-semibold leading-[1.35] tracking-tight sm:text-4xl sm:leading-[1.3] lg:pointer-events-auto lg:w-fit ">
           <label htmlFor={`${id}-uso`}>{say('Com')}<span className="sr-only"> {say('o que está em uso?')}</span></label>{' '}
-          <select id={`${id}-uso`} aria-label={say('O que está em uso?')} value={now.use} onChange={({ target }) => go(use.hrefs[target.value], { use: target.value, chosen: '' })} className={inline}>
+          <select id={`${id}-uso`} aria-label={say('O que está em uso?')} value={use.chosen} onChange={({ target }) => go(use.hrefs[target.value])} className={inline}>
             <option value="">{say('qualquer composto')}</option>
             {families.map(([type, label]) => (
               <optgroup key={type} label={say(label)}>
@@ -686,7 +672,7 @@ export function ListSignals({
           </select>
           <br />
           <label htmlFor={`${id}-colateral`}>{say('controlar')}</label>{' '}
-          <select id={`${id}-colateral`} aria-label={say('Qual colateral?')} value={now.chosen} onChange={({ target }) => choose(target.value)} className={inline}>
+          <select id={`${id}-colateral`} aria-label={say('Qual colateral?')} value={chosen} onChange={({ target }) => choose(target.value)} className={inline}>
             <option value="">{say('o quê?')}</option>
             {signals.map((own) => (
               <option key={own.key} value={own.key}>{inSentence(say(own.label), locale)}</option>
@@ -706,14 +692,13 @@ export function ListSignals({
       className={className}
       stacksOf={stacksOf}
       locale={locale}
-      busy={now.busy}
       onPick={(index) => { if (index !== at) choose(index === null ? '' : signals[index]?.key ?? ''); }}
       rest={(
         <nav aria-label={say('Tipo de item')} className="flex flex-wrap items-baseline gap-x-5">
           {kinds.map(({
             label, count, href, on,
           }) => (
-            <Link key={label} href={href} scroll={false} aria-current={on ? 'true' : undefined} className={cn('inline-flex min-h-9 items-baseline gap-1.5 text-sm hover:text-[var(--domain)]', on && 'text-[var(--domain)] underline underline-offset-4')}>
+            <Link key={label} href={href} aria-current={on ? 'true' : undefined} className={cn('inline-flex min-h-9 items-baseline gap-1.5 text-sm hover:text-[var(--domain)]', on && 'text-[var(--domain)] underline underline-offset-4')}>
               <span className="public-display text-2xl">{count}</span>{siteLower(locale, say(label))}
             </Link>
           ))}

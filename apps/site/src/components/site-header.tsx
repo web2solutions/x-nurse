@@ -1,15 +1,13 @@
 'use client';
 
-import { Suspense } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ChevronDown, Menu, Search, X,
 } from 'lucide-react';
 import { cn, Logo } from '@x-nurse/ui';
 import { CopyBook, type Locale } from '@x-nurse/i18n';
+import Link from './page-link';
 import { APP_URL } from '../lib/urls';
-import type { SearchRecord } from '../lib/search';
 import { AccountNav } from './account-nav';
 import { HeaderDisclosure } from './header-disclosure';
 import { SiteSearch } from './site-search';
@@ -18,23 +16,11 @@ import { useSiteSession } from './use-session';
 import SiteLocale from '../lib/site-locale';
 
 type NavLink = { href: string; label: string };
-type CatalogLink = NavLink & { count: string };
+export type CatalogLink = NavLink & { count: string };
 
 const within = (path: string, href: string): boolean => (
   path === href || path.startsWith(`${href}/`)
 );
-
-const countLabel = (
-  href: string,
-  records: SearchRecord[],
-  say: (source: string) => string,
-): string => {
-  const total = records.filter((record) => record.href.startsWith(`${href}/`)).length;
-  if (href.endsWith('/stacks')) {
-    return total === 1 ? say('1 combinação') : `${total} ${say('combinações')}`;
-  }
-  return total === 1 ? say('1 ficha') : `${total} ${say('fichas')}`;
-};
 
 /** `page` names the current page itself, and `true` the section that holds it. */
 const currentMark = (path: string, href: string): 'page' | 'true' | undefined => {
@@ -149,24 +135,11 @@ function NarrowMenu({
         <div hidden={!open} className={sheetStyle}>
           {/* 005/FR-035: phone bar has no room for language beside search and account. */}
           <div className="mb-3 sm:hidden">
-            <Suspense
-              fallback={(
-                <div
-                  role="group"
-                  aria-label={say('Idioma')}
-                  className="inline-flex rounded-lg border border-border bg-card p-0.5"
-                >
-                  <span className="rounded-md px-2 py-1 text-xs font-medium text-muted">PT</span>
-                  <span className="rounded-md px-2 py-1 text-xs font-medium text-muted">EN</span>
-                </div>
-              )}
-            >
-              <SiteLanguage
-                locale={locale}
-                internalPath={path}
-                testId="language-selector-menu"
-              />
-            </Suspense>
+            <SiteLanguage
+              locale={locale}
+              internalPath={path}
+              testId="language-selector-menu"
+            />
           </div>
           <nav id={id} aria-label={say('Principal (móvel)')}>
             {anonymous ? (
@@ -211,9 +184,8 @@ function NarrowMenu({
 }
 
 function NarrowSearch({
-  records, path, locale, say,
+  path, locale, say,
 }: {
-  records: SearchRecord[];
   path: string;
   locale: Locale;
   say: (source: string) => string;
@@ -226,9 +198,7 @@ function NarrowSearch({
       label={(open) => (open ? say('Fechar busca') : say('Abrir busca'))}
       panel={({ id, open, close }) => (
         <div id={id} hidden={!open} className="absolute inset-x-0 top-full border-y border-border bg-background px-4 py-3 shadow-xl">
-          {open ? (
-            <SiteSearch records={records} locale={locale} focusOnOpen onNavigate={close} />
-          ) : null}
+          {open ? <SiteSearch locale={locale} focusOnOpen onNavigate={close} /> : null}
         </div>
       )}
     >
@@ -243,10 +213,9 @@ function NarrowSearch({
  * until it exists. The guide link follows the same rule: no published article, no link.
  */
 export function SiteHeader({
-  catalogs, records, guide, locale, path: stamped,
+  catalogs, guide, locale, path: stamped,
 }: {
-  catalogs: NavLink[];
-  records: SearchRecord[];
+  catalogs: CatalogLink[];
   guide: boolean;
   locale: Locale;
   path: string;
@@ -259,11 +228,10 @@ export function SiteHeader({
   const account = useSiteSession();
   const say = (source: string) => CopyBook.site(locale, source);
   const foodsHref = SiteLocale.publicPath(locale, '/alimentos');
-  const grouped = catalogs
-    .filter((catalog) => catalog.href !== foodsHref)
-    .map((catalog) => ({ ...catalog, count: countLabel(catalog.href, records, say) }));
+  const grouped = catalogs.filter((catalog) => catalog.href !== foodsHref);
   const links = [
-    ...catalogs.filter((catalog) => catalog.href === foodsHref),
+    ...catalogs.filter((catalog) => catalog.href === foodsHref)
+      .map(({ href, label }) => ({ href, label })),
     { href: SiteLocale.publicPath(locale, '/calculadoras'), label: say('Calculadoras') },
     ...(guide ? [{ href: SiteLocale.publicPath(locale, '/guia'), label: say('Guia') }] : []),
   ];
@@ -283,25 +251,11 @@ export function SiteHeader({
         </Link>
         <WideNav catalogs={grouped} links={links} path={path} say={say} />
         <div className="ml-auto hidden max-w-xs flex-[1_1_9rem] md:block">
-          <SiteSearch records={records} locale={locale} />
+          <SiteSearch locale={locale} />
         </div>
-        <NarrowSearch records={records} path={path} locale={locale} say={say} />
+        <NarrowSearch path={path} locale={locale} say={say} />
         <div className="contents max-sm:hidden">
-          <Suspense
-            fallback={(
-              <div
-                role="group"
-                aria-label={say('Idioma')}
-                data-testid="language-selector"
-                className="inline-flex shrink-0 rounded-lg border border-border bg-card p-0.5"
-              >
-                <span className="rounded-md px-1.5 py-1 text-xs font-medium text-muted">PT</span>
-                <span className="rounded-md px-1.5 py-1 text-xs font-medium text-muted">EN</span>
-              </div>
-            )}
-          >
-            <SiteLanguage locale={locale} internalPath={path} />
-          </Suspense>
+          <SiteLanguage locale={locale} internalPath={path} />
         </div>
         <AccountNav />
         <NarrowMenu

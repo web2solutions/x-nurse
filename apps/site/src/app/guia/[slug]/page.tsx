@@ -1,9 +1,9 @@
 import type { Locale } from '@x-nurse/i18n';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@x-nurse/ui';
+import Link from '../../../components/page-link';
 import { siteDate, siteSay } from '../../../lib/site-say';
 import {
   catalog, publicProductHref, type Product,

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import {
-  expect, test, type APIRequestContext, type Page,
-} from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import confirmOfficeWrite from '../office-write';
 import { origins, ptSite } from '../origins';
-import { createOperator, operatorPassword } from '../support';
-import { api, db, jobSecret } from '../training-support';
+import { createOperator } from '../support';
+import { db } from '../training-support';
+import {
+  draftSaved, expectPublishConfirmed, signIn, startProduct,
+} from './support';
 
 // 005/FR-019, T-026 (XNU-165): the production read path of the public site is the tagged data
 // cache — a publish revalidates its scope through the signed POST /internal/refresh, so the
@@ -14,56 +15,10 @@ import { api, db, jobSecret } from '../training-support';
 // beside the publish flow; this suite keeps it on and proves both behaviors on the real
 // cache: real backoffice screens, real API, real Postgres, production-mode site.
 
-const { backoffice, site, secondSite } = origins;
-
-/** A publish ends confirmed, or pending until the retry sweep runs (003/FR-029). */
-async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
-  await expect(page.getByTestId('product-status').first())
-    .toHaveText(/^(Publicado|Published)$/u);
-  const confirmed = page.getByRole('status').filter({ hasText: /Publicado como versão|Published as version/u });
-  const pendingBanner = page.getByTestId('site-refresh-pending');
-  await expect(confirmed.or(pendingBanner)).toBeVisible();
-  if (await pendingBanner.isVisible()) {
-    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
-      headers: { authorization: `Bearer ${jobSecret}` },
-    });
-    expect(sweep.status()).toBe(200);
-  }
-  await expect(
-    page.getByRole('status').filter({ hasText: /Publicado como versão|Published as version|Site atualizado|Site updated/u }).first(),
-  ).toBeVisible();
-}
-
-const draftSaved = /^(Rascunho salvo\.|Draft saved\.)$/u;
+const { site, secondSite } = origins;
 
 function peptideProductUrl(origin: string, slug: string): string {
   return ptSite(origin, `/peptideos/${slug}`);
-}
-
-/** Signs in a catalog editor and lands on the catalog screen. */
-async function signIn(page: Page, email: string) {
-  await page.goto(`${backoffice}/entrar`);
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel(/^(Senha|Password)$/u).fill(operatorPassword);
-  await page.getByRole('button', { name: /^(Continuar|Continue)$/u }).click();
-  await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: /^(Catálogo|Catalog)$/u }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
-}
-
-/** Creates the category the product needs and fills the new-product form up to the summaries. */
-async function startProduct(page: Page, suffix: string) {
-  await page.getByLabel('Nome da categoria (PT)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
-  await page.getByRole('button', { name: /^(Criar categoria|Create category)$/u }).click();
-  await confirmOfficeWrite(page);
-  await page.getByRole('link', { name: /^(Novo produto|New product)$/u }).first().click();
-  await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
-  await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
-  await page.getByLabel('Categoria').selectOption({ label: `Cache ${suffix}` });
-  await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
 test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-revalidate bound picks up a missed write', async ({ page, browser, request }) => {

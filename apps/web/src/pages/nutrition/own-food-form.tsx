@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { ScanBarcode } from 'lucide-react';
 import { ApiFailure, type OwnFoodInput, type ShelfFood } from '@x-nurse/contracts';
 import { Button, Field, Input } from '@x-nurse/ui';
-import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { barcodeOf } from './barcode';
 import { CodeCamera } from './code-camera';
 import { barcodeCopy, labelDay } from './copy';
+import { dropOwnFood, keepOwnFood, labelOf } from './shelf-writes';
 import { useFoodShelf, type Run } from './use-nutrition';
 import { say, spokenTree } from '../../say';
 
@@ -49,12 +49,8 @@ export function OwnFoodForm({
       && ownFoodId !== food?.ownFoodId
   ));
   const [values, setValues] = useState<Partial<Record<ValueKey, string>>>(() => (
-    Object.fromEntries(fields.flatMap(({ key }) => {
-      const value = food?.per100[key];
-      // Stored per 100 g, shown for the portion of the label.
-      return value === null || value === undefined
-        ? [] : [[key, String(Number(((value * (food?.serving?.grams ?? 100)) / 100).toFixed(3)))]];
-    }))
+    food === null ? {} : Object.fromEntries(Object.entries(labelOf(food).values)
+      .flatMap(([key, value]) => (value === null ? [] : [[key, String(value)]])))
   ));
   const [failure, setFailure] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -73,7 +69,7 @@ export function OwnFoodForm({
     let saved: ShelfFood | null = null;
     let conflict = false;
     run(async (token) => {
-      saved = await api.saveOwnFood(token, {
+      const kept = await keepOwnFood(token, {
         name: name.trim(),
         brand: brand.trim() === '' ? null : brand.trim(),
         portionGrams: Number(portion),
@@ -88,11 +84,12 @@ export function OwnFoodForm({
         },
         barcode: barcode.trim() === '' ? null : barcode.trim(),
         moveBarcode,
-      }, food?.ownFoodId ?? undefined).catch((error: unknown) => {
+      }, food, holder).catch((error: unknown) => {
         conflict = error instanceof ApiFailure && error.status === 409;
         throw error;
       });
-      return `${name.trim()}${say(' salvo em Meus alimentos')}`;
+      saved = kept.food;
+      return kept.saved;
     }).then((reason) => {
       setTaken(conflict);
       setFailure(conflict ? null : reason);
@@ -110,7 +107,7 @@ export function OwnFoodForm({
       setLeaving(true);
       return;
     }
-    run((token) => api.deleteOwnFood(token, food!.ownFoodId!).then(() => `${food!.name}${say(' excluído')}`))
+    run(async () => dropOwnFood(food!))
       .then((reason) => {
         setFailure(reason);
         if (reason === null) {

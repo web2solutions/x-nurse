@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { mealSlots, type DietRecipeView, type MealSlot } from '@x-nurse/contracts';
 import {
@@ -23,6 +23,7 @@ import { DishStage } from './dish-stage';
 import { mealOfRecipe } from './meal-data';
 import { MealProfile } from './meal-profile';
 import { Notice } from './notice';
+import { partOf, Shell } from './shell';
 import { AvoidedNotice } from './picker';
 import { PlanPortion } from './plan-portion';
 import { portions } from './recipes';
@@ -35,11 +36,89 @@ import { say } from '../../say';
 const step = 0.5;
 const mostPortions = 10;
 
-/** The dish, its size, and what it does to the day; then eat it, or plan it (029/FR-032). */
-function RecipeHero({
-  recipe, run, busy, size, onSize, chosen, onChoose, onFailure,
+/** Logs the dish at the size shown, from the strip or from any step (029/FR-032). */
+function useEatRecipe(
+  recipe: DietRecipeView,
+  size: number,
+  slot: MealSlot,
+  run: Run,
+  onFailure: (text: string | null) => void,
+) {
+  const day = useNutritionDay(undefined).data;
+  const foods = recipe.items.map((item) => ({
+    foodId: item.foodId, ownFoodId: null, grams: gramsAt(recipe, item.grams, size),
+  }));
+  const { dish } = dishName(recipe.name);
+  const eat = () => {
+    run(async (token) => {
+      const entries = await api.logMeal(token, {
+        localDay: day!.localDay,
+        mealSlot: slot,
+        eatenAt: clock(),
+        items: foods.map(({ grams, ...food }) => ({ ...food, quantity: grams, unit: 'g' as const })),
+      });
+      return { text: `${dish} ${say('em')} ${mealNames[slot]}`, undo: undoLog(entries) };
+    }).then(onFailure).catch(() => undefined);
+  };
+  return { eat, foods, ready: day !== undefined && !recipe.items.some(({ retired }) => retired) };
+}
+
+/** One step at a time, with its duration; the dish can be eaten from any of them. */
+function RecipeSteps({
+  recipe, size, slot, run, busy, onFailure,
 }: {
   recipe: DietRecipeView;
+  size: number;
+  slot: MealSlot;
+  run: Run;
+  busy: boolean;
+  onFailure: (text: string | null) => void;
+}) {
+  const [at, setAt] = useState(0);
+  const { eat, ready } = useEatRecipe(recipe, size, slot, run, onFailure);
+  const now = recipe.steps[at];
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-semibold">{say('Preparo')}</h2>
+      {now === undefined ? (
+        <p className="text-sm text-muted">{say('Esta receita não tem passo.')}</p>
+      ) : (
+        <div className="space-y-5 rounded-3xl border border-border bg-card p-5 sm:p-8" data-testid="recipe-step">
+          <div className="flex items-center gap-3">
+            <p className="shrink-0 text-sm text-muted">{`${say('Passo')} ${at + 1} ${say('de')} ${recipe.steps.length}`}</p>
+            <span className="flex flex-1 gap-1" aria-hidden>
+              {recipe.steps.map(({ text }, index) => (
+                <span key={text} className={cn('h-1.5 flex-1 rounded-full', index <= at ? 'bg-primary' : 'bg-elevated')} />
+              ))}
+            </span>
+          </div>
+          <div className="flex gap-5" aria-live="polite">
+            <span aria-hidden className="text-5xl font-bold leading-none text-primary-text tabular-nums sm:text-7xl">{at + 1}</span>
+            <div className="space-y-2">
+              <p className="max-w-prose text-lg leading-relaxed sm:text-xl">{now.text}</p>
+              {now.minutes === null ? null : (
+                <p className="text-sm text-muted">{`${formatNumber(now.minutes, 0)} min`}</p>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" data-testid="recipe-step-prev" disabled={at === 0} onClick={() => setAt(at - 1)}>{say('Anterior')}</Button>
+            <Button variant={at === recipe.steps.length - 1 ? 'outline' : 'default'} data-testid="recipe-step-next" disabled={at >= recipe.steps.length - 1} onClick={() => setAt(at + 1)}>{say('Próximo')}</Button>
+            <Button variant={at === recipe.steps.length - 1 ? 'default' : 'outline'} className="ml-auto" data-testid="recipe-step-eat" disabled={busy || !ready} onClick={eat}>{say('Comi isto')}</Button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The dish, its size, and what it does to the day; then eat it, or plan it (029/FR-032). */
+function RecipeHero({
+  recipe, run, busy, size, onSize, slot, onSlot, chosen, onChoose, onFailure,
+}: {
+  recipe: DietRecipeView;
+  slot: MealSlot;
+  onSlot: (slot: MealSlot) => void;
   run: Run;
   busy: boolean;
   size: number;
@@ -50,27 +129,13 @@ function RecipeHero({
   onFailure: (text: string | null) => void;
 }) {
   const open = useNutritionDay(undefined);
-  const [slot, setSlot] = useState<MealSlot>(slotNow);
+  const { eat, foods, ready } = useEatRecipe(recipe, size, slot, run, onFailure);
   const [planning, setPlanning] = useState(false);
   const day = open.data;
   const gone = recipe.items.filter(({ retired }) => retired).map(({ foodName }) => foodName);
-  const foods = recipe.items.map((item) => ({
-    foodId: item.foodId, ownFoodId: null, grams: gramsAt(recipe, item.grams, size),
-  }));
   const calories = recipe.calories === null ? null : recipe.calories * size;
   const target = day?.target ?? null;
   const { dish, variant } = dishName(recipe.name);
-  const eat = () => {
-    run(async (token) => {
-      const entries = await api.logMeal(token, {
-        localDay: day!.localDay,
-        mealSlot: slot,
-        eatenAt: clock(),
-        items: foods.map(({ grams, ...food }) => ({ ...food, quantity: grams, unit: 'g' as const })),
-      });
-      return { text: `${dish} em ${mealNames[slot]}`, undo: undoLog(entries) };
-    }).then(onFailure).catch(() => undefined);
-  };
   return (
     <>
       <div className="grid items-center gap-x-8 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-x-12">
@@ -125,7 +190,7 @@ function RecipeHero({
             </p>
             {calories === null || day === undefined ? null : (
               <p className="mt-1 text-sm text-muted" data-testid="recipe-day-after">
-                {`${say('Se comer, hoje vai a ')}${formatNumber(day.consumed.calories + calories, 0)}${target === null ? '' : ` de ${formatNumber(target.calories, 0)}`} kcal`}
+                {`${say('Se comer, hoje vai a ')}${formatNumber(day.consumed.calories + calories, 0)}${target === null ? '' : ` ${say('de')} ${formatNumber(target.calories, 0)}`} kcal`}
               </p>
             )}
           </div>
@@ -141,7 +206,7 @@ function RecipeHero({
             legend={say('Refeição')}
             name="recipe-slot"
             value={slot}
-            onChange={setSlot}
+            onChange={onSlot}
             options={mealSlots.map((value) => ({ value, label: mealNames[value] }))}
           />
           <AvoidedNotice
@@ -161,7 +226,7 @@ function RecipeHero({
             </div>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Button className="h-12 text-base" data-testid="recipe-eat" disabled={busy || day === undefined || gone.length > 0} onClick={eat}>{say('Comi isto')}</Button>
+            <Button className="h-12 text-base" data-testid="recipe-eat" disabled={busy || !ready} onClick={eat}>{say('Comi isto')}</Button>
             <Button
               variant="outline"
               className="h-12 text-base"
@@ -207,6 +272,10 @@ export function NutritionCatalogRecipePage() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [slot, setSlot] = useState<MealSlot>(slotNow);
+  const recipeParts = ['alimentos', 'nutricao', 'preparo'] as const;
+  const part = partOf(params.get('parte'), recipeParts, 'alimentos');
   const copy = (source: DietRecipeView) => {
     run(async (bearer) => {
       const saved = await api.copyDietRecipe(bearer, source.id);
@@ -232,82 +301,93 @@ export function NutritionCatalogRecipePage() {
       ) : null}
       {recipe === undefined && !query.isError ? <p role="status" className="text-sm text-muted">{say('Abrindo a receita…')}</p> : null}
       {recipe === undefined ? null : (
-        <>
-          <RecipeHero
-            recipe={recipe}
-            size={size}
-            onSize={setSize}
-            chosen={chosen}
-            onChoose={setChosen}
-            run={run}
-            busy={busy}
-            onFailure={setFailure}
-          />
-          <section className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-xl font-semibold">{say('No seu prato')}</h2>
-              <p className="text-sm text-muted" data-testid="catalog-recipe-macros">{`${portionText(recipe)}${say(' por porção · a receita rende ')}${recipe.yieldPortions}`}</p>
-            </div>
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="catalog-recipe-items">
-              {recipe.items.map((item, index) => (
-                <li key={item.foodId}>
-                  <button
-                    type="button"
-                    aria-pressed={chosen === item.foodName}
-                    className={cn(
-                      'flex size-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors hover:border-primary-text motion-reduce:transition-none sm:flex-row sm:items-center',
-                      chosen === item.foodName ? 'border-primary-text bg-elevated' : 'border-border',
-                    )}
-                    onClick={() => setChosen(chosen === item.foodName ? null : item.foodName)}
-                  >
-                  <FoodDrawing
-                    className="size-16 shrink-0"
-                    food={recipe.plate[index] ?? { foodName: item.foodName, category: null }}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xl font-semibold tabular-nums">{`${formatNumber(gramsAt(recipe, item.grams, size), 0)} g`}</p>
-                    <p className="text-sm">{item.foodName}</p>
-                    {item.retired || recipe.yieldPortions > 1 ? (
-                      <p className="text-xs text-muted">
-                        {item.retired ? say('saiu do catálogo') : `${formatNumber(item.grams, 0)}${say(' g na receita toda')}`}
-                      </p>
-                    ) : null}
-                  </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="rounded-3xl border border-border bg-card p-5 sm:p-8">
-            <MealProfile meal={mealOfRecipe(recipe, size)} />
-          </section>
-          <section className="space-y-4">
-            <h2 className="text-xl font-semibold">{say('Preparo')}</h2>
-            <ol className="grid gap-x-8 gap-y-5 md:grid-cols-3">
-              {recipe.steps.map(({ text, minutes }, index) => (
-                <li key={text} className="flex gap-4 md:flex-col md:gap-2">
-                  <span aria-hidden className="text-4xl font-bold leading-none text-primary-text tabular-nums">{index + 1}</span>
-                  <div className="space-y-1">
-                    <p className="leading-relaxed">{text}</p>
-                    {minutes === null ? null : (
-                      <p className="text-sm text-muted">{`${formatNumber(minutes, 0)} min`}</p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+        <Shell
+          label={say('Receita')}
+          tabs={[
+            { id: 'alimentos', label: say('Alimentos') },
+            { id: 'nutricao', label: say('Nutrição') },
+            { id: 'preparo', label: say('Preparo') },
+          ]}
+          value={part}
+          onChange={(next) => setParams(next === 'alimentos' ? {} : { parte: next }, { replace: true })}
+          strip={(
+            <RecipeHero
+              recipe={recipe}
+              size={size}
+              onSize={setSize}
+              slot={slot}
+              onSlot={setSlot}
+              chosen={chosen}
+              onChoose={setChosen}
+              run={run}
+              busy={busy}
+              onFailure={setFailure}
+            />
+          )}
+        >
+          {part === 'alimentos' ? (
+            <section className="space-y-4">
+              <div className="space-y-1">
+                <h2 className="text-xl font-semibold">{say('No seu prato')}</h2>
+                <p className="text-sm text-muted" data-testid="catalog-recipe-macros">{`${portionText(recipe)} ${say('por porção · a receita rende')} ${recipe.yieldPortions}`}</p>
+              </div>
+              <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="catalog-recipe-items">
+                {recipe.items.map((item, index) => (
+                  <li key={item.foodId}>
+                    <button
+                      type="button"
+                      aria-pressed={chosen === item.foodName}
+                      className={cn(
+                        'flex size-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors hover:border-primary-text motion-reduce:transition-none sm:flex-row sm:items-center',
+                        chosen === item.foodName ? 'border-primary-text bg-elevated' : 'border-border',
+                      )}
+                      onClick={() => setChosen(chosen === item.foodName ? null : item.foodName)}
+                    >
+                    <FoodDrawing
+                      className="size-16 shrink-0"
+                      food={recipe.plate[index] ?? { foodName: item.foodName, category: null }}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xl font-semibold tabular-nums">{`${formatNumber(gramsAt(recipe, item.grams, size), 0)} g`}</p>
+                      <p className="text-sm">{item.foodName}</p>
+                      {item.retired || recipe.yieldPortions > 1 ? (
+                        <p className="text-xs text-muted">
+                          {item.retired ? say('saiu do catálogo') : `${formatNumber(item.grams, 0)} ${say('g na receita toda')}`}
+                        </p>
+                      ) : null}
+                    </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {part === 'nutricao' ? (
+            <section className="rounded-3xl border border-border bg-card p-5 sm:p-8">
+              <MealProfile meal={mealOfRecipe(recipe, size)} />
+            </section>
+          ) : null}
+          {part === 'preparo' ? (
+            <RecipeSteps
+              recipe={recipe}
+              size={size}
+              slot={slot}
+              run={run}
+              busy={busy}
+              onFailure={setFailure}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center gap-4 border-t border-border pt-6">
             <Button variant="outline" data-testid="catalog-recipe-copy" disabled={busy} onClick={() => copy(recipe)}>
               {say('Copiar para as minhas receitas')}
             </Button>
             {copied ? (
               <p className="text-sm" data-testid="catalog-recipe-copied">
-                {say('A cópia está em Alimentos, na aba Receitas, e pode ser editada.')}
+                {say('A cópia está em Cozinha, na parte Receitas, e pode ser editada.')}
               </p>
             ) : null}
           </div>
-        </>
+        </Shell>
       )}
       <Notice of={'recipe'} />
       <ToastViewport toasts={toasts} />

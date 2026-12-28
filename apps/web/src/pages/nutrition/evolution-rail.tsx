@@ -23,14 +23,14 @@ export function markText(mark: Mark): string {
     case 'note': return mark.text;
     case 'target': return mark.previousCalories === null
       ? `${say('Primeira meta: ')}${formatNumber(mark.calories, 0)} kcal`
-      : `${say('Meta mudou de ')}${formatNumber(mark.previousCalories, 0)} para ${formatNumber(mark.calories, 0)} kcal`;
+      : `${say('Meta mudou de ')}${formatNumber(mark.previousCalories, 0)} ${say('para')} ${formatNumber(mark.calories, 0)} kcal`;
     case 'weight-goal': return `${say('Peso-alvo atingido: ')}${formatKg(mark.weightKg)}`;
     case 'photo': return mark.count === 1 ? say('Foto de progresso') : `${mark.count}${say(' fotos de progresso')}`;
     default: return mark.count === 1 ? say('Resultado de exame') : `${mark.count}${say(' resultados de exame')}`;
   }
 }
 
-const plural = (count: number) => `${count} ${count === 1 ? 'dia' : 'dias'}`;
+const plural = (count: number) => `${count} ${count === 1 ? say('dia') : say('dias')}`;
 
 /** Only with 14 logged days and weights 14 days apart; otherwise it says what is missing. */
 function Expenditure({ view }: { view: EvolutionView }) {
@@ -131,10 +131,14 @@ function Marks({
   const [problem, setProblem] = useState<string | null>(null);
   const write = (event: FormEvent) => {
     event.preventDefault();
-    run((token) => api.addTimelineNote(token, { localDay: chosen, text: text.trim() }).then(() => say('Marco salvo')))
+    run((token) => api.addTimelineNote(token, { localDay: chosen, text: text.trim() })
+      .then(({ id }) => ({
+        text: say('Marco salvo'), undo: (bearer) => api.removeTimelineNote(bearer, id),
+      })))
       .then((reason) => {
         setProblem(reason);
-        if (reason === null) setText('');
+        // What the member typed while it was saving stays.
+        if (reason === null) setText((now) => (now === text ? '' : now));
       }).catch(() => undefined);
   };
   return (
@@ -172,7 +176,15 @@ function Marks({
                     disabled={busy}
                     aria-label={`${say('Excluir marco ')}${mark.text}`}
                     onClick={() => {
-                      run((token) => api.removeTimelineNote(token, mark.id).then(() => say('Marco excluído'))).then(setProblem).catch(() => undefined);
+                      run((token) => api.removeTimelineNote(token, mark.id).then(() => ({
+                        text: 'Marco excluído',
+                        undo: async (bearer) => {
+                          await api.addTimelineNote(
+                            bearer,
+                            { localDay: mark.localDay, text: mark.text },
+                          );
+                        },
+                      }))).then(setProblem).catch(() => undefined);
                     }}
                   >
                     <Trash2 />

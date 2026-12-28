@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { ProductClass, StackSummary } from '@x-nurse/contracts';
-import Link from 'next/link';
 import { cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
+import Link from '../page-link';
 import { siteLower, siteSay } from '../../lib/site-say';
 import type { Product } from '../../lib/catalog';
 import {

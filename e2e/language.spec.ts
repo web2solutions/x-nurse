@@ -190,7 +190,8 @@ test('AC-003.1 AC-003.2 dates, decimals, and typed food names follow the languag
   })).status()).toBe(201);
   await signIn(page, email);
   await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
-  await page.goto('/nutricao');
+  // The meals of the day are a part of Agora (029).
+  await page.goto('/nutricao?parte=refeicoes');
   await expect(page.locator('[data-testid^="diary-open-"]').filter({ hasText: typed })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('100,5 g').first()).toBeVisible();
   await page.getByTestId('day-previous').click();
@@ -203,6 +204,7 @@ test('AC-003.1 AC-003.2 dates, decimals, and typed food names follow the languag
   await expect(page.getByTestId('nutrition-day-title')).not.toHaveText(portugueseTitle, { timeout: 20_000 });
   await page.getByTestId('day-today').click();
   await expect(page.getByTestId('nutrition-day-title')).toHaveText('Today', { timeout: 20_000 });
+  await page.getByRole('tab', { name: 'Meals' }).click();
   await expect(page.locator('[data-testid^="diary-open-"]').filter({ hasText: typed })).toBeVisible();
   await expect(page.getByText('100.5 g').first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -237,6 +239,7 @@ test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, r
 
   await page.goto(`${site}/pt/peptides`);
   await page.setViewportSize({ width: 375, height: 812 });
+  // On a phone the site keeps the selector in its menu (005/FR-035).
   await page.getByRole('button', { name: /^(Abrir menu|Open menu)$/u }).press('Enter');
   await expect(page.getByTestId('language-selector-menu')).toBeVisible();
   await page.getByTestId('language-selector-menu').getByRole('link', { name: 'EN' }).press('Enter');

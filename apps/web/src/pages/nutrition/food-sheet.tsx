@@ -7,17 +7,18 @@ import {
   Button, Field, Input,
 } from '@x-nurse/ui';
 import { Choice } from '../../choice';
-import { api } from '../../api';
 import { formatNumber, formatNutrient } from '../../format';
 import { nutrientSheet } from '../../nutrients';
 import {
-  keyOf, macros, nutrientIn, refOf, unitsOf,
+  keyOf, macros, nutrientIn, unitsOf,
 } from './amounts';
 import {
   foodsCopy, labelDay, macroNames, measureCite, measureSourceLink,
 } from './copy';
 import { FoodThumb } from './food-thumb';
-import type { Run } from './use-nutrition';
+import { markFavorite } from './saved-meals';
+import { dropMeasure, keepMeasure, markAvoided } from './shelf-writes';
+import type { Run, Saved } from './use-nutrition';
 import { say } from '../../say';
 
 function MeasureForm({ food, run, busy }: { food: ShelfFood; run: Run; busy: boolean }) {
@@ -29,9 +30,9 @@ function MeasureForm({ food, run, busy }: { food: ShelfFood; run: Run; busy: boo
       className="grid grid-cols-[1fr_6rem_auto] items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        run((token) => api.addFoodMeasure(token, {
-          ...refOf(food), label: label.trim(), grams: Number(grams),
-        }).then(() => `${label.trim()}${say(' salva em ')}${food.name}`)).then((reason) => {
+        run((token) => (
+          keepMeasure(token, food, label.trim(), Number(grams))
+        )).then((reason) => {
           setFailure(reason);
           if (reason === null) {
             setLabel('');
@@ -57,9 +58,13 @@ function MeasureForm({ food, run, busy }: { food: ShelfFood; run: Run; busy: boo
 }
 
 function Measures({
-  food, measures, run, busy,
+  food, measures, run, busy, onFailure,
 }: {
-  food: ShelfFood; measures: readonly FoodMeasure[]; run: Run; busy: boolean;
+  food: ShelfFood;
+  measures: readonly FoodMeasure[];
+  run: Run;
+  busy: boolean;
+  onFailure: (reason: string | null) => void;
 }) {
   const published = [...new Set(measures.flatMap(({ source }) => (
     source === null ? [] : [source.name]
@@ -81,7 +86,8 @@ function Measures({
                   aria-label={`${say('Excluir ')}${measure.label}`}
                   disabled={busy}
                   onClick={() => {
-                    run((token) => api.deleteFoodMeasure(token, measure.id!).then(() => say('Medida excluída'))).catch(() => undefined);
+                    run((token) => dropMeasure(token, food, measure))
+                      .then(onFailure).catch(() => undefined);
                   }}
                 >
                   <Trash2 />
@@ -123,7 +129,7 @@ export function FoodSheet({
   const [failure, setFailure] = useState<string | null>(null);
   const units = unitsOf(food, measures).filter(({ id, other }) => id !== 'g' && !other);
   const grams = units.find(({ id }) => id === unit)?.grams ?? 100;
-  const mark = (action: (token: string) => Promise<void>) => {
+  const mark = (action: (token: string) => Promise<Saved>) => {
     run(action).then(setFailure).catch(() => undefined);
   };
   return (
@@ -132,11 +138,11 @@ export function FoodSheet({
         <FoodThumb name={food.name} category={food.category} className="size-16" />
         <p className="min-w-0 flex-1 text-sm text-muted">{food.category ?? food.brand ?? say('Meu alimento')}</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" aria-pressed={favorite} disabled={busy} onClick={() => mark((token) => api.setFavoriteFood(token, { ...refOf(food), favorite: !favorite }))}>
+          <Button variant="outline" size="sm" aria-pressed={favorite} disabled={busy} onClick={() => mark((token) => markFavorite(token, food, !favorite))}>
             <Star className={favorite ? 'fill-primary-text text-primary' : ''} />
             {say('Favorito')}
           </Button>
-          <Button variant={avoided ? 'secondary' : 'outline'} size="sm" aria-pressed={avoided} disabled={busy} data-testid="food-avoid" onClick={() => mark((token) => api.setAvoidedFood(token, { ...refOf(food), avoided: !avoided }))}>
+          <Button variant={avoided ? 'secondary' : 'outline'} size="sm" aria-pressed={avoided} disabled={busy} data-testid="food-avoid" onClick={() => mark((token) => markAvoided(token, food, !avoided))}>
             <Ban />
             {say('Evitar')}
           </Button>
@@ -196,7 +202,7 @@ export function FoodSheet({
           ))}
         </div>
       </section>
-      <Measures food={food} measures={measures} run={run} busy={busy} />
+      <Measures food={food} measures={measures} run={run} busy={busy} onFailure={setFailure} />
       <p className="text-xs text-muted">{foodsCopy.allergens}</p>
     </div>
   );

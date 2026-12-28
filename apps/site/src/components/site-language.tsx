@@ -1,24 +1,8 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { CopyBook, type Locale } from '@x-nurse/i18n';
+import { useAddressSuffix } from '../lib/address';
 import SiteLocale from '../lib/site-locale';
-
-function useLocationSuffix(): string {
-  const searchParams = useSearchParams();
-  const query = searchParams.toString();
-  const queryPart = query ? `?${query}` : '';
-  const hash = useSyncExternalStore(
-    (subscribe) => {
-      window.addEventListener('hashchange', subscribe);
-      return () => window.removeEventListener('hashchange', subscribe);
-    },
-    () => window.location.hash,
-    () => '',
-  );
-  return `${queryPart}${hash}`;
-}
 
 /** Language selector of the public site header (032/FR-004, NFR-002). */
 export function SiteLanguage({
@@ -32,7 +16,7 @@ export function SiteLanguage({
   className?: string;
   testId?: string;
 }) {
-  const suffix = useLocationSuffix();
+  const suffix = useAddressSuffix();
   const publicBase = SiteLocale.publicPath(locale, internalPath);
   return (
     <div

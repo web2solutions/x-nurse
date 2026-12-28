@@ -1,10 +1,10 @@
 import type { Locale } from '@x-nurse/i18n';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Scale } from 'lucide-react';
 import {
   Badge, PageHeader, PublishedText, cn,
 } from '@x-nurse/ui';
+import Link from './page-link';
 import { siteNumber, siteSay } from '../lib/site-say';
 import {
   catalog, categoryName, localText, publicProductHref, type Category, type Product,
@@ -13,8 +13,10 @@ import { requestLocale } from '../lib/site-request-locale';
 import SiteLocale from '../lib/site-locale';
 import { halfLifeHours, residueCount, routeLabel } from '../lib/catalog-query';
 import {
-  citedDoses, compareSlugs, guideList, logAxis, massLabel, scalarText,
+  COMPARE_SEPARATOR, citedDoses, compareHref, compareSlugs, guideList, logAxis, massLabel,
+  scalarText,
 } from '../lib/compare';
+import { sitePages } from '../lib/pages/site-pages';
 import { cardLead } from '../lib/card-copy';
 import { gradeVariant } from './product-card';
 
@@ -236,6 +238,10 @@ export async function ComparePage({
   const locale = await requestLocale();
   const rows = rowsOf(products, categories, locale);
   const missing = slugs.length - products.length;
+  // One address for each comparison: another spelling of the same one gets no file of its own.
+  if (!missing && pair === slugs.join(COMPARE_SEPARATOR)) {
+    sitePages()?.keep(SiteLocale.publicPath(locale, compareHref(slugs, base)));
+  }
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-compare">
       <Link href={SiteLocale.publicPath(locale, base)} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{siteSay(locale, 'Voltar ao catálogo')}</Link>

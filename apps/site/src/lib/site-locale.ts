@@ -73,6 +73,11 @@ export default class SiteLocale {
     return english === '/' ? `/${locale}` : `/${locale}${english}`;
   }
 
+  /** The search index of a language, one file (039/FR-005). */
+  static searchIndex(locale: Locale): string {
+    return `/${locale}/busca.json`;
+  }
+
   static switchPath(pathname: string, next: Locale): string {
     return SiteLocale.publicPath(next, pathname);
   }

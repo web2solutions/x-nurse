@@ -112,6 +112,11 @@ export default class Router {
     return pattern ?? Router.#safeForLog(collapsed);
   }
 
+  /** The route of a path, as it was registered: a log names it, and never the values (038). */
+  patternOf(path: string, method: string): string | null {
+    return this.#match(path, method.toUpperCase())?.pattern ?? null;
+  }
+
   async handle(request: ApiRequest): Promise<ApiResponse> {
     const method = request.method.toUpperCase();
     const found = this.#match(request.path, method);
@@ -126,10 +131,9 @@ export default class Router {
   }
 
   /** Exact routes win over routes with parameters; method-serving routes win over literals. */
-  #match(
-    path: string,
-    method: string,
-  ): { methods: Map<string, Handler>; params: Record<string, string> } | null {
+  #match(path: string, method: string): {
+    methods: Map<string, Handler>; params: Record<string, string>; pattern: string;
+  } | null {
     const parts = path.split('/');
     const candidates = this.#routes
       .map((route) => {
@@ -147,7 +151,9 @@ export default class Router {
           return segment === part;
         });
         const exact = route.segments.every((segment) => !segment.startsWith(':'));
-        return fits ? { methods: route.methods, params, exact } : null;
+        return fits ? {
+          methods: route.methods, params, exact, pattern: route.segments.join('/'),
+        } : null;
       })
       .filter((candidate) => candidate !== null);
     if (candidates.length === 0) {

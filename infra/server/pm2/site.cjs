@@ -1,5 +1,6 @@
 // 035/FR-016: one instance of the public site under PM2.
 const { randomUUID } = require('node:crypto');
+const { realpathSync } = require('node:fs');
 const { Server } = require('node:http');
 const { createRequire } = require('node:module');
 const path = require('node:path');
@@ -10,6 +11,15 @@ require('../../../tools/tooling/application-runtime.cjs');
 const site = path.resolve(__dirname, '../../../apps/site');
 const port = process.env.PORT;
 process.env.NODE_ENV = 'production';
+
+// 039/FR-001: the release command gives each version a directory for its pages. One instance keeps them.
+if (Number(process.env.NODE_APP_INSTANCE ?? 0) === 0) {
+  try {
+    process.env.SITE_PAGES_DIR = realpathSync(path.resolve(__dirname, '../../../pages'));
+  } catch {
+    // Without the directory, nginx asks this program for every page.
+  }
+}
 
 // Next has no word for PM2, so this one is sent when the site answers. During a reload the former
 // instance listens on the same port, and the system chooses who gets a connection. So the request

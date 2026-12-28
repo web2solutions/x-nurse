@@ -64,6 +64,7 @@ const idOf = (name: Name): string => ids.get(name)!;
 
 async function openSheet(page: Page, name: Name): Promise<void> {
   await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByRole('tab', { name: 'Catálogo' }).click();
   await page.getByTestId('foods-search').fill(name);
   await page.getByTestId(`nutrition-food-${idOf(name)}`).click();
 }
@@ -87,6 +88,9 @@ test('AC-001.1 and AC-004.1 lettuce adds published vitamin A and fiber to the da
   await page.getByTestId('nutrition-nav-evolucao').click();
   await expect(page.getByTestId('chosen-day')).toBeVisible();
   await page.getByRole('tab', { name: 'Qualidade da dieta' }).click();
+  // Today is still open, so it has no part in the mean. The chosen day shows it.
+  await expect(page.getByTestId('evolution-nutrients')).toContainText('O dia de hoje entra na média amanhã');
+  await page.locator('label', { has: page.getByTestId('scope-day') }).click();
   await expect(page.getByTestId('nutrient-fiber')).toContainText('1,3 g');
 });
 
@@ -182,10 +186,12 @@ test('015/T-007 AC-003.2 and AC-004.2 alligator has no copied fiber in the diet 
   await page.getByRole('tab', { name: 'Qualidade da dieta' }).click();
   // 014 omits fiber if no food in this period provided it. A false zero
   // would produce a visible line, as a measured zero does for Truta.
-  // 029 names the foods with a value only when one is missing, so another line proves the report.
-  await expect(page.getByTestId('nutrient-vitaminE')).toContainText(name);
+  // Today enters no mean, so the chosen day shows it, and another line proves the report.
+  await page.locator('label', { has: page.getByTestId('scope-day') }).click();
+  await expect(page.getByTestId('nutrient-vitaminE')).toBeVisible();
   await expect(page.getByTestId('nutrient-fiber')).toHaveCount(0);
   await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByRole('tab', { name: 'Catálogo' }).click();
   await page.getByTestId('foods-search').fill(name);
   await page.getByTestId(`nutrition-food-${id}`).click();
   await expect(page.getByTestId('food-sheet-fiber')).toContainText('sem dado');

@@ -19,7 +19,7 @@ export function NutritionTodayCard() {
   const whole = (value: number) => formatNumber(value, 0);
   const energy = target === null
     ? `${whole(consumed.calories)} kcal`
-    : `${whole(consumed.calories)} de ${whole(target.calories)} kcal`;
+    : `${whole(consumed.calories)} ${say('de')} ${whole(target.calories)} kcal`;
   return (
     <Card data-testid="today-nutrition">
       <CardHeader>
@@ -50,7 +50,7 @@ export function NutritionTodayCard() {
         </dl>
         <div className="grid grid-cols-2 gap-2">
           <Link to="/nutricao" className={buttonVariants({ size: 'sm' })}>{say('Registrar')}</Link>
-          <Link to="/nutricao/evolucao" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}>{say('Evolução')}</Link>
+          <Link to="/nutricao/evolucao" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}>{say('Resultado')}</Link>
         </div>
       </CardContent>
     </Card>

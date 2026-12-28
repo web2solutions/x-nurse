@@ -4,9 +4,14 @@ import {
 import {
   act, createElement, useEffect, type ReactElement, type ReactNode,
 } from 'react';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import { join } from 'node:path';
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router';
 import { ApiClient } from '@x-nurse/contracts';
 import acceptWrite from '../../../tools/test-coverage/office-write';
+import PageStore from '../../site/src/lib/pages/page-store';
+import StaticPages from '../../site/src/lib/pages/static-pages';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -17,6 +22,7 @@ import { HealthRevealPanel } from './pages/health-reveal';
 import { NutritionAdminPage } from './pages/nutrition';
 import { JobsPage, RatesPage } from './pages/operations';
 import { ProfessionalsPage } from './pages/professionals';
+import { SitePagesPage } from './pages/site-pages';
 
 const api = new LiveCoverageApi();
 const client = new ApiClient('', (input, init) => fetch(input, init));
@@ -770,6 +776,69 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     } finally {
       resume();
       globalThis.fetch = send;
+    }
+  });
+
+  test('039/AC-003.1 makes the pages of the site by hand and clears the cache', async () => {
+    const folder = await mkdtemp(join(os.tmpdir(), 'office-pages-'));
+    let broken = true;
+    const pages = new StaticPages({
+      store: new PageStore(folder),
+      retryMs: 3_600_000,
+      ask: async (address) => {
+        if (address === '/internal/addresses') {
+          const list = ['/', '/peptideos'].map((one) => ({ path: one, groups: ['catalog'], version: null }));
+          return Response.json({ pages: list, frame: 'one' });
+        }
+        return new Response(`page ${address}`, { status: broken && address === '/peptideos' ? 500 : 200 });
+      },
+    });
+    const audits = () => client.adminAudit(api.operatorToken, { action: 'catalog:write' });
+    const page = createElement(SitePagesPage);
+    try {
+      await visit('/site', page, async (host) => {
+        await waitText(host, /O site não respondeu/u);
+      });
+      await api.withSiteRefresh(async (tags) => {
+        await visit('/site', page, async (host) => {
+          await waitText(host, /monta cada página na hora/u);
+          expect(host.querySelector(id('site-state'))).toBeNull();
+          await press(host, 'Limpar o cache');
+          await waitText(host, /Cache limpo/u);
+          expect(tags.size).toBe(0);
+        });
+      });
+      await pages.start();
+      await api.withSiteRefresh(async (tags) => {
+        await visit('/site', page, async (host) => {
+          await waitText(host, /1 com falha/u);
+          expect(control(host, id('site-failures')).textContent).toContain('500');
+          await enter(host, 'input[list]', '/peptideos');
+          await press(host, 'Gerar página');
+          await waitText(host, /A página não pôde ser gerada/u);
+          await enter(host, 'input[list]', '/nenhuma');
+          await press(host, 'Gerar página');
+          await waitText(host, /Este endereço não tem página/u);
+          broken = false;
+          await press(host, 'Gerar de novo');
+          await waitText(host, /Página \/peptideos gerada/u);
+          await waitText(host, /Em dia/u);
+          expect(await readFile(join(folder, 'peptideos.html'), 'utf8')).toBe('page /peptideos');
+          expect(tags.has('catalog')).toBe(true);
+          await press(host, 'Gerar tudo');
+          const [asked] = [...document.querySelectorAll(dialog)];
+          await press(asked as HTMLElement, 'Gerar tudo');
+          await waitText(host, /Geração iniciada/u);
+          await staleSession(async () => {
+            await press(host, 'Limpar o cache');
+            await waitText(host, /Sua sessão terminou/u);
+          });
+        });
+      }, pages);
+      expect(JSON.stringify(await audits())).toContain('site-pages:/peptideos');
+    } finally {
+      pages.stop();
+      await rm(folder, { recursive: true, force: true });
     }
   });
 

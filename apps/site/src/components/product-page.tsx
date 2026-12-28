@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { Locale } from '@x-nurse/i18n';
-import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import {
   ArrowLeft, ArrowRight, Clock, FlaskConical, Plus,
@@ -19,6 +18,7 @@ import {
   BestFor, CycleSimulator, EffectProfile, IncidenceChart, InsightsModel, PathwayFlow, PkRail,
   ProtocolStudio, ResultProjector, RiskTiers, SynergyTable, TrialExplorer, UsageBoard,
 } from '@x-nurse/ui/guide';
+import Link from './page-link';
 import { siteSay } from '../lib/site-say';
 import { moleculeTabs } from '../lib/blend-molecules';
 import { SITE_NAME } from '../lib/seo';

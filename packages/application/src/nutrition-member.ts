@@ -53,7 +53,8 @@ export type NutritionSettingsRecord = {
 
 /** The settings patch of the PUT route; every key is optional. */
 export type NutritionSettingsPatch = {
-  readonly factor?: number;
+  /** Null follows the activity level again. */
+  readonly factor?: number | null;
   readonly goal?: NutritionGoal;
   readonly adjustmentKcal?: number;
   readonly proteinRatePerKg?: number;
@@ -251,7 +252,9 @@ export default class NutritionMember {
       settings = DailyTarget.editFatShare(settings, patch.fatShare);
     }
     let factor: FactorSettings;
-    if (patch.factor !== undefined) {
+    if (patch.factor === null) {
+      factor = ActivityFactor.forProfile(profile.activity ?? 'sedentary', null);
+    } else if (patch.factor !== undefined) {
       const edit = ActivityFactor.edit(patch.factor);
       if (!edit.ok) {
         return { status: 'refused', reason: edit.reason };

@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import {
   ChainArt, DomainStage, chainColors, residueInfo, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import { cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import { useSiteSay } from '../site-locale-provider';
 import type { DrawnChain } from '../../lib/domain-guides';
 

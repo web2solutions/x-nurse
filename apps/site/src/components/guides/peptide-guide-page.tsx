@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { buttonVariants } from '@x-nurse/ui';
 import { residueLegend } from '@x-nurse/ui/residues';
+import Link from '../page-link';
 import { siteSay } from '../../lib/site-say';
 import { catalog } from '../../lib/catalog';
 import { requestLocale } from '../../lib/site-request-locale';

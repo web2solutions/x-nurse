@@ -1,33 +1,28 @@
 import {
-  ApiClient, type Category, type Product, type ProductType,
+  ApiClient, contentReadOf, type Category, type Product, type ProductType,
 } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
 import { harmItems } from './harm-items';
+import { countReadFailure } from './pages/read-failures';
 import SiteLocale from './site-locale';
 
 /** The API origin the site server calls; the browser never reaches it from these pages. */
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:8788';
 
 /**
- * Refresh scopes tagged on a cached public read (005/T-026). The backoffice publish
- * confirmations revalidate exactly these tags through the signed `POST /internal/refresh`
- * (002/FR-024): catalog writes confirm `catalog`, editorial writes confirm `editorial:<kind>`,
- * and legal writes confirm `legal:<kind>`. Every other public read (stacks, training, food)
- * rides the `catalog` scope, whose confirmations also re-render those pages; revalidating more
- * tags than needed only re-renders, it never serves stale content.
+ * The content groups of a cached public read (005/T-026, spec 039). Each write of public content
+ * confirms its group through the signed `POST /internal/refresh` (002/FR-024), which forgets the
+ * reads that carry it. A read outside the list is a private link, and is never cached.
  */
-export function cacheTagsFor(input: string): string[] {
-  const path = new URL(input).pathname;
-  if (path.startsWith('/v1/public/editorial/')) {
-    return [`editorial:${path.split('/')[4] ?? ''}`];
-  }
-  if (path.startsWith('/v1/public/legal')) {
-    return ['legal:privacy', 'legal:terms'];
-  }
-  return ['catalog'];
+export function cacheTagsFor(input: string): readonly string[] {
+  return contentReadOf(new URL(input).pathname)?.groups ?? [];
 }
 
-/** The FR-019 self-refresh bound: a page a refresh missed re-fetches on its own after this. */
+/**
+ * How long a read stays in the data cache of the site (005/AC-019.2, spec 039). A page is a file,
+ * and is made again after each publication. This only keeps a refresh that was lost from making
+ * the next file with an old answer.
+ */
 export const SELF_REVALIDATE_SECONDS = 60;
 
 /**
@@ -47,18 +42,24 @@ const publicReadsCacheEnabled = () => process.env.SITE_PUBLIC_READS_CACHE !== 'o
  * dropped socket from turning that load into an error page.
  */
 const readCatalog = async (input: string, init?: RequestInit): Promise<Response> => {
-  const load = () => fetch(input, publicReadsCacheEnabled()
+  const tags = cacheTagsFor(input);
+  const load = () => fetch(input, publicReadsCacheEnabled() && tags.length > 0
     ? {
       ...init,
       cache: 'force-cache',
-      next: { tags: cacheTagsFor(input), revalidate: SELF_REVALIDATE_SECONDS },
+      next: { tags: [...tags], revalidate: SELF_REVALIDATE_SECONDS },
     }
     : { ...init, cache: 'no-store' });
   try {
-    return await load();
+    const answer = await load().catch((error: unknown) => {
+      if (!(error instanceof TypeError)) throw error;
+      return load();
+    });
+    if (answer.status >= 500 || answer.status === 429) countReadFailure();
+    return answer;
   } catch (error) {
-    if (!(error instanceof TypeError)) throw error;
-    return load();
+    countReadFailure();
+    throw error;
   }
 };
 
@@ -67,6 +68,17 @@ export const catalog = new ApiClient(API_ORIGIN, readCatalog);
 /** The Portuguese text when present, else the English one. */
 export function localText(texts: Product['texts'], kind: 'summary' | 'description'): string {
   return texts[kind]?.pt ?? texts[kind]?.en ?? '';
+}
+
+/**
+ * The products as the browser gets them (023/FR-008): the page carries what a component of the
+ * browser receives, and the field of the private notes does not belong there, not even empty.
+ */
+export function forBrowser(products: readonly Product[]): Product[] {
+  return products.map((product) => {
+    const { sourceNotes, ...profile } = product.profile;
+    return { ...product, profile: profile as Product['profile'] };
+  });
 }
 
 /** The category name in the page language, or the explicit gap when the guide states none. */

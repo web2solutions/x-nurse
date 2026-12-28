@@ -1,13 +1,13 @@
 import {
-  useEffect, useId, useMemo, useState,
+  useEffect, useId, useMemo, useState, useSyncExternalStore,
 } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  ChevronLeft, ChevronRight, Download, Printer,
+  ChevronLeft, ChevronRight, Download, Printer, Ruler,
 } from 'lucide-react';
 import { evolutionPresets, type EvolutionView } from '@x-nurse/contracts';
 import {
-  Button, Card, Tabs, ToastViewport, Toasts, cn,
+  Button, Card, Tabs, ToastViewport, Toasts, buttonVariants, cn,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { formatKg, formatNumber } from '../../format';
@@ -27,6 +27,7 @@ import { QualityPart } from './evolution-quality';
 import { EvolutionRail, markIcons, markText } from './evolution-rail';
 import { EvolutionReport } from './evolution-report';
 import { TargetPart } from './evolution-target';
+import { ResultAnswer } from './result-answer';
 import { adherenceText } from './plan-data';
 import {
   useEvolution, useHealthBooks, useNutritionDay, useRun, type RangeQuery,
@@ -39,6 +40,7 @@ const parts = spokenTree([
   { id: 'meta', label: 'Meta' },
   { id: 'qualidade', label: 'Qualidade da dieta' },
   { id: 'exames', label: 'Exames' },
+  { id: 'marcas', label: 'Marcas' },
 ] as const);
 
 type Part = (typeof parts)[number]['id'];
@@ -72,10 +74,14 @@ function Tile({
   before: string | null;
   testId: string;
 }) {
+  // Nothing recorded in either period: no card, so a new member does not read a wall of blanks.
+  if (empty && before === null) {
+    return null;
+  }
   return (
     <Card className={cn('p-4', className)} data-testid={testId}>
       <p className="text-sm text-muted">{label}</p>
-      <p className={cn('mt-1 tabular-nums', empty ? 'text-base text-subtle' : 'text-2xl font-semibold tracking-tight')}>{value}</p>
+      <p className={cn('mt-1 whitespace-nowrap tabular-nums', empty ? 'text-base text-subtle' : 'text-2xl font-semibold tracking-tight')}>{value}</p>
       <p className="text-xs text-muted">{hint}</p>
       {before === null ? null : <p className="mt-2 border-t border-border pt-2 text-xs text-muted" data-testid={`${testId}-before`}>{`${say('Período anterior: ')}${before}`}</p>}
     </Card>
@@ -87,7 +93,7 @@ type Summary = EvolutionView['summary'];
 const weightText = ({ weight }: Summary) => (weight === null ? say('sem peso') : formatKg(weight.last.weightKg));
 const waistText = ({ waistCm }: Summary) => (waistCm === null ? say('sem medida') : `${formatNumber(waistCm.last)} cm`);
 const insideText = ({ adherence }: Summary) => (
-  adherence.compared === 0 ? say('ainda sem dias') : `${adherence.inside} de ${adherence.compared}`
+  adherence.compared === 0 ? say('ainda sem dias') : `${adherence.inside} ${say('de')} ${adherence.compared}`
 );
 const planText = ({ plan }: Summary) => adherenceText(plan);
 const energyText = ({ intake }: Summary) => (intake.mean === null ? say('sem registro') : `${formatNumber(intake.mean.calories, 0)} kcal`);
@@ -95,17 +101,19 @@ const energyText = ({ intake }: Summary) => (intake.mean === null ? say('sem reg
 function Tiles({ view }: { view: EvolutionView }) {
   const { summary, previous } = view;
   const { weight, waistCm, intake } = summary;
+  // Today is still open, so it is not a day of the mean (029/FR-052).
+  const ended = summary.totalDays - (summary.to >= view.today ? 1 : 0);
   const only = view.weights.at(-1);
   const lone = weight === null && only !== undefined;
   const noChange = lone ? say('Mais um peso mostra a mudança') : say('Registre em Progresso');
   const earlier = (text: (one: Summary) => string) => (previous === null ? null : text(previous));
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
-      <Tile testId="tile-weight" label={say('Peso')} value={lone ? formatKg(only.weightKg) : weightText(summary)} empty={weight === null && !lone} before={earlier(weightText)} hint={weight === null ? noChange : `${signed(weight.changeKg)}${say(' kg em ')}${weight.spanDays} dias`} />
-      <Tile testId="tile-waist" label={say('Cintura')} value={waistText(summary)} empty={waistCm === null} before={earlier(waistText)} hint={waistCm === null ? say('Registre em Medidas') : `${signed(waistCm.last - waistCm.first)}${say(' cm no período')}`} />
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3 empty:hidden">
+      <Tile testId="tile-weight" label={say('Peso')} value={lone ? formatKg(only.weightKg) : weightText(summary)} empty={weight === null && !lone} before={earlier(weightText)} hint={weight === null ? noChange : `${signed(weight.changeKg)} ${say('kg em')} ${weight.spanDays} ${say('dias')}`} />
+      <Tile testId="tile-waist" label={say('Cintura')} value={waistText(summary)} empty={waistCm === null} before={earlier(waistText)} hint={waistCm === null ? say('Registre em Medidas') : `${signed(waistCm.last - waistCm.first)} ${say('cm no período')}`} />
       <Tile testId="tile-inside" label={say('Dentro da faixa')} value={insideText(summary)} empty={summary.adherence.compared === 0} before={earlier(insideText)} hint={summary.adherence.compared === 0 ? say('Conta dias completos, com registro e meta') : say('dias com registro e meta')} />
-      <Tile testId="tile-energy" label={say('Energia por dia')} value={energyText(summary)} empty={intake.mean === null} before={earlier(energyText)} hint={`${say('média de ')}${intake.days} de ${summary.totalDays} dias`} />
-      <Tile className="col-span-2 xl:col-span-1" testId="tile-plan" label={say('Plano seguido')} value={planText(summary)} empty={summary.plan.planned === 0} before={earlier(planText)} hint={say('refeições planejadas, sem contar hoje')} />
+      <Tile testId="tile-energy" label={say('Energia por dia')} value={energyText(summary)} empty={intake.mean === null} before={earlier(energyText)} hint={`${say('média de')} ${intake.days} ${say('de')} ${ended} ${say('dias')}`} />
+      <Tile testId="tile-plan" label={say('Plano seguido')} value={planText(summary)} empty={summary.plan.planned === 0} before={earlier(planText)} hint={say('refeições planejadas, sem contar hoje')} />
     </div>
   );
 }
@@ -175,9 +183,9 @@ function Timeline({
     { name: say('Média de 7 dias'), color: seriesColors[1], points: averaged },
   ];
   const facts = [
-    weight === undefined ? say('sem peso até este dia') : `${formatKg(weight.value)}${weight.day === chosen ? '' : ` em ${shortDay(weight.day)}`}`,
+    weight === undefined ? say('sem peso até este dia') : `${formatKg(weight.value)}${weight.day === chosen ? '' : ` ${say('em')} ${shortDay(weight.day)}`}`,
     day.intake === null ? evolutionCopy.unlogged : `${formatNumber(day.intake.calories, 0)} kcal`,
-    ...(day.target === null ? [] : [`meta ${formatNumber(day.target.calories, 0)} kcal`]),
+    ...(day.target === null ? [] : [`${say('meta')} ${formatNumber(day.target.calories, 0)} kcal`]),
     ...(day.intake === null || day.target === null
       ? []
       : [evolutionCopy.status[dayStatus(day, view.today)]]),
@@ -216,18 +224,11 @@ function Timeline({
           chosen={chosen}
           onChoose={onChoose}
           format={(value) => formatKg(value)}
-          className="h-28"
+          className={recorded.length === 0 ? 'h-10' : 'h-28'}
         />
         {marks.length === 0 ? null : (
           <MarkRow view={view} marks={marks} chosen={chosen} onChoose={onChoose} />
         )}
-        {recorded.length === 0 ? (
-          <p className="text-sm text-muted">
-            {say('Nenhum peso neste período.')}
-            {' '}
-            <Link to="/progresso" className="font-medium text-primary-text underline-offset-2 hover:underline">{say('Registrar em Progresso')}</Link>
-          </p>
-        ) : null}
       </section>
     </Card>
   );
@@ -283,6 +284,17 @@ function download(view: EvolutionView) {
   URL.revokeObjectURL(url);
 }
 
+const wide = () => window.matchMedia('(min-width: 80rem)');
+
+function watchWide(changed: () => void) {
+  const query = wide();
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+}
+
+/** The marks have room beside the parts; on a smaller screen they are one of the tabs. */
+const useRailBeside = () => useSyncExternalStore(watchWide, () => wide().matches);
+
 /** Body, target, diet quality, and lab results of a range on one timeline (014/FR-020). */
 export function NutritionEvolutionPage() {
   // The choices live here and the address follows them. The router updates in a transition, so
@@ -294,7 +306,9 @@ export function NutritionEvolutionPage() {
   }, [params]);
   const range = rangeFrom(params);
   const compare = params.get('comparar') === '1';
-  const part: Part = parts.find(({ id }) => id === params.get('parte'))?.id ?? 'corpo';
+  const beside = useRailBeside();
+  const asked: Part = parts.find(({ id }) => id === params.get('parte'))?.id ?? 'corpo';
+  const part = beside && asked === 'marcas' ? 'corpo' : asked;
   const query = useEvolution(range, compare);
   const { progress, labs } = useHealthBooks();
   const toasts = useMemo(() => new Toasts(), []);
@@ -331,15 +345,19 @@ export function NutritionEvolutionPage() {
         <NutritionNav />
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{say('Evolução')}</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{say('Resultado')}</h1>
             {view === undefined ? null : (
               <p className="text-sm text-muted" data-testid="evolution-range">
-                {`${dayText(view.summary.from, { day: 'numeric', month: 'long', year: 'numeric' })} a ${dayText(view.summary.to, { day: 'numeric', month: 'long', year: 'numeric' })}`}
+                {`${dayText(view.summary.from, { day: 'numeric', month: 'long', year: 'numeric' })}${say(' a ')}${dayText(view.summary.to, { day: 'numeric', month: 'long', year: 'numeric' })}`}
               </p>
             )}
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={view === undefined || view.summary.intake.days === 0} data-testid="evolution-csv" onClick={() => download(view!)}>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/nutricao/avaliacao?parte=medidas" className={buttonVariants()} data-testid="open-measures">
+              <Ruler />
+              {say('Medidas')}
+            </Link>
+            <Button variant="outline" disabled={view === undefined || view.days.every(({ intake }) => intake === null)} data-testid="evolution-csv" onClick={() => download(view!)}>
               <Download />
               {say('Baixar CSV')}
             </Button>
@@ -384,35 +402,48 @@ export function NutritionEvolutionPage() {
         {view === undefined && !query.isError ? <p role="status" className="text-sm text-muted">{say('Abrindo a evolução…')}</p> : null}
         {view === undefined || chosen === undefined ? null : (
           <div className={cn('space-y-6 transition-opacity', query.isPlaceholderData && 'opacity-60')} aria-busy={query.isPlaceholderData}>
-            <Tiles view={view} />
-            <div className="z-20 bg-background lg:sticky lg:top-16 lg:py-2 [@media(max-height:720px)]:static">
-              <Timeline view={view} marks={marks} chosen={chosen} onChoose={choose} />
-            </div>
-            {view.weights.length === 0 ? null : (
-              <DataTable
-                caption={say('Peso do período')}
-                label={say('Ver pesos em tabela')}
-                head={[say('Dia'), say('Peso'), say('Média de 7 dias')]}
-                rows={view.weights.map((one) => [
-                  dayText(one.localDay, { dateStyle: 'short' }), formatKg(one.weightKg), formatKg(one.mean7),
-                ])}
-              />
-            )}
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0 space-y-6">
-                <Tabs label={say('Partes da evolução')} tabs={[...parts]} value={part} onChange={(id) => put({ parte: id })} />
-                {unread ? (
-                  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-                    <p>{part === 'corpo' ? say('Não foi possível ler as fotos.') : say('Não foi possível ler os exames.')}</p>
-                    <Button size="sm" variant="outline" onClick={() => { book.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
-                  </div>
-                ) : null}
-                {part === 'corpo' ? <BodyPart {...shared} photos={photos} /> : null}
-                {part === 'meta' ? <TargetPart {...shared} waterGoal={day.data?.water.goalMl ?? null} /> : null}
-                {part === 'qualidade' ? <QualityPart {...shared} day={day.data} /> : null}
-                {part === 'exames' ? <LabsPart {...shared} results={results} /> : null}
+                <ResultAnswer view={view} run={run} busy={busy} />
+                {/* Above the tabs, so the chosen day stays in sight in every part (029/FR-051). */}
+                <div className="z-20 bg-background lg:sticky lg:top-16 lg:py-2 [@media(max-height:720px)]:static">
+                  <Timeline view={view} marks={marks} chosen={chosen} onChoose={choose} />
+                </div>
+                <Tabs
+                  label={say('Partes da evolução')}
+                  tabs={parts.filter((one) => !beside || one.id !== 'marcas')}
+                  value={part}
+                  onChange={(id) => put({ parte: id })}
+                />
+                {part === 'marcas' ? (
+                  <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
+                ) : (
+                  <>
+                    {part === 'corpo' || part === 'meta' ? <Tiles view={view} /> : null}
+                    {view.weights.length === 0 || part !== 'corpo' ? null : (
+                      <DataTable
+                        caption={say('Peso do período')}
+                        label={say('Ver pesos em tabela')}
+                        head={[say('Dia'), say('Peso'), say('Média de 7 dias')]}
+                        rows={view.weights.map((one) => [
+                          dayText(one.localDay, { dateStyle: 'short' }), formatKg(one.weightKg), formatKg(one.mean7),
+                        ])}
+                      />
+                    )}
+                    {unread ? (
+                      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
+                        <p>{part === 'corpo' ? say('Não foi possível ler as fotos.') : say('Não foi possível ler os exames.')}</p>
+                        <Button size="sm" variant="outline" onClick={() => { book.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
+                      </div>
+                    ) : null}
+                    {part === 'corpo' ? <BodyPart {...shared} photos={photos} /> : null}
+                    {part === 'meta' ? <TargetPart {...shared} waterGoal={day.data?.water.goalMl ?? null} /> : null}
+                    {part === 'qualidade' ? <QualityPart {...shared} day={day.data} /> : null}
+                    {part === 'exames' ? <LabsPart {...shared} results={results} /> : null}
+                  </>
+                )}
               </div>
-              <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
+              {beside ? <EvolutionRail {...shared} marks={marks} run={run} busy={busy} /> : null}
             </div>
             <Notice of={'own'} />
           </div>
