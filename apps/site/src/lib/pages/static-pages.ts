@@ -157,16 +157,10 @@ export default class StaticPages {
     state?.failures.forEach(({ path, reason }) => this.#failures.set(path, reason));
     if (list) this.#learn(list);
     (await this.#store.addresses()).filter(isComparison).forEach((path) => this.#kept.add(path));
-    const tick = () => {
-      // The list of the pages itself failed. The next turn tries again, and the reason is shown.
-      this.#tick().catch((error: unknown) => {
-        this.#failures.set('/sitemap.xml', `the run did not begin: ${textOf(error).slice(0, 170)}`);
-        this.#save(true).catch(() => {});
-      });
-    };
+    const tick = () => { this.#turn().catch(() => {}); };
     this.#timer = setInterval(tick, this.#retryMs);
     this.#timer.unref?.();
-    await this.#tick();
+    await this.#turn();
   }
 
   /**
@@ -199,7 +193,7 @@ export default class StaticPages {
    * group, which only mention it, follow. It throws when one of the first ones failed.
    */
   async changed(groups: readonly string[]): Promise<void> {
-    const first = await this.#plan(async () => {
+    const first = await this.#announced(groups.join(', '), async () => {
       const former = this.#known;
       const { frame } = await this.#read();
       const affected = [...this.#known.values()].filter((page) => (
@@ -217,9 +211,8 @@ export default class StaticPages {
       this.#put(this.#first, urgent);
       this.#put(this.#later, later);
       // In an object, because the next change must not wait for these pages to be planned.
-      return { waiting, saved: this.#save(true) };
+      return { waiting };
     });
-    await first.saved;
     const failed = (await first.waiting).filter((reason) => reason !== null);
     if (failed.length > 0) throw new Error(`${failed.length} pages failed: ${failed[0]}`);
   }
@@ -227,21 +220,19 @@ export default class StaticPages {
   /** Makes every page again. It answers when the run began; false when one is already going. */
   async all(reason = 'all'): Promise<boolean> {
     if (this.#run?.full) return false;
-    const begun = await this.#plan(async () => {
-      if (this.#run?.full) return null;
+    return this.#announced(reason, async () => {
+      if (this.#run?.full) return false;
       await this.#read();
       // The comparisons of a day ago leave their place to the ones that are asked now.
       const chosen = new Set(this.#known.keys());
       const orphans = (await this.#store.addresses()).filter((path) => !chosen.has(path));
-      this.#kept.clear();
-      this.#begin(reason, true);
       await Promise.all(orphans.map((path) => this.#store.remove(path)));
+      this.#kept.clear();
+      // Together, because a run without a page in line would end at once.
+      this.#begin(reason, true);
       this.#put(this.#later, [...chosen]);
-      return { saved: this.#save(true) };
+      return true;
     });
-    // Before the answer: a process that ends now leaves the run on disk for the next one.
-    await begun?.saved;
-    return begun !== null;
   }
 
   /** Makes one page, and says why when it could not. */
@@ -267,6 +258,17 @@ export default class StaticPages {
     return [...this.#known.keys()].sort((a, b) => a.localeCompare(b));
   }
 
+  /** One turn of the clock. A run that does not begin is shown, and the next turn tries again. */
+  async #turn(): Promise<void> {
+    try {
+      await this.#tick();
+    } catch (error) {
+      this.#failures.set('/sitemap.xml', `the run did not begin: ${textOf(error).slice(0, 170)}`);
+      await this.#save(true).catch(() => {});
+      throw error;
+    }
+  }
+
   async #tick(): Promise<void> {
     const { complete, lastFullAt } = this.#state;
     const now = this.#clock.now().getTime();
@@ -286,8 +288,8 @@ export default class StaticPages {
     if (!answer.ok) throw new Error(`the list of pages answered ${answer.status}`);
     const list = await answer.json() as PageList;
     const frame = this.#frame !== '' && this.#frame !== list.frame;
-    this.#learn(list);
     await this.#store.save('list', list);
+    this.#learn(list);
     return { frame };
   }
 
@@ -295,6 +297,26 @@ export default class StaticPages {
     this.#known = new Map([...list.pages, ...always].map((page) => [page.path, page]));
     this.#frame = list.frame;
     list.pages.forEach(({ path }) => this.#kept.delete(path));
+  }
+
+  /**
+   * Plans a run that is on disk before it changes anything: a process that ends at any moment after
+   * leaves it for the next one, and a disk that refuses it leaves everything as it was.
+   */
+  #announced<T>(reason: string, work: () => Promise<T>): Promise<T> {
+    return this.#plan(async () => {
+      const startedAt = this.#clock.now().toISOString();
+      const running = this.state().running ?? {
+        reason, done: 0, total: 0, startedAt,
+      };
+      await this.#save(true, running);
+      try {
+        return await work();
+      } finally {
+        // What is true now: the run with its pages in line, or none when it could not begin.
+        this.#save(true).catch(() => {});
+      }
+    });
   }
 
   #plan<T>(work: () => Promise<T>): Promise<T> {
@@ -433,11 +455,13 @@ export default class StaticPages {
    * The state on disk is for the readers outside this process; twice a second is enough. It throws
    * when the disk refuses it: whoever promises that a run is on disk must know.
    */
-  #save(atOnce: boolean): Promise<void> {
+  #save(atOnce: boolean, running?: PagesState['running']): Promise<void> {
     const now = this.#clock.now().getTime();
     if (!atOnce && now - this.#savedAt < 500) return this.#saving;
     this.#savedAt = now;
-    const saved = this.#saving.then(() => this.#store.save('state', this.state()));
+    const saved = this.#saving.then(() => this.#store.save('state', {
+      ...this.state(), ...(running ? { running } : {}),
+    }));
     this.#saving = saved.catch(() => {});
     return saved;
   }

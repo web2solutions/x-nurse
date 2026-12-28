@@ -23,7 +23,7 @@ export type ReadCacheOptions = {
   readonly namespace?: string;
   /** How long a read waits for the store (NFR-003). */
   readonly waitMs?: number;
-  /** How long a clearing waits for the store. */
+  /** How long a clearing, or the keeping of an answer, waits for the store. */
   readonly clearWaitMs?: number;
   /** How long the reads leave a store alone after it failed. */
   readonly restMs?: number;
@@ -87,8 +87,11 @@ export default class ReadCache {
     try {
       const { text, keep } = await loading;
       // Not awaited: the visitor does not wait for the store to keep the answer. A large answer may
-      // take longer than a read, and that says nothing about the store, so the reads go on.
-      if (keep) this.#store.set(key, text, seconds).catch(() => {});
+      // take longer than a read, and that says nothing about the store, so the reads go on. It has
+      // the time of a clearing, and no more.
+      if (keep) {
+        ReadCache.#limited(this.#store.set(key, text, seconds), this.#clearWaitMs).catch(() => {});
+      }
       return text;
     } finally {
       this.#loading.delete(key);

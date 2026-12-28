@@ -275,6 +275,16 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     expect(pages.state().lastFullAt).toBe(now.toISOString());
   });
 
+  it('FR-002 — a first run that does not begin is on disk with its reason', async () => {
+    site.listStatus = 503;
+    const pages = generator();
+    await expect(pages.start()).rejects.toThrow('503');
+    expect(JSON.parse((await file('.state.json'))!)).toMatchObject({
+      complete: false,
+      failures: [{ path: '/sitemap.xml', reason: 'the run did not begin: the list of pages answered 503' }],
+    });
+  });
+
   it('035/NFR-002 — does not say that a run began when the disk did not keep it', async () => {
     const store = new PageStore(folder);
     const pages = await started({ store });
@@ -283,7 +293,18 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
       if (name === 'state') throw new Error('no space left');
       await save(name, value);
     };
+    site.pages.delete('/peptideos/tb-500');
+    site.put('/peptideos/bpc-157', 'bpc two');
     await expect(pages.all()).rejects.toThrow('no space left');
+    await expect(pages.changed(['catalog'])).rejects.toThrow('no space left');
+    // Nothing began, and nothing left its place.
+    expect(pages.state().running).toBeNull();
+    expect(site.asked).toEqual([]);
+    expect(await file('peptideos/tb-500.html')).toBe('tb one');
+    store.save = save;
+    await pages.changed(['catalog']);
+    expect(await file('peptideos/tb-500.html')).toBeNull();
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc two');
   });
 
   it('removes nothing when the list of pages cannot be read', async () => {
