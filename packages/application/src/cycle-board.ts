@@ -177,14 +177,21 @@ export default class CycleBoard {
   }
 
   static #plannedDays(start: unknown, end: unknown): string {
-    if (start === null || end === null || start === undefined || end === undefined) {
-      return '';
-    }
-    const from = Date.parse(`${String(start).slice(0, 10)}T00:00:00Z`);
-    const to = Date.parse(`${String(end).slice(0, 10)}T00:00:00Z`);
-    if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) {
+    const from = CycleBoard.#dayStamp(start);
+    const to = CycleBoard.#dayStamp(end);
+    if (from === null || to === null || to < from) {
       return '';
     }
     return `${Math.round((to - from) / 86_400_000) + 1} days`;
+  }
+
+  /** A stored day is a date string or the Date a driver returns for that column. */
+  static #dayStamp(value: unknown): number | null {
+    if (value === null || value === undefined) return null;
+    const text = value instanceof Date
+      ? value.toISOString().slice(0, 10)
+      : String(value).slice(0, 10);
+    const stamp = Date.parse(`${text}T00:00:00Z`);
+    return Number.isFinite(stamp) ? stamp : null;
   }
 }
