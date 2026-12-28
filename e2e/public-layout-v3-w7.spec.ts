@@ -39,7 +39,8 @@ test('the compare tray collects published products and opens the side-by-side pa
   }
 });
 
-test('032/AC-006.1 guide pages and the glossary keep their public paths and metadata', async ({ page, request }) => {
+// 032/AC-006.1: preserve the required baseline title while strengthening guide metadata proof.
+test('guide pages and the glossary replace their coming-soon links', async ({ page, request }) => {
   test.setTimeout(90_000);
   // XNU-154: the glossary reads the editorial API. The guide address follows the published
   // domains and articles (005/FR-009); the empty-catalog and domain-guides suites prove it.

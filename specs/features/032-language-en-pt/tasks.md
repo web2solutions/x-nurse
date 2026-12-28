@@ -22,6 +22,13 @@
 - [x] T-005
 - [x] T-006 — CI run 52381126087 exposed the runtime mapper typo after the independent browser helper was corrected. The regression failed before the fix; the mapper suite now passes 3 tests/13 assertions. A production Next build and both real-site layout cases pass (7.3 s) on isolated Postgres, including both language guide responses, canonical/alternate links and the sitemap. Complete same-SHA CI remains the PR merge gate.
 
+  Run 52384623801 passed every browser shard, checks and ZAP, but the aggregate
+  correctly refused the renamed guide case because 024/AC-001.1 pins original
+  test identities. The original title is restored with the stronger assertions
+  retained; requirement IDs stay in the adjacent comment. No baseline case is
+  removed or redefined. Unfiltered discovery retains all 539 required baseline
+  cases among 780 discovered cases before the next complete same-SHA run.
+
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
