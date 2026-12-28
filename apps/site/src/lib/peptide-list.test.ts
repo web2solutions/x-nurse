@@ -349,3 +349,44 @@ test('032/FR-004, 005/AC-029.8 an unmapped published category keeps its English 
   }, readQuery({})).goals[1]?.label)
     .toBe('New purpose');
 });
+
+test('005/AC-029.8 regulatory priority does not depend on shortened display copy', () => {
+  const research = peptide('A research', {
+    facts: {
+      regulatoryStatus: 'Not an FDA-approved drug', evidenceGrade: 'A',
+    },
+  });
+  const cosmetic = peptide('Z cosmetic', {
+    facts: {
+      regulatoryStatus: 'cosmetic ingredient, not a drug', evidenceGrade: 'D',
+    },
+  });
+  const approved = peptide('Z approved', {
+    facts: {
+      regulatoryStatus: 'FDA-approved as Forzinity (elamipretide, NDA 215244), by prescription',
+      evidenceGrade: 'D',
+    },
+  });
+  expect(names(inPurposeOrder([research, cosmetic, approved], categories)))
+    .toEqual(['Z approved', 'Z cosmetic', 'A research']);
+  expect(peptideRow(cosmetic, categories).status).toBe('Ingrediente cosmético, não é medicamento');
+  expect(peptideRow(approved, categories).status).toContain('NDA 215244');
+});
+
+test('032/FR-004 hidden peptide filters localize interface words and category names', () => {
+  const filters = hiddenFilters({
+    products, categories, summaryOf: () => '', locale: 'en',
+  }, readQuery({ categoria: 'categoria-nova', evidencia: 'A', sequencia: '1' }));
+  expect(filters.find(({ key }) => key === 'evidencia')?.label).toBe('Evidence A');
+  expect(filters.find(({ key }) => key === 'sequencia')?.label).toBe('With published sequence');
+  const custom = [{
+    id: 'unused', slug: 'new-purpose', namePt: 'Categoria PT', nameEn: 'EN category', color: null,
+  }];
+  expect(hiddenFilters(
+    {
+      products, categories: custom, summaryOf: () => '', locale: 'en',
+    },
+    readQuery({ categoria: 'new-purpose' }),
+  ).find(({ key }) => key === 'categoria')?.label)
+    .toBe('EN category');
+});

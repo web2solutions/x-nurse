@@ -85,7 +85,7 @@ function EffectsStage({
   const stage = (
     <DomainStage
       spec={spec}
-      label="Efeitos esperados"
+      label={say('Efeitos esperados')}
       selected={at}
       onPick={onPick}
       nameOf={() => ''}
@@ -128,7 +128,7 @@ function EffectsStage({
           key={effect.text}
           type="button"
           className={cn('grid place-items-center rounded-full', step)}
-          aria-label={`Efeito ${index + 1} de ${effects.length}`}
+          aria-label={`${say('Efeito')} ${index + 1} ${say('de')} ${effects.length}`}
           aria-current={index === chosen ? 'true' : undefined}
           onClick={() => onPick(index)}
         >
@@ -259,7 +259,7 @@ function TimelineStage({
                   className="relative block w-full rounded-full bg-[#243044]"
                   style={{ height: bar * zoom }}
                   aria-pressed={index === chosen}
-                  aria-label={station.label || 'Prazo publicado'}
+                  aria-label={station.label || say('Prazo publicado')}
                   onClick={() => {
                     setTip(index);
                     onPick(index === chosen ? null : index);
@@ -301,7 +301,7 @@ function TimelineStage({
               <button
                 type="button"
                 className="grid size-7 place-items-center rounded-full text-muted"
-                aria-label={`Texto de ${station.label || 'prazo publicado'}`}
+                aria-label={`${say('Texto de')} ${station.label || say('prazo publicado')}`}
                 aria-expanded={open}
                 onClick={() => {
                   setTip(index);
@@ -404,7 +404,7 @@ function LoadedFront({
                 )}
                 onClick={() => onTab(id)}
               >
-                {label}
+                {say(label)}
               </button>
             ))}
           </div>
@@ -442,7 +442,7 @@ function LoadedFront({
             </section>
           )}
           <p className="text-xs leading-relaxed text-muted">
-            O catálogo descreve estes efeitos. Não é uma previsão individual.
+            {say('O catálogo descreve estes efeitos. Não é uma previsão individual.')}
           </p>
         </>
       )}

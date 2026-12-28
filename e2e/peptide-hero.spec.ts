@@ -27,6 +27,7 @@ type Given = {
   sequence?: string;
   mechanism?: string;
   benefits?: string;
+  timeline?: string;
 };
 
 async function publish(request: APIRequestContext, given: Given): Promise<Peptide> {
@@ -40,6 +41,9 @@ async function publish(request: APIRequestContext, given: Given): Promise<Peptid
       texts: {
         ...(given.mechanism ? { mechanism: { pt: given.mechanism, en: given.mechanism } } : {}),
         ...(given.benefits ? { benefits: { pt: given.benefits, en: given.benefits } } : {}),
+        ...(given.timeline ? {
+          expectationTimeline: { pt: given.timeline, en: given.timeline },
+        } : {}),
       },
       reconstitution: null,
       syringe: null,
@@ -322,5 +326,43 @@ test('032/FR-004, 005/FR-029 the English opening and guide keep their language',
       .toHaveAttribute('href', '/en/guide/peptides');
     await expect(page.getByRole('search').getByRole('combobox', { name: 'Search peptide' })).toBeVisible();
     await expect(page.locator('[data-controls="desktop"]').getByRole('navigation', { name: 'Goal' })).toBeVisible();
+  });
+});
+
+test('005/AC-029.8, 032/FR-003 English ordering and opening chrome retain published qualifiers', async ({ page, request }) => {
+  await withPeptides(request, [
+    {
+      facts: { regulatoryStatus: 'cosmetic ingredient, not a drug', evidenceGrade: 'D', vialSize: '10 mg per vial' },
+      benefits: JSON.stringify(['Skin texture improves.', 'Hair thickens.']),
+      timeline: '2-4 weeks: Skin texture improves.',
+    },
+    { facts: { regulatoryStatus: 'Not an FDA-approved drug', evidenceGrade: 'A' } },
+  ], async ([cosmetic, research]) => {
+    const category = await together([cosmetic!, research!]);
+    await page.goto(`${site}/en/peptides?categoria=${category}`);
+    const rows = board(page).getByRole('list', { name: 'Peptides', exact: true });
+    await expect(rows.getByRole('listitem').first()).toContainText(cosmetic!.name);
+    await expect(board(page)).toContainText('1–2 of 2');
+    await expect(board(page)).toContainText('cosmetic ingredient, not a drug');
+    const order = page.getByRole('navigation', { name: 'Sort by', exact: true });
+    await expect(order.getByRole('link', { name: 'A–Z', exact: true })).toBeVisible();
+    await expect(order.getByRole('link', { name: 'Evidence', exact: true })).toBeVisible();
+    await expect(order.getByRole('link', { name: 'Half-life', exact: true })).toBeVisible();
+    const front = board(page).getByTestId('peptide-front');
+    await expect(front.getByRole('tab', { name: 'Expected effects' })).toBeVisible();
+    await expect(front.getByRole('application', {
+      name: 'Expected effects. Arrow keys select and zoom, Esc returns.', exact: true,
+    })).toBeVisible();
+    await expect(front.getByRole('button', { name: 'Effect 1 of 2', exact: true })).toBeVisible();
+    await front.getByRole('tab', { name: 'Timeline', exact: true }).click();
+    await expect(front.getByRole('button', { name: 'Text for 2-4 weeks', exact: true })).toBeVisible();
+    const search = page.getByRole('search').getByRole('combobox', { name: 'Search peptide' });
+    await search.fill(cosmetic!.name);
+    await expect(page.getByRole('listbox', { name: 'Suggested peptides' })).toBeVisible();
+    await search.fill('NoSuchPublishedPeptide');
+    await expect(page.getByRole('option', { name: 'No peptide with this name.', exact: true })).toBeVisible();
+    await page.goto(`${site}/en/peptides?categoria=${category}&evidencia=A`);
+    await expect(page.getByRole('list', { name: 'Active filters' })
+      .getByRole('link', { name: 'Remove filter: Evidence A', exact: true })).toBeVisible();
   });
 });

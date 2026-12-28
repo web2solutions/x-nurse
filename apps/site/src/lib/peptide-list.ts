@@ -258,12 +258,14 @@ export function peptidesOf(
   return inBand(products, query.faixa, found);
 }
 
+/** Regulatory ordering reads the published status, never its translated display sentence. */
 const useRank = (product: Product): number => {
-  const status = statusLabel(product.facts.regulatoryStatus);
-  if (status === 'Existe produto aprovado pela FDA') return 0;
-  if (status === 'Ingrediente cosmético') return 1;
-  if (status === 'Aprovado só em outras apresentações') return 2;
-  return 3;
+  const status = fold(product.facts.regulatoryStatus ?? '').trim();
+  if (/^(?:cosmetic ingredient|ingrediente cosmetico)(?:[,.;]|$)/u.test(status)) return 1;
+  const approved = /^(?:fda-approved|approved|aprovado|existe produto aprovado pela fda)\b/u.test(status);
+  if (!approved) return 3;
+  if (/(?:other|different).*(?:presentation|form)|outras apresentacoes/u.test(status)) return 2;
+  return 0;
 };
 
 const gradeRank = (grade: string | null): number => (grade ? 'ABCD'.indexOf(grade) : 9);
@@ -312,17 +314,21 @@ export function peptideOptions(source: Source, query: CatalogQuery): {
     href: peptideHref(query, { [key]: value }, source.asked),
     chosen: value === now,
   }));
-  const named = (values: string[]) => values.map((value) => ({ value, label: value }));
+  const named = (values: string[], key: 'primaryRoute' | 'regulatoryStatus') => values.map((value) => {
+    const labelOf = key === 'primaryRoute' ? routeLabel : statusLabel;
+    const raw = products.find(({ facts }) => labelOf(facts[key]) === value)?.facts[key];
+    return { value, label: source.locale === 'en' ? raw ?? value : value };
+  });
   return {
     goals: choice('categoria', 'Todos', goalsOf(products, categories, source.locale).map(({ key, label }) => ({
       value: key, label,
     })), query.categoria),
     routes: choice('via', 'Todas', named(unique(
       products.map(({ facts }) => routeLabel(facts.primaryRoute)),
-    )), routeLabel(query.via)),
+    ), 'primaryRoute'), routeLabel(query.via)),
     statuses: choice('status', 'Todas', named(shared(
       products.map(({ facts }) => statusLabel(facts.regulatoryStatus)),
-    )), statusLabel(query.status)),
+    ), 'regulatoryStatus'), statusLabel(query.status)),
   };
 }
 
@@ -330,7 +336,9 @@ export type ActiveFilter = { key: string; label: string; href: string };
 
 /** The filters of the address that no choice of the opening shows, so none works in secret. */
 export function hiddenFilters(
-  { products, categories, asked }: Source,
+  {
+    products, categories, asked, locale = 'pt',
+  }: Source,
   query: CatalogQuery,
 ): ActiveFilter[] {
   const goals = goalsOf(products, categories);
@@ -338,10 +346,10 @@ export function hiddenFilters(
     ? undefined : categories.find(({ slug }) => slug === query.categoria);
   const all: [string, string, Partial<CatalogQuery>][] = [
     ['q', query.q && `“${query.q}”`, { q: '' }],
-    ['categoria', category?.namePt ?? '', { categoria: '' }],
-    ['evidencia', query.evidencia && `Evidência ${query.evidencia}`, { evidencia: '' }],
-    ['sequencia', query.sequencia ? 'Com sequência publicada' : '', { sequencia: false }],
-    ['faixa', bandLabel(products, query.faixa), { faixa: '' }],
+    ['categoria', (locale === 'en' ? category?.nameEn : category?.namePt) ?? '', { categoria: '' }],
+    ['evidencia', query.evidencia && `${siteSay(locale, 'Evidência')} ${query.evidencia}`, { evidencia: '' }],
+    ['sequencia', query.sequencia ? siteSay(locale, 'Com sequência publicada') : '', { sequencia: false }],
+    ['faixa', siteSay(locale, bandLabel(products, query.faixa)), { faixa: '' }],
   ];
   return all.flatMap(([key, label, change]) => (
     label ? [{ key, label, href: peptideHref(query, change, asked) }] : []

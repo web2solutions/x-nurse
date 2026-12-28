@@ -462,7 +462,7 @@ export function CatalogList({
                       className={chip(current)}
                       aria-current={current ? 'true' : undefined}
                     >
-                      {sortLabels[key]}
+                      {siteSay(locale, sortLabels[key])}
                     </Link>
                   );
                 })}

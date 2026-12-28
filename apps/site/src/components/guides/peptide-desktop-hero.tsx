@@ -2,7 +2,7 @@
 
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import { useSiteSay } from '../site-locale-provider';
+import { useSiteLocale, useSiteSay } from '../site-locale-provider';
 import Link from '../page-link';
 import type { ItemFact } from '../../lib/item-facts';
 import type { PeptideRow } from '../../lib/peptide-list';
@@ -86,7 +86,7 @@ function Pages({
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm" aria-live="polite">
-          <span className="font-semibold">{`${first + 1}–${last} de ${rows.length}`}</span>
+          <span className="font-semibold">{`${first + 1}–${last} ${say('de')} ${rows.length}`}</span>
           <span className="text-muted">{say('· meia-vida, barra maior dura mais')}</span>
         </p>
         {rows.length > 10 ? (
@@ -150,6 +150,7 @@ function FocusBar({
 
 /** The wide-screen hero: ten peptides, the published reading of the one in front. */
 export function PeptideDesktopHero(board: PeptideHero) {
+  const locale = useSiteLocale();
   const view = board.focused
     ? { page: [board.row], row: board.row }
     : pageOf(board.rows, board.start, 10, board.row.id);
@@ -163,7 +164,7 @@ export function PeptideDesktopHero(board: PeptideHero) {
             <PublishedPack
               prop={board.prop}
               close
-              label={sceneLabel({ ...board, row, prop: board.prop })}
+              label={sceneLabel({ ...board, row, prop: board.prop }, locale)}
               className="h-72"
               controls="below"
             />
@@ -172,7 +173,7 @@ export function PeptideDesktopHero(board: PeptideHero) {
               <PublishedPack
                 prop={packOf(row, false)}
                 close
-                label={formLabel(row)}
+                label={formLabel(row, locale)}
                 className="h-20"
               />
               <Title row={row} />

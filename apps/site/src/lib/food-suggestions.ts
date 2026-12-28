@@ -1,6 +1,7 @@
 import type { Locale } from '@x-nurse/i18n';
 import type { PublicFoodSummary } from '@x-nurse/contracts';
 import { foodTitle } from './food-list';
+import { siteSay } from './site-say';
 import { fold } from './search';
 
 export type FoodSuggestion = { id: string; name: string; group: string };
@@ -13,7 +14,7 @@ export function foodSuggestions(bank: readonly PublicFoodSummary[], locale: Loca
     const key = `${fold(name)}|${food.category}`;
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ id: food.id, name, group: food.category }];
+    return [{ id: food.id, name, group: siteSay(locale, food.category) }];
   });
 }
 

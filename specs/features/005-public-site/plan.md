@@ -392,3 +392,14 @@ it, sometimes through another collateral. The opening draws that relation over a
 | A visitor takes the woman's muscles for a female atlas. | The page says which parts are adapted, beside the model. |
 | The skin is read as a photograph of a case. | The page says that it is an illustration on a synthetic body. |
 | A pressed name leaves the screen with the choice. | The focus goes to the way back. |
+
+### Final review: regulatory ordering and complete locale chrome (2026-12-28)
+
+005/AC-029.8 orders by the meaning of the stored regulatory status, independently
+of its full display sentence. Regression tests place an approved product and a
+cosmetic ingredient ahead of better-grade research in the same purpose, retaining
+all qualifiers. 032/FR-003, FR-004 and FR-007 apply to every new opening control,
+counter, accessible name, empty/error state and nutrient comparison. Existing
+locale helpers format those strings and numbers; source prose remains the stored
+localized reading. Unit tests and real English peptide/food browser tests cover
+sort order, suggestions, empty search, hidden filters and focused nutrient copy.

@@ -194,7 +194,9 @@ export function DomainStage({
     <div
       role="application"
       tabIndex={0}
-      aria-label={`${label}. Setas escolhem e aproximam${onOpen ? say(", Enter abre") : ''}, Esc volta.`}
+      aria-label={`${label}. ${say(onOpen
+        ? 'Setas escolhem e aproximam, Enter abre, Esc volta.'
+        : 'Setas escolhem e aproximam, Esc volta.')}`}
       onKeyDown={press}
       className={cn(
         'relative isolate overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--domain)]',

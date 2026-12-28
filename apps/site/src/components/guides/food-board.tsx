@@ -138,7 +138,7 @@ function FoodPages({
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm" aria-live="polite">
           <span className="font-semibold">{say(measure.label)}</span>
-          <span className="text-muted">{` · ${first + 1}–${last} de ${foods.length}`}</span>
+          <span className="text-muted">{` · ${first + 1}–${last} ${say('de')} ${foods.length}`}</span>
         </p>
         {foods.length > size ? (
           <span className="flex gap-2">

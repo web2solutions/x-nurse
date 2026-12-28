@@ -257,3 +257,14 @@ Corrections inside the approved scope; no new functional requirements.
 - [ ] T-060 — Opening of the peptide list (XNU-448, FR-029, AC-029.4, AC-029.7 to AC-029.11). Verified by
   `peptide-list.test.ts`, `peptide-words.test.ts`, `peptide-hero.test.ts`, `pack-pieces.test.tsx`, and
   `e2e/peptide-hero.spec.ts`.
+
+Final review regression coverage (005/AC-029.8, 032/FR-003/FR-004): regulatory
+priority reads the stored status independently of its complete display sentence.
+English browser proofs cover suggestions and empty searches, sort/filter labels,
+published effect/timeline accessible names, the food reference profile and local
+number formatting. No stored source prose is translated by these interface fixes.
+
+Final review verification: 138 tests across 15 files passed with 2,457 assertions,
+including the production dependency regression from dev. The rebuilt production
+site passed all 29 food, peptide and language cases in 2.1 minutes, including the
+English regulatory ordering, complete fixed copy and accessible instructions.

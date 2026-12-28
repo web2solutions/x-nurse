@@ -40,8 +40,12 @@ async function options(page: Page, label: string) {
 /** Puts a food of the opening in focus. A press made before React starts is lost. */
 async function focusFood(page: Page, name: string, version: 'desktop' | 'phone' = 'desktop') {
   await expect(async () => {
-    await places(page, version).getByRole('button', { name: new RegExp(name, 'u') }).click({ timeout: 1_000 });
+    // A completed click can replace the list before Playwright returns from that click.
+    if (await places(page, version).count()) {
+      await places(page, version).getByRole('button', { name: new RegExp(name, 'u') }).click({ timeout: 1_000 });
+    }
     await expect(page.getByTestId('food-board')).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
+    await expect(board(page, version).locator('[data-name-strip] [aria-current="true"]')).toHaveText(name);
   }).toPass();
 }
 
@@ -526,5 +530,16 @@ test('032/FR-004 the English food opening keeps its guide and controls in Englis
       .toHaveAttribute('href', '/en/guide/foods');
     await expect(page.getByRole('search').getByRole('combobox', { name: 'Search food' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: /^Group/u })).toBeVisible();
+    await board(page).getByRole('list', { name: 'Foods', exact: true })
+      .getByRole('button', { name: new RegExp(`Apple ${tag}`, 'u') }).click();
+    await expect(page.getByTestId('food-board')).toHaveAttribute('data-focused', 'true');
+    await expect(board(page).getByRole('heading', { name: 'Vitamins and minerals', exact: true })).toBeVisible();
+    await expect(board(page).getByRole('heading', { name: 'Reference profile', exact: true })).toBeVisible();
+    await expect(board(page)).toContainText('31 to 50 years');
+    await expect(board(page).getByRole('group', { name: 'Foods in the list' })).toBeVisible();
+    const search = page.getByRole('search').getByRole('combobox', { name: 'Search food' });
+    await search.fill('NoSuchPublishedFood');
+    await expect(page.getByRole('listbox', { name: 'Suggested foods' })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'No food with this name.', exact: true })).toBeVisible();
   });
 });

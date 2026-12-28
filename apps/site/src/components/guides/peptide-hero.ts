@@ -1,6 +1,8 @@
+import type { Locale } from '@x-nurse/i18n';
 import { chainColors, type Prop } from '@x-nurse/ui/scenes';
 import { readableChain } from '@x-nurse/ui/residues';
 import type { PeptideRow, PeptideStage } from '../../lib/peptide-list';
+import { siteSay } from '../../lib/site-say';
 
 /** What both heroes of the peptide list show and do. */
 export type PeptideHero = {
@@ -27,15 +29,15 @@ export const noteOf = ({
   [goal.label, formLabel, route, amount, statusNote].filter(Boolean).join(' · ')
 );
 
-export const sceneLabel = ({ row, prop }: PeptideHero): string => {
+export const sceneLabel = ({ row, prop }: PeptideHero, locale: Locale = 'pt'): string => {
   const chain = prop?.kind === 'pack' && prop.beads.length
-    ? `, com a corrente de ${prop.beads.length} aminoácidos ao lado` : '';
-  return `${[row.name, row.amount].filter(Boolean).join(', ')}, em 3D${chain}`;
+    ? `, ${siteSay(locale, 'com a corrente de')} ${prop.beads.length} ${siteSay(locale, 'aminoácidos ao lado')}` : '';
+  return `${[row.name, row.amount].filter(Boolean).join(', ')}, ${siteSay(locale, 'em 3D')}${chain}`;
 };
 
 /** The form of the peptide in front, without the chain, for the list. */
-export const formLabel = (row: PeptideRow): string => (
-  `${[row.name, row.formLabel, row.amount].filter(Boolean).join(', ')}, em 3D`
+export const formLabel = (row: PeptideRow, locale: Locale = 'pt'): string => (
+  `${[row.name, row.formLabel, row.amount].filter(Boolean).join(', ')}, ${siteSay(locale, 'em 3D')}`
 );
 
 export const packOf = ({

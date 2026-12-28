@@ -65,14 +65,14 @@ export function NameStrip({
   return (
     <div
       role="group"
-      aria-label={`${say(nouns)} ${say('da lista')}`}
+      aria-label={say(`${nouns} da lista`)}
       className={cn('flex min-w-0 items-center gap-2', className)}
       data-name-strip={`${start + 1}-${end}`}
     >
       <button
         type="button"
         className={arrow}
-        aria-label={`${say(nouns)} ${say('anteriores')}`}
+        aria-label={say(`${nouns} anteriores`)}
         disabled={start === 0}
         onClick={() => setStart(Math.max(0, start - fit))}
       >

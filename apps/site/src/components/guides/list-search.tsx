@@ -162,7 +162,7 @@ export function ListSearch({
           }}
         />
         {visible ? (
-          <ul id={`${id}list`} role="listbox" aria-label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)}s sugeridos`} className="absolute inset-x-0 top-full z-50 mt-2 rounded-2xl border border-border bg-elevated p-1.5 shadow-2xl">
+          <ul id={`${id}list`} role="listbox" aria-label={say(`${noun.charAt(0).toUpperCase()}${noun.slice(1)}s sugeridos`)} className="absolute inset-x-0 top-full z-50 mt-2 rounded-2xl border border-border bg-elevated p-1.5 shadow-2xl">
             {shown.map((item, index) => (
               <li
                 key={item.id}
@@ -184,7 +184,7 @@ export function ListSearch({
                 </span>
               </li>
             ))}
-            {shown.length === 0 ? <li role="option" aria-selected={false} aria-disabled className="px-3 py-3 text-sm text-muted">{`Nenhum ${noun} com esse nome.`}</li> : null}
+            {shown.length === 0 ? <li role="option" aria-selected={false} aria-disabled className="px-3 py-3 text-sm text-muted">{say(`Nenhum ${noun} com esse nome.`)}</li> : null}
           </ul>
         ) : null}
       </div>

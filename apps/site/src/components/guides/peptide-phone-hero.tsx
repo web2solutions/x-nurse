@@ -2,7 +2,7 @@
 
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import { useSiteSay } from '../site-locale-provider';
+import { useSiteLocale, useSiteSay } from '../site-locale-provider';
 import Link from '../page-link';
 import type { ItemFact } from '../../lib/item-facts';
 import type { PeptideRow } from '../../lib/peptide-list';
@@ -89,7 +89,7 @@ function Pages({
   return (
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold" aria-live="polite">{`${first + 1}–${last} de ${rows.length}`}</p>
+        <p className="text-sm font-semibold" aria-live="polite">{`${first + 1}–${last} ${say('de')} ${rows.length}`}</p>
         {rows.length > 5 ? (
           <span className="flex gap-2">
             <button type="button" className={round} aria-label={say('Peptídeos anteriores')} disabled={first === 0} onClick={() => turn(first - 5)}>
@@ -151,6 +151,7 @@ function FocusBar({
 
 /** The phone hero: five peptides, the published reading and the facts one under the other. */
 export function PeptidePhoneHero(board: PeptideHero) {
+  const locale = useSiteLocale();
   const view = board.focused
     ? { page: [board.row], row: board.row }
     : pageOf(board.rows, board.start, 5, board.row.id);
@@ -163,7 +164,7 @@ export function PeptidePhoneHero(board: PeptideHero) {
           <PublishedPack
             prop={board.prop}
             close
-            label={sceneLabel({ ...board, row, prop: board.prop })}
+            label={sceneLabel({ ...board, row, prop: board.prop }, locale)}
             className="h-[19rem]"
             controls="below"
           />
@@ -176,7 +177,7 @@ export function PeptidePhoneHero(board: PeptideHero) {
           <PublishedPack
             prop={packOf(row, false)}
             close
-            label={formLabel(row)}
+            label={formLabel(row, locale)}
             className="h-20"
             controls="below"
           />

@@ -1,13 +1,16 @@
+'use client';
+
+import type { Locale } from '@x-nurse/i18n';
 import { ArrowRight } from 'lucide-react';
 import { Button, cn } from '@x-nurse/ui';
 import { APP_URL } from '../../lib/urls';
 import { AccountOffer } from '../account-nav';
+import { useSiteLocale, useSiteNumber, useSiteSay } from '../site-locale-provider';
+import { siteNumber } from '../../lib/site-say';
 import {
   dailyNeeds, mainNeeds, mineralKeys, needLevel, referenceProfile, referenceSource, vitaminKeys,
   type DailyNeed, type Micronutrients, type NeedLevel,
 } from '../../lib/daily-reference';
-
-const figure = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 const groups = [['Vitaminas', vitaminKeys], ['Minerais e fibra', mineralKeys]] as const;
 
@@ -31,8 +34,9 @@ const ringColors: Record<NeedLevel, string> = {
 
 /** The part of the day as a ring, with the number inside it. A whole day fills the disc. */
 function DayRing({ percent, level }: { percent: number; level: NeedLevel }) {
+  const figure = useSiteNumber();
   const whole = percent >= 100;
-  const text = `${figure.format(percent)}%`;
+  const text = `${figure(percent, 2)}%`;
   return (
     <span className="relative grid size-14 shrink-0 place-items-center max-sm:size-11">
       <svg viewBox="0 0 56 56" className={cn('absolute inset-0 -rotate-90', ringColors[level])} aria-hidden>
@@ -50,6 +54,7 @@ function DayRing({ percent, level }: { percent: number; level: NeedLevel }) {
 
 /** What each color says. */
 export function NeedLegend({ sodium }: { sodium: boolean }) {
+  const say = useSiteSay();
   const entries: [NeedLevel, string][] = [
     ['high', '20% do dia ou mais'],
     ['some', 'De 5 a 19%'],
@@ -57,25 +62,27 @@ export function NeedLegend({ sodium }: { sodium: boolean }) {
     ...(sodium ? [['over', 'Sódio: 100% ou mais'] satisfies [NeedLevel, string]] : []),
   ];
   return (
-    <ul aria-label="O que cada cor diz" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+    <ul aria-label={say('O que cada cor diz')} className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {entries.map(([level, text]) => (
         <li key={level} className="flex items-center gap-1.5">
           <span className={cn('size-2.5 rounded-full', needColors[level])} aria-hidden />
-          {text}
+          {say(text)}
         </li>
       ))}
     </ul>
   );
 }
 
-const quantity = ({ amount, need, unit }: DailyNeed) => (
-  `${amount === null ? '—' : figure.format(amount)} / ${figure.format(need)} ${unit}`
+const quantity = ({ amount, need, unit }: DailyNeed, locale: Locale) => (
+  `${amount === null ? '—' : siteNumber(locale, amount, 2)} / ${siteNumber(locale, need, 2)} ${unit}`
 );
 
 /** The ones 100 g covers most, large, so they are read first. */
 function MainNeeds({ needs, className }: { needs: DailyNeed[]; className: string }) {
+  const locale = useSiteLocale();
+  const say = useSiteSay();
   return (
-    <dl aria-label="Os que este alimento mais cobre" className={cn('grid gap-2', className)}>
+    <dl aria-label={say('Os que este alimento mais cobre')} className={cn('grid gap-2', className)}>
       {needs.map((need) => (
         <div key={need.key} data-need={need.key} data-level={needLevel(need)} className={cn(
           'grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-2xl p-2.5 leading-tight max-sm:gap-x-2 max-sm:p-2',
@@ -84,9 +91,9 @@ function MainNeeds({ needs, className }: { needs: DailyNeed[]; className: string
             : 'bg-background/70',
         )}
         >
-          <dt className="col-start-2 self-end truncate text-sm font-semibold max-sm:text-xs">{need.label}</dt>
+          <dt className="col-start-2 self-end truncate text-sm font-semibold max-sm:text-xs">{say(need.label)}</dt>
           <dd className="col-start-1 row-span-2 row-start-1"><DayRing percent={need.percent!} level={needLevel(need)} /></dd>
-          <dd className="col-start-2 mt-0.5 truncate text-xs tabular-nums text-foreground/80 max-sm:text-[0.6875rem]">{quantity(need)}</dd>
+          <dd className="col-start-2 mt-0.5 truncate text-xs tabular-nums text-foreground/80 max-sm:text-[0.6875rem]">{quantity(need, locale)}</dd>
         </div>
       ))}
     </dl>
@@ -95,18 +102,21 @@ function MainNeeds({ needs, className }: { needs: DailyNeed[]; className: string
 
 /** The others, one quiet line each: nothing is left out. */
 function OtherNeeds({ label, needs }: { label: string; needs: DailyNeed[] }) {
+  const locale = useSiteLocale();
+  const say = useSiteSay();
+  const figure = useSiteNumber();
   if (needs.length === 0) return null;
   return (
     <div>
-      <h3 className="mb-0.5 text-sm font-semibold">{label}</h3>
-      <dl aria-label={label} className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+      <h3 className="mb-0.5 text-sm font-semibold">{say(label)}</h3>
+      <dl aria-label={say(label)} className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
         {needs.map((need) => (
           <div key={need.key} data-need={need.key} data-level={needLevel(need)} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-2 py-1 text-[0.8125rem] leading-tight">
-            <dt className="truncate font-medium">{need.label}</dt>
-            <dd className="text-xs tabular-nums text-muted">{quantity(need)}</dd>
+            <dt className="truncate font-medium">{say(need.label)}</dt>
+            <dd className="text-xs tabular-nums text-muted">{quantity(need, locale)}</dd>
             <dd className="min-w-9 text-right font-semibold tabular-nums">
-              {need.percent === null ? <span className="text-xs font-normal text-muted">sem dado</span> : `${figure.format(need.percent)}%`}
-              <span className="sr-only"> do dia</span>
+              {need.percent === null ? <span className="text-xs font-normal text-muted">{say('sem dado')}</span> : `${figure(need.percent, 2)}%`}
+              <span className="sr-only">{` ${say('do dia')}`}</span>
             </dd>
             <dd aria-hidden className="col-span-3 mt-1 h-1 overflow-hidden rounded-full bg-border/70">
               <span className={cn('block h-full rounded-full', needColors[needLevel(need)])} style={{ width: `${Math.min(100, need.percent ?? 0)}%`, minWidth: need.amount ? '0.25rem' : 0 }} />
@@ -122,31 +132,33 @@ const reference = 'Em 100 g / valor diário de referência';
 
 /** Whom the daily values describe, always beside them. */
 export function ReferenceProfile({ className }: { className?: string }) {
+  const say = useSiteSay();
   return (
     <div className={cn('flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xl border border-[var(--domain,var(--color-border))] bg-background/60 px-3 py-2 text-xs', className)}>
-      <h3 className="font-semibold">Perfil considerado</h3>
+      <h3 className="font-semibold">{say('Perfil considerado')}</h3>
       <dl className="contents">
         {referenceProfile.map(([name, value]) => (
           <div key={name} className="flex gap-1">
-            <dt className="text-muted">{`${name}:`}</dt>
-            <dd className="font-medium">{value}</dd>
+            <dt className="text-muted">{`${say(name)}:`}</dt>
+            <dd className="font-medium">{say(value)}</dd>
           </div>
         ))}
       </dl>
-      <a href={referenceSource.href} target="_blank" rel="noreferrer" className="text-muted underline underline-offset-2 hover:text-foreground">{`Fonte: ${referenceSource.name}`}</a>
+      <a href={referenceSource.href} target="_blank" rel="noreferrer" className="text-muted underline underline-offset-2 hover:text-foreground">{`${say('Fonte:')} ${say(referenceSource.name)}`}</a>
     </div>
   );
 }
 
 /** The way to the amounts for one person: the account, then the profile, then the numbers. */
 export function ProfileOffer({ className }: { className?: string }) {
+  const say = useSiteSay();
   const profile = '/nutricao/avaliacao';
   return (
     <AccountOffer
       anonymousHref={`${APP_URL}/criar-conta?retorno=${encodeURIComponent(profile)}`}
-      anonymousLabel="Ver valores para o meu perfil"
+      anonymousLabel={say('Ver valores para o meu perfil')}
       signedInHref={`${APP_URL}${profile}`}
-      signedInLabel="Ver valores para o meu perfil"
+      signedInLabel={say('Ver valores para o meu perfil')}
       className={cn('inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--domain,var(--color-primary))] px-4 text-sm font-semibold text-[#0b1020] hover:opacity-90', className)}
     />
   );
@@ -156,23 +168,24 @@ export function ProfileOffer({ className }: { className?: string }) {
 export function NeedsSummary({
   amounts, onOpen, className,
 }: { amounts: Micronutrients; onOpen: () => void; className?: string }) {
+  const say = useSiteSay();
   const main = mainNeeds(amounts);
   return (
-    <section aria-label="Vitaminas e minerais" className={cn('border-t border-border pt-3', className)}>
+    <section aria-label={say('Vitaminas e minerais')} className={cn('border-t border-border pt-3', className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 className="font-semibold">Vitaminas e minerais</h2>
-          <p className="text-xs text-muted">{reference}</p>
+          <h2 className="font-semibold">{say('Vitaminas e minerais')}</h2>
+          <p className="text-xs text-muted">{say(reference)}</p>
         </div>
         <button type="button" onClick={onOpen} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--domain)] px-4 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)] max-md:w-full max-md:justify-center">
-          {`Ver ${vitaminKeys.length} vitaminas e ${mineralKeys.length - 1} minerais`}
+          {`${say('Ver')} ${vitaminKeys.length} ${say('vitaminas e')} ${mineralKeys.length - 1} ${say('minerais')}`}
           <ArrowRight className="size-4" aria-hidden />
         </button>
       </div>
       <ReferenceProfile className="mt-3" />
       {main.length > 0
         ? <MainNeeds needs={main} className="mt-3 grid-cols-2 md:grid-cols-4" />
-        : <p className="mt-3 text-sm text-muted">Sem quantidade relevante em 100 g.</p>}
+        : <p className="mt-3 text-sm text-muted">{say('Sem quantidade relevante em 100 g.')}</p>}
     </section>
   );
 }
@@ -186,16 +199,17 @@ export function NeedsPanel({
 }: {
   amounts: Micronutrients | undefined; failed: boolean; onRetry: () => void;
 }) {
+  const say = useSiteSay();
   const highSodium = dailyNeeds(['sodium'], amounts ?? {})
     .some((need) => needLevel(need) === 'over');
   const main = mainNeeds(amounts ?? {}, 6);
   const large = new Set(main.map(({ key }) => key));
   return (
-    <section aria-label="Vitaminas e minerais" className="grid gap-3">
+    <section aria-label={say('Vitaminas e minerais')} className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 className="font-semibold">Vitaminas e minerais</h2>
-          <p className="text-xs text-muted">{reference}</p>
+          <h2 className="font-semibold">{say('Vitaminas e minerais')}</h2>
+          <p className="text-xs text-muted">{say(reference)}</p>
         </div>
         <ProfileOffer className="max-md:w-full" />
       </div>
@@ -216,10 +230,10 @@ export function NeedsPanel({
         <div role="status" className="flex min-h-80 flex-wrap items-center gap-3 text-sm text-muted">
           {failed ? (
             <>
-              Não foi possível carregar as vitaminas e os minerais.
-              <Button type="button" variant="outline" onClick={onRetry}>Tentar de novo</Button>
+              {say('Não foi possível carregar as vitaminas e os minerais.')}
+              <Button type="button" variant="outline" onClick={onRetry}>{say('Tentar de novo')}</Button>
             </>
-          ) : 'Carregando vitaminas e minerais…'}
+          ) : say('Carregando vitaminas e minerais…')}
         </div>
       )}
     </section>
