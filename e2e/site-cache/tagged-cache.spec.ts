@@ -158,6 +158,7 @@ test('035/AC-016.3 a published page shows on every instance of the site', async 
   test.setTimeout(240_000);
   const suffix = randomUUID().slice(0, 8);
   const publish = async (text: string) => {
+    await openSheetTab(page, 'Textos');
     await page.getByLabel('Resumo (PT)').fill(text);
     await page.getByLabel('Resumo (EN)').fill(`EN ${text}`);
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
