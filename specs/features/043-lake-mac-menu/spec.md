@@ -1,6 +1,6 @@
 # Spec 043: Lake console menu on the owner Mac
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
 - **Last updated:** 2026-12-27
@@ -135,3 +135,4 @@ None. The owner chose browser access and console-only stop and restart on 2026-1
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-27 | Created from the owner request for a Mac clock icon with open, start, stop, and restart. Status Approved after the owner confirmed the plan. | Cursor for Eduardo Almeida |
+| 2026-12-28 | Done after LakeMenuCheck and the live accessory process on the owner Mac | Cursor for Eduardo Almeida |

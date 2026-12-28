@@ -146,7 +146,7 @@ Workers of finished jobs stayed alive after the console stopped. The console sna
 | NFR-002 | Console text is Portuguese. New write actions ask for confirmation and a CSRF token. | Playwright |
 | NFR-003 | A public artifact of a run has no host name of a refused or accepted source. | Name-guard and public-artifact test |
 | NFR-004 | The snapshot does not grow without a bound as the source table grows. | Snapshot size with more than 50 findings |
-| NFR-005 | HTML fetch stays at 2 MiB. An accepted table or study PDF may be fetched up to 8 MiB. | Fetch-cap tests |
+| NFR-005 | HTML fetch stays at 2 MiB. An accepted table or study PDF may be fetched up to 12 MiB. | Fetch-cap tests |
 
 ## 8. Domain terms and data
 
@@ -188,3 +188,4 @@ None. Defaults in the plan close the remaining choices.
 | 2026-12-27 | Live console proof after recrawl. Snapshot counts stay full after the 50-row cap. Status Done. | Cursor for Eduardo Almeida |
 | 2026-12-27 | Owner asked to remove every glycemic index extracted from the community encyclopedia. FR-009 now also rejects a leftover approved finding of that origin. | Cursor for Eduardo Almeida |
 | 2026-12-27 | Owner reported no new data after source search and data search. FR-004 and FR-013 now keep a summary-table row whose name is followed by the mean, keep the catalog English name, and match the compiled-table name of the same food. | Cursor for Eduardo Almeida |
+| 2026-12-28 | Owner raised the accepted-table PDF cap from 8 MiB to 12 MiB (NFR-005). | Cursor for Eduardo Almeida |

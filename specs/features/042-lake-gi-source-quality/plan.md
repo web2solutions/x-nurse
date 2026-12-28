@@ -21,7 +21,7 @@
 
 ## 2. Approach
 
-The crawler loads `LAKE_GI_SOURCE_CLASS`. A refused host never enters `sources.jsonl` and never writes a finding. Rank is the class of the host. HTML tables become rows. An accepted table or study PDF is read once per run, up to 8 MiB, with a pure Go reader. A finding is written only when a row names the catalog food by the longest key, the glucose-scale mean is in 0 to 100, and the nonsense checks pass.
+The crawler loads `LAKE_GI_SOURCE_CLASS`. A refused host never enters `sources.jsonl` and never writes a finding. Rank is the class of the host. HTML tables become rows. An accepted table or study PDF is read once per run, up to 12 MiB, with a pure Go reader. A finding is written only when a row names the catalog food by the longest key, the glucose-scale mean is in 0 to 100, and the nonsense checks pass.
 
 The console gains two confirmed Portuguese actions: remove community-encyclopedia sources, and reject pending community-encyclopedia indices. Approval of that locator is refused. Snapshot lists page at 50. Findings group by food. The websocket pushes counts and a change notice.
 
@@ -38,7 +38,7 @@ A worker stops with a hard deadline after the job. The console, on start, reaps 
 | FR-005 | End-of-run reused-span check | Go crawl test |
 | FR-006 | Bread-scale detector | Go crawl test |
 | FR-007 | Carbohydrate load from export nutrients | Go crawl test |
-| FR-008 | PDF reader and 8 MiB cap | Go crawl test with local PDF |
+| FR-008 | PDF reader and 12 MiB cap | Go crawl test with local PDF |
 | FR-009 | Console reject action; approve refusal | Playwright; console test |
 | FR-010 | Judge flags | Go judge test |
 | FR-011 | No product database write | Existing lake rule; export unchanged |

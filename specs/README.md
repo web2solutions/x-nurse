@@ -110,7 +110,7 @@ Only `Approved` (or later) specs may be implemented.
 | 039 | Lake gap crawlers, finding judgment, and the lake console | Done (XNU-469, XNU-486, XNU-490, XNU-491, XNU-492) | Eduardo Almeida |
 | 041 | Lake translation ingestor | Implementing (XNU-476) | Eduardo Almeida |
 | 042 | Glycemic-index source quality, row binding, and finished workers | Done (XNU-507) | Eduardo Almeida |
-| 043 | Lake console menu on the owner Mac | Approved | Eduardo Almeida |
+| 043 | Lake console menu on the owner Mac | Done | Eduardo Almeida |
 | 044 | Complete source rows, product-export confrontation, and later fill | Done (XNU-508) | Eduardo Almeida |
 
 009 retains its approved baseline. The

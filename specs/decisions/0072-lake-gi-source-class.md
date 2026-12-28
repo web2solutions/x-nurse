@@ -16,7 +16,7 @@ A compiled glycemic-index table is published as HTML of a summary table and as a
 - Source class is a private host register: `table`, `study`, `community`, or `refuse`. Rank no longer comes from a word on the page.
 - A community-encyclopedia host is `refuse` for glycemic-index seeds, source-list rows, findings, and approval.
 - A glycemic-index finding is taken from a source row. The source food is the name on that row.
-- An accepted table or study PDF is read with a pure Go reader. HTML stays at 2 MiB. That PDF may be fetched up to 8 MiB.
+- An accepted table or study PDF is read with a pure Go reader. HTML stays at 2 MiB. That PDF may be fetched up to 12 MiB.
 - A bread-scale page writes no finding. The crawler does not convert the number.
 - Host names stay in the private environment. Public artifacts describe the class.
 

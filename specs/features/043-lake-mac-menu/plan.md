@@ -1,7 +1,7 @@
 # Plan 043: Lake console menu on the owner Mac
 
 - **Spec:** [spec.md](spec.md) (Approved)
-- **Status:** Approved
+- **Status:** Done
 - **Author:** Cursor for Eduardo Almeida
 - **Last updated:** 2026-12-27
 

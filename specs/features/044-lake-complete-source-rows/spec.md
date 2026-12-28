@@ -131,7 +131,7 @@ The product catalog must stay unchanged in this slice. Confrontation reads the l
 | --- | --- | --- |
 | NFR-001 | Long lists stay usable | Console pages stored rows and confrontations at 50 |
 | NFR-002 | Public artifacts stay neutral | Specs, tests, and run artifacts name source class, not a host |
-| NFR-003 | Crawl stays inside the Mac budget | HTML 2 MiB; accepted table PDF 8 MiB; 2 threads |
+| NFR-003 | Crawl stays inside the Mac budget | HTML 2 MiB; accepted table PDF 12 MiB; 2 threads |
 
 ## 8. Domain terms and data
 
@@ -170,3 +170,4 @@ None. The owner chose cultivar pending + flag, complete-row storage, confrontati
 | --- | --- | --- |
 | 2026-12-27 | Created and approved by the owner's instruction to implement the plan | Cursor for Eduardo Almeida |
 | 2026-12-27 | Done after live console proof: complete rows stored, confrontation shown, product export unchanged | Cursor for Eduardo Almeida |
+| 2026-12-28 | Owner raised the accepted-table PDF cap from 8 MiB to 12 MiB so the counting manual can be fetched | Cursor for Eduardo Almeida |

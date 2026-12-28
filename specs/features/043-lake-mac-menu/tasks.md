@@ -14,14 +14,14 @@
 
 ## Progress
 
-- [ ] T-001
-- [ ] T-002
-- [ ] T-003
-- [ ] T-004
-- [ ] T-005
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
+- [x] T-005
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated
