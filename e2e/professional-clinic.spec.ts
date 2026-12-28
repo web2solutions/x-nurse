@@ -130,7 +130,7 @@ test('021/AC-020.1 registration deletion uses the customer password despite lega
      WHERE email = $2`,
     [await Bun.password.hash(legacyPassword, { algorithm: 'argon2id' }), email],
   );
-  await ['sign-in', 'enroll', 'password', 'password-link'].reduce(async (previous, endpoint) => {
+  await ['auth/sign-in', 'auth/enroll', 'password', 'password-link'].reduce(async (previous, endpoint) => {
     await previous;
     const response = await request.post(`${api}/v1/professional/${endpoint}`, {
       data: { email, password: legacyPassword },

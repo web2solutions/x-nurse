@@ -14,7 +14,7 @@
 
 ## Progress
 
-- [ ] T-006
+- [x] T-006 (XNU-522: the three-section and separate five-section live frontend flows pass. The clinic/access Playwright run passed its other 26 cases; the new 021 credential case passed after its test route correction. Same-commit CI remains the integration gate.)
 - [x] T-001
 - [x] T-002
 - [x] T-003

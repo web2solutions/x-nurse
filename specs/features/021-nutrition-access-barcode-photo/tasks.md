@@ -27,7 +27,7 @@
 
 ## Progress
 
-- [ ] T-018
+- [x] T-018 (XNU-522: directory/API regressions pass on PGlite; `e2e/professional-clinic.spec.ts`, `021/AC-020.1 registration deletion uses the customer password despite legacy credentials`, passes through the real screen, API and isolated Postgres. Same-commit CI remains the integration gate.)
 - [x] T-001
 - [x] T-002
 - [x] T-003
