@@ -5,8 +5,10 @@ import {
 } from '@x-nurse/ui';
 import type { PublicProtocol } from '@x-nurse/contracts';
 import { api } from '../api';
+import { say, spoken, spokenTree } from '../say';
+import { FormatLocale } from '../format';
 
-const frequencyLabels: Record<string, string> = {
+const frequencyLabels: Record<string, string> = spoken({
   daily: 'Diária',
   twice_a_day: 'Duas vezes ao dia',
   weekly: 'Semanal',
@@ -19,13 +21,13 @@ const frequencyLabels: Record<string, string> = {
   '4_per_week': '4 vezes por semana',
   '5_per_week': '5 vezes por semana',
   '6_per_week': '6 vezes por semana',
-};
+});
 
-const weekdays = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const weekdays = spokenTree(['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']);
 
 const localDate = (day: string) => day.split('-').reverse().join('/');
 
-const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
+const mg = (value: number) => `${value.toLocaleString(FormatLocale.tag(), { maximumFractionDigits: 3 })} mg`;
 
 /**
  * The visitor's read-only protocol (012/FR-040, AC-040.1): name, substance, dose, frequency,
@@ -47,13 +49,13 @@ export function PublicProtocolPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-lg space-y-4">
         <Logo />
-        {view === undefined ? <p className="text-sm text-muted">Abrindo o link…</p> : null}
+        {view === undefined ? <p className="text-sm text-muted">{say('Abrindo o link…')}</p> : null}
         {view === null ? (
           <Card>
-            <CardHeader><CardTitle>Link indisponível</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{say('Link indisponível')}</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-muted" data-testid="public-protocol-missing">
-                Este link foi revogado ou não existe. Peça um novo a quem compartilhou.
+                {say('Este link foi revogado ou não existe. Peça um novo a quem compartilhou.')}
               </p>
             </CardContent>
           </Card>
@@ -66,17 +68,17 @@ export function PublicProtocolPage() {
             <CardContent className="space-y-3" data-testid="public-protocol">
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Substância</dt>
+                  <dt className="text-muted">{say('Substância')}</dt>
                   <dd className="font-medium">{view.substance.product}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Dose</dt>
+                  <dt className="text-muted">{say('Dose')}</dt>
                   <dd className="font-medium">
-                    {view.substance.doseMg !== null ? mg(view.substance.doseMg) : 'Sob demanda'}
+                    {view.substance.doseMg !== null ? mg(view.substance.doseMg) : say('Sob demanda')}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Frequência</dt>
+                  <dt className="text-muted">{say('Frequência')}</dt>
                   <dd className="font-medium">
                     {frequencyLabels[view.substance.frequency] ?? view.substance.frequency}
                     {view.substance.weekdays.length > 0
@@ -86,7 +88,7 @@ export function PublicProtocolPage() {
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Horários</dt>
+                  <dt className="text-muted">{say('Horários')}</dt>
                   <dd className="font-medium">
                     {view.substance.times.map((time) => (
                       <Badge key={time} variant="secondary">{time}</Badge>
@@ -95,13 +97,13 @@ export function PublicProtocolPage() {
                 </div>
                 {view.startedOn ? (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted">Início</dt>
+                    <dt className="text-muted">{say('Início')}</dt>
                     <dd className="font-medium">{localDate(view.startedOn)}</dd>
                   </div>
                 ) : null}
                 {view.plannedEnd ? (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted">Fim planejado</dt>
+                    <dt className="text-muted">{say('Fim planejado')}</dt>
                     <dd className="font-medium">{localDate(view.plannedEnd)}</dd>
                   </div>
                 ) : null}

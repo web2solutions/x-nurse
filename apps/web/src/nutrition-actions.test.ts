@@ -1259,8 +1259,9 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       const timeline = control(host, id('timeline'));
       await key(timeline, 'ArrowLeft');
       expect(control(host, id('chosen-day')).dataset.day).toBe(yesterday);
-      expect(labs.textContent).toContain('95 mg/dL');
-      expect(labs.textContent).not.toContain('90 mg/dL');
+      const chosenMg = series.find((node) => node.textContent?.includes('mg/dL'));
+      expect(chosenMg?.querySelector('.font-semibold')?.textContent).toBe('95 mg/dL');
+      expect(chosenMg?.querySelector('.font-semibold')?.textContent).not.toBe('90 mg/dL');
       await key(timeline, 'Home');
       expect(labs.textContent).toContain('sem valor até este dia');
       await key(timeline, 'End');

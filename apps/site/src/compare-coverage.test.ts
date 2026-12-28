@@ -2,10 +2,22 @@ import {
   afterAll, beforeAll, describe, expect, mock, test,
 } from 'bun:test';
 import { ApiClient } from '@x-nurse/contracts';
+import { createElement, type ReactNode } from 'react';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
+import { SiteLocaleProvider } from './components/site-locale-provider';
+
+function inPortuguese(view: ReactNode): ReactNode {
+  return createElement(
+    SiteLocaleProvider,
+    { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+  );
+}
 
 const api = new LiveCoverageApi();
+
+mock.module('server-only', () => ({}));
 
 mock.module('next/navigation', () => ({
   useRouter: () => ({
@@ -77,7 +89,7 @@ describe('024/FR-006 public compare page', () => {
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => {
-      root.render(view);
+      root.render(inPortuguese(view));
     });
     await FrontEndCoverage.waitUntilSettled(host, act);
     expect(host.textContent).toContain('BPC-157');

@@ -352,8 +352,12 @@ describe('024/FR-006 office workflows against the live API', () => {
     await training.close();
 
     const accounts = await mount('/contas', '/contas', createElement(AccountsPage));
+    await FrontEndCoverage.waitUntilText(accounts.host, accounts.act, /member@example\.test/u);
+    const memberRow = [...accounts.host.querySelectorAll('tr.cursor-pointer')]
+      .find((row) => row.textContent?.includes('member@example.test'));
+    if (!memberRow) throw new Error('Missing member account row.');
     await accounts.act(async () => {
-      click(accounts.host.querySelector('tr.cursor-pointer'));
+      click(memberRow);
     });
     await FrontEndCoverage.waitUntilSettled(accounts.host, accounts.act);
     const panel = '[data-testid="health-reveal"]';

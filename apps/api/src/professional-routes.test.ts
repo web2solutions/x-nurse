@@ -138,7 +138,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     await application.stop();
   });
 
-  it('answers the same for a new, a known, and a customer address', async () => {
+  it('025/AC-015.1 refuses public professional sign-up and invites a customer address', async () => {
     const signUp = (address: string) => call('POST', '/v1/professional/sign-up', undefined, {
       ...registration, email: address,
     });
@@ -159,57 +159,37 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await call('POST', `${invitations}/resend`, finance, { email })).status).toBe(403);
     expect((await call('POST', `${invitations}/revoke`, finance, { email })).status).toBe(403);
     expect(sent).toHaveLength(sentBefore);
-    const customerAnswer = await inviteAddress('Ana@example.com');
+    const customerAnswer = await inviteAddress('convidada@example.com');
     expect(customerAnswer.status).toBe(202);
-    expect(sent.at(-1)!.Text).toContain('another email');
     const answer = await inviteAddress(email);
     expect(answer.status).toBe(202);
     expect(await answer.json()).toEqual(await customerAnswer.json());
-    const first = linkToken('senha');
-    expect((await inviteAddress(email)).status).toBe(202);
-    const second = linkToken('senha');
-    expect(second).not.toBe(first);
-
-    const before = sent.length;
-    const unknown = await call('POST', '/v1/professional/password-link', undefined, {
+    expect(sent.at(-1)!.Text).toContain('/entrar');
+    expect((await call('POST', '/v1/professional/password-link', undefined, {
       email: 'nobody@example.com',
-    });
-    expect(unknown.status).toBe(202);
-    expect(sent.length).toBe(before);
+    })).status).toBe(403);
+    expect((await call('POST', '/v1/professional/password', undefined, {
+      token: 'unused', password,
+    })).status).toBe(403);
 
-    const save = (link: string, secret: string) => call(
-      'POST',
-      '/v1/professional/password',
-      undefined,
-      { token: link, password: secret },
-    );
-    expect((await save(second, 'short')).status).toBe(400);
-    expect((await save(first, password)).status).toBe(400);
-    expect((await save(second, password)).status).toBe(204);
-    expect((await save(second, password)).status).toBe(400);
-
-    // A new invitation for an active account sends a link without creating a second profile.
-    const prior = sent.length;
-    expect((await inviteAddress(email)).status).toBe(202);
-    expect(sent).toHaveLength(prior + 1);
-    expect(linkToken('senha')).not.toBe(second);
-
-    // A customer account cannot take the address of a professional one.
+    // 032/FR-001: a customer account may take an address with a professional invitation.
     const taken = sent.length;
     await call('POST', '/v1/app/auth/sign-up', undefined, { email, password, timeZone: 'UTC' });
-    expect(sent.slice(taken).some(({ Text }) => Text.includes('confirmar#'))).toBe(false);
+    expect(sent.slice(taken).some(({ Text }) => Text.includes('confirmar#'))).toBe(true);
   });
 
-  it('asks for the second factor and for the approval', async () => {
-    const wrong = await call('POST', '/v1/professional/auth/sign-in', undefined, {
-      email, password: 'another long password',
-    });
-    expect(wrong.status).toBe(401);
-    token = await enrolled('/v1/professional', email, password);
-    const again = await call('POST', '/v1/professional/auth/sign-in', undefined, {
+  it('021/AC-020.1 signs in as a customer and waits for the approval', async () => {
+    expect((await call('POST', '/v1/app/auth/confirm', undefined, {
+      token: linkToken('confirmar'),
+    })).status).toBe(200);
+    const signed = await call('POST', '/v1/app/auth/sign-in', undefined, {
       email, password,
     });
-    expect(await again.json()).toEqual({ status: 'code_required' });
+    expect(signed.status).toBe(200);
+    token = (await signed.json() as { accessToken: string }).accessToken;
+    expect((await call('POST', '/v1/professional/auth/sign-in', undefined, {
+      email, password,
+    })).status).toBe(403);
 
     const me = professionalMeSchema.parse(
       await (await call('GET', '/v1/professional/me', token)).json(),
@@ -221,19 +201,19 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     });
     expect((await accept(token)).status).toBe(403);
 
-    // A token of one audience opens nothing of another.
-    expect((await call('GET', '/v1/professional/me', member)).status).toBe(401);
+    // A customer without a registration opens nothing of the professional modules.
+    expect((await call('GET', '/v1/professional/me', member)).status).toBe(404);
     expect((await call('GET', '/v1/professional/me')).status).toBe(401);
-    expect((await call('GET', '/v1/app/nutrition/professionals', token)).status).toBe(401);
+    expect((await call('GET', '/v1/app/nutrition/professionals', token)).status).toBe(200);
     expect((await call('GET', '/v1/admin/professionals', token)).status).toBe(401);
     expect((await call('GET', '/v1/admin/professionals', finance)).status).toBe(403);
 
     const listed = professionalListSchema.parse(
       await (await call('GET', '/v1/admin/professionals?status=pending', support)).json(),
     ).professionals;
-    expect(listed).toHaveLength(1);
-    expect(listed[0]).toMatchObject({ email, secondFactor: true });
-    professionalId = listed[0]!.id;
+    const row = listed.find((one) => one.email === email);
+    expect(row).toMatchObject({ email });
+    professionalId = row!.id;
     expect((await call('GET', '/v1/admin/professionals?status=x', support)).status).toBe(400);
 
     expect((await decide('refused')).status).toBe(400);
@@ -289,6 +269,13 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     });
     const { id } = grant!;
     expect((await section(id, 'diary')).status).toBe(404);
+    const waiting = await call('GET', '/v1/professional/pending', token);
+    expect(waiting.status).toBe(200);
+    expect(await waiting.json()).toEqual({
+      pending: [{ id, name: expect.any(String) }],
+    });
+    expect((await call('GET', '/v1/professional/pending', member)).status).toBe(404);
+    expect((await call('GET', '/v1/professional/pending')).status).toBe(401);
 
     const other = await customer('bruno@example.com');
     const confirm = (bearer: string) => (
@@ -296,6 +283,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     );
     expect((await confirm(other)).status).toBe(404);
     expect((await confirm(member)).status).toBeLessThan(300);
+    expect(await (await call('GET', '/v1/professional/pending', token)).json()).toEqual({ pending: [] });
     const diary = await section(id, 'diary');
     expect(diary.headers.get('cache-control')).toBe('no-store');
     const raw = await diary.text();
@@ -308,7 +296,8 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     );
     expect(hidden.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404]);
     expect((await section('00000000-0000-4000-8000-000000000099', 'diary')).status).toBe(404);
-    expect((await call('DELETE', '/v1/app/nutrition/data', token)).status).toBe(401);
+    expect((await call('DELETE', '/v1/app/nutrition/diary/00000000-0000-4000-8000-000000000099', token)).status)
+      .toBe(404);
     expect((await call('PUT', `/v1/professional/people/${id}/diary`, token, {})).status)
       .toBeGreaterThanOrEqual(400);
 
@@ -333,7 +322,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       .toEqual(['assessment', 'body', 'diary', 'plan', 'record']);
 
     expect((await decide('suspended', 'Registro cassado no conselho.')).status).toBe(200);
-    expect((await section(id, 'body')).status).toBe(404);
+    expect((await section(id, 'body')).status).toBe(403);
     expect((await decide('approved')).status).toBe(200);
     expect((await section(id, 'body')).status).toBe(200);
     expect((await sections([])).status).toBeLessThan(300);
@@ -382,9 +371,12 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
   });
 
   it('refuses a body without what the route needs', async () => {
-    const answers = await Promise.all(([
+    const refused = await Promise.all(([
       ['POST', '/v1/professional/password-link'], ['POST', '/v1/professional/password'],
       ['POST', '/v1/professional/auth/sign-in'], ['POST', '/v1/professional/auth/enroll'],
+    ] as [string, string][]).map(([method, path]) => call(method, path, undefined, {})));
+    expect(refused.map(({ status }) => status)).toEqual(Array(4).fill(403));
+    const answers = await Promise.all(([
       ['PUT', '/v1/professional/registration', token],
       ['POST', '/v1/professional/account/removal', token],
       ['POST', '/v1/professional/invitations', token],
@@ -392,11 +384,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     ] as [string, string, string?][]).map(([method, path, bearer]) => (
       call(method, path, bearer, {})
     )));
-    expect(answers.map(({ status }) => status)).toEqual(Array(8).fill(400));
-    const wrongCode = await call('POST', '/v1/professional/auth/enroll', undefined, {
-      ticket: 'unknown', code: '000000',
-    });
-    expect(wrongCode.status).toBe(401);
+    expect(answers.map(({ status }) => status)).toEqual(Array(4).fill(400));
     expect((await call('PUT', '/v1/admin/professionals/not-an-id/decision', support, {
       status: 'approved', checked: registration,
     })).status).toBe(404);
@@ -405,7 +393,33 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     })).status).toBe(403);
   });
 
-  it('lets only a proven address block the other kind of account', async () => {
+  it('033 a customer request stays pending and a second request is refused', async () => {
+    const requester = await customer('pedido@example.com');
+    const body = {
+      name: 'Rita Alves',
+      council: 'CRN',
+      region: 'BR',
+      registration: '44556',
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+    };
+    expect((await call('POST', '/v1/app/professional/request', undefined, body)).status).toBe(401);
+    expect((await call('POST', '/v1/app/professional/request', requester, {
+      ...body, kind: 'wizard',
+    })).status).toBe(400);
+    const asked = await call('POST', '/v1/app/professional/request', requester, body);
+    expect(asked.status).toBe(200);
+    expect(professionalMeSchema.parse(await asked.json())).toMatchObject({
+      name: 'Rita Alves', status: 'pending', kind: 'nutritionist',
+    });
+    expect((await call('GET', '/v1/app/nutrition/professionals', requester)).status).toBe(200);
+    expect((await call('GET', '/v1/professional/people', requester)).status).toBe(403);
+    expect((await call('GET', '/v1/professional/pending', requester)).status).toBe(403);
+    expect((await call('POST', '/v1/app/professional/request', requester, body)).status).toBe(409);
+  });
+
+  it('032/FR-001 attaches an invitation when the customer confirms the address', async () => {
     const address = 'elisa@example.com';
     const signUp = (name: string) => call('POST', '/v1/admin/professional-invitations', support, {
       email: address,
@@ -415,26 +429,19 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       authority: 'CRN',
       registration: registration.registration,
     });
-    const save = (link: string) => call('POST', '/v1/professional/password', undefined, {
-      token: link, password,
-    });
-    // Somebody else typed the address: a later sign-up writes over that data.
     await signUp('Outra Pessoa');
-    const first = linkToken('senha');
     await signUp('Elisa Reis');
-    const second = linkToken('senha');
-    expect((await save(first)).status).toBe(400);
     const [rows] = await database.query(
       'SELECT name FROM professional_accounts WHERE email = :address',
       { replacements: { address } },
     );
     expect(rows).toEqual([{ name: 'Elisa Reis' }]);
+    const customerToken = await customer(address);
+    const me = professionalMeSchema.parse(
+      await (await call('GET', '/v1/professional/me', customerToken)).json(),
+    );
+    expect(me).toMatchObject({ name: 'Elisa Reis', status: 'pending' });
 
-    // Nobody proved it yet, so a customer still signs up, and then the old link is refused.
-    expect(await customer(address)).toBeString();
-    expect((await save(second)).status).toBe(400);
-
-    // The other way around: the professional proves the address before the customer does.
     const other = 'dora@example.com';
     await call('POST', '/v1/app/auth/sign-up', undefined, {
       email: other, password, timeZone: 'UTC',
@@ -448,74 +455,101 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       authority: 'CRN',
       registration: registration.registration,
     });
-    expect((await save(linkToken('senha'))).status).toBe(204);
-    const confirmed = await call('POST', '/v1/app/auth/confirm', undefined, {
+    expect((await call('POST', '/v1/app/auth/confirm', undefined, {
       token: confirmation,
+    })).status).toBe(200);
+    const signed = await call('POST', '/v1/app/auth/sign-in', undefined, {
+      email: other, password,
     });
-    expect(confirmed.status).toBeGreaterThanOrEqual(400);
+    const otherToken = (await signed.json() as { accessToken: string }).accessToken;
+    expect(professionalMeSchema.parse(
+      await (await call('GET', '/v1/professional/me', otherToken)).json(),
+    )).toMatchObject({ email: other, status: 'pending' });
   });
 
-  it('refuses a common password and hides a mail outage', async () => {
-    const asked = () => call('POST', '/v1/professional/password-link', undefined, { email });
-    expect((await asked()).status).toBe(202);
-    const breached = await call('POST', '/v1/professional/password', undefined, {
-      token: linkToken('senha'), password: 'passwordpassword',
-    });
-    expect(breached.status).toBe(400);
-    expect(await breached.json()).toMatchObject({ code: 'password_breached' });
+  it('032/FR-001 refuses the former professional password routes', async () => {
+    expect((await call('POST', '/v1/professional/password-link', undefined, { email })).status)
+      .toBe(403);
     mailDown = true;
-    const answer = await asked();
+    const answer = await call('POST', '/v1/admin/professional-invitations', support, {
+      email: 'mail-down@example.com',
+      name: registration.name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: registration.registration,
+    });
     mailDown = false;
     expect(answer.status).toBe(202);
   });
 
-  it('ends the session at the sign-out', async () => {
-    await database.query('UPDATE professional_accounts SET totp_secret_sealed = NULL');
-    const started = await call('POST', '/v1/professional/auth/sign-in', undefined, {
-      email, password,
-    });
-    const enrollment = await started.json() as { status: string; ticket: string; secret: string };
-    expect(enrollment.status).toBe('enroll');
-    const enrolledAnswer = await call('POST', '/v1/professional/auth/enroll', undefined, {
-      ticket: enrollment.ticket, code: totp(enrollment.secret, new Date()),
-    });
-    const session = (await enrolledAnswer.json() as { token: string }).token;
-    // 002/FR-030: a second-factor enrollment ends every other session of the account.
-    expect((await call('GET', '/v1/professional/me', token)).status).toBe(401);
-    const otherAnswer = await call('POST', '/v1/professional/auth/sign-in', undefined, {
-      email,
-      password,
-      code: totp(enrollment.secret, new Date(Date.now() + 30_000)),
-    });
-    expect(otherAnswer.status).toBe(200);
-    token = (await otherAnswer.json() as { token: string }).token;
-    expect((await call('GET', '/v1/professional/me', session)).status).toBe(200);
-    expect((await call('POST', '/v1/professional/auth/sign-out', session, {})).status).toBe(204);
-    expect((await call('GET', '/v1/professional/me', session)).status).toBe(401);
-    // The other session of the same account stays.
+  it('032/FR-008 keeps the customer session at professional sign-out', async () => {
+    expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
+    expect((await call('POST', '/v1/professional/auth/sign-out', token, {})).status).toBe(204);
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
   });
 
-  it('resets the second factor and deletes the account', async () => {
+  it('032/FR-001 customer sign-in has no professional second factor', async () => {
+    const signed = await call('POST', '/v1/app/auth/sign-in', undefined, { email, password });
+    expect(signed.status).toBe(200);
+    token = (await signed.json() as { accessToken: string }).accessToken;
+    expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
+  });
+
+  it('032/FR-001 has no professional second factor and deletes the registration', async () => {
     const path = `/v1/admin/professionals/${professionalId}/second-factor`;
     const body = { reason: 'Perdeu o celular e confirmou os dados.' };
+    // Customer sign-in replaced the professional second factor (032/FR-001).
     expect((await call('DELETE', path, finance, body)).status).toBe(403);
+    expect((await call('DELETE', path, support, body)).status).toBe(409);
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
-    // Reset must end sessions even when delivery of the notification fails.
-    mailDown = true;
-    try {
-      expect((await call('DELETE', path, support, body)).status).toBe(200);
-    } finally {
-      mailDown = false;
-    }
-    expect((await call('GET', '/v1/professional/me', token)).status).toBe(401);
-    token = await enrolled('/v1/professional', email, password);
     const remove = (secret: string) => (
       call('POST', '/v1/professional/account/removal', token, { password: secret })
     );
     expect((await remove('another long password')).status).toBe(403);
     expect((await remove(password)).status).toBe(204);
-    expect((await call('GET', '/v1/professional/me', token)).status).toBe(401);
+    expect((await call('GET', '/v1/professional/me', token)).status).toBe(404);
     expect((await decide('suspended', 'A conta não existe mais.')).status).toBe(404);
+  });
+
+  it('032/FR-001 resends the customer sign-in link', async () => {
+    const address = 'resend-invite@example.com';
+    expect((await call('POST', '/v1/admin/professional-invitations', support, {
+      email: address,
+      name: registration.name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: '99991',
+    })).status).toBe(202);
+    expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {
+      email: address,
+    })).status).toBe(202);
+    expect(sent.at(-1)!.Text).toContain('/entrar');
+    expect(sent.at(-1)!.Text).not.toContain('/profissional/senha');
+  });
+
+  it('025/FR-015 refuses an expired invitation until the operator resends it', async () => {
+    const address = 'expired-invite@example.com';
+    expect((await call('POST', '/v1/admin/professional-invitations', support, {
+      email: address,
+      name: registration.name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: '99992',
+    })).status).toBe(202);
+    await database.query(
+      `UPDATE professional_accounts
+          SET link_expires_at = now() - interval '1 hour'
+        WHERE email = :email`,
+      { replacements: { email: address } },
+    );
+    const access = await customer(address);
+    expect((await call('GET', '/v1/professional/me', access)).status).toBe(404);
+    expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {
+      email: address,
+    })).status).toBe(202);
+    expect((await call('GET', '/v1/professional/me', access)).status).toBe(200);
   });
 });

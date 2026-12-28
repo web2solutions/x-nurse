@@ -3,6 +3,10 @@
 import type { Stack } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import { useAddress } from '../lib/address';
+import { siteSay } from '../lib/site-say';
+import { publicProductHref } from '../lib/catalog';
+import { useSiteLocale } from './site-locale-provider';
+import SiteLocale from '../lib/site-locale';
 import {
   barBox, doseLabel, horizon, memberHref,
 } from '../lib/stack-timeline';
@@ -20,6 +24,7 @@ function overlaps(
 
 /** Phase selector and one bar per member. The dose stays next to the bar. */
 export function StackPhases({ stack }: { stack: Stack }) {
+  const locale = useSiteLocale();
   const asked = Number(useAddress().fase ?? '0');
   const phaseIndex = Number.isInteger(asked) && asked >= 0 ? asked : 0;
   const phase = stack.phases[phaseIndex];
@@ -28,11 +33,13 @@ export function StackPhases({ stack }: { stack: Stack }) {
   return (
     <>
       {stack.phases.length > 0 ? (
-        <nav aria-label="Fases" className="mt-6 flex flex-wrap gap-2">
+        <nav aria-label={siteSay(locale, 'Fases')} className="mt-6 flex flex-wrap gap-2">
           {stack.phases.map((item, index) => (
             <Link
               key={item.label}
-              href={index === 0 ? `/stacks/${stack.slug}` : `/stacks/${stack.slug}?fase=${index}`}
+              href={index === 0
+                ? SiteLocale.publicPath(locale, `/stacks/${stack.slug}`)
+                : `${SiteLocale.publicPath(locale, `/stacks/${stack.slug}`)}?fase=${index}`}
               aria-current={index === phaseIndex ? 'true' : undefined}
               className={cn(
                 'rounded-full border px-3 py-1 text-xs',
@@ -45,11 +52,13 @@ export function StackPhases({ stack }: { stack: Stack }) {
         </nav>
       ) : null}
       {members.length === 0 ? (
-        <p className="mt-8 text-sm text-muted">Esta ficha não traz uma tabela de protocolo.</p>
+        <p className="mt-8 text-sm text-muted">{siteSay(locale, 'Esta ficha não traz uma tabela de protocolo.')}</p>
       ) : (
         <ol className="mt-8 space-y-4">
           {members.map((member) => {
-            const href = memberHref(member.slug, member.productType);
+            const href = member.productType
+              ? publicProductHref(locale, { type: member.productType, slug: member.slug })
+              : memberHref(member.slug, member.productType);
             const dose = doseLabel(member.doseMin, member.doseMax, member.unit);
             const box = member.weekFrom !== null && member.weekTo !== null && total > 0
               ? barBox(member.weekFrom, member.weekTo, total)

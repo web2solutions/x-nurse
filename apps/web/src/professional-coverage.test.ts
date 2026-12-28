@@ -34,7 +34,7 @@ describe('024/FR-006 professional area against the live API', () => {
     await act(async () => {
       root.render(createElement(
         MemoryRouter,
-        { initialEntries: ['/profissional/entrar'] },
+        { initialEntries: ['/entrar'] },
         createElement(
           QueryClientProvider,
           { client },
@@ -57,22 +57,19 @@ describe('024/FR-006 professional area against the live API', () => {
       if (password instanceof HTMLInputElement) {
         FrontEndCoverage.writeField(password, 'correct horse battery');
       }
-      [...host.querySelectorAll('button')].find((node) => node.textContent === 'Continue')?.click();
+      [...host.querySelectorAll('button')].find((node) => node.textContent === 'Entrar')?.click();
     });
     await act(async () => FrontEndCoverage.pause(400));
-    await FrontEndCoverage.waitUntilSelector(host, act, 'input[name="code"]');
-    const code = host.querySelector('input[name="code"]');
-    expect(code).toBeInstanceOf(HTMLInputElement);
-    await act(async () => {
-      if (code instanceof HTMLInputElement) {
-        FrontEndCoverage.writeField(code, await api.professionalCode());
-      }
-      [...host.querySelectorAll('button')].find((node) => node.textContent === 'Verify')?.click();
-    });
-    await act(async () => FrontEndCoverage.pause(400));
-    await FrontEndCoverage.waitUntilText(host, act, /People who gave you access/u, 20000);
-    expect(host.textContent ?? '').toContain('People who gave you access');
-    const link = 'a[href^="/profissional/pessoas/"]';
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    await FrontEndCoverage.waitUntilText(host, act, /Painel/u, 20000);
+    const patients = host.querySelector('a[href="/pacientes"]');
+    if (!(patients instanceof HTMLAnchorElement)) {
+      throw new Error('Missing patients link on the professional dashboard.');
+    }
+    await act(async () => { patients.click(); });
+    await FrontEndCoverage.waitUntilText(host, act, /People who gave you access|Pessoas que deram acesso a você/u, 20000);
+    expect(host.textContent ?? '').toMatch(/People who gave you access|Pessoas que deram acesso a você/u);
+    const link = 'a[href^="/pacientes/"]';
     await FrontEndCoverage.waitUntilSelector(host, act, link, 20000);
     const click = async (name: string) => {
       const button = [...document.querySelectorAll('button')]
@@ -80,49 +77,51 @@ describe('024/FR-006 professional area against the live API', () => {
       if (!button) throw new Error(`Missing professional action ${name}`);
       await act(async () => { button.click(); });
     };
-    await click('Refresh list');
+    await click('Refresh list').catch(async () => { await click('Atualizar lista'); });
     await FrontEndCoverage.waitUntilSettled(host, act);
-    await click('Delete professional account');
+    await click('Delete professional account').catch(async () => { await click('Excluir conta profissional'); });
     const confirm = document.querySelector<HTMLInputElement>(
       'input[autocomplete="current-password"]',
     );
     if (!confirm) throw new Error('Missing deletion password');
     await act(async () => { FrontEndCoverage.writeField(confirm, 'incorrect password'); });
-    await click('Delete account');
-    await FrontEndCoverage.waitUntilText(document.body, act, /Wrong password/u);
+    await click('Delete account').catch(async () => { await click('Excluir conta'); });
+    await FrontEndCoverage.waitUntilText(document.body, act, /Wrong password|Senha incorreta/u);
     expect(host.querySelector(link)).not.toBeNull();
-    await click('Cancel');
-    expect(document.body.textContent).not.toContain('Your password');
+    await click('Cancelar');
+    expect(document.body.textContent).not.toMatch(/Your password|Sua senha/u);
     const person = host.querySelector<HTMLAnchorElement>(link);
     if (!person) throw new Error('The granted person is missing.');
     await act(async () => {
       person.click();
     });
     await FrontEndCoverage.waitUntilSettled(host, act);
-    await FrontEndCoverage.waitUntilText(host, act, /Start attendance/u, 20000);
-    expect(host.querySelector('[data-testid="confidential"]')?.textContent).toContain(
-      'Confidential records',
+    await FrontEndCoverage.waitUntilText(host, act, /Start attendance|Iniciar atendimento/u, 20000);
+    expect(host.querySelector('[data-testid="confidential"]')?.textContent).toMatch(
+      /Confidential records|Registros confidenciais/u,
     );
     const section = host.querySelector('[data-testid="professional-suggest"]');
-    const [substance, field] = [...section?.querySelectorAll('input') ?? []];
+    const fields = section?.querySelectorAll('input');
     const send = section?.querySelector('button');
-    if (!substance || !field || !send) throw new Error('Missing professional suggestion controls.');
-    await act(async () => { FrontEndCoverage.writeField(field, 'Review at next appointment'); });
+    if (!fields || fields.length < 2 || !send) {
+      throw new Error('Missing professional suggestion controls.');
+    }
+    await act(async () => {
+      FrontEndCoverage.writeField(fields[0]!, 'BPC-157');
+      FrontEndCoverage.writeField(fields[1]!, 'Review at next appointment');
+    });
     await act(async () => { send.click(); });
-    expect(section?.textContent).toContain('Name the substance and the dose.');
-    await act(async () => { FrontEndCoverage.writeField(substance, 'Creatina'); });
-    await act(async () => { send.click(); });
-    await FrontEndCoverage.waitUntilText(host, act, /Suggestion sent/u);
-    expect(section?.textContent).toContain('It has not been accepted.');
+    await FrontEndCoverage.waitUntilText(host, act, /Suggestion sent|Sugestão enviada/u);
+    expect(section?.textContent).toMatch(/It has not been accepted|Ainda não foi aceita/u);
     const start = [...host.querySelectorAll('button')]
-      .find((button) => /Start attendance/u.test(button.textContent ?? ''));
+      .find((button) => /Start attendance|Iniciar atendimento/u.test(button.textContent ?? ''));
     if (!start) throw new Error('Missing attendance button.');
     await act(async () => {
       start.click();
     });
-    await FrontEndCoverage.waitUntilText(host, act, /Consent to recording/u, 20000);
+    await FrontEndCoverage.waitUntilText(host, act, /Consent to recording|Consentir gravação/u, 20000);
     expect(host.querySelectorAll('video')).toHaveLength(2);
-    expect(host.querySelector('h1')?.textContent).toBe('Attendance');
+    expect(host.querySelector('h1')?.textContent).toMatch(/Attendance|Atendimento/u);
     expect(api.grantId).not.toBe('');
     await act(async () => {
       root.unmount();

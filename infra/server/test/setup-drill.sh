@@ -138,11 +138,11 @@ server bash -c 'set -e
   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=x-coach.app -addext subjectAltName=DNS:x-coach.app \
     -keyout "$live/privkey.pem" -out "$live/fullchain.pem" 2>/dev/null
   for name in current former; do mkdir -p "/opt/fake/$name/apps/site/.next/static/chunks"; done
-  mkdir -p /opt/fake/current/apps/site/public/art /var/lib/xnurse-site/pages/one/{peptideos,molecula}
+  mkdir -p /opt/fake/current/apps/site/public/art /var/lib/xnurse-site/pages/one/{en/peptides,molecula}
   chown -R xnurse-site:xnurse-site /var/lib/xnurse-site/pages
   cd /var/lib/xnurse-site/pages/one
-  echo "home page" > index.html; echo "one item" > "peptideos/bpc 157.html"; echo "[]" > busca.json
-  echo atoms > molecula/bpc.txt; echo secret > .state.json; gzip -k index.html
+  echo "home page" > en.html; echo "one item" > "en/peptides/bpc 157.html"; echo "[]" > en/busca.json
+  echo atoms > molecula/bpc.txt; echo secret > .state.json; gzip -k en.html
   ln -s /var/lib/xnurse-site/pages/one /opt/fake/current/pages
   echo new > /opt/fake/current/apps/site/.next/static/chunks/new.js
   echo old > /opt/fake/former/apps/site/.next/static/chunks/old.js
@@ -152,14 +152,16 @@ expect "nginx uses its settings" "$(setup)" "the site opens once its certificate
 page() { server curl -s --cacert /etc/letsencrypt/live/x-coach.app/fullchain.pem --resolve x-coach.app:443:127.0.0.1 "${@:2}" "https://x-coach.app$1"; }
 code() { page "$1" -o /dev/null -w '%{http_code}'; }
 # Nothing answers for the site here, so a page that opens is a file.
-expect "home page" "$(page /)" "the first page is a file"
-expect "one item" "$(page /peptideos/bpc%20157?q=1)" "so is a page with a space and a selection"
-headers="$(page / -D - -o /dev/null -H 'accept-encoding: gzip')"
+expect "home page" "$(page /en)" "the first page is a file"
+expect "location: https://x-coach.app/pt?a=1" "$(page '/?a=1' -D - -o /dev/null -H 'accept-language: pt-BR,pt;q=0.9,en;q=0.8')" "a Portuguese browser goes to Portuguese (032/FR-005)"
+expect "location: https://x-coach.app/en" "$(page / -D - -o /dev/null -H 'accept-language: fr,pt;q=0.5')" "any other goes to English"
+expect "one item" "$(page /en/peptides/bpc%20157?q=1)" "so is a page with a space and a selection"
+headers="$(page /en -D - -o /dev/null -H 'accept-encoding: gzip')"
 expect "content-encoding: gzip" "$headers" "it goes out compressed"
 expect "cache-control: no-cache" "$headers" "it is asked again each time"
 expect "x-frame-options: DENY" "$headers" "it has its protection headers"
 expect "x-robots-tag: noindex" "$(page /molecula/bpc -D -)" "a structure stays out of the searches"
-expect "content-type: application/json" "$(page /busca.json -D -)" "the index of the search is a file"
+expect "content-type: application/json" "$(page /en/busca.json -D -)" "the index of the search is a file"
 expect "new" "$(page /_next/static/chunks/new.js)" "the scripts of this version are files"
 expect "immutable" "$(page /_next/static/chunks/old.js -D -)" "and the ones of the former version too"
 expect "png" "$(page /art/a.png)" "and the pictures"
@@ -168,7 +170,7 @@ expect "png" "$(page /art/a.png)" "and the pictures"
 [ "$(code /unknown)" = 502 ] || fail "only what has no file is asked to the site"
 [ "$(code /_next/static/../../pages/.state.json)" != 200 ] || fail "a path does not leave its directory"
 pass "what has no file goes to the site, and the state stays private"
-expect "200 200" "$(server bash -c 'cat > /tmp/many <<< "$(for _ in $(seq 200); do echo "url = https://x-coach.app/"; echo "output = /dev/null"; done)"
+expect "200 200" "$(server bash -c 'cat > /tmp/many <<< "$(for _ in $(seq 200); do echo "url = https://x-coach.app/en"; echo "output = /dev/null"; done)"
   curl -s --cacert /etc/letsencrypt/live/x-coach.app/fullchain.pem --resolve x-coach.app:443:127.0.0.1 -K /tmp/many -w "%{http_code}\n" | sort | uniq -c | xargs')" "no limit cuts who opens many pages"
 server rm -rf /opt/fake /opt/xnurse/current /opt/xnurse/former /var/lib/xnurse-site/pages /etc/nginx/sites-enabled/x-coach.app.conf /etc/letsencrypt/live
 server systemctl reload nginx

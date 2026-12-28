@@ -13,9 +13,10 @@ import { DishFacts, ProfileToggle } from './meal-profile';
 import { AvoidedNotice } from './picker';
 import { SizeSlider } from './size-slider';
 import { firstMeal, type TableMeal } from './table-data';
+import { say } from '../../say';
 
 const keyFor = ({ slot }: TableMeal) => slot ?? 'none';
-const nameFor = ({ slot }: TableMeal) => (slot === null ? noMeal : mealNames[slot]);
+const nameFor = ({ slot }: TableMeal) => (slot === null ? say(noMeal) : mealNames[slot]);
 
 /** The energy and the macronutrients of the diary of a day, and its target. */
 type DayTotals = {
@@ -23,7 +24,7 @@ type DayTotals = {
   readonly target: Record<Macro, number> | null;
 };
 
-const sizeText = (size: number) => `${formatNumber(size * 100, 0)}% da porção`;
+const sizeText = (size: number) => `${formatNumber(size * 100, 0)}${say('% da porção')}`;
 
 /**
  * The meals of a day, one at a time on the plate (029/FR-016). The ring is the energy of the
@@ -91,7 +92,7 @@ export function MealTable({
       {meals.length < 2 || stripped ? null : (
         <Chips
           quiet
-          legend="Refeição no prato"
+          legend={say('Refeição no prato')}
           name="table-slot"
           value={keyFor(shown)}
           onChange={(key) => { onPick(key); setChosen(null); }}
@@ -119,7 +120,7 @@ export function MealTable({
             most={2}
             step={0.1}
             text={sizeText(size)}
-            stepName="um décimo"
+            stepName={say('um décimo')}
             testId="meal-table-size"
             onSize={(value) => setSized({ of: plate, size: value })}
           />
@@ -135,12 +136,12 @@ export function MealTable({
             {name === null ? null : <p className="text-sm font-medium">{nameFor(shown)}</p>}
             <p className="mt-1 text-lg tabular-nums">
               <span className="font-semibold">{`${formatNumber(shown.calories, 0)} kcal`}</span>
-              {target === null ? null : <span className="text-sm text-muted">{` · ${formatNumber((shown.calories / target) * 100, 0)}% da meta do dia`}</span>}
+              {target === null ? null : <span className="text-sm text-muted">{` · ${formatNumber((shown.calories / target) * 100, 0)}${say('% da meta do dia')}`}</span>}
             </p>
             {ahead ? (
               <p className="text-sm text-muted" data-testid="meal-table-after" aria-live="polite">
-                {`${sizeText(size)}. O dia vai a ${formatNumber(energy + shown.calories, 0)}${target === null ? '' : ` de ${formatNumber(target, 0)}`} kcal${
-                  target === null || Math.round(energy + shown.calories - target) <= 0 ? '' : `, passa ${formatNumber(energy + shown.calories - target, 0)} kcal`}`}
+                {`${sizeText(size)}${say('. O dia vai a ')}${formatNumber(energy + shown.calories, 0)}${target === null ? '' : ` de ${formatNumber(target, 0)}`} kcal${
+                  target === null || Math.round(energy + shown.calories - target) <= 0 ? '' : `${say(', passa ')}${formatNumber(energy + shown.calories - target, 0)} kcal`}`}
               </p>
             ) : null}
           </div>
@@ -150,10 +151,10 @@ export function MealTable({
           <p className="min-h-10 text-sm text-muted" aria-live="polite" data-testid="meal-table-food">
             {up.length === 0
               ? shown.portions.map(({ food }) => food.name).join(', ')
-              : `${chosen}: ${formatNumber(up.reduce((total, { grams }) => total + grams, 0), 0)} g, ${of('calories')} kcal · P ${of('protein')} g · C ${of('carbohydrate')} g · G ${of('fat')} g`}
+              : `${chosen}: ${formatNumber(up.reduce((total, { grams }) => total + grams, 0), 0)} g, ${of('calories')}${say(' kcal · P ')}${of('protein')}${say(' g · C ')}${of('carbohydrate')}${say(' g · G ')}${of('fat')} g`}
           </p>
           <AvoidedNotice foods={shown.portions.map(({ food }) => food)} />
-          {shown.gone.length === 0 ? null : <p className="text-sm text-warning">{`Fora do catálogo: ${shown.gone.join(', ')}.`}</p>}
+          {shown.gone.length === 0 ? null : <p className="text-sm text-warning">{`${say('Fora do catálogo: ')}${shown.gone.join(', ')}.`}</p>}
         </div>
       </div>
       {below?.(shown)}

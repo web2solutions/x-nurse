@@ -1,12 +1,21 @@
 import { describe, expect, test } from 'bun:test';
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { StackSummary } from '@x-nurse/contracts';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import { HandlingStates } from './components/handling-states';
+import { SiteLocaleProvider } from './components/site-locale-provider';
 import { presentGuideScalar } from './components/guide-value';
 import { shareOf, unitSuffix } from './lib/daily-reference';
 import { buildSearchIndex } from './lib/search';
 import { narrowStacks, readStackQuery, unrated } from './lib/stack-list';
+
+function inPortuguese(view: ReactNode): ReactNode {
+  return createElement(
+    SiteLocaleProvider,
+    { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+  );
+}
 
 describe('024/FR-006 published catalog values', () => {
   test('024/T-007 024/AC-006.2 preserves malformed values and separates absent data from zero', () => {
@@ -79,7 +88,7 @@ describe('024/FR-006 published catalog values', () => {
       maxDays: null,
     };
     const render = (values: Partial<typeof blank>) => renderToStaticMarkup(
-      createElement(HandlingStates, { ...blank, ...values }),
+      inPortuguese(createElement(HandlingStates, { ...blank, ...values })),
     );
     const notes = render({ aside: 'Leia o rótulo.' });
     expect(notes).toContain('Leia o rótulo.');

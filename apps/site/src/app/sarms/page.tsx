@@ -3,7 +3,9 @@ import { pageMeta } from '../../lib/seo';
 import { CatalogPage } from '../../components/catalog-page';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta('SARMs', '/sarms');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('SARMs', '/sarms');
+}
 
 export default function Page() {
   return <CatalogPage type="SARM" />;

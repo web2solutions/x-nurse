@@ -2,8 +2,11 @@ import type { ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import Link from './page-link';
+import { siteNumber, siteSay } from '../lib/site-say';
 import { publishedArticles, publishedNews } from '../lib/editorial';
 import type { DomainKind, HomeDomain } from '../lib/home-domains';
+import { requestLocale } from '../lib/site-request-locale';
+import SiteLocale from '../lib/site-locale';
 import { RoleEmblem } from './home-art';
 
 type OpenPage = {
@@ -85,51 +88,54 @@ const articleArt = (
 /** Every other public page, sold by what the visitor does there (005/FR-027). */
 export async function OpenPages({ domains }: { domains: HomeDomain[] }) {
   // 005/FR-002: a page without published content is never linked.
-  const [articles, news] = await Promise.all([publishedArticles(), publishedNews()]);
+  const [articles, news, locale] = await Promise.all([
+    publishedArticles(), publishedNews(), requestLocale(),
+  ]);
+  const publicHref = (path: string) => SiteLocale.publicPath(locale, path);
   const counted = (kind: DomainKind, page: (total: ReactNode) => OpenPage): OpenPage[] => domains
     .filter((domain) => domain.kind === kind)
     .map((domain) => page(
-      <span data-live-count={kind}>{`${domain.count.toLocaleString('pt-BR')} ${domain.unit}`}</span>,
+      <span data-live-count={kind}>{`${siteNumber(locale, domain.count)} ${siteSay(locale, domain.unit)}`}</span>,
     ));
   const comparable = domains.some(({ kind }) => kind === 'peptide');
   const pages: OpenPage[] = [
     {
-      href: '/calculadoras',
-      title: 'Calculadoras',
-      text: 'Concentração, seringa U-100, conversão de unidades, data de descarte e meia-vida. O desenho muda junto com os seus números.',
+      href: publicHref('/calculadoras'),
+      title: siteSay(locale, 'Calculadoras'),
+      text: siteSay(locale, 'Concentração, seringa U-100, conversão de unidades, data de descarte e meia-vida. O desenho muda junto com os seus números.'),
       tone: 'text-accent',
       art: calculatorArt,
       wide: true,
     },
     ...counted('food', (total) => ({
-      href: '/alimentos', title: 'Alimentos', text: <>{total} com a composição por 100 g.</>, tone: 'text-success', art: <RoleEmblem role="nutrition" className={artClass} />,
+      href: publicHref('/alimentos'), title: siteSay(locale, 'Alimentos'), text: <>{total} {siteSay(locale, 'com a composição por 100 g.')}</>, tone: 'text-success', art: <RoleEmblem role="nutrition" className={artClass} />,
     })),
     ...counted('exercise', (total) => ({
-      href: '/exercicios', title: 'Exercícios', text: <>{total} para montar o seu treino.</>, tone: 'text-accent', art: <RoleEmblem role="training" className={artClass} />,
+      href: publicHref('/exercicios'), title: siteSay(locale, 'Exercícios'), text: <>{total} {siteSay(locale, 'para montar o seu treino.')}</>, tone: 'text-accent', art: <RoleEmblem role="training" className={artClass} />,
     })),
     ...counted('program', (total) => ({
-      href: '/programas', title: 'Programas', text: <>{total} de treino, dia a dia, prontos para abrir.</>, tone: 'text-performance', art: <RoleEmblem role="performance" className={artClass} />,
+      href: publicHref('/programas'), title: siteSay(locale, 'Programas'), text: <>{total} {siteSay(locale, 'de treino, dia a dia, prontos para abrir.')}</>, tone: 'text-performance', art: <RoleEmblem role="performance" className={artClass} />,
     })),
     ...(comparable ? [{
-      href: '/peptideos', title: 'Comparador', text: 'Marque até quatro fichas e veja lado a lado.', tone: 'text-info', art: compareArt,
+      href: publicHref('/peptideos'), title: siteSay(locale, 'Comparador'), text: siteSay(locale, 'Marque até quatro fichas e veja lado a lado.'), tone: 'text-info', art: compareArt,
     }] : []),
     {
-      href: '/guia/reconstituicao', title: 'Guia de reconstituição', text: 'O preparo ilustrado, passo a passo.', tone: 'text-warning', art: guideArt,
+      href: publicHref('/guia/reconstituicao'), title: siteSay(locale, 'Guia de reconstituição'), text: siteSay(locale, 'O preparo ilustrado, passo a passo.'), tone: 'text-warning', art: guideArt,
     },
     {
-      href: '/glossario', title: 'Glossário', text: 'Os termos das fichas em linguagem simples.', tone: 'text-info', art: glossaryArt,
+      href: publicHref('/glossario'), title: siteSay(locale, 'Glossário'), text: siteSay(locale, 'Os termos das fichas em linguagem simples.'), tone: 'text-info', art: glossaryArt,
     },
     ...(articles.length ? [{
-      href: '/guia', title: 'Guia', text: 'Artigos da equipe para ler com calma.', tone: 'text-success', art: articleArt,
+      href: publicHref('/guia'), title: siteSay(locale, 'Guia'), text: siteSay(locale, 'Artigos da equipe para ler com calma.'), tone: 'text-success', art: articleArt,
     }] : []),
     ...(news.length ? [{
-      href: '/noticias', title: 'Notícias', text: 'O que há de novo, com a fonte de cada item.', tone: 'text-accent', art: newsArt,
+      href: publicHref('/noticias'), title: siteSay(locale, 'Notícias'), text: siteSay(locale, 'O que há de novo, com a fonte de cada item.'), tone: 'text-accent', art: newsArt,
     }] : []),
   ];
   return (
     <section aria-labelledby="paginas-titulo" data-home-pages className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-24">
-      <h2 id="paginas-titulo" className="public-display text-2xl tracking-tight sm:text-4xl">Abra e use agora.</h2>
-      <p className="mt-4 max-w-2xl text-muted">Calcule, compare e aprenda direto no navegador, de graça.</p>
+      <h2 id="paginas-titulo" className="public-display text-2xl tracking-tight sm:text-4xl">{siteSay(locale, 'Abra e use agora.')}</h2>
+      <p className="mt-4 max-w-2xl text-muted">{siteSay(locale, 'Calcule, compare e aprenda direto no navegador, de graça.')}</p>
       <ul className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4">
         {pages.map(({
           href, title, text, tone, art, wide,

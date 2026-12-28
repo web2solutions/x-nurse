@@ -8,6 +8,7 @@ import {
 import {
   AuthLayout, Button, Field, Logo, MaskedInput,
 } from '@x-nurse/ui';
+import AppearanceControl from '@x-nurse/ui/appearance';
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
 import { BrandArt } from '../art';
@@ -17,6 +18,8 @@ import { useSession } from '../session';
 import { GoogleSignIn } from '../google-sign-in';
 import { SystemStatus } from '../system-status';
 import ReturnPath from '../return-path';
+import { LanguageSelector } from '../locale';
+import { say } from '../say';
 
 /** Brand block of the split auth screen: logo plus the lab composition that fills the
  * left panel. */
@@ -31,13 +34,13 @@ function AuthBrand() {
 
 function Aside() {
   const items = [
-    [<Package key="i" />, 'Estoque com validade e quanto resta em cada frasco'],
-    [<CalendarCheck key="i" />, 'Agenda de doses do grupo, com lembretes'],
-    [<ShieldCheck key="i" />, 'Dados de saúde cifrados por grupo'],
+    [<Package key="i" />, say('Estoque com validade e quanto resta em cada frasco')],
+    [<CalendarCheck key="i" />, say('Agenda de doses do grupo, com lembretes')],
+    [<ShieldCheck key="i" />, say('Dados de saúde cifrados por grupo')],
   ] as const;
   return (
     <div className="max-w-md space-y-6">
-      <p className="text-3xl font-semibold leading-tight tracking-tight">Organize o protocolo do seu grupo <span className="text-primary">sem planilha.</span></p>
+      <p className="text-3xl font-semibold leading-tight tracking-tight">{say('Organize o protocolo do seu grupo')} <span className="text-primary">{say('sem planilha.')}</span></p>
       <ul className="space-y-3">
         {items.map(([icon, text]) => <li key={text} className="flex items-center gap-3 text-sm text-muted"><span className="rounded-md bg-primary/10 p-1.5 text-primary [&_svg]:size-4">{icon}</span>{text}</li>)}
       </ul>
@@ -56,8 +59,12 @@ export function Shell({
 }) {
   return (
     <AuthLayout brand={<AuthBrand />} aside={aside}>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-1 text-sm text-muted">{description}</p>
+      <div className="mb-4 flex items-center justify-end gap-2">
+        <LanguageSelector />
+        <AppearanceControl inline />
+      </div>
+      <h1 className="text-2xl font-semibold tracking-tight">{say(title)}</h1>
+      <p className="mt-1 text-sm text-muted">{say(description)}</p>
       <div className="mt-8 space-y-5">{children}</div>
       <p className="mt-8 text-center text-sm text-muted">{footer}</p>
     </AuthLayout>
@@ -67,7 +74,7 @@ export function Shell({
 export function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: string; children?: ReactNode }) {
   const color = tone === 'success' ? 'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger';
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border p-4 text-sm ${color}`}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={`${'rounded-lg border p-4 text-sm '}${color}`}>
       <p className="flex items-center gap-2 font-medium"><MailCheck className="size-4" aria-hidden />{title}</p>
       {children ? <p className="mt-1 text-muted">{children}</p> : null}
     </div>
@@ -117,26 +124,26 @@ export function SignInPage() {
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
       const messages: Record<string, string> = {
-        confirmation_required: 'Confirme seu e-mail antes de entrar. Enviamos um novo link.',
-        invalid_credentials: 'E-mail ou senha incorretos.',
-        rate_limited: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.',
+        confirmation_required: say('Confirme seu e-mail antes de entrar. Enviamos um novo link.'),
+        invalid_credentials: say('E-mail ou senha incorretos.'),
+        rate_limited: say('Muitas tentativas. Aguarde 15 minutos e tente de novo.'),
       };
-      setError(messages[code] ?? 'Não foi possível entrar. Tente de novo.');
+      setError(messages[code] ?? say('Não foi possível entrar. Tente de novo.'));
     } finally {
       setBusy(false);
     }
   };
   return (
-    <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to={destination === ReturnPath.home ? '/criar-conta' : `/criar-conta?retorno=${encodeURIComponent(destination)}`} className="text-primary hover:underline">Criar conta grátis</Link></>}>
+    <Shell title={say('Entrar')} description={say('Bem-vindo de volta.')} footer={<>{say('Ainda não tem conta?')} <Link to={destination === ReturnPath.home ? '/criar-conta' : `${'/criar-conta?retorno='}${encodeURIComponent(destination)}`} className="text-primary hover:underline">{say('Criar conta grátis')}</Link></>}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} defaultValue={login?.email} />}</Field>
-        <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" defaultValue={login?.password} />}</Field>
-        {login ? <p className="text-xs text-muted">A conta de demonstração já está preenchida.</p> : null}
-        {error ? <Notice tone="danger" title={error} /> : null}
-        <Button type="submit" className="w-full" disabled={busy}>Entrar</Button>
+        <Field label={say('E-mail')}>{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} defaultValue={login?.email} />}</Field>
+        <Field label={say('Senha')}>{(id) => <Password id={id} autoComplete="current-password" defaultValue={login?.password} />}</Field>
+        {login ? <p className="text-xs text-muted">{say('A conta de demonstração já está preenchida.')}</p> : null}
+        {error ? <Notice tone={'danger'} title={error} /> : null}
+        <Button type="submit" className="w-full" disabled={busy}>{say('Entrar')}</Button>
         <GoogleSignIn
           disabled={busy}
-          onError={() => setError('Não foi possível entrar com o Google. Tente de novo.')}
+          onError={() => setError(say('Não foi possível entrar com o Google. Tente de novo.'))}
           onToken={(idToken) => {
             setBusy(true);
             setError(null);
@@ -149,12 +156,12 @@ export function SignInPage() {
             }, (failure: unknown) => {
               const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
               setError(code === 'rate_limited'
-                ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.'
-                : 'Não foi possível entrar com o Google. Tente de novo.');
+                ? say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')
+                : say('Não foi possível entrar com o Google. Tente de novo.'));
             }).finally(() => setBusy(false));
           }}
         />
-        <p className="text-center text-sm"><Link to="/esqueci-a-senha" className="text-primary hover:underline">Esqueci minha senha</Link></p>
+        <p className="text-center text-sm"><Link to="/esqueci-a-senha" className="text-primary hover:underline">{say('Esqueci minha senha')}</Link></p>
       </form>
       <SystemStatus />
     </Shell>
@@ -206,15 +213,15 @@ export function SignUpPage() {
     } catch (failure) {
       const fields = failure instanceof ApiFailure ? failure.fields : [];
       const code = failure instanceof ApiFailure ? failure.code : '';
-      let message = 'Não foi possível criar a conta. Tente de novo.';
+      let message = say('Não foi possível criar a conta. Tente de novo.');
       if (code === 'rate_limited') {
-        message = 'Muitas tentativas. Aguarde 15 minutos e tente de novo.';
+        message = say('Muitas tentativas. Aguarde 15 minutos e tente de novo.');
       } else if (code === 'password_breached') {
-        message = 'Esta senha é muito comum. Escolha uma frase longa e única.';
+        message = say('Esta senha é muito comum. Escolha uma frase longa e única.');
       } else if (fields.includes('password')) {
-        message = 'A senha precisa ter de 12 a 128 caracteres.';
+        message = say('A senha precisa ter de 12 a 128 caracteres.');
       } else if (fields.includes('email')) {
-        message = 'Informe um e-mail válido.';
+        message = say('Informe um e-mail válido.');
       }
       setError(message);
     } finally {
@@ -222,25 +229,25 @@ export function SignUpPage() {
     }
   };
   return (
-    <Shell title="Criar conta" description="Grátis, sem cartão. Você cria seu grupo em seguida." footer={<>Já tem conta? <Link to={destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination)} className="text-primary hover:underline">Entrar</Link></>}>
+    <Shell title={say('Criar conta')} description={say('Grátis, sem cartão. Você cria seu grupo em seguida.')} footer={<>{say('Já tem conta?')} <Link to={destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination)} className="text-primary hover:underline">{say('Entrar')}</Link></>}>
       {sent ? (
-        <Notice tone="success" title="Verifique seu e-mail">Enviamos um link de confirmação. Ele vale por 24 horas.</Notice>
+        <Notice tone={'success'} title={say('Verifique seu e-mail')}>{say('Enviamos um link de confirmação. Ele vale por 24 horas.')}</Notice>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           {referral ? (
             <p data-testid="referral-note" className="rounded-lg border border-border bg-card p-3 text-sm text-muted">
-              Você chegou pelo convite <span className="font-mono text-foreground">{referral}</span>.
+              {say('Você chegou pelo convite')} <span className="font-mono text-foreground">{referral}</span>.
             </p>
           ) : null}
-          <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
-          <Field label="Senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
+          <Field label={say('E-mail')}>{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
+          <Field label={say('Senha')} hint={say('De 12 a 128 caracteres. Frases longas são mais fortes.')}>{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
           <PasswordStrengthMeter password={password} />
           <label className="flex items-start gap-2 text-sm text-muted">
             <input type="checkbox" required className="mt-0.5 size-4 accent-[var(--color-primary)]" />
-            <span>Li e aceito os termos e a política de privacidade.</span>
+            <span>{say('Li e aceito os termos e a política de privacidade.')}</span>
           </label>
-          {error ? <Notice tone="danger" title={error} /> : null}
-          <Button type="submit" className="w-full" disabled={busy}>Criar conta</Button>
+          {error ? <Notice tone={'danger'} title={error} /> : null}
+          <Button type="submit" className="w-full" disabled={busy}>{say('Criar conta')}</Button>
         </form>
       )}
     </Shell>
@@ -261,21 +268,21 @@ export function ForgotPasswordPage() {
       setSent(true);
     } catch (failure) {
       setError(failure instanceof ApiFailure && failure.code === 'rate_limited'
-        ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.'
-        : 'Não foi possível enviar o link. Tente de novo.');
+        ? say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')
+        : say('Não foi possível enviar o link. Tente de novo.'));
     } finally {
       setBusy(false);
     }
   };
   return (
-    <Shell title="Recuperar senha" description="Enviaremos um link para o seu e-mail." footer={<>Lembrou a senha? <Link to="/entrar" className="text-primary hover:underline">Entrar</Link></>}>
+    <Shell title={say('Recuperar senha')} description={say('Enviaremos um link para o seu e-mail.')} footer={<>{say('Lembrou a senha?')} <Link to="/entrar" className="text-primary hover:underline">{say('Entrar')}</Link></>}>
       {sent ? (
-        <Notice tone="success" title="Verifique seu e-mail">Se este e-mail tiver uma conta, enviamos um link para definir uma nova senha. Ele vale por 1 hora.</Notice>
+        <Notice tone={'success'} title={say('Verifique seu e-mail')}>{say('Se este e-mail tiver uma conta, enviamos um link para definir uma nova senha. Ele vale por 1 hora.')}</Notice>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
-          {error ? <Notice tone="danger" title={error} /> : null}
-          <Button type="submit" className="w-full" disabled={busy}>Enviar link</Button>
+          <Field label={say('E-mail')}>{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
+          {error ? <Notice tone={'danger'} title={error} /> : null}
+          <Button type="submit" className="w-full" disabled={busy}>{say('Enviar link')}</Button>
         </form>
       )}
     </Shell>
@@ -308,31 +315,31 @@ export function ResetPasswordPage() {
       if (failure instanceof ApiFailure && failure.code === 'invalid_token') {
         setError('invalid_token');
       } else if (failure instanceof ApiFailure && failure.code === 'rate_limited') {
-        setError('Muitas tentativas. Aguarde 15 minutos e tente de novo.');
+        setError(say('Muitas tentativas. Aguarde 15 minutos e tente de novo.'));
       } else if (failure instanceof ApiFailure && failure.code === 'password_breached') {
-        setError('Esta senha é muito comum. Escolha uma frase longa e única.');
+        setError(say('Esta senha é muito comum. Escolha uma frase longa e única.'));
       } else if (failure instanceof ApiFailure && failure.fields.includes('password')) {
-        setError('A senha precisa ter de 12 a 128 caracteres.');
+        setError(say('A senha precisa ter de 12 a 128 caracteres.'));
       } else {
-        setError('Não foi possível alterar a senha. Tente de novo.');
+        setError(say('Não foi possível alterar a senha. Tente de novo.'));
       }
     } finally {
       setBusy(false);
     }
   };
   return (
-    <Shell title="Definir nova senha" description="Escolha uma senha nova para a sua conta." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+    <Shell title={say('Definir nova senha')} description={say('Escolha uma senha nova para a sua conta.')} footer={<Link to="/entrar" className="text-primary hover:underline">{say('Ir para entrar')}</Link>}>
       {done ? (
-        <Notice tone="success" title="Senha alterada">Suas sessões anteriores terminaram. Entre com a nova senha.</Notice>
+        <Notice tone={'success'} title={say('Senha alterada')}>{say('Suas sessões anteriores terminaram. Entre com a nova senha.')}</Notice>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Nova senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
+          <Field label={say('Nova senha')} hint={say('De 12 a 128 caracteres. Frases longas são mais fortes.')}>{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
           <PasswordStrengthMeter password={password} />
           {error === 'invalid_token' ? (
-            <Notice tone="danger" title="Link inválido ou expirado">Peça um novo link em <Link to="/esqueci-a-senha" className="underline">recuperar senha</Link>.</Notice>
+            <Notice tone={'danger'} title={say('Link inválido ou expirado')}>{say('Peça um novo link em')} <Link to="/esqueci-a-senha" className="underline">{say('recuperar senha')}</Link>.</Notice>
           ) : null}
-          {error && error !== 'invalid_token' ? <Notice tone="danger" title={error} /> : null}
-          <Button type="submit" className="w-full" disabled={busy}>Alterar senha</Button>
+          {error && error !== 'invalid_token' ? <Notice tone={'danger'} title={error} /> : null}
+          <Button type="submit" className="w-full" disabled={busy}>{say('Alterar senha')}</Button>
         </form>
       )}
     </Shell>
@@ -356,16 +363,16 @@ export function ConfirmEmailChangePage() {
     });
   }, []);
   return (
-    <Shell title="Confirmar novo e-mail" description="O endereço novo só vale depois deste passo." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+    <Shell title={say('Confirmar novo e-mail')} description={say('O endereço novo só vale depois deste passo.')} footer={<Link to="/entrar" className="text-primary hover:underline">{say('Ir para entrar')}</Link>}>
       {result === 'checking' ? (
         <p role="status" className="flex items-center gap-2 text-sm text-subtle">
           <Loader2 className="size-4 animate-spin text-primary" aria-hidden />
-          Confirmando…
+          {say('Confirmando…')}
         </p>
       ) : null}
-      {result === 'changed' ? <Notice tone="success" title="E-mail alterado">Entre com o endereço novo.</Notice> : null}
-      {result === 'limited' ? <Notice tone="danger" title="Muitas tentativas. Aguarde 15 minutos e tente de novo." /> : null}
-      {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Peça a troca de e-mail de novo nas configurações.</Notice> : null}
+      {result === 'changed' ? <Notice tone={'success'} title={say('E-mail alterado')}>{say('Entre com o endereço novo.')}</Notice> : null}
+      {result === 'limited' ? <Notice tone={'danger'} title={say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')} /> : null}
+      {result === 'rejected' ? <Notice tone={'danger'} title={say('Link inválido ou expirado')}>{say('Peça a troca de e-mail de novo nas configurações.')}</Notice> : null}
     </Shell>
   );
 }
@@ -387,16 +394,16 @@ export function ConfirmPage() {
   const destination = rememberedReturn('');
   const entrar = destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination);
   return (
-    <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to={entrar} className="text-primary hover:underline">Ir para entrar</Link>}>
+    <Shell title={say('Confirmar e-mail')} description={say('Último passo antes de entrar.')} footer={<Link to={entrar} className="text-primary hover:underline">{say('Ir para entrar')}</Link>}>
       {result === 'checking' ? (
         <p role="status" className="flex items-center gap-2 text-sm text-subtle">
           <Loader2 className="size-4 animate-spin text-primary" aria-hidden />
-          Confirmando…
+          {say('Confirmando…')}
         </p>
       ) : null}
-      {result === 'confirmed' ? <Notice tone="success" title="E-mail confirmado">Agora você já pode entrar.</Notice> : null}
-      {result === 'limited' ? <Notice tone="danger" title="Muitas tentativas. Aguarde 15 minutos e tente de novo." /> : null}
-      {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Entre com seu e-mail e senha para receber um novo link.</Notice> : null}
+      {result === 'confirmed' ? <Notice tone={'success'} title={say('E-mail confirmado')}>{say('Agora você já pode entrar.')}</Notice> : null}
+      {result === 'limited' ? <Notice tone={'danger'} title={say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')} /> : null}
+      {result === 'rejected' ? <Notice tone={'danger'} title={say('Link inválido ou expirado')}>{say('Entre com seu e-mail e senha para receber um novo link.')}</Notice> : null}
     </Shell>
   );
 }
@@ -426,25 +433,25 @@ export function DeletionConfirmPage() {
   };
   return (
     <Shell
-      title={member ? `Excluir membro ${member}` : 'Excluir sua conta'}
-      description={member ? `O suporte registrou um pedido para excluir o membro ${member} do seu grupo.` : 'O suporte registrou um pedido para excluir sua conta.'}
-      footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}
+      title={member ? `${say('Excluir membro ')}${member}` : say('Excluir sua conta')}
+      description={member ? `${say('O suporte registrou um pedido para excluir o membro ')}${member}${say(' do seu grupo.')}` : say('O suporte registrou um pedido para excluir sua conta.')}
+      footer={<Link to="/entrar" className="text-primary hover:underline">{say('Ir para entrar')}</Link>}
     >
       {result === 'idle' || result === 'sending' ? (
         <>
           <p className="text-sm text-muted">
             {member
-              ? 'Se foi você quem pediu, confirme abaixo. Depois disso o suporte conclui a exclusão do membro, que não pode ser desfeita. Se você não pediu, feche esta página: nada será excluído.'
-              : 'Se foi você quem pediu, confirme abaixo. Depois disso o suporte conclui a exclusão, que não pode ser desfeita. Se você não pediu, feche esta página: nada será excluído.'}
+              ? say('Se foi você quem pediu, confirme abaixo. Depois disso o suporte conclui a exclusão do membro, que não pode ser desfeita. Se você não pediu, feche esta página: nada será excluído.')
+              : say('Se foi você quem pediu, confirme abaixo. Depois disso o suporte conclui a exclusão, que não pode ser desfeita. Se você não pediu, feche esta página: nada será excluído.')}
           </p>
           <Button variant="destructive" className="w-full" disabled={result === 'sending' || token === ''} onClick={confirm}>
-            {member ? `Confirmar exclusão de ${member}` : 'Confirmar exclusão da conta'}
+            {member ? `${say('Confirmar exclusão de')} ${member}` : say('Confirmar exclusão da conta')}
           </Button>
         </>
       ) : null}
-      {result === 'confirmed' ? <Notice tone="success" title="Pedido confirmado">{member ? `O suporte vai concluir a exclusão de ${member}.` : 'O suporte vai concluir a exclusão da sua conta.'}</Notice> : null}
-      {result === 'limited' ? <Notice tone="danger" title="Muitas tentativas. Aguarde 15 minutos e tente de novo." /> : null}
-      {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Peça ao suporte um novo pedido de exclusão.</Notice> : null}
+      {result === 'confirmed' ? <Notice tone={'success'} title={say('Pedido confirmado')}>{member ? `${say('O suporte vai concluir a exclusão de')} ${member}.` : say('O suporte vai concluir a exclusão da sua conta.')}</Notice> : null}
+      {result === 'limited' ? <Notice tone={'danger'} title={say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')} /> : null}
+      {result === 'rejected' ? <Notice tone={'danger'} title={say('Link inválido ou expirado')}>{say('Peça ao suporte um novo pedido de exclusão.')}</Notice> : null}
     </Shell>
   );
 }

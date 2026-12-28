@@ -5,6 +5,7 @@ import { api } from '../../api';
 import { refOf } from './amounts';
 import type { Saved } from './use-nutrition';
 import { withheldFoods } from './withheld';
+import { say } from '../../say';
 
 const labelKeys = [
   'calories', 'protein', 'carbohydrate', 'fat', 'fiber', 'sodium', 'calcium',
@@ -53,7 +54,7 @@ export async function keepOwnFood(
   return {
     food,
     saved: {
-      text: `${food.name} salvo em Meus alimentos`,
+      text: `${food.name} ${say('salvo em Meus alimentos')}`,
       undo: async (bearer) => {
         if (before === null) {
           await erase(bearer, food.ownFoodId!);
@@ -75,10 +76,10 @@ export async function keepOwnFood(
  * change their mind.
  */
 export const dropOwnFood = (food: ShelfFood): Saved => ({
-  text: `${food.name} excluído`,
+  text: `${food.name} ${say('excluído')}`,
   later: {
     id: food.ownFoodId!,
-    refused: `${food.name} não foi excluído. Tente de novo.`,
+    refused: `${food.name} ${say('não foi excluído. Tente de novo.')}`,
     write: (token, leaving) => erase(token, food.ownFoodId!, leaving),
   },
 });
@@ -92,7 +93,7 @@ export async function keepMeasure(
 ): Promise<Saved> {
   const { id } = await api.addFoodMeasure(token, { ...refOf(food), label, grams });
   return {
-    text: `${label} salva em ${food.name}`,
+    text: `${label} ${say('salva em')} ${food.name}`,
     undo: (bearer) => api.deleteFoodMeasure(bearer, id!),
   };
 }
@@ -105,7 +106,7 @@ export async function dropMeasure(
 ): Promise<Saved> {
   await api.deleteFoodMeasure(token, id!);
   return {
-    text: `${label} excluída`,
+    text: `${label} ${say('excluída')}`,
     undo: async (bearer) => { await api.addFoodMeasure(bearer, { ...refOf(food), label, grams }); },
   };
 }
@@ -118,7 +119,7 @@ export async function markAvoided(
 ): Promise<Saved> {
   await api.setAvoidedFood(token, { ...refOf(food), avoided });
   return {
-    text: `${food.name} ${avoided ? 'entrou nos' : 'saiu dos'} alimentos a evitar`,
+    text: `${food.name} ${avoided ? say('entrou nos') : say('saiu dos')} ${say('alimentos a evitar')}`,
     undo: (bearer) => api.setAvoidedFood(bearer, { ...refOf(food), avoided: !avoided }),
   };
 }

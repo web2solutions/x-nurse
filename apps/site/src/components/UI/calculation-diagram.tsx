@@ -1,14 +1,21 @@
+'use client';
+
+import { useSiteNumber, useSiteSay } from '../site-locale-provider';
+
 /** A visual explanation of the existing local arithmetic, never a dose recommendation. */
 export function CalculationDiagram({
   mass, water, concentration, flow = 'row',
 }: {
   mass: number; water: number; concentration: number; flow?: 'row' | 'column';
 }) {
-  const format = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const say = useSiteSay();
+  const number = useSiteNumber();
+
+  const format = (value: number) => number(value, 2);
   const fill = Math.min(1, Math.max(0.15, water / 3));
   const liquidHeight = 10 + fill * 16;
   const liquidY = 112 - liquidHeight;
-  const label = `${format(mass)} mg divididos por ${format(water)} mL resultam em ${format(concentration)} mg/mL`;
+  const label = `${format(mass)} mg ${say('divididos por')} ${format(water)} mL ${say('resultam em')} ${format(concentration)} mg/mL`;
   const vial = (
     <g stroke="currentColor" fill="var(--color-surface)" strokeWidth="2">
       <path d="M45 27h40v15H45zM49 42h32v13l9 15v43a7 7 0 0 1-7 7H47a7 7 0 0 1-7-7V70l9-15z" />
@@ -26,7 +33,7 @@ export function CalculationDiagram({
   );
   const caption = (
     <figcaption className="text-center text-xs leading-relaxed text-muted">
-      Massa do frasco ÷ volume de água = concentração da solução
+      {say('Massa do frasco ÷ volume de água = concentração da solução')}
     </figcaption>
   );
   if (flow === 'column') {

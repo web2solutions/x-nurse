@@ -5,6 +5,7 @@ import { cn } from '@x-nurse/ui';
 import { formatNumber } from '../../format';
 import { diaryStrip, energyStrip, limitStrip } from './diet-text';
 import { FoodThumb } from './food-thumb';
+import { say } from '../../say';
 
 /** One measure of the day against its goal: the number, the bar, and the same in a sentence. */
 function Measure({
@@ -22,7 +23,7 @@ function Measure({
       <p className="text-sm text-muted">{title}</p>
       <p className="tabular-nums">
         <span className="text-2xl font-bold tracking-tight">{amount === null ? '—' : formatNumber(amount, 0)}</span>
-        <span className="text-sm text-muted">{goal === null ? ` ${unit}` : ` de ${formatNumber(goal, 0)} ${unit}`}</span>
+        <span className="text-sm text-muted">{goal === null ? ` ${unit}` : ` ${say('de')} ${formatNumber(goal, 0)} ${unit}`}</span>
       </p>
       {amount === null || goal === null || goal <= 0 ? null : (
         <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-elevated">
@@ -46,7 +47,7 @@ export function DietStrip({ day }: { day: DietDayView }) {
     <div className="space-y-2" data-testid="diet-day-strip">
       <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <li className="space-y-2 rounded-2xl border border-border bg-card p-4">
-          <p className="text-sm text-muted">O que você comeu hoje</p>
+          <p className="text-sm text-muted">{say('O que você comeu hoje')}</p>
           {day.leftOut.length === 0 ? null : (
             <span className="flex flex-wrap gap-1" aria-hidden>
               {day.leftOut.slice(0, 4).map(({ name }) => (
@@ -58,17 +59,17 @@ export function DietStrip({ day }: { day: DietDayView }) {
         </li>
         {day.dishes.length === 0 ? null : (
           <>
-            <Measure title="Energia do dia" amount={day.totals.calories} goal={day.target?.calories ?? null} unit="kcal" good={day.energy === 'fits'}>
+            <Measure title={say('Energia do dia')} amount={day.totals.calories} goal={day.target?.calories ?? null} unit="kcal" good={day.energy === 'fits'}>
               <p data-testid="diet-energy-strip">{energyStrip(day)}</p>
-              {day.target === null ? <Link className="text-primary-text underline underline-offset-4" to="/nutricao/avaliacao">Definir a meta</Link> : null}
+              {day.target === null ? <Link className="text-primary-text underline underline-offset-4" to="/nutricao/avaliacao">{say('Definir a meta')}</Link> : null}
             </Measure>
-            <Measure title="Proteína do dia" amount={day.totals.protein} goal={day.target?.protein ?? null} unit="g" good={day.proteinShort === null}>
+            <Measure title={say('Proteína do dia')} amount={day.totals.protein} goal={day.target?.protein ?? null} unit="g" good={day.proteinShort === null}>
               {day.proteinShort === null
-                ? <p>{day.target === null || day.totals.protein === null ? 'Sem meta para comparar.' : 'A proteína chega à meta.'}</p>
-                : <p data-testid="diet-protein-short">{`Faltam ${formatNumber(day.proteinShort)} g de proteína.`}</p>}
+                ? <p>{day.target === null || day.totals.protein === null ? say('Sem meta para comparar.') : say('A proteína chega à meta.')}</p>
+                : <p data-testid="diet-protein-short">{`${say('Faltam')} ${formatNumber(day.proteinShort)} ${say('g de proteína.')}`}</p>}
             </Measure>
             {limit === null ? null : (
-              <Measure title={sodium ? 'Limite de sódio' : 'Limite de carboidrato'} amount={measured?.amount ?? null} goal={measured?.ceiling ?? null} unit={sodium ? 'mg' : 'g'} good={day.limit.kind === 'fits'}>
+              <Measure title={sodium ? say('Limite de sódio') : say('Limite de carboidrato')} amount={measured?.amount ?? null} goal={measured?.ceiling ?? null} unit={sodium ? 'mg' : 'g'} good={day.limit.kind === 'fits'}>
                 <p data-testid="diet-limit-strip">{limit}</p>
               </Measure>
             )}
@@ -76,9 +77,9 @@ export function DietStrip({ day }: { day: DietDayView }) {
         )}
       </ul>
       <p className="text-sm text-muted">
-        {day.kind === 'training' ? 'Hoje vale o dia de treino.' : 'Hoje vale o dia de descanso.'}
-        {day.lowEnergyToday ? ' Hoje é um dia marcado de menor energia.' : null}
-        {day.menusInReview ? ' Os cardápios desta dieta estão em revisão.' : null}
+        {day.kind === 'training' ? say('Hoje vale o dia de treino.') : say('Hoje vale o dia de descanso.')}
+        {day.lowEnergyToday ? say(' Hoje é um dia marcado de menor energia.') : null}
+        {day.menusInReview ? say(' Os cardápios desta dieta estão em revisão.') : null}
       </p>
     </div>
   );

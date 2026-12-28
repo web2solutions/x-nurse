@@ -31,10 +31,10 @@ async function chooseAppearance(
   palette: (typeof palettes)[number],
   mode: (typeof modes)[number],
 ): Promise<void> {
-  const trigger = page.getByRole('button', { name: 'Appearance', exact: true });
+  const trigger = page.getByRole('button', { name: /^(Appearance|Aparência)$/u });
   await trigger.press('Enter');
-  await page.getByRole('combobox', { name: 'Palette', exact: true }).selectOption(palette);
-  await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption(mode);
+  await page.getByRole('combobox', { name: /^(Palette|Paleta)$/u }).selectOption(palette);
+  await page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u }).selectOption(mode);
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('data-palette', palette);
   await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
@@ -45,15 +45,15 @@ test('030/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member s
   await signUpCustomer(page, request);
   await expect(page).toHaveTitle('X-Coach');
   await page.setViewportSize({ width: 320, height: 720 });
-  const trigger = page.getByRole('button', { name: 'Appearance', exact: true });
+  const trigger = page.getByRole('button', { name: /^(Appearance|Aparência)$/u });
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-palette', 'blue');
   await expect(root).toHaveAttribute('data-mode', 'dark');
   const verify = async (palette: 'blue' | 'mint' | 'violet', mode: 'light' | 'dark') => {
     await trigger.press('Enter');
-    await page.getByRole('combobox', { name: 'Palette', exact: true }).selectOption(palette);
-    await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption(mode);
-    await expect(page.getByRole('combobox', { name: 'Appearance mode', exact: true })).toBeInViewport();
+    await page.getByRole('combobox', { name: /^(Palette|Paleta)$/u }).selectOption(palette);
+    await page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u }).selectOption(mode);
+    await expect(page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u })).toBeInViewport();
     const audit = await new AxeBuilder({ page })
       .include('.appearance-inline')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -61,7 +61,7 @@ test('030/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member s
     expect(audit.violations.map(({ id }) => id)).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
-    await page.reload();
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(root).toHaveAttribute('data-palette', palette);
     await expect(root).toHaveAttribute('data-mode', mode);
     await expect(page.locator('body')).toHaveCSS('color-scheme', mode);
@@ -99,15 +99,16 @@ test('030/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member s
   const options = page.locator('.appearance-options');
   await expect(options).toBeInViewport({ ratio: 1 });
   expect(await options.evaluate((panel) => panel.scrollWidth <= panel.clientWidth)).toBe(true);
-  await expect(options.getByRole('combobox', { name: 'Palette' })).toBeInViewport({ ratio: 1 });
-  await expect(options.getByRole('combobox', { name: 'Appearance mode' })).toBeInViewport({ ratio: 1 });
+  await expect(options.getByRole('combobox', { name: /^(Palette|Paleta)$/u })).toBeInViewport({ ratio: 1 });
+  await expect(options.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u })).toBeInViewport({ ratio: 1 });
 });
 
 test('030/T-002 AC-001.1 site and operator origins retain independent preferences', async ({ page }) => {
   test.slow();
   const verify = async (url: string) => {
-    await page.goto(url);
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveTitle(/X-Coach/iu);
+    await expect(page.getByRole('button', { name: /^(Appearance|Aparência)$/u })).toBeVisible({ timeout: 60_000 });
     const root = page.locator('html');
     await expect(root).toHaveAttribute('data-palette', 'blue');
     await expect(root).toHaveAttribute('data-mode', 'dark');
@@ -116,7 +117,8 @@ test('030/T-002 AC-001.1 site and operator origins retain independent preference
       mode: (typeof modes)[number],
     ) => {
       await chooseAppearance(page, palette, mode);
-      await page.reload();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('button', { name: /^(Appearance|Aparência)$/u })).toBeVisible();
       await expect(root).toHaveAttribute('data-palette', palette);
       await expect(root).toHaveAttribute('data-mode', mode);
       if (url === origins.backoffice) {
@@ -153,7 +155,7 @@ test('030/T-002 AC-001.1 NFR-001 model viewer keeps readable lane counts in all 
     mode: (typeof modes)[number],
   ) => {
     await chooseAppearance(page, palette, mode);
-    await page.reload();
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(root).toHaveAttribute('data-palette', palette);
     await expect(root).toHaveAttribute('data-mode', mode);
     await page.getByRole('button', { name: /Identidade/u }).click();
@@ -188,7 +190,7 @@ test('030/T-003 AC-002.1 NFR-002 model appearance control stays a circle and cle
   await page.goto(origins.model);
   await expect(page).toHaveTitle('Modelo de dados');
   await page.getByRole('button', { name: /Identidade/u }).click();
-  const trigger = page.getByRole('button', { name: 'Appearance', exact: true });
+  const trigger = page.getByRole('button', { name: /^(Appearance|Aparência)$/u });
   const detail = page.locator('[data-detail]');
   await expect(trigger).toBeVisible();
   await expect(detail).toBeVisible();
@@ -236,7 +238,7 @@ test('030/AC-001.2 blocked storage keeps the control usable', async ({ page }) =
   await page.goto(origins.model);
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-mode', 'dark');
-  await page.getByRole('button', { name: 'Appearance', exact: true }).press('Enter');
-  await page.getByRole('combobox', { name: 'Appearance mode' }).selectOption('light');
+  await page.getByRole('button', { name: /^(Appearance|Aparência)$/u }).press('Enter');
+  await page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u }).selectOption('light');
   await expect(root).toHaveAttribute('data-mode', 'light');
 });

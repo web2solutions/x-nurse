@@ -45,6 +45,18 @@ it('026/FR-001 gives both providers the same neutral names', () => {
   })).toEqual([
     ...shared, 'XNU_CI_NODE_INDEX=1', 'XNU_CI_NODE_TOTAL=3', 'XNU_CI_SHA=abc', 'XNU_CI_WORKFLOW_ID=7',
   ]);
+  expect(names({
+    GITHUB_ACTIONS: 'true',
+    GITHUB_JOB: 'e2e-main (2)',
+    GITHUB_RUN_ID: '7',
+    GITHUB_SHA: 'abc',
+    GITHUB_REF_NAME: 'main',
+    XNU_CI_NODE_INDEX: '2',
+    XNU_CI_NODE_TOTAL: '4',
+  })).toEqual([
+    'XNU_CI=true', 'XNU_CI_BRANCH=main', 'XNU_CI_JOB=e2e-main',
+    'XNU_CI_NODE_INDEX=2', 'XNU_CI_NODE_TOTAL=4', 'XNU_CI_SHA=abc', 'XNU_CI_WORKFLOW_ID=7',
+  ]);
   expect(run(['-euc', '. .circleci/provider.sh; env | grep -c "^XNU_CI" || true']).stdout.trim()).toBe('0');
 });
 
@@ -75,7 +87,9 @@ it('026/FR-001, 027/FR-004 runs every main browser file exactly once on GitHub A
     rmSync(saved);
     return share.split(' ');
   });
-  const expected = readdirSync('e2e').filter((file) => file.endsWith('.spec.ts') && file !== 'legal-acceptance.spec.ts');
+  const expected = readdirSync('e2e').filter((file) => (
+    file.endsWith('.spec.ts') && file !== 'legal-acceptance.spec.ts' && file !== 'clinic-proof-capture.spec.ts'
+  ));
   expect(files.sort()).toEqual(expected.map((file) => `e2e/${file}`).sort());
   ['', '4', '-1', 'x'].forEach((index) => {
     const result = suiteRun(directory, 'e2e-main', { XNU_CI_NODE_INDEX: index, XNU_CI_NODE_TOTAL: '4' });

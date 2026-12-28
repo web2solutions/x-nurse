@@ -1,14 +1,21 @@
+import { randomUUID } from 'node:crypto';
 import {
-  NutritionGrants, type AttemptLimits, type Clock, type GrantedPerson,
-  type GrantedReadingStore, type OperatorSignIn,
-  type ProfessionalAccounts, type ProfessionalListing, type ProfessionalResult, type TokenCodec,
+  NutritionGrants, FoodShelf, LoggableFoods, type AttemptLimits, type Clock,
+  type GrantedPerson, type GrantedReadingStore, type LimitedAction, type LogMeal,
+  type NutritionMember, type OperatorSignIn, type ProfessionalAccounts,
+  type ProfessionalListing, type ProfessionalResult, type TokenCodec,
 } from '@x-nurse/application';
+import { LocalDayMath, Measurement } from '@x-nurse/domain';
 import {
-  adminEnrollRequestSchema, adminSignInRequestSchema, grantSectionSchema, grantTokenSchema,
+  assessmentInputSchema,
+  grantSectionSchema, grantTokenSchema,
+  mealLogSchema,
+  professionalBodyWriteSchema,
   professionalDecisionSchema, professionalEmailSchema, professionalInviteSchema,
-  professionalPasswordSchema,
+  professionalPlanWriteSchema,
   professionalRegistrationSchema, professionalRemovalSchema, professionalSignUpSchema,
   professionalStatusSchema, secondFactorResetSchema,
+  checkInSchema,
 } from '@x-nurse/contracts';
 import {
   asOperator, fail, fieldsOf, uuidPattern,
@@ -19,15 +26,21 @@ import {
 
 export type ProfessionalControllerDeps = {
   accounts: ProfessionalAccounts;
-  /** The operator sign-in rules over the professional store. */
-  signIn: OperatorSignIn;
+  /** Operator sign-in for admin invitations and support actions (025/FR-015). */
   operators: OperatorSignIn;
   reading: GrantedReadingStore;
+  meals: LogMeal;
+  foods: LoggableFoods;
+  member: NutritionMember;
+  vault: { seal(plain: string): string };
   limits: AttemptLimits;
   tokens: TokenCodec;
   clock: Clock;
   timeZoneOf: (accountId: string) => Promise<string>;
   dayIn: (timeZone: string, at: Date) => string;
+  /** Customer access credential to account id (032/FR-001). */
+  accountOf: (token: string) => string | null;
+  emailOf: (accountId: string) => Promise<string | null>;
 };
 
 const done: ApiResponse = { status: 204, body: null };
@@ -36,7 +49,7 @@ const accepted: ApiResponse = { status: 202, body: { status: 'link_sent' } };
 /**
  * The professional account (021/FR-020, FR-021, FR-023, FR-024, FR-028). It has its own session,
  * so a customer token opens nothing here and a professional token opens nothing elsewhere. There
- * is no route that writes nutrition and none that exports it.
+ * writes granted nutrition sections under the same grant gate as reads (033/FR-009).
  */
 export default class ProfessionalController {
   readonly #deps: ProfessionalControllerDeps;
@@ -46,11 +59,40 @@ export default class ProfessionalController {
   }
 
   async signUp(request: ApiRequest): Promise<ApiResponse> {
+    if (!await this.#deps.limits.allow('professional_sign_in', addressOf(request))) {
+      return rateLimited;
+    }
     const input = professionalSignUpSchema.safeParse(request.body);
     if (!input.success) {
       return fail(400, 'validation_failed', fieldsOf(input.error.issues));
     }
-    return this.#deps.accounts ? fail(403, 'invite_required') : fail(403, 'invite_required');
+    return fail(403, 'invite_required');
+  }
+
+  async request(request: ApiRequest): Promise<ApiResponse> {
+    const token = ProfessionalController.#bearer(request);
+    const accountId = token ? this.#deps.accountOf(token) : null;
+    if (accountId === null) {
+      return fail(401, 'session_ended');
+    }
+    const input = professionalRegistrationSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
+    }
+    const email = await this.#deps.emailOf(accountId);
+    if (email === null) {
+      return fail(401, 'session_ended');
+    }
+    const kind = input.data.kind ?? '';
+    if (!['physician', 'nutrologist', 'nutritionist', 'personal-trainer'].includes(kind)) {
+      return fail(400, 'validation_failed', ['kind']);
+    }
+    const result = await this.#deps.accounts.requestForAccount(accountId, email, {
+      ...input.data,
+      council: (input.data.authority ?? input.data.council).slice(0, 20),
+      region: (input.data.country ?? input.data.region).slice(0, 20),
+    });
+    return result === 'taken' ? fail(409, 'already_requested') : this.#meForAccount(accountId);
   }
 
   async invite(request: ApiRequest): Promise<ApiResponse> {
@@ -108,70 +150,32 @@ export default class ProfessionalController {
   }
 
   async passwordLink(request: ApiRequest): Promise<ApiResponse> {
-    const input = professionalEmailSchema.safeParse(request.body);
-    if (!input.success) {
-      return fail(400, 'validation_failed', ['email']);
-    }
-    if (!await this.#deps.limits.allow('recovery', addressOf(request))) {
-      return rateLimited;
-    }
-    await this.#deps.accounts.requestLink(input.data.email);
-    return accepted;
+    return this.#refuseProfessionalSignIn(request, 'recovery');
   }
 
   async setPassword(request: ApiRequest): Promise<ApiResponse> {
-    const input = professionalPasswordSchema.safeParse(request.body);
-    if (!input.success) {
-      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
-    }
-    if (!await this.#deps.limits.allow('confirm', addressOf(request))) {
-      return rateLimited;
-    }
-    switch (await this.#deps.accounts.setPassword(input.data.token, input.data.password)) {
-      case 'saved': return done;
-      case 'invalid': return fail(400, 'validation_failed', ['password']);
-      case 'breached': return fail(400, 'password_breached', ['password']);
-      default: return fail(400, 'invalid_token');
-    }
+    return this.#refuseProfessionalSignIn(request, 'confirm');
   }
 
   async signIn(request: ApiRequest): Promise<ApiResponse> {
-    const input = adminSignInRequestSchema.safeParse(request.body);
-    if (!input.success) {
-      return fail(400, 'validation_failed');
-    }
-    const { email, password, code } = input.data;
-    const { limits, signIn } = this.#deps;
-    if (!await limits.allow('professional_sign_in', addressOf(request), email)) {
-      return rateLimited;
-    }
-    const result = await signIn.signIn({
-      email, password, origin: addressOf(request), ...(code ? { code } : {}),
-    });
-    if (result.status === 'rejected') {
-      const burst = await limits.failed('professional_sign_in', email);
-      const denied = fail(401, 'invalid_credentials');
-      return burst ? { ...denied, security: { alert: 'failure_burst' } } : denied;
-    }
-    return { status: 200, body: result };
+    return this.#refuseProfessionalSignIn(request, 'professional_sign_in');
   }
 
   async enroll(request: ApiRequest): Promise<ApiResponse> {
-    const input = adminEnrollRequestSchema.safeParse(request.body);
-    if (!input.success) {
-      return fail(400, 'validation_failed');
-    }
-    if (!await this.#deps.limits.allow('professional_sign_in', addressOf(request))) {
+    return this.#refuseProfessionalSignIn(request, 'professional_sign_in');
+  }
+
+  async #refuseProfessionalSignIn(request: ApiRequest, limit: LimitedAction): Promise<ApiResponse> {
+    if (!await this.#deps.limits.allow(limit, addressOf(request))) {
       return rateLimited;
     }
-    const result = await this.#deps.signIn.enroll({ ...input.data, origin: addressOf(request) });
-    return result.status === 'signed_in' ? { status: 200, body: result } : fail(401, 'invalid_code');
+    return fail(403, 'customer_sign_in');
   }
 
   async signOut(request: ApiRequest): Promise<ApiResponse> {
     const token = ProfessionalController.#bearer(request);
-    if (token) {
-      await this.#deps.signIn.signOut(token, addressOf(request));
+    if (token !== null) {
+      this.#deps.accountOf(token);
     }
     return done;
   }
@@ -210,7 +214,7 @@ export default class ProfessionalController {
   }
 
   async accept(request: ApiRequest): Promise<ApiResponse> {
-    return this.#professional(request, async (id) => {
+    return this.#approved(request, async (id) => {
       const input = grantTokenSchema.safeParse(request.body);
       if (!input.success) {
         return fail(400, 'invalid_invitation');
@@ -225,7 +229,7 @@ export default class ProfessionalController {
   }
 
   async people(request: ApiRequest): Promise<ApiResponse> {
-    return this.#professional(request, async (id) => ({
+    return this.#approved(request, async (id) => ({
       status: 200,
       body: {
         people: (await this.#deps.reading.people(id))
@@ -234,9 +238,164 @@ export default class ProfessionalController {
     }));
   }
 
+  /** Accepted grants that still wait for the member. Name only (028/FR-008). */
+  async pending(request: ApiRequest): Promise<ApiResponse> {
+    return this.#approved(request, async (id) => ({
+      status: 200,
+      body: { pending: await this.#deps.reading.waiting(id) },
+    }));
+  }
+
+  /** Logs a meal into the patient's diary when the grant includes it (033/AC-009.1). */
+  async writeDiary(request: ApiRequest): Promise<ApiResponse> {
+    const input = mealLogSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
+    }
+    return this.#writeSection(request, 'diary', async (id, person) => {
+      const prepared = await this.#deps.meals.prepare({
+        memberId: person.memberId,
+        localDay: input.data.localDay,
+        items: input.data.items.map((item) => ({
+          ...item,
+          mealSlot: input.data.mealSlot,
+          eatenAt: input.data.eatenAt,
+        })),
+      });
+      if (prepared.status !== 'ok') {
+        return prepared.status === 'not_found'
+          ? fail(404, 'not_found')
+          : fail(400, 'refused', [prepared.reason]);
+      }
+      const saved = await this.#deps.reading.appendDiary(id, person, prepared.entries);
+      return saved
+        ? { status: 201, body: { logged: prepared.entries.length } }
+        : fail(404, 'not_found');
+    });
+  }
+
+  async writeRecord(request: ApiRequest): Promise<ApiResponse> {
+    const input = checkInSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
+    }
+    return this.#writeSection(request, 'record', async (id, person) => {
+      const sealed = this.#deps.vault.seal(JSON.stringify({
+        hunger: input.data.hunger,
+        energy: input.data.energy,
+        digestion: input.data.digestion,
+        sleepHours: input.data.sleepHours,
+        note: input.data.note ?? '',
+      }));
+      const saved = await this.#deps.reading.saveCheckIn(id, person, input.data, sealed);
+      return saved ? done : fail(404, 'not_found');
+    });
+  }
+
+  async writePlan(request: ApiRequest): Promise<ApiResponse> {
+    const input = professionalPlanWriteSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
+    }
+    return this.#writeSection(request, 'plan', async (id, person) => {
+      const today = this.#deps.dayIn(
+        await this.#deps.timeZoneOf(person.memberId),
+        this.#deps.clock.now(),
+      );
+      if (!LocalDayMath.isDay(input.data.localDay) || input.data.localDay < today) {
+        return fail(400, 'refused', ['day-invalid']);
+      }
+      const found = await this.#deps.foods.find(
+        person.memberId,
+        input.data.items.map(({ foodId, ownFoodId }) => ({ foodId, ownFoodId })),
+      );
+      const missing = found.indexOf(null);
+      if (missing !== -1) {
+        return fail(404, 'not_found');
+      }
+      const items = input.data.items.map((item, index) => ({
+        id: randomUUID(),
+        foodId: item.foodId,
+        ownFoodId: item.ownFoodId,
+        foodName: FoodShelf.present(found[index]!).name,
+        grams: item.grams,
+      }));
+      const { localDay, mealSlot } = input.data;
+      try {
+        const saved = await this.#deps.reading.savePlan(id, person, localDay, mealSlot, items);
+        return saved ? done : fail(404, 'not_found');
+      } catch (error) {
+        if (error instanceof Error && error.message === 'meal_closed') {
+          return fail(409, 'refused', ['meal-closed']);
+        }
+        throw error;
+      }
+    });
+  }
+
+  async writeBody(request: ApiRequest): Promise<ApiResponse> {
+    const input = professionalBodyWriteSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
+    }
+    return this.#writeSection(request, 'body', async (id, person) => {
+      const { localDay, weightKg, measurement } = input.data;
+      let patch: {
+        readonly values: import('@x-nurse/domain').MeasurementPatch;
+        readonly manualBodyFatPercent: number | null;
+      } | null = null;
+      if (measurement !== undefined) {
+        const existing = await this.#deps.member.measurement(person.memberId, localDay);
+        const restored = Measurement.restore(
+          person.memberId,
+          localDay,
+          existing.values,
+        );
+        const patchValues = Object.fromEntries(
+          Object.entries(measurement.values).flatMap(([key, value]) => (
+            value === undefined ? [] : [[key, value]]
+          )),
+        ) as import('@x-nurse/domain').MeasurementPatch;
+        const saved = restored.save(patchValues);
+        if (!saved.ok) {
+          return fail(400, 'validation_failed', [...saved.refused]);
+        }
+        patch = {
+          values: saved.measurement.values(),
+          manualBodyFatPercent: measurement.manualBodyFatPercent ?? existing.manualBodyFatPercent,
+        };
+      }
+      const stored = await this.#deps.reading.saveBody(
+        id,
+        person,
+        localDay,
+        weightKg ?? null,
+        patch,
+      );
+      return stored ? done : fail(404, 'not_found');
+    });
+  }
+
+  async writeAssessment(request: ApiRequest): Promise<ApiResponse> {
+    const input = assessmentInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
+    }
+    return this.#writeSection(request, 'assessment', async (id, person) => {
+      const updatedOn = this.#deps.dayIn(
+        await this.#deps.timeZoneOf(person.memberId),
+        this.#deps.clock.now(),
+      );
+      const sealed = this.#deps.vault.seal(JSON.stringify(input.data));
+      const payload = { ...input.data, updatedOn };
+      const saved = await this.#deps.reading.saveAssessment(id, person, payload, updatedOn, sealed);
+      return saved ? done : fail(404, 'not_found');
+    });
+  }
+
   /** One section of one person. Whatever is not granted answers as not found (021/FR-024). */
   async section(request: ApiRequest): Promise<ApiResponse> {
-    return this.#professional(request, async (id) => {
+    return this.#approved(request, async (id) => {
       const section = grantSectionSchema.safeParse(request.params?.section);
       const { reading, timeZoneOf, dayIn } = this.#deps;
       const person = (await reading.people(id)).find((one) => one.id === request.params?.id);
@@ -306,6 +465,11 @@ export default class ProfessionalController {
     });
   }
 
+  async #meForAccount(accountId: string): Promise<ApiResponse> {
+    const profile = await this.#deps.accounts.profileForAccount(accountId);
+    return profile === null ? fail(404, 'not_found') : this.#me(profile.id);
+  }
+
   async #me(id: string): Promise<ApiResponse> {
     const profile = await this.#deps.accounts.profile(id);
     if (profile === null) {
@@ -332,14 +496,45 @@ export default class ProfessionalController {
     ));
   }
 
+  async #writeSection(
+    request: ApiRequest,
+    section: 'diary' | 'body' | 'plan' | 'record' | 'assessment',
+    work: (id: string, person: GrantedPerson) => Promise<ApiResponse>,
+  ): Promise<ApiResponse> {
+    return this.#approved(request, async (id) => {
+      const people = await this.#deps.reading.people(id);
+      const person = people.find((one) => one.id === request.params?.id);
+      if (person === undefined || !person.sections.includes(section)) {
+        return fail(404, 'not_found');
+      }
+      return work(id, person);
+    });
+  }
+
+  async #approved(
+    request: ApiRequest,
+    work: (id: string) => Promise<ApiResponse>,
+  ): Promise<ApiResponse> {
+    return this.#professional(request, async (id) => {
+      const profile = await this.#deps.accounts.profile(id);
+      if (profile === null || profile.status !== 'approved') {
+        return fail(403, 'not_approved');
+      }
+      return work(id);
+    });
+  }
+
   async #professional(
     request: ApiRequest,
     work: (id: string) => Promise<ApiResponse>,
   ): Promise<ApiResponse> {
     const token = ProfessionalController.#bearer(request);
-    const session = token ? await this.#deps.signIn.session(token) : null;
-    if (session) request.identify?.(session.id);
-    return session ? work(session.id) : fail(401, 'session_ended');
+    const accountId = token ? this.#deps.accountOf(token) : null;
+    if (accountId === null) {
+      return fail(401, 'session_ended');
+    }
+    const profile = await this.#deps.accounts.profileForAccount(accountId);
+    return profile ? work(profile.id) : fail(404, 'not_found');
   }
 
   static #bearer(request: ApiRequest): string {

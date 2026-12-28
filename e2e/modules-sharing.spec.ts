@@ -50,7 +50,8 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
   const token = /\/p\/protocolo\/([\w-]+)/u.exec(linkAddress)?.[1];
   expect(token).toBeTruthy();
 
-  const visitor = await browser.newPage();
+  const visitorContext = await browser.newContext({ locale: 'pt-BR' });
+  const visitor = await visitorContext.newPage();
   // 005/FR-013: the generated address points at the public site; the visitor is sessionless.
   expect(linkAddress).toContain(`${origins.site}/p/protocolo/`);
   await visitor.goto(linkAddress);
@@ -80,5 +81,5 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
   await expect(page.getByRole('status')).toHaveText('Agenda pública revogada.');
   await visitor.goto(`/p/agenda/${calendarToken}`);
   await expect(visitor.getByTestId('public-calendar-missing')).toBeVisible();
-  await visitor.close();
+  await visitorContext.close();
 });

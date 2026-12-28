@@ -18,19 +18,21 @@ import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
 import { readLabelPhoto } from './inventory-label-photo';
+import { say, spoken, spokenTree } from '../say';
+import { FormatLocale } from '../format';
 
 type View = 'active' | 'archive';
 type Action = { kind: 'reconstitute' | 'use' | 'edit' | 'discard'; item: InventoryItem } | null;
 
-const stateBadge: Record<ItemState, readonly ['default' | 'secondary' | 'danger' | 'warning', string]> = {
+const stateBadge: Record<ItemState, readonly ['default' | 'secondary' | 'danger' | 'warning', string]> = spokenTree({
   arriving: ['warning', 'A caminho'],
   sealed: ['secondary', 'Lacrado'],
   in_use: ['default', 'Em uso'],
   empty: ['danger', 'Finalizado'],
   discarded: ['danger', 'Descartado'],
-};
+});
 
-const refusals: Record<string, string> = {
+const refusals: Record<string, string> = spoken({
   owner_only: 'Somente o dono do grupo gerencia esta área. Suas doses ficam em Hoje.',
   product_missing: 'Escolha um produto publicado no catálogo.',
   quantity_invalid: 'Informe quantidades maiores que zero.',
@@ -45,13 +47,13 @@ const refusals: Record<string, string> = {
   label_reader_unavailable: 'A leitura do rótulo está indisponível no momento. Tente de novo em instantes.',
   validation_failed: 'Revise os campos.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
-};
+});
 
-const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
+const mg = (value: number) => `${value.toLocaleString(FormatLocale.tag(), { maximumFractionDigits: 3 })} mg`;
 
 const localDate = (day: string | null) => (day ? day.split('-').reverse().join('/') : '—');
 
-const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.';
+const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? say('Não foi possível concluir. Tente de novo.');
 
 /** Decimal inputs accept a comma, as people in Brazil type them. */
 const decimal = { inputMode: 'decimal', pattern: '[0-9]+([.,][0-9]+)?', autoComplete: 'off' } as const;
@@ -69,9 +71,9 @@ const blankComponent = (): ComponentDraft => ({ name: '', quantity: '', unit: ''
 /** The review and visibility state of a group's compounded product (decision 0019 item 17). */
 const formulaBadge = (product: Product): readonly ['default' | 'secondary' | 'warning', string] => {
   if (product.lifecycle === 'published') {
-    return ['default', 'Publicada'];
+    return ['default', say('Publicada')];
   }
-  return product.reviewedAt ? ['secondary', 'Privada do grupo'] : ['warning', 'Aguardando revisão'];
+  return product.reviewedAt ? ['secondary', say('Privada do grupo')] : ['warning', say('Aguardando revisão')];
 };
 
 /** The group's inventory from the API (001/FR-007 to FR-009, FR-020, FR-046). */
@@ -127,7 +129,7 @@ export function InventoryPage() {
     }
     const found = products.some((product) => product.slug === adicionar && product.lifecycle === 'published');
     if (!found) {
-      setError('Produto não encontrado no catálogo.');
+      setError(say('Produto não encontrado no catálogo.'));
       return;
     }
     openedAdd.current = adicionar;
@@ -167,7 +169,7 @@ export function InventoryPage() {
       nickname: String(data.get('nickname') ?? '') || null,
       batch: String(data.get('batch') ?? '') || null,
       protocolId: chosen === '' || chosen === 'ad-hoc' ? null : chosen,
-    }), 'Item adicionado ao estoque.');
+    }), say('Item adicionado ao estoque.'));
   };
 
   const act = (event: FormEvent<HTMLFormElement>) => {
@@ -181,21 +183,21 @@ export function InventoryPage() {
       void run(() => api.editItem(token, item.id, {
         nickname: String(data.get('nickname') ?? '') || null,
         batch: String(data.get('batch') ?? '') || null,
-      }), 'Item atualizado.');
+      }), say('Item atualizado.'));
     } else if (action.kind === 'discard') {
-      void run(() => api.discardItem(token, item.id), `${item.productName} descartado.`);
+      void run(() => api.discardItem(token, item.id), `${item.productName} ${say('descartado.')}`);
     } else if (action.kind === 'reconstitute') {
       const day = String(data.get('day') ?? '');
       if (day === '') {
-        setError('Informe a data da reconstituição.');
+        setError(say('Informe a data da reconstituição.'));
         return;
       }
       void run(() => api.reconstitute(token, item.id, {
         volumeMl: numberOf(data, 'volume') ?? 0,
         day,
-      }), `${item.productName} reconstituído.`);
+      }), `${item.productName}${say(' reconstituído.')}`);
     } else {
-      void run(() => api.useItem(token, item.id, numberOf(data, 'amount') ?? 0), 'Uso registrado.');
+      void run(() => api.useItem(token, item.id, numberOf(data, 'amount') ?? 0), say('Uso registrado.'));
     }
   };
 
@@ -223,7 +225,7 @@ export function InventoryPage() {
     setNotice(null);
     const contentType = file.type;
     if (contentType !== 'image/jpeg' && contentType !== 'image/png' && contentType !== 'image/webp') {
-      setPhotoError('Formato não aceito. Envie uma foto em JPEG, PNG ou WebP.');
+      setPhotoError(say('Formato não aceito. Envie uma foto em JPEG, PNG ou WebP.'));
       return;
     }
     setReadingPhoto(true);
@@ -255,7 +257,7 @@ export function InventoryPage() {
     void (async () => {
       try {
         await api.createCompoundedProduct(token, { name, components: rows });
-        setNotice('Fórmula criada no catálogo do grupo. A equipe revisa antes de ela poder ser publicada.');
+        setNotice(say('Fórmula criada no catálogo do grupo. A equipe revisa antes de ela poder ser publicada.'));
         setFormulaOpen(false);
         setComponents([blankComponent()]);
         loadProducts();
@@ -275,7 +277,7 @@ export function InventoryPage() {
   const catalog = Array.isArray(products) ? products : [];
   // A low-confidence reading (001/FR-027) marks every field the proposal prefilled.
   const lowConfidence = proposal !== null && proposal.confidence === false;
-  const proposalHint = 'Sugerido pela leitura do rótulo — confira o valor.';
+  const proposalHint = say('Sugerido pela leitura do rótulo — confira o valor.');
   // Stock items point at published products; the group's formulas wait for review and publish.
   const published = catalog.filter((product) => product.lifecycle === 'published');
   const formulas = catalog.filter((product) => (
@@ -288,53 +290,53 @@ export function InventoryPage() {
     draftSlug = adicionar;
   }
   const actionTitles = {
-    use: `Registrar uso de ${target?.productName ?? ''}`,
-    reconstitute: `Reconstituir ${target?.productName ?? ''}`,
-    edit: `Editar ${target?.productName ?? ''}`,
-    discard: `Descartar ${target?.productName ?? ''}`,
+    use: `${say('Registrar uso de ')}${target?.productName ?? ''}`,
+    reconstitute: `${say('Reconstituir ')}${target?.productName ?? ''}`,
+    edit: `${say('Editar ')}${target?.productName ?? ''}`,
+    discard: `${say('Descartar ')}${target?.productName ?? ''}`,
   };
   const actionButtons = {
-    use: 'Registrar uso', reconstitute: 'Confirmar reconstituição', edit: 'Salvar alterações', discard: 'Descartar item',
+    use: say('Registrar uso'), reconstitute: say('Confirmar reconstituição'), edit: say('Salvar alterações'), discard: say('Descartar item'),
   };
   const actionForm = () => {
     if (action?.kind === 'edit') {
       return (
         <>
-          <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={target?.nickname ?? ''} />}</Field>
-          <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={target?.batch ?? ''} />}</Field>
-          <p className="text-xs text-subtle">As quantidades não mudam aqui: o restante vem dos registros de uso. Um item lançado errado se descarta e se lança de novo.</p>
+          <Field label={say('Apelido')}>{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={target?.nickname ?? ''} />}</Field>
+          <Field label={say('Lote')}>{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={target?.batch ?? ''} />}</Field>
+          <p className="text-xs text-subtle">{say('As quantidades não mudam aqui: o restante vem dos registros de uso. Um item lançado errado se descarta e se lança de novo.')}</p>
         </>
       );
     }
     if (action?.kind === 'discard') {
-      return <p className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">O item sai do estoque e vai para o arquivo. Não dá para desfazer. O histórico de uso fica guardado.</p>;
+      return <p className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{say('O item sai do estoque e vai para o arquivo. Não dá para desfazer. O histórico de uso fica guardado.')}</p>;
     }
     if (action?.kind === 'use') {
-      return <Field label="Quantidade usada (mg)">{(id) => <Input id={id} name="amount" {...decimal} required />}</Field>;
+      return <Field label={say('Quantidade usada (mg)')}>{(id) => <Input id={id} name="amount" {...decimal} required />}</Field>;
     }
     return (
       <>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Volume do diluente (ml)">{(id) => <Input id={id} name="volume" {...decimal} required value={volume} onChange={(event) => setVolume(event.target.value)} />}</Field>
-          <Field label="Data da reconstituição">{(id) => <DayField id={id} name="day" required />}</Field>
+          <Field label={say('Volume do diluente (ml)')}>{(id) => <Input id={id} name="volume" {...decimal} required value={volume} onChange={(event) => setVolume(event.target.value)} />}</Field>
+          <Field label={say('Data da reconstituição')}>{(id) => <DayField id={id} name="day" required />}</Field>
         </div>
-        <p className="rounded-lg border border-border bg-surface p-3 text-sm">Concentração: <span className="font-mono text-primary tabular-nums">{target && Number(volume.replace(',', '.')) > 0 ? `${(target.totalMg / Number(volume.replace(',', '.'))).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg/ml` : '—'}</span></p>
+        <p className="rounded-lg border border-border bg-surface p-3 text-sm">{say('Concentração:')} <span className="font-mono text-primary tabular-nums">{target && Number(volume.replace(',', '.')) > 0 ? `${(target.totalMg / Number(volume.replace(',', '.'))).toLocaleString(FormatLocale.tag(), { maximumFractionDigits: 3 })}${' mg/ml'}` : '—'}</span></p>
       </>
     );
   };
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
-        title="Estoque"
-        description={items ? `${items.length} ${items.length === 1 ? 'item' : 'itens'} ${view === 'archive' ? 'no arquivo' : 'ativos'}` : 'Carregando…'}
+        title={say('Estoque')}
+        description={items ? `${items.length} ${items.length === 1 ? say('item') : say('itens')} ${view === 'archive' ? say('no arquivo') : say('ativos')}` : say('Carregando…')}
         actions={(
           <div className="flex gap-2">
-            <Button variant="secondary" data-testid="new-formula" onClick={() => { setComponents([blankComponent()]); setFormulaOpen(true); }}><Plus /> Nova fórmula</Button>
-            <Button onClick={() => openAdd(null)}><Plus /> Adicionar item</Button>
+            <Button variant="secondary" data-testid="new-formula" onClick={() => { setComponents([blankComponent()]); setFormulaOpen(true); }}><Plus /> {say('Nova fórmula')}</Button>
+            <Button onClick={() => openAdd(null)}><Plus /> {say('Adicionar item')}</Button>
           </div>
         )}
       />
-      <Tabs<View> label="Ver estoque" value={view} onChange={setView} tabs={[{ id: 'active', label: 'Ativos' }, { id: 'archive', label: 'Arquivo' }]} />
+      <Tabs<View> label={say('Ver estoque')} value={view} onChange={setView} tabs={[{ id: 'active', label: say('Ativos') }, { id: 'archive', label: say('Arquivo') }]} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
@@ -342,20 +344,20 @@ export function InventoryPage() {
         <ListEmpty
           testId="empty-inventory"
           variant="estoque"
-          title={view === 'archive' ? 'Arquivo vazio' : 'Nenhum item'}
-          description={view === 'archive' ? 'Itens finalizados aparecem aqui.' : 'Adicione o primeiro frasco ou pote. Ele entra lacrado e o restante vem dos registros de uso.'}
+          title={view === 'archive' ? say('Arquivo vazio') : say('Nenhum item')}
+          description={view === 'archive' ? say('Itens finalizados aparecem aqui.') : say('Adicione o primeiro frasco ou pote. Ele entra lacrado e o restante vem dos registros de uso.')}
         />
       ) : (
         <Card>
           <Table>
             <THead>
               <TR>
-                <TH>Produto</TH>
-                <TH>Estado</TH>
-                <TH className="w-56">Restante</TH>
-                <TH>Concentração</TH>
-                <TH>Validade</TH>
-                <TH className="text-right">Ações</TH>
+                <TH>{say('Produto')}</TH>
+                <TH>{say('Estado')}</TH>
+                <TH className="w-56">{say('Restante')}</TH>
+                <TH>{say('Concentração')}</TH>
+                <TH>{say('Validade')}</TH>
+                <TH className="text-right">{say('Ações')}</TH>
               </TR>
             </THead>
             <TBody>
@@ -368,28 +370,28 @@ export function InventoryPage() {
                   <TR key={item.id} data-testid="inventory-row">
                     <TD>
                       <p className="font-medium">{item.productName}</p>
-                      {[item.nickname, item.batch ? `Lote ${item.batch}` : null].some(Boolean) ? (
-                        <p className="font-mono text-xs text-subtle">{[item.nickname, item.batch ? `Lote ${item.batch}` : null].filter(Boolean).join(' · ')}</p>
+                      {[item.nickname, item.batch ? `${say('Lote ')}${item.batch}` : null].some(Boolean) ? (
+                        <p className="font-mono text-xs text-subtle">{[item.nickname, item.batch ? `${say('Lote ')}${item.batch}` : null].filter(Boolean).join(' · ')}</p>
                       ) : null}
                     </TD>
-                    <TD><Badge variant={variant}>{label}</Badge></TD>
+                    <TD><Badge variant={variant}>{say(label)}</Badge></TD>
                     <TD>
                       <div className="space-y-1.5">
                         <Progress value={percent} tone={percent < 25 ? 'danger' : 'primary'} label={`${item.productName}: ${percent}%`} />
-                        <p className="font-mono text-xs text-muted tabular-nums" data-testid="remaining">{mg(item.remainingMg)} de {mg(item.totalMg)}</p>
+                        <p className="font-mono text-xs text-muted tabular-nums" data-testid="remaining">{mg(item.remainingMg)} {'de'} {mg(item.totalMg)}</p>
                       </div>
                     </TD>
-                    <TD className="font-mono tabular-nums" data-testid="concentration">{item.concentrationMgPerMl ? `${item.concentrationMgPerMl.toLocaleString('pt-BR')} mg/ml` : '—'}</TD>
+                    <TD className="font-mono tabular-nums" data-testid="concentration">{item.concentrationMgPerMl ? `${item.concentrationMgPerMl.toLocaleString(FormatLocale.tag())}${' mg/ml'}` : '—'}</TD>
                     <TD className="tabular-nums" data-testid="expires">{localDate(item.expiresOn)}</TD>
                     <TD className="text-right">
                       <div className="flex justify-end gap-1.5">
-                        {item.state === 'sealed' && item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { setVolume(''); setAction({ kind: 'reconstitute', item }); }}><Droplets /> Reconstituir</Button> : null}
-                        {item.state === 'sealed' && !item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.openItem(token, item.id), `${item.productName} aberto.`); }}>Abrir</Button> : null}
-                        {item.state === 'in_use' ? <Button size="sm" variant="secondary" onClick={() => setAction({ kind: 'use', item })}><Syringe /> Registrar uso</Button> : null}
-                        {view === 'active' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.finishItem(token, item.id), `${item.productName} finalizado.`); }}><Archive /> Finalizar</Button> : null}
-                        {view === 'active' ? <Button size="sm" variant="ghost" aria-label={`Editar ${item.productName}`} onClick={() => setAction({ kind: 'edit', item })}><Pencil /> Editar</Button> : null}
-                        <Button size="sm" variant="ghost" aria-label={`Duplicar ${item.productName}`} onClick={() => openAdd(item)}><Copy /> Duplicar</Button>
-                        {view === 'active' ? <Button size="sm" variant="ghost" aria-label={`Descartar ${item.productName}`} onClick={() => setAction({ kind: 'discard', item })}><Trash2 /> Descartar</Button> : null}
+                        {item.state === 'sealed' && item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { setVolume(''); setAction({ kind: 'reconstitute', item }); }}><Droplets /> {say('Reconstituir')}</Button> : null}
+                        {item.state === 'sealed' && !item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.openItem(token, item.id), `${item.productName} aberto.`); }}>{say('Abrir')}</Button> : null}
+                        {item.state === 'in_use' ? <Button size="sm" variant="secondary" onClick={() => setAction({ kind: 'use', item })}><Syringe /> {say('Registrar uso')}</Button> : null}
+                        {view === 'active' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.finishItem(token, item.id), `${item.productName} finalizado.`); }}><Archive /> {say('Finalizar')}</Button> : null}
+                        {view === 'active' ? <Button size="sm" variant="ghost" aria-label={`${say('Editar ')}${item.productName}`} onClick={() => setAction({ kind: 'edit', item })}><Pencil /> {say('Editar')}</Button> : null}
+                        <Button size="sm" variant="ghost" aria-label={`${say('Duplicar ')}${item.productName}`} onClick={() => openAdd(item)}><Copy /> {say('Duplicar')}</Button>
+                        {view === 'active' ? <Button size="sm" variant="ghost" aria-label={`${say('Descartar ')}${item.productName}`} onClick={() => setAction({ kind: 'discard', item })}><Trash2 /> {say('Descartar')}</Button> : null}
                       </div>
                     </TD>
                   </TR>
@@ -403,14 +405,14 @@ export function InventoryPage() {
       {formulas.length > 0 ? (
         <Card>
           <section data-testid="group-formulas" className="space-y-3">
-            <h2 className="text-lg font-semibold">Fórmulas do grupo</h2>
-            <p className="text-sm text-muted">Produtos manipulados que o grupo criou. Só o grupo vê; a equipe revisa cada um antes de ele poder ser publicado.</p>
+            <h2 className="text-lg font-semibold">{say('Fórmulas do grupo')}</h2>
+            <p className="text-sm text-muted">{say('Produtos manipulados que o grupo criou. Só o grupo vê; a equipe revisa cada um antes de ele poder ser publicado.')}</p>
             <Table>
               <THead>
                 <TR>
-                  <TH>Fórmula</TH>
-                  <TH>Composição</TH>
-                  <TH>Estado</TH>
+                  <TH>{say('Fórmula')}</TH>
+                  <TH>{say('Composição')}</TH>
+                  <TH>{say('Estado')}</TH>
                 </TR>
               </THead>
               <TBody>
@@ -420,9 +422,9 @@ export function InventoryPage() {
                     <TR key={formula.id} data-testid="formula-row">
                       <TD className="font-medium">{formula.name}</TD>
                       <TD className="text-sm" data-testid="formula-composition">
-                        {formula.components.map((component) => `${component.name} ${component.quantity.toLocaleString('pt-BR')} ${component.unit}`).join(' · ')}
+                        {formula.components.map((component) => `${component.name} ${component.quantity.toLocaleString(FormatLocale.tag())} ${component.unit}`).join(' · ')}
                       </TD>
-                      <TD><Badge variant={variant}>{label}</Badge></TD>
+                      <TD><Badge variant={variant}>{say(label)}</Badge></TD>
                     </TR>
                   );
                 })}
@@ -432,26 +434,26 @@ export function InventoryPage() {
         </Card>
       ) : null}
 
-      <Dialog open={adding} onClose={() => { setAdding(false); setProposal(null); setPhotoError(null); }} title={draft ? 'Duplicar item' : 'Adicionar item'} description={draft ? 'Rascunho preenchido a partir do item. Nada é salvo até você confirmar.' : 'O item entra lacrado. O restante vem dos registros de uso.'}>
+      <Dialog open={adding} onClose={() => { setAdding(false); setProposal(null); setPhotoError(null); }} title={draft ? say('Duplicar item') : say('Adicionar item')} description={draft ? say('Rascunho preenchido a partir do item. Nada é salvo até você confirmar.') : say('O item entra lacrado. O restante vem dos registros de uso.')}>
         {products === null ? (
-          <p role="status" className="text-sm text-muted">Carregando produtos do catálogo…</p>
+          <p role="status" className="text-sm text-muted">{say('Carregando produtos do catálogo…')}</p>
         ) : null}
         {products === 'failed' ? (
           <div role="alert" className="space-y-3 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-            <p>Não foi possível carregar os produtos do catálogo. Nada foi salvo.</p>
-            <Button type="button" size="sm" variant="secondary" onClick={loadProducts}>Tentar de novo</Button>
+            <p>{say('Não foi possível carregar os produtos do catálogo. Nada foi salvo.')}</p>
+            <Button type="button" size="sm" variant="secondary" onClick={loadProducts}>{say('Tentar de novo')}</Button>
           </div>
         ) : null}
         {Array.isArray(products) && published.length === 0 ? (
           <div data-testid="no-published-products" className="space-y-3 text-sm">
-            <h3 className="font-semibold">Nenhum produto publicado no catálogo</h3>
-            <p className="text-muted">Todo item do estoque aponta para um produto do catálogo. Ainda não há nenhum publicado, então não dá para adicionar itens agora. Assim que a equipe publicar um produto, ele aparece aqui.</p>
-            <div className="flex justify-end"><Button type="button" variant="ghost" onClick={() => setAdding(false)}>Fechar</Button></div>
+            <h3 className="font-semibold">{say('Nenhum produto publicado no catálogo')}</h3>
+            <p className="text-muted">{say('Todo item do estoque aponta para um produto do catálogo. Ainda não há nenhum publicado, então não dá para adicionar itens agora. Assim que a equipe publicar um produto, ele aparece aqui.')}</p>
+            <div className="flex justify-end"><Button type="button" variant="ghost" onClick={() => setAdding(false)}>{say('Fechar')}</Button></div>
           </div>
         ) : null}
         {published.length > 0 ? (
         <form key={proposal ? `photo-${proposalKey}` : draft?.id ?? 'new'} onSubmit={add} className="space-y-4">
-          <Field label="Foto do rótulo (JPEG, PNG ou WebP)" hint="A foto é lida e os campos abaixo são sugeridos. Nada é salvo até você confirmar o item.">
+          <Field label={say('Foto do rótulo (JPEG, PNG ou WebP)')} hint={say('A foto é lida e os campos abaixo são sugeridos. Nada é salvo até você confirmar o item.')}>
             {(id) => (
               <Input
                 id={id}
@@ -463,54 +465,54 @@ export function InventoryPage() {
               />
             )}
           </Field>
-          {readingPhoto ? <p role="status" className="text-sm text-muted">Lendo o rótulo…</p> : null}
+          {readingPhoto ? <p role="status" className="text-sm text-muted">{say('Lendo o rótulo…')}</p> : null}
           {photoError ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{photoError}</p> : null}
           {proposal ? (
             <div data-testid="item-proposal" className="space-y-2 rounded-lg border border-border bg-surface p-3">
               <p className="text-sm">
-                Sugestão da leitura: <span className="font-mono font-medium">{proposal.productName}</span>
+                {say('Sugestão da leitura:')} <span className="font-mono font-medium">{proposal.productName}</span>
               </p>
               {proposal.qualityWarning !== null ? (
-                <p role="alert" className="text-sm text-warning">A imagem parece de baixa qualidade. A leitura seguiu mesmo assim — confira cada campo.</p>
+                <p role="alert" className="text-sm text-warning">{say('A imagem parece de baixa qualidade. A leitura seguiu mesmo assim — confira cada campo.')}</p>
               ) : null}
               {proposal.confidence === false ? (
-                <p role="alert" className="text-sm text-warning">Leitura de baixa confiança: os valores sugeridos podem estar imprecisos.</p>
+                <p role="alert" className="text-sm text-warning">{say('Leitura de baixa confiança: os valores sugeridos podem estar imprecisos.')}</p>
               ) : null}
             </div>
           ) : null}
-          <Field label="Produto">{(id) => (
+          <Field label={say('Produto')}>{(id) => (
             <Choice id={id} name="product" required defaultValue={draftSlug}>
-              <option value="" disabled>Escolha</option>
+              <option value="" disabled>{say('Escolha')}</option>
               {published.map((product) => (
                 <option key={product.id} value={product.slug}>{product.name}</option>
               ))}
             </Choice>
           )}
           </Field>
-          <Field label="Forma">{(id) => (
+          <Field label={say('Forma')}>{(id) => (
             <Choice id={id} value={liquid ? 'liquid' : 'mass'} onChange={(event) => setLiquid(event.target.value === 'liquid')}>
-              <option value="mass">Pó ou sólido (massa total)</option>
-              <option value="liquid">Líquido (concentração × volume)</option>
+              <option value="mass">{say('Pó ou sólido (massa total)')}</option>
+              <option value="liquid">{say('Líquido (concentração × volume)')}</option>
             </Choice>
           )}
           </Field>
           {liquid ? (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Concentração (mg/ml)" hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="concentration" {...decimal} required defaultValue={proposal?.concentrationMgPerMl?.toLocaleString('pt-BR') ?? draft?.concentrationMgPerMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
-              <Field label="Volume (ml)" hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="volume" {...decimal} required defaultValue={proposal?.volumeMl?.toLocaleString('pt-BR') ?? draft?.volumeMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
+              <Field label={say('Concentração (mg/ml)')} hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="concentration" {...decimal} required defaultValue={proposal?.concentrationMgPerMl?.toLocaleString(FormatLocale.tag()) ?? draft?.concentrationMgPerMl?.toLocaleString(FormatLocale.tag()) ?? ''} />}</Field>
+              <Field label={say('Volume (ml)')} hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="volume" {...decimal} required defaultValue={proposal?.volumeMl?.toLocaleString(FormatLocale.tag()) ?? draft?.volumeMl?.toLocaleString(FormatLocale.tag()) ?? ''} />}</Field>
             </div>
           ) : (
             <>
-              <Field label="Quantidade total (mg)" hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="totalMg" {...decimal} required defaultValue={proposal?.totalMg?.toLocaleString('pt-BR') ?? draft?.totalMg.toLocaleString('pt-BR') ?? ''} />}</Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needsReconstitution" defaultChecked={proposal ? proposal.needsReconstitution : (draft?.needsReconstitution ?? true)} className="size-4" />Precisa reconstituir</label>
+              <Field label={say('Quantidade total (mg)')} hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="totalMg" {...decimal} required defaultValue={proposal?.totalMg?.toLocaleString(FormatLocale.tag()) ?? draft?.totalMg.toLocaleString(FormatLocale.tag()) ?? ''} />}</Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needsReconstitution" defaultChecked={proposal ? proposal.needsReconstitution : (draft?.needsReconstitution ?? true)} className="size-4" />{say('Precisa reconstituir')}</label>
             </>
           )}
-          <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={draft?.nickname ?? ''} />}</Field>
-          <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={draft?.batch ?? ''} />}</Field>
-          <Field label="Protocolo" hint="Abrir um ciclo avulso não inventa dose nem horário: os dois se preenchem na Agenda. Ligar a um protocolo aberto não cria outro ciclo.">{(id) => (
+          <Field label={say('Apelido')}>{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={draft?.nickname ?? ''} />}</Field>
+          <Field label={say('Lote')}>{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={draft?.batch ?? ''} />}</Field>
+          <Field label={say('Protocolo')} hint={say('Abrir um ciclo avulso não inventa dose nem horário: os dois se preenchem na Agenda. Ligar a um protocolo aberto não cria outro ciclo.')}>{(id) => (
             <Choice id={id} name="protocol" required defaultValue="">
               <option value=""> </option>
-              <option value="ad-hoc">Abrir um ciclo avulso</option>
+              <option value="ad-hoc">{say('Abrir um ciclo avulso')}</option>
               {protocols.filter((protocol) => protocol.state !== 'completed').map((protocol) => (
                 <option key={protocol.id} value={protocol.id}>{protocol.name}</option>
               ))}
@@ -518,43 +520,43 @@ export function InventoryPage() {
           )}
           </Field>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
-            <Button type="submit">Salvar item</Button>
+            <Button type="button" variant="ghost" onClick={() => setAdding(false)}>{say('Cancelar')}</Button>
+            <Button type="submit">{say('Salvar item')}</Button>
           </div>
         </form>
         ) : null}
       </Dialog>
 
-      <Dialog open={action !== null} onClose={() => setAction(null)} title={action ? actionTitles[action.kind] : ''} description={target ? `Restam ${mg(target.remainingMg)}` : ''}>
+      <Dialog open={action !== null} onClose={() => setAction(null)} title={action ? actionTitles[action.kind] : ''} description={target ? `${say('Restam ')}${mg(target.remainingMg)}` : ''}>
         <form key={action ? `${action.kind}-${action.item.id}` : 'none'} onSubmit={act} className="space-y-4">
           {actionForm()}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setAction(null)}>Cancelar</Button>
+            <Button type="button" variant="ghost" onClick={() => setAction(null)}>{say('Cancelar')}</Button>
             <Button type="submit" variant={action?.kind === 'discard' ? 'destructive' : undefined}>{action ? actionButtons[action.kind] : ''}</Button>
           </div>
         </form>
       </Dialog>
 
-      <Dialog open={formulaOpen} onClose={() => setFormulaOpen(false)} title="Nova fórmula" description="O produto manipulado entra no catálogo do grupo na hora. Só o grupo vê, até a equipe revisar.">
+      <Dialog open={formulaOpen} onClose={() => setFormulaOpen(false)} title={say('Nova fórmula')} description={say('O produto manipulado entra no catálogo do grupo na hora. Só o grupo vê, até a equipe revisar.')}>
         <form data-testid="formula-form" onSubmit={saveFormula} className="space-y-4">
-          <Field label="Nome da fórmula">{(id) => <Input id={id} name="formulaName" maxLength={160} required />}</Field>
+          <Field label={say('Nome da fórmula')}>{(id) => <Input id={id} name="formulaName" maxLength={160} required />}</Field>
           <div className="space-y-3">
-            <p className="text-sm font-medium">Componentes</p>
+            <p className="text-sm font-medium">{say('Componentes')}</p>
             {components.map((component, index) => (
               // Rows stay positional: the formula keeps the order the person wrote.
               <div key={index} data-testid="component-row" className="grid grid-cols-[1fr_7rem_7rem_auto] items-end gap-2">
-                <Field label={`Nome ${index + 1}`}>{(id) => <Input id={id} required maxLength={160} value={component.name} onChange={(event) => setComponent(index, 'name', event.target.value)} />}</Field>
-                <Field label={`Quantidade ${index + 1}`}>{(id) => <Input id={id} required {...decimal} value={component.quantity} onChange={(event) => setComponent(index, 'quantity', event.target.value)} />}</Field>
-                <Field label={`Unidade ${index + 1}`}>{(id) => <Input id={id} required maxLength={40} value={component.unit} onChange={(event) => setComponent(index, 'unit', event.target.value)} />}</Field>
-                <Button type="button" size="sm" variant="ghost" aria-label={`Remover componente ${index + 1}`} disabled={components.length === 1} onClick={() => setComponents((rows) => rows.filter((_, at) => at !== index))}><Trash2 /></Button>
+                <Field label={`${say('Nome ')}${index + 1}`}>{(id) => <Input id={id} required maxLength={160} value={component.name} onChange={(event) => setComponent(index, 'name', event.target.value)} />}</Field>
+                <Field label={`${say('Quantidade ')}${index + 1}`}>{(id) => <Input id={id} required {...decimal} value={component.quantity} onChange={(event) => setComponent(index, 'quantity', event.target.value)} />}</Field>
+                <Field label={`${say('Unidade ')}${index + 1}`}>{(id) => <Input id={id} required maxLength={40} value={component.unit} onChange={(event) => setComponent(index, 'unit', event.target.value)} />}</Field>
+                <Button type="button" size="sm" variant="ghost" aria-label={`${say('Remover componente ')}${index + 1}`} disabled={components.length === 1} onClick={() => setComponents((rows) => rows.filter((_, at) => at !== index))}><Trash2 /></Button>
               </div>
             ))}
-            <Button type="button" size="sm" variant="secondary" data-testid="add-component" onClick={() => setComponents((rows) => [...rows, blankComponent()])}><Plus /> Adicionar componente</Button>
+            <Button type="button" size="sm" variant="secondary" data-testid="add-component" onClick={() => setComponents((rows) => [...rows, blankComponent()])}><Plus /> {say('Adicionar componente')}</Button>
           </div>
-          <p className="text-xs text-subtle">Depois de revisada e publicada pela equipe, a fórmula pode entrar no estoque como qualquer produto do catálogo.</p>
+          <p className="text-xs text-subtle">{say('Depois de revisada e publicada pela equipe, a fórmula pode entrar no estoque como qualquer produto do catálogo.')}</p>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setFormulaOpen(false)}>Cancelar</Button>
-            <Button type="submit" data-testid="save-formula">Salvar fórmula</Button>
+            <Button type="button" variant="ghost" onClick={() => setFormulaOpen(false)}>{say('Cancelar')}</Button>
+            <Button type="submit" data-testid="save-formula">{say('Salvar fórmula')}</Button>
           </div>
         </form>
       </Dialog>

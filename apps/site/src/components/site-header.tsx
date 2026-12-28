@@ -5,18 +5,18 @@ import {
   ChevronDown, Menu, Search, X,
 } from 'lucide-react';
 import { cn, Logo } from '@x-nurse/ui';
+import { CopyBook, type Locale } from '@x-nurse/i18n';
 import Link from './page-link';
 import { APP_URL } from '../lib/urls';
 import { AccountNav } from './account-nav';
 import { HeaderDisclosure } from './header-disclosure';
 import { SiteSearch } from './site-search';
+import { SiteLanguage } from './site-language';
 import { useSiteSession } from './use-session';
+import SiteLocale from '../lib/site-locale';
 
 type NavLink = { href: string; label: string };
 export type CatalogLink = NavLink & { count: string };
-
-/** Foods stay a direct link; every other catalog opens from Catálogos (005/FR-035). */
-const DIRECT_CATALOG = '/alimentos';
 
 const within = (path: string, href: string): boolean => (
   path === href || path.startsWith(`${href}/`)
@@ -63,12 +63,17 @@ const sheetStyle = cn(
   'absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] border-y px-4 py-3',
 );
 
-function WideNav({ catalogs, links, path }: {
-  catalogs: CatalogLink[]; links: NavLink[]; path: string;
+function WideNav({
+  catalogs, links, path, say,
+}: {
+  catalogs: CatalogLink[];
+  links: NavLink[];
+  path: string;
+  say: (source: string) => string;
 }) {
   const inside = catalogs.some((catalog) => within(path, catalog.href));
   return (
-    <nav aria-label="Principal" className="hidden flex-wrap items-center gap-1 lg:flex">
+    <nav aria-label={say('Principal')} className="hidden flex-wrap items-center gap-1 lg:flex">
       {catalogs.length > 0 ? (
         <HeaderDisclosure
           key={path}
@@ -96,7 +101,7 @@ function WideNav({ catalogs, links, path }: {
         >
           {(open) => (
             <>
-              Catálogos
+              {say('Catálogos')}
               <ChevronDown
                 className={cn('size-4 transition-transform motion-reduce:transition-none', open && 'rotate-180')}
                 aria-hidden
@@ -111,44 +116,66 @@ function WideNav({ catalogs, links, path }: {
 }
 
 function NarrowMenu({
-  catalogs, links, path, anonymous,
+  catalogs, links, path, anonymous, say, locale,
 }: {
-  catalogs: CatalogLink[]; links: NavLink[]; path: string; anonymous: boolean;
+  catalogs: CatalogLink[];
+  links: NavLink[];
+  path: string;
+  anonymous: boolean;
+  say: (source: string) => string;
+  locale: Locale;
 }) {
   return (
     <HeaderDisclosure
       key={path}
       className="lg:hidden"
       controlClassName="size-11 justify-center"
-      label={(open) => (open ? 'Fechar menu' : 'Abrir menu')}
+      label={(open) => (open ? say('Fechar menu') : say('Abrir menu'))}
       panel={({ id, open, close }) => (
-        <nav id={id} hidden={!open} aria-label="Principal (móvel)" className={sheetStyle}>
-          {anonymous ? (
-            <a
-              href={`${APP_URL}/entrar`}
-              className="mb-3 flex min-h-11 items-center justify-center rounded-lg border border-input text-sm font-medium hover:bg-elevated sm:hidden"
-            >
-              Entrar
-            </a>
-          ) : null}
-          {catalogs.length > 0 ? (
-            <>
-              <p className="px-2.5 pb-1 text-xs font-medium uppercase tracking-wider text-muted">Catálogos</p>
-              <ul className="mb-3 grid gap-x-3 border-b border-border pb-3 sm:grid-cols-2">
-                {catalogs.map((catalog) => (
-                  <li key={catalog.href}>
-                    <NavItem link={catalog} path={path} count={catalog.count} onNavigate={close} />
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          <ul className="grid gap-x-3 sm:grid-cols-2">
-            {links.map((link) => (
-              <li key={link.href}><NavItem link={link} path={path} onNavigate={close} /></li>
-            ))}
-          </ul>
-        </nav>
+        <div hidden={!open} className={sheetStyle}>
+          {/* 005/FR-035: phone bar has no room for language beside search and account. */}
+          <div className="mb-3 sm:hidden">
+            <SiteLanguage
+              locale={locale}
+              internalPath={path}
+              testId="language-selector-menu"
+            />
+          </div>
+          <nav id={id} aria-label={say('Principal (móvel)')}>
+            {anonymous ? (
+              <a
+                href={`${APP_URL}/entrar`}
+                className="mb-3 flex min-h-11 items-center justify-center rounded-lg border border-input text-sm font-medium hover:bg-elevated sm:hidden"
+              >
+                {say('Entrar')}
+              </a>
+            ) : null}
+            {catalogs.length > 0 ? (
+              <>
+                <p className="px-2.5 pb-1 text-xs font-medium uppercase tracking-wider text-muted">
+                  {say('Catálogos')}
+                </p>
+                <ul className="mb-3 grid gap-x-3 border-b border-border pb-3 sm:grid-cols-2">
+                  {catalogs.map((catalog) => (
+                    <li key={catalog.href}>
+                      <NavItem
+                        link={catalog}
+                        path={path}
+                        count={catalog.count}
+                        onNavigate={close}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            <ul className="grid gap-x-3 sm:grid-cols-2">
+              {links.map((link) => (
+                <li key={link.href}><NavItem link={link} path={path} onNavigate={close} /></li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       )}
     >
       {(open) => (open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />)}
@@ -156,16 +183,22 @@ function NarrowMenu({
   );
 }
 
-function NarrowSearch({ path }: { path: string }) {
+function NarrowSearch({
+  path, locale, say,
+}: {
+  path: string;
+  locale: Locale;
+  say: (source: string) => string;
+}) {
   return (
     <HeaderDisclosure
       key={path}
       className="ml-auto md:hidden"
       controlClassName="size-11 justify-center"
-      label={(open) => (open ? 'Fechar busca' : 'Abrir busca')}
+      label={(open) => (open ? say('Fechar busca') : say('Abrir busca'))}
       panel={({ id, open, close }) => (
         <div id={id} hidden={!open} className="absolute inset-x-0 top-full border-y border-border bg-background px-4 py-3 shadow-xl">
-          {open ? <SiteSearch focusOnOpen onNavigate={close} /> : null}
+          {open ? <SiteSearch locale={locale} focusOnOpen onNavigate={close} /> : null}
         </div>
       )}
     >
@@ -180,19 +213,27 @@ function NarrowSearch({ path }: { path: string }) {
  * until it exists. The guide link follows the same rule: no published article, no link.
  */
 export function SiteHeader({
-  catalogs, guide,
+  catalogs, guide, locale, path: stamped,
 }: {
   catalogs: CatalogLink[];
   guide: boolean;
+  locale: Locale;
+  path: string;
 }) {
-  const path = usePathname();
+  const live = usePathname();
+  // Rewrite makes usePathname() the filesystem path on the server and the public
+  // path in the browser. The stamped public path keeps the first paint aligned
+  // (032/FR-004).
+  const path = SiteLocale.localeOf(live) ? live : stamped;
   const account = useSiteSession();
-  const grouped = catalogs.filter((catalog) => catalog.href !== DIRECT_CATALOG);
+  const say = (source: string) => CopyBook.site(locale, source);
+  const foodsHref = SiteLocale.publicPath(locale, '/alimentos');
+  const grouped = catalogs.filter((catalog) => catalog.href !== foodsHref);
   const links = [
-    ...catalogs.filter((catalog) => catalog.href === DIRECT_CATALOG)
+    ...catalogs.filter((catalog) => catalog.href === foodsHref)
       .map(({ href, label }) => ({ href, label })),
-    { href: '/calculadoras', label: 'Calculadoras' },
-    ...(guide ? [{ href: '/guia', label: 'Guia' }] : []),
+    { href: SiteLocale.publicPath(locale, '/calculadoras'), label: say('Calculadoras') },
+    ...(guide ? [{ href: SiteLocale.publicPath(locale, '/guia'), label: say('Guia') }] : []),
   ];
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.
@@ -200,19 +241,30 @@ export function SiteHeader({
       className="sticky top-0 z-40 border-b border-border bg-background"
       data-design="public-shell"
     >
-      <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-x-1 gap-y-1 px-4 py-2 sm:gap-x-3 lg:px-6">
-        <Link href="/" aria-label="X-Coach, início" className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"><Logo className="text-base max-[22.4rem]:[&>.font-display]:sr-only" /></Link>
-        <WideNav catalogs={grouped} links={links} path={path} />
-        <div className="ml-auto hidden max-w-md flex-[1_1_14rem] md:block">
-          <SiteSearch />
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-x-1 gap-y-1 px-4 py-2 sm:gap-x-2 lg:px-4">
+        <Link
+          href={SiteLocale.publicPath(locale, '/')}
+          aria-label={say('X-Coach, início')}
+          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        >
+          <Logo className="text-base max-[22.4rem]:[&>.font-display]:sr-only" />
+        </Link>
+        <WideNav catalogs={grouped} links={links} path={path} say={say} />
+        <div className="ml-auto hidden max-w-xs flex-[1_1_9rem] md:block">
+          <SiteSearch locale={locale} />
         </div>
-        <NarrowSearch path={path} />
-        <AccountNav account={account} />
+        <NarrowSearch path={path} locale={locale} say={say} />
+        <div className="contents max-sm:hidden">
+          <SiteLanguage locale={locale} internalPath={path} />
+        </div>
+        <AccountNav />
         <NarrowMenu
           catalogs={grouped}
           links={links}
           path={path}
           anonymous={account.session.status === 'anonymous'}
+          say={say}
+          locale={locale}
         />
       </div>
     </header>

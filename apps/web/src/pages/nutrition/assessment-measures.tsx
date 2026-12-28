@@ -16,6 +16,7 @@ import { Nothing, Section } from './evolution-parts';
 import {
   useBodyFat, useEvolution, useMeasurement, type Writer,
 } from './use-nutrition';
+import { say } from '../../say';
 
 const methods = ['navy', 'jp3', 'jp7', 'manual', 'tape'] as const satisfies readonly Method[];
 
@@ -40,7 +41,7 @@ function Guide({
     return (
       <Nothing>
         {`${assessmentCopy.methodNeedsSex} `}
-        <Link to="/nutricao/avaliacao" className={linkStyle}>Abrir Minha meta</Link>
+        <Link to="/nutricao/avaliacao" className={linkStyle}>{say('Abrir Minha meta')}</Link>
       </Nothing>
     );
   }
@@ -58,7 +59,7 @@ function Guide({
           ? { manualBodyFatPercent: percent === '' ? null : Number(percent) } : {}),
       });
       return {
-        text: 'Medidas salvas',
+        text: say('Medidas salvas'),
         undo: async (bearer) => {
           await api.saveNutritionMeasurement(bearer, {
             values: Object.fromEntries(Object.keys(values).map((field) => (
@@ -80,7 +81,7 @@ function Guide({
     <form onSubmit={(event) => { save(event).catch(() => undefined); }} className="space-y-4">
       {method === 'manual' ? (
         <div className="max-w-xs">
-          <Field label="Gordura corporal (%)" hint="Use sempre o mesmo aparelho para comparar.">
+          <Field label={say('Gordura corporal (%)')} hint={say('Use sempre o mesmo aparelho para comparar.')}>
             {(id) => <Input id={id} type="number" inputMode="decimal" min="0" max="100" step="0.1" data-testid="measurement-manual" value={percent ?? recordedPercent} onChange={(event) => setPercent(event.target.value)} />}
           </Field>
         </div>
@@ -91,7 +92,7 @@ function Guide({
             <BodyFigure fields={fields} active={active} />
             <ol className="space-y-4">
               {fields.map((field, index) => {
-                const unit = field.endsWith('Cm') ? 'cm' : 'mm';
+                const unit = field.endsWith(say('Cm')) ? 'cm' : 'mm';
                 return (
                   <li key={field} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-3">
                     <span aria-hidden className={cn('mt-7 flex size-6 items-center justify-center rounded-full text-xs font-bold', active === field ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground')}>{index + 1}</span>
@@ -122,7 +123,7 @@ function Guide({
       )}
       {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
       <div className="flex justify-end">
-        <Button type="submit" data-testid="measurement-save" disabled={busy || !changed}>Salvar medidas de hoje</Button>
+        <Button type="submit" data-testid="measurement-save" disabled={busy || !changed}>{say('Salvar medidas de hoje')}</Button>
       </div>
     </form>
   );
@@ -133,10 +134,10 @@ function Results({ chosen }: { chosen: string | null }) {
   const bodyFat = useBodyFat();
   const results = bodyFat.data ?? [];
   return (
-    <Section title="Gordura corporal hoje" note="Cada fórmula dá o seu número. Acompanhe sempre a mesma." testId="body-fat-results">
-      {bodyFat.isError ? <p role="alert" className="text-sm text-danger">Não foi possível calcular. Recarregue a página.</p> : null}
+    <Section title={say('Gordura corporal hoje')} note={say('Cada fórmula dá o seu número. Acompanhe sempre a mesma.')} testId="body-fat-results">
+      {bodyFat.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível calcular. Recarregue a página.')}</p> : null}
       {bodyFat.isSuccess && results.length === 0
-        ? <p className="text-sm text-muted">Complete as medidas para ver os resultados.</p> : null}
+        ? <p className="text-sm text-muted">{say('Complete as medidas para ver os resultados.')}</p> : null}
       <div className="space-y-2">
         {results.map((result) => (
           <p
@@ -146,7 +147,7 @@ function Results({ chosen }: { chosen: string | null }) {
           >
             {`${formulaLabels[result.formula] ?? result.formula}: `}
             <span className="font-semibold">{`${formatNumber(result.percent)}%`}</span>
-            {result.leanMassKg === null ? null : <span className="block text-xs text-muted">{`massa magra ${formatKg(result.leanMassKg)}`}</span>}
+            {result.leanMassKg === null ? null : <span className="block text-xs text-muted">{`${say('massa magra ')}${formatKg(result.leanMassKg)}`}</span>}
           </p>
         ))}
       </div>
@@ -162,11 +163,11 @@ const rowText = (row: Measured) => {
     return value == null ? [] : [`${measureNames[field]} ${formatNumber(value)} cm`];
   });
   const folds = Object.entries(row.values)
-    .flatMap(([field, value]) => (field.endsWith('Mm') && value !== null ? [value] : []));
+    .flatMap(([field, value]) => (field.endsWith(say('Mm')) && value !== null ? [value] : []));
   const sum = folds.reduce((total, value) => total + value, 0);
   return [
     ...centimetres,
-    ...(folds.length === 0 ? [] : [`${folds.length} ${folds.length === 1 ? 'dobra' : 'dobras'}, soma ${formatNumber(sum)} mm`]),
+    ...(folds.length === 0 ? [] : [`${folds.length} ${folds.length === 1 ? say('dobra') : say('dobras')}${say(', soma ')}${formatNumber(sum)} ${say('mm')}`]),
   ].join(' · ');
 };
 
@@ -176,13 +177,13 @@ function MeasureHistory() {
   const shown = rows.slice(0, 8);
   return (
     <Section
-      title="Histórico de medidas"
+      title={say('Histórico de medidas')}
       testId="measurement-history"
-      actions={rows.length === 0 ? undefined : <Link to="/nutricao/evolucao?dias=365" className={cn('text-sm', linkStyle)}>Ver em Resultado</Link>}
+      actions={rows.length === 0 ? undefined : <Link to="/nutricao/evolucao?dias=365" className={cn('text-sm', linkStyle)}>{say('Ver em Resultado')}</Link>}
     >
-      {history.isError ? <p role="alert" className="text-sm text-danger">Não foi possível abrir o histórico. Recarregue a página.</p> : null}
+      {history.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível abrir o histórico. Recarregue a página.')}</p> : null}
       {history.isSuccess && rows.length === 0
-        ? <Nothing>Os dias que você medir aparecem aqui.</Nothing> : null}
+        ? <Nothing>{say('Os dias que você medir aparecem aqui.')}</Nothing> : null}
       <ul className="divide-y divide-border">
         {shown.map((row) => (
           <li key={row.localDay} data-testid={`measurement-history-${row.localDay}`} className="grid gap-x-6 gap-y-1 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-[7rem_minmax(0,1fr)]">
@@ -207,9 +208,9 @@ export function MeasuresPart({ profile, ...writer }: { profile: ProfileView } & 
   const measurement = useMeasurement();
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <Section title="Medir hoje" note="Escolha o método. A tela pede só o que ele usa." testId="measurement-guide">
+      <Section title={say('Medir hoje')} note={say('Escolha o método. A tela pede só o que ele usa.')} testId="measurement-guide">
         <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <legend className="sr-only">Método</legend>
+          <legend className="sr-only">{say('Método')}</legend>
           {methods.map((id) => (
             <label
               key={id}
@@ -224,7 +225,7 @@ export function MeasuresPart({ profile, ...writer }: { profile: ProfileView } & 
             </label>
           ))}
         </fieldset>
-        {measurement.isError ? <p role="alert" className="text-sm text-danger">Não foi possível abrir as medidas de hoje. Recarregue a página.</p> : null}
+        {measurement.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível abrir as medidas de hoje. Recarregue a página.')}</p> : null}
         {measurement.data === undefined ? null : (
           <Guide
             key={method}

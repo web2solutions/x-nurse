@@ -11,9 +11,11 @@ const changed = 'x-address';
 
 const subscribe = (listener: () => void) => {
   window.addEventListener('popstate', listener);
+  window.addEventListener('hashchange', listener);
   window.addEventListener(changed, listener);
   return () => {
     window.removeEventListener('popstate', listener);
+    window.removeEventListener('hashchange', listener);
     window.removeEventListener(changed, listener);
   };
 };
@@ -24,6 +26,11 @@ export function useAddress(): Record<string, string> {
   return useMemo(() => Object.fromEntries(
     [...new URLSearchParams(search)].reverse(),
   ), [search]);
+}
+
+/** What follows the path: the same page in the other language keeps it (032/FR-004). */
+export function useAddressSuffix(): string {
+  return useSyncExternalStore(subscribe, () => `${window.location.search}${window.location.hash}`, () => '');
 }
 
 /** The same page with another selection. Anything else is another file, for the browser to open. */

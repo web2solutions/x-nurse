@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const shared = ['hcg', 'hmg', 'lipo-c'];
@@ -85,7 +85,7 @@ test('XNU-303 shared guides keep the snapshot type and product identity in eithe
         const source = rows.find((row) => row.slug === product.slug);
         expect(detail.guide.scalars.routePt).toBe(source?.scalars.routePt);
         const section = supplement ? 'suplementos' : 'peptideos';
-        await page.goto(`${origins.site}/${section}/${product.slug}`);
+        await page.goto(`${ptSite(origins.site, `/${section}/${product.slug}`)}`);
         const title = page.getByRole('heading', { name: detail.name, exact: true }).first();
         await expect(title).toBeVisible();
       }, Promise.resolve());

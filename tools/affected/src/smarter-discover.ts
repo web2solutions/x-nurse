@@ -3,6 +3,7 @@ import cwdGitEnv from './git-env.ts';
 import Selection from './selection.ts';
 
 const LEGAL = 'e2e/legal-acceptance.spec.ts';
+const PROOF_CAPTURE = 'e2e/clinic-proof-capture.spec.ts';
 const MAIN = /^e2e\/[\w.-]+\.spec\.ts$/u;
 const ISOLATED = {
   'e2e-site-cache': /^e2e\/site-cache\/[\w.-]+\.spec\.ts$/u,
@@ -20,7 +21,9 @@ export default class SmarterDiscover {
     if (suite === 'bun-coverage') return new Selection(this.root).inventory().sort();
     const files = this.gitFiles();
     if (suite === 'e2e-main') {
-      return files.filter((file) => MAIN.test(file) && file !== LEGAL).sort();
+      return files
+        .filter((file) => MAIN.test(file) && file !== LEGAL && file !== PROOF_CAPTURE)
+        .sort();
     }
     if (suite === 'e2e-legal') return files.filter((file) => file === LEGAL);
     const pattern = ISOLATED[suite as keyof typeof ISOLATED];

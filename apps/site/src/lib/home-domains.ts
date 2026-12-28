@@ -1,6 +1,5 @@
 import type { ApiClient, Product } from '@x-nurse/contracts';
 import { sectionOf } from './catalog';
-import { harmItems } from './harm-items';
 
 /** The public catalogs the home page can present (005/FR-027). */
 export type DomainKind =
@@ -17,8 +16,7 @@ export type HomeStack = { slug: string; name: string };
 export type HomeContent = { products: Product[]; stacks: HomeStack[]; domains: HomeDomain[] };
 
 type PublicRead = 'publicProducts' | 'publicFoods' | 'publicStacks'
-| 'publicExerciseCatalog' | 'publicProgramCatalog' | 'publicHarmControl'
-| 'publicCollaterals';
+| 'publicExerciseCatalog' | 'publicProgramCatalog';
 
 type HomeReads = Pick<ApiClient, PublicRead>;
 
@@ -39,24 +37,18 @@ export default class HomeDomains {
   }
 
   async load(): Promise<HomeContent> {
-    const [all, foods, stacks, exercises, programs, contexts, evidence] = await Promise.all([
+    const [all, foods, stacks, exercises, programs] = await Promise.all([
       this.#reads.publicProducts().catch(() => [] as Product[]),
       this.#reads.publicFoods().then((list) => list.length, () => 0),
       this.#reads.publicStacks().catch(() => [] as HomeStack[]),
       this.#reads.publicExerciseCatalog().then((list) => list.exercises.length, () => 0),
       this.#reads.publicProgramCatalog().then((list) => list.programs.length, () => 0),
-      this.#reads.publicHarmControl().catch(() => null),
-      this.#reads.publicCollaterals().then((known) => known.evidence, () => null),
     ]);
     // Only products a public catalog page lists are shown or counted (005/FR-002).
     const products = all.filter((product) => sectionOf(product.type));
     const domains: HomeDomain[] = [
       ...productKinds.map((kind) => {
-        // Harm control also counts the peptides and supplements tied to a collateral (023/FR-007),
-        // so without those records its count is not known and it is left out.
-        const harm = contexts && evidence ? harmItems(products, contexts, evidence) : [];
-        const count = (kind === 'supply' ? harm
-          : products.filter((product) => product.type === kind)).length;
+        const count = products.filter((product) => product.type === kind).length;
         const { href, label } = sectionOf(kind)!;
         return {
           kind, href, label, count, unit: plural(count, 'ficha', 'fichas'),

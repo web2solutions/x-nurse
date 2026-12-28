@@ -1,16 +1,19 @@
 import {
-  afterAll, beforeAll, describe, expect, spyOn, test,
+  afterAll, beforeAll, describe, expect, mock, spyOn, test,
 } from 'bun:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
-import { GET as addresses } from './app/internal/addresses/route';
-import { GET as searchIndex } from './app/busca.json/route';
 import { register } from './instrumentation';
 import { catalog } from './lib/catalog';
 import type { PageList } from './lib/pages/static-pages';
 import { sitePages, startSitePages } from './lib/pages/site-pages';
+
+// Before the pages are read: a module of the server refuses to load outside it.
+mock.module('server-only', () => ({}));
+const { GET: addresses } = await import('./app/internal/addresses/route');
+const { GET: searchIndex } = await import('./app/busca.json/route');
 
 const api = new LiveCoverageApi();
 const signals = ['SIGINT', 'SIGTERM'] as const;
@@ -41,13 +44,17 @@ describe('039/FR-001 the pages of the site, from the live API to the files', () 
     const { pages, frame } = await answer.json() as PageList;
     const byPath = new Map(pages.map((page) => [page.path, page]));
     expect(byPath.size).toBe(pages.length);
-    expect(byPath.get('/')).toEqual({ path: '/', groups: ['*'], version: null });
-    expect(byPath.get('/peptideos')?.version).toBeNull();
-    expect(byPath.get('/peptideos/bpc-157')?.groups).toContain('catalog');
-    expect(byPath.get('/stacks/sequencia-publicada')?.groups).toEqual(['stacks', 'catalog']);
-    expect(byPath.get('/alimentos/00000000-0000-4000-8000-000000000830')?.groups)
+    expect(byPath.get('/pt')).toEqual({ path: '/pt', groups: ['*'], version: null });
+    expect(byPath.get('/en/peptides')?.version).toBeNull();
+    expect(byPath.get('/pt/peptides/bpc-157')?.groups).toContain('catalog');
+    expect(byPath.get('/en/stacks/sequencia-publicada')?.groups).toEqual(['stacks', 'catalog']);
+    expect(byPath.get('/pt/foods/00000000-0000-4000-8000-000000000830')?.groups)
       .toEqual(['nutrition', 'catalog']);
-    expect(byPath.get('/programas/00000000-0000-4000-8000-000000000809')?.groups).toEqual(['training']);
+    expect(byPath.get('/en/programs/00000000-0000-4000-8000-000000000809')?.groups).toEqual(['training']);
+    // The language is in the address, so both languages have the same pages (AC-001.3).
+    const own = (locale: string) => pages.filter(({ path: one }) => one.split('/')[1] === locale)
+      .map(({ path: one }) => one.slice(3));
+    expect(own('en')).toEqual(own('pt'));
     expect(pages.filter(({ version }) => version !== null).length).toBeGreaterThan(5);
     expect(JSON.parse(frame)).toMatchObject({ catalogs: expect.any(Array) });
     // The same content has the same version, so a change elsewhere makes no page again.
@@ -67,9 +74,10 @@ describe('039/FR-001 the pages of the site, from the live API to the files', () 
 
   test('FR-005 — gives the search one index of every published item', async () => {
     const answer = await searchIndex();
+    // Outside a request there is no language, so the index is the English one.
     expect(answer.headers.get('cache-control')).toBe('no-cache');
     const found = (await answer.json() as { href: string }[]).map(({ href }) => href);
-    expect(found).toContain('/peptideos/bpc-157');
+    expect(found).toContain('/en/peptides/bpc-157');
   }, 60_000);
 
   test('makes the files at the start of the server, once for each process', async () => {
@@ -108,8 +116,8 @@ describe('039/FR-001 the pages of the site, from the live API to the files', () 
       await until(() => sitePages()?.state().complete === true);
       const made = sitePages()!;
       expect(made.state()).toMatchObject({ failures: [], last: { reason: 'start' } });
-      expect(await readFile(path.join(folder, 'peptideos/bpc-157.html'), 'utf8'))
-        .toBe('page /peptideos/bpc-157');
+      expect(await readFile(path.join(folder, 'pt/peptides/bpc-157.html'), 'utf8'))
+        .toBe('page /pt/peptides/bpc-157');
       await startSitePages(folder, String(server.port));
       expect(sitePages()).toBe(made);
       made.stop();

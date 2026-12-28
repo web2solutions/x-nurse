@@ -7,10 +7,13 @@ import {
 } from '@x-nurse/ui/scenes';
 import { cn } from '@x-nurse/ui';
 import Link from '../page-link';
+import { useSiteSay } from '../site-locale-provider';
 import type { DrawnChain } from '../../lib/domain-guides';
 
 /** Every published chain on one slider: the chain grows as the visitor drags (005/FR-028). */
 export function ChainSizes({ chains }: { chains: DrawnChain[] }) {
+  const say = useSiteSay();
+
   const [at, setAt] = useState(Math.floor(chains.length / 2));
   const shown = chains[at];
   const tokens = shown?.tokens;
@@ -23,7 +26,7 @@ export function ChainSizes({ chains }: { chains: DrawnChain[] }) {
         <p className="public-display pointer-events-none absolute inset-0 -z-10 grid select-none place-items-center text-[min(46vw,26rem)] leading-none text-[color-mix(in_srgb,var(--domain)_20%,transparent)]" aria-hidden>{shown.tokens.length}</p>
         <DomainStage
           spec={spec}
-          label={`${shown.name} em 3D`}
+          label={`${shown.name} ${say('em 3D')}`}
           nameOf={(index) => residueInfo(shown.tokens[index] ?? '').name}
           className="h-[min(60svh,34rem)] min-h-80"
           poster={<ChainArt tokens={shown.tokens} className="max-h-[78%] w-[min(88%,60rem)]" />}
@@ -34,7 +37,7 @@ export function ChainSizes({ chains }: { chains: DrawnChain[] }) {
           <Link href={shown.href} className="public-display inline-flex min-h-12 items-center gap-3 text-2xl hover:text-[var(--domain)] sm:text-4xl" data-testid="size-open">
             {shown.name}<ArrowRight className="size-6 shrink-0 text-[var(--domain)]" aria-hidden />
           </Link>
-          <span className="block text-muted">{shown.tokens.length} aminoácidos</span>
+          <span className="block text-muted">{shown.tokens.length} {say('aminoácidos')}</span>
         </p>
         <div className="mt-6 flex h-20 items-end gap-px sm:gap-1" aria-hidden>
           {chains.map((chain, index) => (
@@ -52,7 +55,7 @@ export function ChainSizes({ chains }: { chains: DrawnChain[] }) {
           max={chains.length - 1}
           value={at}
           onChange={(event) => setAt(Number(event.target.value))}
-          aria-label="Tamanho do peptídeo"
+          aria-label={say('Tamanho do peptídeo')}
           aria-valuetext={`${shown.name}, ${shown.tokens.length} aminoácidos`}
           className="h-11 w-full cursor-grab accent-[var(--domain)] active:cursor-grabbing"
         />

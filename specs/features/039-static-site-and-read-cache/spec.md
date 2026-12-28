@@ -65,6 +65,9 @@ also ask the database each time, although their answer is the same for everybody
   search, and its filters still work.
 - **AC-001.2** — Given a comparison that no operator chose, when a visitor opens it the first time, then it is made and
   kept. The number of kept comparisons has a limit.
+- **AC-001.3** — Given the two languages of the site (032/FR-004), when the program that makes the pages is stopped,
+  then every page, its search, and the switch of language work in both, and the first page sends each visitor to the
+  language of the browser.
 - **AC-002.1** — Given a published change, when the backoffice confirms it, then the page of the item, its lists, and
   the page list show it on the next load.
 - **AC-002.2** — Given a new release, when it comes into use, then all its pages already exist. If they cannot be
@@ -125,3 +128,4 @@ None.
 | --- | --- | --- |
 | 2026-12-27 | Created. The owner asked for static pages, a Redis cache in a class of its own, and events after each write, and approved the plan on the same day | Claude Code for Eduardo Almeida |
 | 2026-12-28 | Source of the approval, asked for by the review of the pull request 352. The owner wrote on 2026-12-27: "site nao sera mais dinamico, tera paginas publicas estaticas e geradas automaticamente e manualmente no backoffice. os end points de leitura vao ter uma camada de cache usando o redis. deve se criar uma classe pra isso. cache expira no ttl padrao e eventos disparados apos escrita vao triggar a limpeza do cache especifico". The owner then approved the plan "Site público estático e cache Redis nas leituras" in the session. The plan says that its approval is also the approval of this spec, of its amendments, and of decisions 0066 and 0067 | Claude Code for Eduardo Almeida |
+| 2026-12-28 | Joined with 032: the language is in the address, so each page is one file for each language, the search has one index for each language, and nginx answers the first page. An old address without a language still asks the site, which knows its English name. Added AC-001.3 | Claude Code for Eduardo Almeida |

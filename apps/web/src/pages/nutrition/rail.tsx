@@ -11,6 +11,7 @@ import { nutrientName } from '../../nutrients';
 import { dayReference, dayText } from './amounts';
 import { weightSources } from './copy';
 import { useFoodShelf, type Run } from './use-nutrition';
+import { say, spokenTree } from '../../say';
 
 type Act = { run: Run; busy: boolean; onFailure: (text: string | null) => void };
 
@@ -41,16 +42,16 @@ function Week({ day, onOpen }: { day: NutritionDayView; onOpen: (day: string) =>
   const mean = logged.reduce((total, value) => total + value, 0) / logged.length;
   return (
     <Block
-      title="Semana"
+      title={say('Semana')}
       aside={logged.length === 0 ? null : (
-        <span className="text-xs text-muted">{`média ${formatNumber(mean, 0)} kcal em ${logged.length} ${logged.length === 1 ? 'dia' : 'dias'}`}</span>
+        <span className="text-xs text-muted">{`${say('média ')}${formatNumber(mean, 0)}${say(' kcal em ')}${logged.length} ${logged.length === 1 ? 'dia' : 'dias'}`}</span>
       )}
     >
       <ol className="grid grid-cols-7 gap-1">
         {day.week.map((one) => {
           const open = one.localDay === day.localDay;
           const future = one.localDay > day.today;
-          const spoken = one.calories === null ? 'sem registro' : `${formatNumber(one.calories, 0)} kcal${
+          const spoken = one.calories === null ? say('sem registro') : `${formatNumber(one.calories, 0)} kcal${
             one.targetCalories === null ? '' : ` de ${formatNumber(one.targetCalories, 0)}`}`;
           return (
             <li key={one.localDay}>
@@ -58,7 +59,7 @@ function Week({ day, onOpen }: { day: NutritionDayView; onOpen: (day: string) =>
                 type="button"
                 disabled={future}
                 aria-current={open ? 'date' : undefined}
-                aria-label={`${dayText(one.localDay, { weekday: 'long', day: 'numeric', month: 'long' })}: ${future ? 'ainda não chegou' : spoken}`}
+                aria-label={`${dayText(one.localDay, { weekday: 'long', day: 'numeric', month: 'long' })}: ${future ? say('ainda não chegou') : spoken}`}
                 title={future ? undefined : spoken}
                 data-testid={`week-${one.localDay}`}
                 onClick={() => onOpen(one.localDay)}
@@ -88,7 +89,7 @@ function Week({ day, onOpen }: { day: NutritionDayView; onOpen: (day: string) =>
       {day.week.some((one) => one.targetCalories !== null) ? (
         <p className="mt-2 flex items-center gap-2 text-xs text-muted">
           <span className="w-4 border-t-2 border-foreground/70" aria-hidden />
-          meta do dia
+          {say('meta do dia')}
         </p>
       ) : null}
     </Block>
@@ -113,7 +114,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
     async (token) => {
       const id = await api.addWater(token, { localDay: day.localDay, millilitres });
       return {
-        text: `${litres(millilitres)} de água`,
+        text: `${litres(millilitres)}${say(' de água')}`,
         undo: async (bearer) => { await api.removeWater(bearer, id); },
       };
     },
@@ -122,7 +123,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
   const spill = (id: string) => write(async (token) => {
     const millilitres = await api.removeWater(token, id);
     return {
-      text: 'Último registro de água removido',
+      text: say('Último registro de água removido'),
       undo: async (bearer) => {
         await api.addWater(bearer, { localDay: day.localDay, millilitres });
       },
@@ -131,11 +132,11 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
   const level = goalMl === null ? 0 : Math.min(1, totalMl / goalMl);
   return (
     <Block
-      title="Água"
+      title={say('Água')}
       testId="water"
       aside={(
         <button type="button" data-testid="water-goal-open" className="-my-2 py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline" onClick={() => setGoal(goal === null ? String(goalMl ?? '') : null)}>
-          {goalMl === null ? 'Definir meta' : 'Mudar meta'}
+          {goalMl === null ? say('Definir meta') : say('Mudar meta')}
         </button>
       )}
     >
@@ -152,7 +153,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
           {goalMl === null ? null : <span className="text-sm text-muted">{` de ${litres(goalMl)}`}</span>}
         </p>
         {lastId === null ? null : (
-          <Button variant="ghost" size="icon" className="ml-auto" disabled={act.busy} aria-label="Remover o último registro de água" data-testid="water-undo" onClick={() => spill(lastId)}><Minus /></Button>
+          <Button variant="ghost" size="icon" className="ml-auto" disabled={act.busy} aria-label={say('Remover o último registro de água')} data-testid="water-undo" onClick={() => spill(lastId)}><Minus /></Button>
         )}
       </div>
       {goal === null ? (
@@ -167,8 +168,8 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
               drink(Number(amount), () => setAmount(''));
             }}
           >
-            <Input type="number" inputMode="numeric" min="1" max="5000" step="1" required className="h-10 text-sm" aria-label="Outra quantidade de água, em ml" placeholder="Outra, em ml" value={amount} onChange={(event) => setAmount(event.target.value)} />
-            <Button type="submit" variant="secondary" size="icon" className="size-10" aria-label="Adicionar água" disabled={act.busy || amount === ''}><Plus /></Button>
+            <Input type="number" inputMode="numeric" min="1" max="5000" step="1" required className="h-10 text-sm" aria-label={say('Outra quantidade de água, em ml')} placeholder={say('Outra, em ml')} value={amount} onChange={(event) => setAmount(event.target.value)} />
+            <Button type="submit" variant="secondary" size="icon" className="size-10" aria-label={say('Adicionar água')} disabled={act.busy || amount === ''}><Plus /></Button>
           </form>
         </div>
       ) : (
@@ -177,18 +178,18 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
           onSubmit={(event) => {
             event.preventDefault();
             write((token) => api.setWaterGoal(token, goal.trim() === '' ? null : Number(goal)).then(() => ({
-              text: 'Meta de água salva', undo: (bearer) => api.setWaterGoal(bearer, goalMl),
+              text: say('Meta de água salva'), undo: (bearer) => api.setWaterGoal(bearer, goalMl),
             })), () => setGoal(null));
           }}
         >
-          <label className="block text-xs text-muted" htmlFor="water-goal">Sua meta por dia, em ml. Deixe vazio para não usar meta.</label>
+          <label className="block text-xs text-muted" htmlFor="water-goal">{say('Sua meta por dia, em ml. Deixe vazio para não usar meta.')}</label>
           <div className="flex gap-2">
             <Input id="water-goal" type="number" inputMode="numeric" min="250" max="10000" step="1" className="h-9" data-testid="water-goal" value={goal} onChange={(event) => setGoal(event.target.value)} />
-            <Button type="submit" size="sm" className="h-9" disabled={act.busy} data-testid="water-goal-save">Salvar</Button>
+            <Button type="submit" size="sm" className="h-9" disabled={act.busy} data-testid="water-goal-save">{say('Salvar')}</Button>
           </div>
         </form>
       )}
-      <Link to="/alertas#refeicoes-e-agua" data-testid="reminders-link" className="mt-1 block py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline">Lembretes de água e de refeição</Link>
+      <Link to="/alertas#refeicoes-e-agua" data-testid="reminders-link" className="mt-1 block py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline">{say('Lembretes de água e de refeição')}</Link>
     </Block>
   );
 }
@@ -196,12 +197,12 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
 function Weight({ day }: { day: NutritionDayView }) {
   const { weight } = day;
   return (
-    <Block title="Peso" aside={<Link to="/progresso" className="-my-2 py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline">Registrar peso</Link>}>
-      {weight === null ? <p className="text-sm text-muted">Sem peso até este dia. Ele entra no cálculo da meta.</p> : (
+    <Block title={say('Peso')} aside={<Link to="/progresso" className="-my-2 py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline">{say('Registrar peso')}</Link>}>
+      {weight === null ? <p className="text-sm text-muted">{say('Sem peso até este dia. Ele entra no cálculo da meta.')}</p> : (
         <p data-testid="nutrition-weight">
           <span className="text-2xl font-semibold tabular-nums">{formatKg(weight.weightKg)}</span>
           <span className="block text-xs text-muted">
-            {`${weight.localDay === day.localDay ? 'neste dia' : dayReference(weight.localDay, day.localDay)}, em ${weightSources[weight.source]}`}
+            {`${weight.localDay === day.localDay ? say('neste dia') : dayReference(weight.localDay, day.localDay)}${say(', em ')}${weightSources[weight.source]}`}
           </span>
         </p>
       )}
@@ -209,7 +210,7 @@ function Weight({ day }: { day: NutritionDayView }) {
   );
 }
 
-const first = ['fiber', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', 'vitaminC', 'vitaminD'];
+const first = spokenTree(['fiber', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', 'vitaminC', 'vitaminD']);
 
 /** Each total says how many of the foods had the value, so a low number is not misread. */
 function Micros({ day }: { day: NutritionDayView }) {
@@ -219,8 +220,8 @@ function Micros({ day }: { day: NutritionDayView }) {
   const main = first.flatMap((key) => lines.filter((line) => line.key === key));
   const shown = all ? [...main, ...lines.filter((line) => !first.includes(line.key))] : main;
   return (
-    <Block title="Vitaminas e minerais">
-      {lines.length === 0 ? <p className="text-sm text-muted">Aparecem quando você registrar o primeiro alimento.</p> : (
+    <Block title={say('Vitaminas e minerais')}>
+      {lines.length === 0 ? <p className="text-sm text-muted">{say('Aparecem quando você registrar o primeiro alimento.')}</p> : (
         <>
           <ul className="space-y-1.5 text-sm" data-testid="nutrition-micros">
             {shown.map((line) => (
@@ -229,17 +230,17 @@ function Micros({ day }: { day: NutritionDayView }) {
                 <span className="text-right">
                   <span className="tabular-nums">{`${formatNutrient(line.total)} ${line.unit}`}</span>
                   {amounts[line.key] === undefined ? null : (
-                    <span className="block text-xs text-muted" data-testid={`micro-share-${line.key}`}>{`${formatNumber((line.total / amounts[line.key]!) * 100, 0)}% da referência do dia`}</span>
+                    <span className="block text-xs text-muted" data-testid={`micro-share-${line.key}`}>{`${formatNumber((line.total / amounts[line.key]!) * 100, 0)}${say('% da referência do dia')}`}</span>
                   )}
                   {line.known === line.foods ? null : (
-                    <span className="block text-xs text-muted">{`dado de ${line.known} em ${line.foods} alimentos`}</span>
+                    <span className="block text-xs text-muted">{`${say('dado de ')}${line.known} em ${line.foods} alimentos`}</span>
                   )}
                 </span>
               </li>
             ))}
           </ul>
           {lines.length === main.length ? null : (
-            <Button variant="link" size="sm" className="mt-2 px-0" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Mostrar menos' : 'Ver todos, com aminoácidos'}</Button>
+            <Button variant="link" size="sm" className="mt-2 px-0" aria-expanded={all} onClick={() => setAll(!all)}>{all ? say('Mostrar menos') : say('Ver todos, com aminoácidos')}</Button>
           )}
         </>
       )}
@@ -252,7 +253,7 @@ export function Rail({ day, act, onOpen }: {
   day: NutritionDayView; act: Act; onOpen: (day: string) => void;
 }) {
   return (
-    <aside aria-label="Resumo" className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
+    <aside aria-label={say('Resumo')} className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
       <Week day={day} onOpen={onOpen} />
       <Water day={day} act={act} />
       <Weight day={day} />

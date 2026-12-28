@@ -13,6 +13,7 @@ import {
   Figure, TrainerNav, clock, muscleText, reps, useCatalog, LoadFailed,
 } from './kit';
 import { SwitchDialog, usePlanRefresh, usePlans } from './plans';
+import { say } from '../../say';
 
 /**
  * A team program in full (007/FR-001, 016/FR-020, FR-023): every day with every exercise drawn,
@@ -49,16 +50,16 @@ export function TrainingProgramPage() {
   const body = () => {
     if (programs.isPending) return <Skeleton className="h-96 rounded-xl" />;
     if (programs.isError) {
-      return <LoadFailed testId="program-error" what="o programa" onRetry={() => { void programs.refetch(); }} />;
+      return <LoadFailed testId="program-error" what={say('o programa')} onRetry={() => { void programs.refetch(); }} />;
     }
     if (!program) {
       return (
         <ListEmpty
           testId="program-missing"
           variant="treino"
-          title="Programa não encontrado"
-          description="Ele pode ter saído do catálogo da equipe."
-          action={<Link to="/treinos#programas" className="text-primary-text underline">Ver os programas</Link>}
+          title={say('Programa não encontrado')}
+          description={say('Ele pode ter saído do catálogo da equipe.')}
+          action={<Link to="/treinos#programas" className="text-primary-text underline">{say('Ver os programas')}</Link>}
         />
       );
     }
@@ -70,22 +71,22 @@ export function TrainingProgramPage() {
       <div className="space-y-6">
         <Card className="flex flex-wrap items-center gap-3 p-4" data-testid="program-summary">
           <Badge>{program.days.length} {program.days.length === 1 ? 'dia' : 'dias'}</Badge>
-          <Badge variant="outline">{program.days.reduce((sum, day) => sum + day.lines.length, 0)} exercícios</Badge>
+          <Badge variant="outline">{program.days.reduce((sum, day) => sum + day.lines.length, 0)} {say('exercícios')}</Badge>
           {muscles.map((muscle) => <Badge key={muscle} variant="secondary">{muscleText[muscle] ?? muscle}</Badge>)}
           <span className="ml-auto">
             {isActive ? (
-              <Badge variant="success">Seu plano ativo</Badge>
+              <Badge variant="success">{say('Seu plano ativo')}</Badge>
             ) : (
               <Button size="lg" data-testid="use-program" disabled={use.isPending || plans.isPending} onClick={() => (active ? setConfirming(true) : use.mutate())}>
-                <Play /> Usar este plano
+                <Play /> {say('Usar este plano')}
               </Button>
             )}
           </span>
         </Card>
-        {use.isError && !confirming ? <p role="alert" className="text-sm text-danger">Não foi possível usar este plano. Tente de novo.</p> : null}
+        {use.isError && !confirming ? <p role="alert" className="text-sm text-danger">{say('Não foi possível usar este plano. Tente de novo.')}</p> : null}
         {earlier && !isActive ? (
           <p className="text-sm text-muted" data-testid="program-used-before">
-            Você já usou este programa. Ao usar de novo, ele volta com o seu histórico.
+            {say('Você já usou este programa. Ao usar de novo, ele volta com o seu histórico.')}
           </p>
         ) : null}
         <div className="grid gap-4 lg:grid-cols-2">
@@ -104,7 +105,7 @@ export function TrainingProgramPage() {
                         ) : <p className="truncate font-medium">{line.exerciseName}</p>}
                         <p className="font-mono text-xs tabular-nums text-muted">
                           {line.setCount} × {reps(line.repLow, line.repHigh)}
-                          {line.restSeconds !== null ? ` · descanso ${clock(line.restSeconds)}` : ''}
+                          {line.restSeconds !== null ? `${say(' · descanso ')}${clock(line.restSeconds)}` : ''}
                         </p>
                       </div>
                     </li>
@@ -121,10 +122,10 @@ export function TrainingProgramPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <TrainerNav />
-      <nav aria-label="Caminho" className="text-sm">
-        <Link to="/treinos#programas" className="text-primary-text hover:underline">Programas da equipe</Link>
+      <nav aria-label={say('Caminho')} className="text-sm">
+        <Link to="/treinos#programas" className="text-primary-text hover:underline">{say('Programas da equipe')}</Link>
       </nav>
-      <PageHeader title={program?.title ?? 'Programa'} description="Programa montado pela equipe, com todos os dias e exercícios." />
+      <PageHeader title={program?.title ?? say('Programa')} description={say('Programa montado pela equipe, com todos os dias e exercícios.')} />
       {body()}
       <SwitchDialog
         open={confirming}

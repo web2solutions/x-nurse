@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FormatLocale } from './format';
 
 type GisCredential = { credential?: string };
 
@@ -83,7 +84,7 @@ export function GoogleSignIn({
         size: 'large',
         text: 'continue_with',
         width: 320,
-        locale: 'pt-BR',
+        locale: FormatLocale.current() === 'en' ? 'en' : 'pt-BR',
       });
     }).catch(() => {
       errorHandler.current?.();

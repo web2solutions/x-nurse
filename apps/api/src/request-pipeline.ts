@@ -214,7 +214,7 @@ export default class RequestPipeline {
   /** The pattern of the route. An address that has none is never written: it can carry anything. */
   #routeOf(request: Request): string {
     const pathname = Router.pathnameForLog(RequestPipeline.#targetOf(request));
-    return `${request.method} ${(pathname && this.#router.patternOf(pathname)) ?? '(no route)'}`;
+    return `${request.method} ${(pathname && this.#router.patternOf(pathname, request.method)) ?? '(no route)'}`;
   }
 
   /** What the caller asked for, without the host it named: the host is never trusted. */

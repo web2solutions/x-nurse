@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from '../page-link';
+import { useSiteSay } from '../site-locale-provider';
 
 export type FoodStripItem = { id: string; label: string; href: string };
 
@@ -10,6 +11,8 @@ const pageSize = 6;
 
 /** The foods of the current cut, paged with previous and next, and no scrollbar. */
 export function FoodStrip({ items }: { items: FoodStripItem[] }) {
+  const say = useSiteSay();
+
   const [page, setPage] = useState(0);
   if (items.length === 0) return null;
   const pages = Math.max(1, Math.ceil(items.length / pageSize));
@@ -23,7 +26,7 @@ export function FoodStrip({ items }: { items: FoodStripItem[] }) {
           className={
             'inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-2 text-sm'
           }
-          aria-label="Anterior, itens"
+          aria-label={say('Anterior, itens')}
           disabled={safePage === 0}
           onClick={() => setPage((current) => Math.max(0, current - 1))}
         >
@@ -49,7 +52,7 @@ export function FoodStrip({ items }: { items: FoodStripItem[] }) {
           className={
             'inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-2 text-sm'
           }
-          aria-label="Próximo, itens"
+          aria-label={say('Próximo, itens')}
           disabled={safePage >= pages - 1}
           onClick={() => setPage((current) => Math.min(pages - 1, current + 1))}
         >

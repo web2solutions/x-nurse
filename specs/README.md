@@ -102,7 +102,9 @@ Only `Approved` (or later) specs may be implemented.
 | 029 | Nutrition experience | Implementing (XNU-332, XNU-464) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Done (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |
-| 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
+| 032 | Language EN and PT on the site and customer area | Done | Eduardo Almeida |
+| 033 | Professional clinic visuals and granted writes | Done | Eduardo Almeida |
+| 034 | Catalog data lake | Implementing (XNU-352, XNU-443) | Eduardo Almeida |
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
@@ -182,6 +184,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0058 | Server protection without a company in front | Accepted (spec 035) |
 | 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
+| 0061 | Site and customer area speak English and Portuguese (supersedes 0027 for those surfaces; spec 032) | Accepted |
 | 0062 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
 | 0063 | Errors use the jumentix classes and the journal of the server | Accepted (spec 038) |
 | 0064 | The panel explores the database, as a visitor of the product | Accepted (spec 035) |

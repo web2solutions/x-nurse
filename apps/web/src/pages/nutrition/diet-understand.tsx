@@ -10,12 +10,13 @@ import {
 import { menusInReview } from './diet-text';
 import { DishStage } from './dish-stage';
 import { FoodThumb } from './food-thumb';
+import { say, spoken } from '../../say';
 
-const macroLabel = {
+const macroLabel = spoken({
   protein: 'Proteína',
   carbohydrate: 'Carboidrato',
   fat: 'Gordura',
-} as const;
+} as const);
 
 /** Each paragraph under its statement, which says if it is true or a myth (029/AC-046.3). */
 function ParagraphCards({ page }: { page: DietPageView }) {
@@ -29,7 +30,7 @@ function ParagraphCards({ page }: { page: DietPageView }) {
               <h3 className="font-semibold leading-snug">
                 <span className={cn('mr-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 align-middle text-xs', said.holds ? 'border-success/50 text-success' : 'border-warning/50 text-warning')}>
                   {said.holds ? <Check className="size-3" aria-hidden /> : <X className="size-3" aria-hidden />}
-                  {said.holds ? 'Verdade' : 'Mito'}
+                  {said.holds ? say('Verdade') : say('Mito')}
                 </span>
                 {said.statement}
               </h3>
@@ -60,7 +61,7 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
     <section className="space-y-8" aria-labelledby="diet-understand-title" data-testid="diet-understand">
       <div className="grid items-center gap-6 lg:grid-cols-2">
         <div className="space-y-3">
-          <h2 id="diet-understand-title" className="text-2xl font-bold tracking-tight">Entenda a dieta</h2>
+          <h2 id="diet-understand-title" className="text-2xl font-bold tracking-tight">{say('Entenda a dieta')}</h2>
           <p className="text-lg leading-relaxed" data-testid="diet-understand-summary">{page.summary}</p>
         </div>
         {dish === undefined ? null : (
@@ -72,13 +73,13 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-lg font-semibold">O que entra e o que sai</h3>
+        <h3 className="text-lg font-semibold">{say('O que entra e o que sai')}</h3>
         {page.slug === 'jejum-intermitente' ? (
-          <p className="text-sm text-muted">Esta dieta é um horário de comer, não uma lista de alimentos.</p>
+          <p className="text-sm text-muted">{say('Esta dieta é um horário de comer, não uma lista de alimentos.')}</p>
         ) : null}
-        {dish === undefined ? null : <p className="text-sm font-medium text-success">Entra, como neste prato</p>}
+        {dish === undefined ? null : <p className="text-sm font-medium text-success">{say('Entra, como neste prato')}</p>}
         {dish === undefined ? null : (
-          <ul className="flex flex-wrap gap-2" aria-label="Alimentos do prato desta dieta">
+          <ul className="flex flex-wrap gap-2" aria-label={say('Alimentos do prato desta dieta')}>
             {dish.plate.map((food) => (
               <li key={food.foodName} className="flex items-center gap-2 rounded-xl border border-border bg-surface px-2 py-1 text-sm">
                 <FoodThumb name={food.foodName} category={food.category} className="size-8" />
@@ -87,15 +88,15 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
             ))}
           </ul>
         )}
-        {leftOut.length === 0 ? null : <p className="pt-2 text-sm font-medium text-warning">Fica fora</p>}
+        {leftOut.length === 0 ? null : <p className="pt-2 text-sm font-medium text-warning">{say('Fica fora')}</p>}
         {leftOut.length === 0 ? null : (
-          <ul className="flex flex-wrap gap-2" aria-label="Alimentos que esta dieta deixa de fora" data-testid="diet-understand-left-out">
+          <ul className="flex flex-wrap gap-2" aria-label={say('Alimentos que esta dieta deixa de fora')} data-testid="diet-understand-left-out">
             {leftOut.slice(0, 12).map(({ food }) => (
               <li key={food.foodId} className="flex items-center gap-2 rounded-xl border border-dashed border-border px-2 py-1 text-sm text-muted">
                 <FoodThumb name={food.name} category={food.category} className="size-8 opacity-40" />
                 <span>
                   <span className="block leading-tight text-foreground">{food.name}</span>
-                  <span className="text-xs">{food.category ?? 'Sem classificação'}</span>
+                  <span className="text-xs">{food.category ?? say('Sem classificação')}</span>
                 </span>
               </li>
             ))}
@@ -104,15 +105,15 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
       </div>
 
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2" data-testid="diet-understand-charts">
-        <h3 className="text-lg font-semibold lg:col-span-2">Números do catálogo</h3>
+        <h3 className="text-lg font-semibold lg:col-span-2">{say('Números do catálogo')}</h3>
         <div className="space-y-2" data-testid="diet-understand-macros">
-          <p className="text-sm text-muted">Média das refeições desta dieta, em gramas.</p>
+          <p className="text-sm text-muted">{say('Média das refeições desta dieta, em gramas.')}</p>
           <ColumnChart
             columns={means.map(({ key, grams }) => ({
               key,
               label: macroLabel[key],
               spoken: grams === null
-                ? `${macroLabel[key]}: valor não publicado`
+                ? `${macroLabel[key]}: ${say('valor não publicado')}`
                 : `${macroLabel[key]}: ${formatNumber(grams)} g`,
               value: grams,
               target: null,
@@ -121,24 +122,24 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
             format={(value) => formatNumber(value, 0)}
           />
           <DataTable
-            caption="Média de proteína, carboidrato e gordura das refeições"
-            head={['Nutriente', 'Gramas']}
+            caption={say('Média de proteína, carboidrato e gordura das refeições')}
+            head={[say('Nutriente'), say('Gramas')]}
             rows={means.map(({ key, grams }) => [
               macroLabel[key],
-              grams === null ? 'não publicado' : formatNumber(grams),
+              grams === null ? say('não publicado') : formatNumber(grams),
             ])}
             testId="diet-understand-macros-table"
           />
         </div>
         {carbs === null || ceiling === null ? null : (
           <div className="space-y-3 lg:order-last lg:col-span-2" data-testid="diet-understand-carb">
-            <p className="text-sm text-muted">{`Carboidrato de cada refeição, contra o teto de ${formatNumber(ceiling, 0)} g da porção.`}</p>
+            <p className="text-sm text-muted">{`${say('Carboidrato de cada refeição, contra o teto de')} ${formatNumber(ceiling, 0)} ${say('g da porção.')}`}</p>
             <ul className="grid gap-x-10 gap-y-3 lg:grid-cols-2">
               {carbs.map(({ id, name, grams }) => (
                 <li key={id} className="space-y-1 text-sm">
                   <p className="flex justify-between gap-3">
                     <span>{name}</span>
-                    <span className="shrink-0 font-semibold tabular-nums">{grams === null ? 'não publicado' : `${formatNumber(grams)} g`}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">{grams === null ? say('não publicado') : `${formatNumber(grams)} g`}</span>
                   </p>
                   <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-elevated">
                     <span className="block h-full rounded-full bg-(--series-orange)" style={{ width: `${Math.min(100, ((grams ?? 0) / ceiling) * 100)}%` }} />
@@ -153,14 +154,14 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
         )}
         {energies === null ? null : (
           <div className="space-y-2" data-testid="diet-understand-energy">
-            <p className="text-sm text-muted">Energia do dia de treino e do dia de descanso, antes de ajustar à meta.</p>
+            <p className="text-sm text-muted">{say('Energia do dia de treino e do dia de descanso, antes de ajustar à meta.')}</p>
             <ColumnChart
               columns={energies.map(({ kind, kcal }) => ({
                 key: kind,
-                label: kind === 'training' ? 'Treino' : 'Descanso',
+                label: kind === 'training' ? say('Treino') : say('Descanso'),
                 spoken: kcal === null
-                  ? `${kind === 'training' ? 'Treino' : 'Descanso'}: energia não publicada`
-                  : `${kind === 'training' ? 'Treino' : 'Descanso'}: ${formatNumber(kcal, 0)} kcal`,
+                  ? `${kind === 'training' ? say('Treino') : say('Descanso')}: ${say('energia não publicada')}`
+                  : `${kind === 'training' ? say('Treino') : say('Descanso')}: ${formatNumber(kcal, 0)} kcal`,
                 value: kcal,
                 target: null,
               }))}
@@ -168,11 +169,11 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
               format={(value) => formatNumber(value, 0)}
             />
             <DataTable
-              caption="Energia dos cardápios de treino e de descanso"
-              head={['Dia', 'Energia']}
+              caption={say('Energia dos cardápios de treino e de descanso')}
+              head={[say('Dia'), say('Energia')]}
               rows={energies.map(({ kind, kcal }) => [
-                kind === 'training' ? 'Treino' : 'Descanso',
-                kcal === null ? 'não publicado' : `${formatNumber(kcal, 0)} kcal`,
+                kind === 'training' ? say('Treino') : say('Descanso'),
+                kcal === null ? say('não publicado') : `${formatNumber(kcal, 0)} kcal`,
               ])}
               testId="diet-understand-energy-table"
             />
@@ -183,7 +184,7 @@ export function DietUnderstand({ page }: { page: DietPageView }) {
       {hasGame ? <DietQuiz page={page} /> : null}
 
       <details className="rounded-2xl border border-border px-5 py-4">
-        <summary className="cursor-pointer font-medium">Ler o texto inteiro</summary>
+        <summary className="cursor-pointer font-medium">{say('Ler o texto inteiro')}</summary>
         <div className="mt-4">
           <ParagraphCards page={page} />
         </div>

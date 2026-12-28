@@ -1,9 +1,10 @@
 import { grantSections, type GrantPeriodValue, type GrantSectionValue } from '@x-nurse/contracts';
+import { say, spokenTree } from '../../say';
 import { grantCopy } from './copy';
 
-export const periods = [
+export const periods = spokenTree([
   { id: '30', label: '30 dias' }, { id: '90', label: '90 dias' }, { id: '180', label: '180 dias' },
-] as const;
+] as const);
 
 export type PeriodId = (typeof periods)[number]['id'];
 
@@ -19,7 +20,7 @@ export function SectionChecks({
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-medium">O que o profissional vê</legend>
+      <legend className="mb-2 text-sm font-medium">{say('O que o profissional vê')}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {grantSections.map((section) => {
           const { name: label, note } = grantCopy.sections[section];
@@ -39,8 +40,8 @@ export function SectionChecks({
                 )))}
               />
               <span>
-                <span className="block font-medium">{label}</span>
-                <span className="block text-xs text-muted">{note}</span>
+                <span className="block font-medium">{say(label)}</span>
+                <span className="block text-xs text-muted">{say(note)}</span>
               </span>
             </label>
           );

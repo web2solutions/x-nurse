@@ -3,7 +3,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { api, jobSecret } from './training-support';
 
@@ -102,7 +102,7 @@ test('AC-007.1 a guide section in Portuguese only is refused naming the English 
   await expectPublishConfirmed(page, request);
 
   const visitor = await browser.newPage();
-  await visitor.goto(`${site}/peptideos/${slug}`);
+  await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(`E2E Guia ${suffix}`);
   await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo do guia publicado pelo teste.');
   // The operator's mechanism text is the public text (003/FR-007).

@@ -114,7 +114,10 @@ assertProductionSiteStamp(origins);
 // MIGRATION_DATABASE_URL, so one PGlite instance cannot serve both sides. Local runs isolate
 // themselves on the shared container with E2E_PORT_OFFSET (e2e/origins.ts) and with a database
 // of their own, xnurse_e2e_<offset> (XNU-135, tools/e2e/local-database.mjs).
-const isolatedSuites = ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**'];
+const isolatedSuites = [
+  'empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**',
+  '**/clinic-proof-capture.spec.ts',
+];
 export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite uses its own database: `bun run e2e:empty-catalog`.
@@ -135,6 +138,9 @@ export default defineConfig({
   use: {
     baseURL: origins.web,
     trace: 'retain-on-failure',
+    // Webpack compiles a site route on first visit; three workers can keep `load` waiting
+    // after the HTML is already on screen.
+    navigationTimeout: 90_000,
   },
   // 003/FR-024: publishing a terms version changes what every account must accept, so that spec
   // runs in its own project once the rest of the suite is done.
@@ -210,10 +216,12 @@ export default defineConfig({
     },
     {
       ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, siteMode, ports.site),
-      url: `${origins.site}/calculadoras`,
+      // Next is ready when it serves traffic; /v1/health proxies to the API health route.
+      url: `${origins.site}/v1/health`,
       reuseExistingServer: false,
-      // A cold Next compile on a busy machine can take more than two minutes.
-      timeout: 180_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 120_000,
     },
   ],
 });

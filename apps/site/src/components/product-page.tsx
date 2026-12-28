@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Locale } from '@x-nurse/i18n';
 import { notFound, permanentRedirect } from 'next/navigation';
 import {
   ArrowLeft, ArrowRight, Clock, FlaskConical, Plus,
@@ -18,11 +19,14 @@ import {
   ProtocolStudio, ResultProjector, RiskTiers, SynergyTable, TrialExplorer, UsageBoard,
 } from '@x-nurse/ui/guide';
 import Link from './page-link';
+import { siteSay } from '../lib/site-say';
 import { moleculeTabs } from '../lib/blend-molecules';
 import { SITE_NAME } from '../lib/seo';
+import { requestLocale } from '../lib/site-request-locale';
+import SiteLocale from '../lib/site-locale';
 import { guideInsights } from '../lib/guide-insights';
 import {
-  catalog, categoryName, localText, productHref, type Product,
+  catalog, categoryName, localText, productHref, publicProductHref, type Product,
 } from '../lib/catalog';
 import { citationLink } from '../lib/citation-link';
 import { GuideRecommendations } from './guide-recommendations';
@@ -33,11 +37,9 @@ import { vialOptionsMg } from '../lib/vial-options';
 import { ApplicationWizard } from './application-wizard';
 import { CompoundDossier } from './compound-dossier';
 import { hasWorld } from '../lib/domain-guides';
-import { harmCatalog, noHarm } from '../lib/harm-control';
-import { classLabel } from '../lib/harm-items';
-import { SheetHero } from './guides/guide-frame';
 import { HarmLinks } from './guides/harm-links';
 import { ProductFacts } from './guides/product-facts';
+import { SheetHero } from './guides/guide-frame';
 import { SheetOpening } from './guides/sheet-opening';
 import { HeroFacts } from './hero-facts';
 import { HeroPrep } from './hero-prep';
@@ -86,11 +88,7 @@ class GuideView {
    */
   text(key: string): string {
     const local = this.#texts as Record<string, { pt?: string; en?: string } | undefined>;
-    const working = local[key]?.pt?.trim() || local[key]?.en?.trim() || '';
-    if (key === 'summary' || key === 'description') {
-      return working;
-    }
-    return working || this.recordText(key);
+    return local[key]?.pt?.trim() || local[key]?.en?.trim() || this.recordText(key);
   }
 
   /** The imported guide text alone, whatever the operator edited (the "record" fallback). */
@@ -166,9 +164,9 @@ function novelProtocol(raw: string, known: string[]): string {
 }
 
 /** Published storage glue. The numbers stay as recorded. */
-function handlingGlue(raw: string): string {
+function handlingGlue(raw: string, locale: Locale): string {
   return raw
-    .replace(/\bdo not freeze\b/giu, 'não congelar')
+    .replace(/\bdo not freeze\b/giu, siteSay(locale, 'não congelar'))
     .replace(/\bmonths\b/giu, 'meses')
     .replace(/\bto\b/giu, 'a')
     .replace(/\bat\b/giu, 'a');
@@ -324,25 +322,25 @@ function Topics({ topics, open = false }: {
   return <div className="guide-fill-2 items-start">{topics.map((topic) => <GuideDisclosure key={topic.title} {...topic} open={open} />)}</div>;
 }
 
-function PublishedRanges({ blocks }: { blocks: GuideBlocks }) {
+function PublishedRanges({ blocks, locale }: { blocks: GuideBlocks; locale: Locale }) {
   if (!blocks.frequency && !blocks.route && !blocks.halfLife) return null;
   return (
     <dl data-testid="guide-range-record" className="mb-4 grid gap-2 text-sm sm:grid-cols-3">
       {blocks.frequency ? (
         <div>
-          <dt className="text-xs text-muted">Frequência descrita</dt>
+          <dt className="text-xs text-muted">{siteSay(locale, 'Frequência descrita')}</dt>
           <dd>{blocks.frequency}</dd>
         </div>
       ) : null}
       {blocks.route ? (
         <div>
-          <dt className="text-xs text-muted">Via descrita</dt>
+          <dt className="text-xs text-muted">{siteSay(locale, 'Via descrita')}</dt>
           <dd>{blocks.route}</dd>
         </div>
       ) : null}
       {blocks.halfLife ? (
         <div>
-          <dt className="text-xs text-muted">Meia-vida descrita</dt>
+          <dt className="text-xs text-muted">{siteSay(locale, 'Meia-vida descrita')}</dt>
           <dd>{blocks.halfLife}</dd>
         </div>
       ) : null}
@@ -397,14 +395,16 @@ function PublishedCycle({ blocks }: { blocks: GuideBlocks }) {
   );
 }
 
-function BlendLink({ slug, name, siblings }: {
-  slug: string; name: string; siblings: Product[];
+function BlendLink({
+  slug, name, siblings, locale,
+}: {
+  slug: string; name: string; siblings: Product[]; locale: Locale;
 }) {
   const match = siblings.find((item) => item.slug === slug);
   const row = 'flex items-center justify-between gap-4 border-b border-border py-2 text-sm';
   if (!match) return <span className={row}>{name}</span>;
   return (
-    <Link className={`${row} hover:text-accent`} href={productHref(match)}>
+    <Link className={`${row} hover:text-accent`} href={publicProductHref(locale, match)}>
       <span>{name}</span>
       <ArrowRight className="size-4 text-accent" aria-hidden />
     </Link>
@@ -417,15 +417,17 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   if (!p) {
     // Harm control crosses types: an item of another catalog has its sheet there (023/AC-007.4).
     const other = section === 'controle-de-danos' ? await catalog.publicProduct(slug) : null;
-    if (other && ['peptide', 'supplement'].includes(other.type)) permanentRedirect(productHref(other));
+    if (other && ['peptide', 'supplement'].includes(other.type)) {
+      permanentRedirect(publicProductHref(await requestLocale(), other));
+    }
     notFound();
   }
-  const [categories, siblings, citations, recommendations, { classes }] = await Promise.all([
+  const locale = await requestLocale();
+  const [categories, siblings, citations, recommendations] = await Promise.all([
     catalog.publicCategories(),
     catalog.publicProducts(p.type),
     catalog.publicCitations(p.id),
     catalog.publicProductRecommendations(p.id),
-    harmCatalog().catch(() => noHarm),
   ]);
   const view = new GuideView(p);
   const ins = guideInsights(view.guide?.insights);
@@ -440,19 +442,16 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     synergy: !!ins?.synergy.length,
   };
   const backs: Record<Section, [string, string]> = {
-    suplementos: ['/suplementos', 'Suplementos'],
-    esteroides: ['/esteroides', 'Esteroides'],
-    peptideos: ['/peptideos', 'Peptídeos'],
-    sarms: ['/sarms', 'SARMs'],
-    'controle-de-danos': ['/controle-de-danos', 'Controle de danos'],
+    suplementos: [SiteLocale.publicPath(locale, '/suplementos'), siteSay(locale, 'Suplementos')],
+    esteroides: [SiteLocale.publicPath(locale, '/esteroides'), siteSay(locale, 'Esteroides')],
+    peptideos: [SiteLocale.publicPath(locale, '/peptideos'), siteSay(locale, 'Peptídeos')],
+    sarms: [SiteLocale.publicPath(locale, '/sarms'), siteSay(locale, 'SARMs')],
+    'controle-de-danos': [SiteLocale.publicPath(locale, '/controle-de-danos'), siteSay(locale, 'Controle de danos')],
   };
   const back = backs[section];
   const guideKind = guideKindLabel(p.type);
-  // A category that repeats the name of its catalog says nothing new.
-  const named = categoryName(categories, p.categoryId);
-  const category = named === back[1] ? '' : named;
-  const summary = withoutDoseNotice(localText(p.texts, 'summary'));
-  const description = localText(p.texts, 'description');
+  const summary = withoutDoseNotice(localText(p.texts, 'summary') || view.text('summary'));
+  const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
   const sequence = view.scalar('aminoAcidSequence');
   const compound = compoundReading({
@@ -465,7 +464,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ? [PublishedText.identity(summary)] : []);
   const overview = [
     ...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []),
-    ...(summary && view.recordText('summary') && view.recordText('summary') !== summary
+    ...(view.recordText('summary') && view.recordText('summary') !== summary
       ? [{ title: 'Resumo do registro', content: view.recordText('summary') }] : []),
   ].map((topic) => (
     compound ? { ...topic, content: withoutDoseNotice(topic.content) } : topic
@@ -497,7 +496,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const board = { risks: view.jsonList('risks'), contraindications: view.jsonList('contraindications'), interactions: view.jsonList('drugInteractions') };
   const safety = view.topics([
     ...(board.risks.length ? [] : [['risks', 'Riscos descritos'] as [string, string]]),
-    ...(board.contraindications.length ? [] : [['contraindications', 'Contraindicações'] as [string, string]]),
+    ...(board.contraindications.length ? [] : [['contraindications', siteSay(locale, 'Contraindicações')] as [string, string]]),
   ]);
   const hasBoard = !!(board.risks.length || board.contraindications.length
     || board.interactions.length);
@@ -510,9 +509,9 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const hasResearch = !!(research.length || mechanism || benefits.length);
   const foodText = view.text('foodTiming');
   const context = view.topics([
-    ...(board.interactions.length ? [] : [['drugInteractions', 'Interações descritas'] as [string, string]]),
+    ...(board.interactions.length ? [] : [['drugInteractions', siteSay(locale, 'Interações descritas')] as [string, string]]),
   ]);
-  const relations = view.topics([['combinations', 'Combinações descritas'], ['stacks', 'Outras associações']]);
+  const relations = view.topics([['combinations', siteSay(locale, 'Combinações descritas')], ['stacks', siteSay(locale, 'Outras associações')]]);
   const preparation = view.text('reconstitutionSteps');
   const technique = view.text('applicationTechnique') || view.text('administrationSteps');
   const timeline = view.text('expectationTimeline') || view.text('timeline');
@@ -577,7 +576,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     .find((value) => value !== null) ?? null;
   const combos = view.model.combos();
   const relationProse = relations.filter((topic) => (
-    !!PublishedText.plain(topic.content) && !(combos.length && topic.title.startsWith('Combinações'))
+    !!PublishedText.plain(topic.content) && !(combos.length && topic.title.startsWith(siteSay(locale, 'Combinações')))
   ));
   const parsedReferences = /<[a-z]/iu.test(view.scalar('references')) ? [] : view.model.references();
   const waterMl = view.model.waterMl();
@@ -606,33 +605,35 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const mixedMin = view.model.numeric('mixedShelfDaysMin');
   const mixedMax = view.model.numeric('mixedShelfDaysMax');
   const productHrefs = Object.fromEntries(siblings.flatMap((item) => [
-    [item.name.toLowerCase(), productHref(item)], [item.slug.toLowerCase(), productHref(item)],
+    [item.name.toLowerCase(), publicProductHref(locale, item)],
+    [item.slug.toLowerCase(), publicProductHref(locale, item)],
   ]));
   const blend = (view.guide?.blendComponents ?? []).map((component) => {
     const match = siblings.find((item) => item.slug === component.slug);
     return {
       slug: component.slug,
       name: component.name,
-      href: match ? productHref(match) : '',
-      facts: ([['Meia-vida', match?.facts.halfLife], ['Apresentação', match?.facts.vialSize], ['Quantidade usual', match?.facts.commonDose]] as [string, string | null | undefined][])
+      href: match ? publicProductHref(locale, match) : '',
+      facts: ([['Meia-vida', match?.facts.halfLife], [siteSay(locale, 'Apresentação'), match?.facts.vialSize], ['Quantidade usual', match?.facts.commonDose]] as [string, string | null | undefined][])
         .flatMap(([label, value]) => (value ? [[label, value] as [string, string]] : [])),
     };
   });
   const mixedDays = mixedMax ?? mixedMin;
   const sealed = p.facts.sealedShelfDays
     ? `${p.facts.sealedShelfDays} dias`
-    : handlingGlue(view.scalar('shelfLife'));
+    : handlingGlue(view.scalar('shelfLife'), locale);
   const reconstituted = p.facts.reconstitutedShelfDays
     ? `${p.facts.reconstitutedShelfDays} dias`
     : view.scalar('reconstShelfLife');
   const afterMix = mixedDays
     ? spanDays(mixedMin, mixedMax, mixedDays)
-    : handlingGlue(reconstituted);
+    : handlingGlue(reconstituted, locale);
   const afterDays = mixedDays
     ?? p.facts.reconstitutedShelfDays
     ?? statedDays(afterMix);
   const temperature = handlingGlue(
     p.facts.storageTemperature ? GuideModel.pt(p.facts.storageTemperature) : '',
+    locale,
   );
   const keptNote = freshStorage(view.text('storageInstructions'));
   const faq = view.text('faq');
@@ -663,9 +664,9 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     || GuideModel.subcutaneous(guideRoute)
     || GuideModel.subcutaneous(factRoute);
   let routeLabel = GuideModel.route(guideRoute || factRoute);
-  if (namesOral && namesSub) routeLabel = 'Oral e subcutânea';
-  else if (namesOral) routeLabel = 'Oral';
-  else if (namesSub) routeLabel = 'Subcutânea';
+  if (namesOral && namesSub) routeLabel = siteSay(locale, 'Oral e subcutânea');
+  else if (namesOral) routeLabel = siteSay(locale, 'Oral');
+  else if (namesSub) routeLabel = siteSay(locale, 'Subcutânea');
   const injectionText = /subcut|intramusc|intraven|injeção|injec|agulha/iu.test(
     `${technique} ${view.text('administrationSteps')}`,
   );
@@ -679,8 +680,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   );
   const sections = compoundSections({
     type: p.type,
-    // A mixture has parts, not a compound profile.
-    productClass: view.guide?.blendComponents?.length ? null : p.profile.productClass,
     evidenceGrade: p.facts.evidenceGrade,
     safetyGrade: p.facts.safetyGrade,
     hasSequence: sequence !== '',
@@ -713,7 +712,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const sid = view.scalar('pubChemSid');
   const pdb = view.scalar('pdbId');
   const identity = [
-    ...identityRow('Fórmula molecular', view.scalar('chemicalFormula'), { copy: true, formula: true }),
+    ...identityRow(siteSay(locale, 'Fórmula molecular'), view.scalar('chemicalFormula'), { copy: true, formula: true }),
     ...identityRow('Massa molar', view.scalar('molarMass') ? `${view.scalar('molarMass')} g/mol` : ''),
     ...identityRow('CAS', cas, {
       copy: true,
@@ -735,22 +734,22 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     }),
     ...identityRow('Classe', view.scalar('peptideClass'), { phrase: true }),
     ...identityRow('Formato do modelo', view.scalar('moleculeFormat')),
-    ...identityRow('Situação do modelo', statusLabel),
-    ...identityRow('Sinônimos', view.scalar('synonyms'), { phrase: true, wide: true }),
-    ...identityRow('Concentração descrita', view.scalar('concentration'), { phrase: true, wide: true }),
+    ...identityRow(siteSay(locale, 'Situação do modelo'), statusLabel),
+    ...identityRow(siteSay(locale, 'Sinônimos'), view.scalar('synonyms'), { phrase: true, wide: true }),
+    ...identityRow(siteSay(locale, 'Concentração descrita'), view.scalar('concentration'), { phrase: true, wide: true }),
   ];
   const links = [
-    [compoundPage ? 'ficha' : '', 'Ficha'], [!compoundPage && hasOverview ? 'visao-geral' : '', 'Visão geral'], [blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? 'estrutura' : '', 'Molécula'],
+    [compoundPage ? 'ficha' : '', 'Ficha'], [!compoundPage && hasOverview ? 'visao-geral' : '', siteSay(locale, 'Visão geral')], [blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? 'estrutura' : '', siteSay(locale, 'Molécula')],
     [has.body ? 'no-organismo' : '', 'No organismo'],
-    [hasEvidence || hasBoard || has.safety ? 'evidencia' : '', 'Evidência e segurança'],
-    [showWizard ? 'passo-1' : '', 'Antes de começar'], [showWizard ? 'passo-2' : '', 'Preparo'],
-    [showWizard ? 'passo-3' : '', 'Aplicação'], [showWizard ? 'passo-4' : '', 'Dosagem'],
-    [hasStorage ? 'armazenamento' : '', 'Conservação'],
+    [hasEvidence || hasBoard || has.safety ? 'evidencia' : '', siteSay(locale, 'Evidência e segurança')],
+    [showWizard ? 'passo-1' : '', siteSay(locale, 'Antes de começar')], [showWizard ? 'passo-2' : '', 'Preparo'],
+    [showWizard ? 'passo-3' : '', siteSay(locale, 'Aplicação')], [showWizard ? 'passo-4' : '', 'Dosagem'],
+    [hasStorage ? 'armazenamento' : '', siteSay(locale, 'Conservação')],
     [openRanges ? 'faixas' : '', 'Faixas descritas'],
     [openCycle ? 'ciclo' : '', 'Ciclo e pesquisa'], [has.results ? 'resultados' : '', 'Antes e depois'], [hasResearch || has.research ? 'pesquisa' : '', 'Pesquisa'],
-    [context.length || foodText ? 'contexto' : '', 'Interações'],
-    [relations.length || combos.length || view.guide?.blendComponents?.length || has.synergy ? 'combinacoes' : '', 'Combinações'], [faq ? 'perguntas' : '', 'Perguntas'],
-    ['citacoes', 'Citações'], [related.length ? 'relacionados' : '', 'Na mesma categoria'],
+    [context.length || foodText ? 'contexto' : '', siteSay(locale, 'Interações')],
+    [relations.length || combos.length || view.guide?.blendComponents?.length || has.synergy ? 'combinacoes' : '', siteSay(locale, 'Combinações')], [faq ? 'perguntas' : '', 'Perguntas'],
+    ['citacoes', siteSay(locale, 'Citações')], [related.length ? 'relacionados' : '', 'Na mesma categoria'],
   ].filter(([id]) => id).map(([id, label]) => ({ id, label }));
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -762,7 +761,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const openingVial = isBlend ? 0 : (vials[0] ?? vialMg ?? 0);
   return <GuideSyncProvider initialPhase={openingPhase} initialVialMg={sections.compound ? 0 : openingVial} initialWaterMl={sections.compound ? 0 : 2} initialDoseMcg={defaultDose ?? 0} publishedVialMg={isBlend || sections.compound ? null : (vialMg ?? null)} publishedWaterMl={sections.compound ? null : waterMl}><main className="guide-page mx-auto w-full max-w-[1360px] px-4 py-4 lg:px-8" data-design="public-product">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
-    <nav aria-label="Trilha" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span>{category ? <><span>{category}</span><span aria-hidden>/</span></> : null}<span className="text-foreground">{p.name}</span></nav>
+    <nav aria-label={siteSay(locale, 'Trilha')} className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId, locale)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
     <SheetHero
       kind={hasWorld(p.type) ? p.type : null}
       scene={(
@@ -770,26 +769,26 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           <SheetOpening product={p} sequence={sequence} />
           <div className="rounded-2xl border border-accent/20 bg-background/50 p-3">
             {!isBlend && !sections.compound ? <HeroPrep vials={vials} /> : null}
-            <a href={`${APP_URL}/estoque?adicionar=${encodeURIComponent(p.slug)}`} className={cn(buttonVariants({ size: 'lg' }), 'mt-3 w-full whitespace-normal text-center')}><Plus className="size-4 shrink-0" aria-hidden />Adicionar ao meu estoque</a><p className="mt-2 text-center text-xs text-muted">Seu estoque fica na área do cliente.</p>
+            <a href={`${APP_URL}/estoque?adicionar=${encodeURIComponent(p.slug)}`} className={cn(buttonVariants({ size: 'lg' }), 'mt-3 w-full whitespace-normal text-center')}><Plus className="size-4 shrink-0" aria-hidden />{siteSay(locale, 'Adicionar ao meu estoque')}</a><p className="mt-2 text-center text-xs text-muted">{siteSay(locale, 'Seu estoque fica na área do cliente.')}</p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-border pt-3">
               <CompareToggle scope={p.type} slug={p.slug} name={p.name} />
-              {related[0] ? <Link href={compareHref([p.slug, related[0].slug], back[0])} className="inline-flex min-h-8 items-center gap-1 text-xs text-accent underline-offset-4 hover:underline">Comparar com {related[0].name}<ArrowRight className="size-3" aria-hidden /></Link> : null}
+              {related[0] ? <Link href={SiteLocale.publicPath(locale, compareHref([p.slug, related[0].slug], `/${section}`))} className="inline-flex min-h-8 items-center gap-1 text-xs text-accent underline-offset-4 hover:underline">{siteSay(locale, 'Comparar com')} {related[0].name}<ArrowRight className="size-3" aria-hidden /></Link> : null}
             </div>
           </div>
         </div>
       )}
     >
-      <p className="public-kicker" data-testid="guide-kicker">{[`Guia de ${guideKind}`, category].filter(Boolean).join(' · ')}</p>        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
+      <p className="public-kicker" data-testid="guide-kicker">{siteSay(locale, 'Guia de')} {guideKind} · {categoryName(categories, p.categoryId, locale)}</p>        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
         {p.scientificName ? <p className="mt-2 text-sm italic text-muted">{p.scientificName}</p> : null}
         {p.profile.synonyms.length > 0 ? (
-          <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
+          <p className="mt-2 text-sm text-muted">{siteSay(locale, 'Também chamado:')} {p.profile.synonyms.join(', ')}</p>
         ) : null}
         {p.profile.productClass ? (
-          <p className="mt-2 text-sm text-muted">Classe: {classLabel(p, classes)}</p>
+          <p className="mt-2 text-sm text-muted">{siteSay(locale, 'Classe:')} {p.profile.productClass}</p>
         ) : null}
         {summary ? <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg" data-testid="product-summary">{GuideView.short(summary)}</p> : null}
         {ins?.bestFor.length ? <div className="mt-4"><BestFor items={ins.bestFor} /></div> : null}
-        <div className="mt-4 flex flex-wrap gap-2">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>Evidência {p.facts.evidenceGrade}</Badge> : null}{p.facts.safetyGrade ? <Badge variant={gradeVariant(p.facts.safetyGrade)}>Segurança {p.facts.safetyGrade}</Badge> : null}{p.facts.regulatoryStatus ? <Badge variant="secondary">{p.facts.regulatoryStatus}</Badge> : null}</div>
+        <div className="mt-4 flex flex-wrap gap-2">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>{siteSay(locale, 'Evidência')} {p.facts.evidenceGrade}</Badge> : null}{p.facts.safetyGrade ? <Badge variant={gradeVariant(p.facts.safetyGrade)}>{siteSay(locale, 'Segurança')} {p.facts.safetyGrade}</Badge> : null}{p.facts.regulatoryStatus ? <Badge variant="secondary">{p.facts.regulatoryStatus}</Badge> : null}</div>
         <div className="mt-3"><ReviewMeta reviewedAt={view.scalar('reviewedAt')} difficulty="" ceiling="" /></div>
         <HeroFacts
           dose={p.facts.commonDose ?? ''}
@@ -802,10 +801,11 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           frequency={view.scalar('frequencyPt') || view.scalar('frequencyEn') || blocks.frequency}
           afterDays={afterDays}
           afterText={afterMix}
+          locale={locale}
         />
     </SheetHero>
     <ShareBar title={p.name} dock />
-    {sections.compound ? null : <p className="my-4 text-xs leading-relaxed text-muted">Nenhuma faixa de dose descrita no catálogo é uma dose para você.</p>}
+    {sections.compound ? null : <p className="my-4 text-xs leading-relaxed text-muted">{siteSay(locale, 'Nenhuma faixa de dose descrita no catálogo é uma dose para você.')}</p>}
     <GuideNav links={links} />
     <HarmLinks product={p} />
     <ProductFacts slug={p.slug} />
@@ -830,14 +830,15 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           trialCount={ins?.trials.length ?? 0}
           trialsWithArms={ins?.trials.filter((trial) => trial.arms.length > 0).length ?? 0}
           classification={ins?.classification ?? null}
+          locale={locale}
         />
       ) : null}
-      {!compoundPage && hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><PublishedProse topics={overview} /></GuideSection> : null}
-      {ins && has.body ? <GuideSection id="no-organismo" eyebrow="Farmacologia" title="No organismo e perfil de efeito"><div className="guide-fill-2 items-start !gap-5"><PkRail pk={ins.pk} /><EffectProfile effects={ins.effects} /></div></GuideSection> : null}
-      {blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={hasModel && showCanvas ? 'Uma estrutura para explorar' : 'Identidade química'}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && showCanvas ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} pdbId={pdb} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!sections.compound && !blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><SequenceBeads sequence={sequence} label="Contas da sequência" /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
+      {!compoundPage && hasOverview ? <GuideSection id="visao-geral" eyebrow={siteSay(locale, 'Entenda primeiro')} title={`${siteSay(locale, 'O que é')} ${p.name}`}><PublishedProse topics={overview} /></GuideSection> : null}
+      {ins && has.body ? <GuideSection id="no-organismo" eyebrow={siteSay(locale, 'Farmacologia')} title={siteSay(locale, 'No organismo e perfil de efeito')}><div className="guide-fill-2 items-start !gap-5"><PkRail pk={ins.pk} /><EffectProfile effects={ins.effects} /></div></GuideSection> : null}
+      {blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? <GuideSection id="estrutura" eyebrow={siteSay(locale, 'Por dentro da molécula')} title={hasModel && showCanvas ? siteSay(locale, 'Uma estrutura para explorar') : siteSay(locale, 'Identidade química')}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && showCanvas ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} pdbId={pdb} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!sections.compound && !blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">{siteSay(locale, 'Sequência de aminoácidos')}</h3><SequenceBeads sequence={sequence} label={siteSay(locale, 'Contas da sequência')} /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
         {identity.length ? <TechDetails rows={identity} /> : null}
       </GuideSection> : null}
-      {hasEvidence || hasBoard || has.safety ? <GuideSection id="evidencia" eyebrow="Antes de qualquer decisão" title="Evidência e segurança">{ins && has.safety ? <div className="guide-fill-2 mb-5 items-start !gap-5"><IncidenceChart sideEffects={ins.sideEffects} /><RiskTiers sideEffects={ins.sideEffects} mistakes={ins.mistakes} /></div> : null}{sections.grades ? <div className="mb-3 grid items-start gap-x-6 gap-y-2 md:grid-cols-3"><GradeLadder title="Evidência" grade={p.facts.evidenceGrade} kind="evidence" /><GradeLadder title="Segurança" grade={p.facts.safetyGrade} kind="safety" /><AlignmentCard alignment={view.scalar('scienceAlignment')} consensus={view.text('consensus')} communityTiers={tiers.filter((tier) => tier.community).length} studiedTiers={tiers.filter((tier) => tier.source && !tier.community).length} /></div> : null}{!compoundPage && view.scalar('evidenceNote') ? <p className="mb-5 border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">{view.scalar('evidenceNote')}</p> : null}{hasBoard ? <div className="mb-5"><SafetyBoard contraindications={board.contraindications} risks={board.risks} interactions={board.interactions} /></div> : null}<Topics topics={safety} open /></GuideSection> : null}
+      {hasEvidence || hasBoard || has.safety ? <GuideSection id="evidencia" eyebrow={siteSay(locale, 'Antes de qualquer decisão')} title={siteSay(locale, 'Evidência e segurança')}>{ins && has.safety ? <div className="guide-fill-2 mb-5 items-start !gap-5"><IncidenceChart sideEffects={ins.sideEffects} /><RiskTiers sideEffects={ins.sideEffects} mistakes={ins.mistakes} /></div> : null}{sections.grades ? <div className="mb-3 grid items-start gap-x-6 gap-y-2 md:grid-cols-3"><GradeLadder title={siteSay(locale, 'Evidência')} grade={p.facts.evidenceGrade} kind="evidence" /><GradeLadder title={siteSay(locale, 'Segurança')} grade={p.facts.safetyGrade} kind="safety" /><AlignmentCard alignment={view.scalar('scienceAlignment')} consensus={view.text('consensus')} communityTiers={tiers.filter((tier) => tier.community).length} studiedTiers={tiers.filter((tier) => tier.source && !tier.community).length} /></div> : null}{!compoundPage && view.scalar('evidenceNote') ? <p className="mb-5 border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">{view.scalar('evidenceNote')}</p> : null}{hasBoard ? <div className="mb-5"><SafetyBoard contraindications={board.contraindications} risks={board.risks} interactions={board.interactions} /></div> : null}<Topics topics={safety} open /></GuideSection> : null}
       {showWizard ? <ApplicationWizard
         caption={vialCopy.caption}
         aside={vialCopy.aside}
@@ -866,38 +867,48 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         frequency={view.scalar('frequencyPt') || view.scalar('frequencyEn') || blocks.frequency}
         syringe={syringe ?? null}
       /> : null}
-      {openRanges ? <GuideSection id="faixas" eyebrow="Registros informativos" title="Faixas, frequência e contexto" subtitle="São descrições do catálogo. Elas não determinam uma dose para você."><PublishedRanges blocks={blocks} /><UsageBoard cards={recordCards.cards} notes={recordCards.notes} stages={stages} objectives={objectives} phaseAt={phaseAt} />{ins && has.protocol && !stages.length ? <div className="mb-5"><ProtocolStudio insights={ins} /></div> : null}{tiers.length ? <div className="mb-4"><DoseMatrix tiers={tiers} phrase={weeklyPhrase} vialMg={isBlend ? null : vialMg ?? null} vialOptions={isBlend ? [] : vials} /></div> : null}{!boardDraws && shownTiers.length + (shownTiers === tiers ? objectives.length : 0) > 1 ? <div className="mb-4"><DoseSpectrum tiers={shownTiers} objectives={shownTiers === tiers ? objectives : []} ceiling={view.scalar('doseCeiling')} /></div> : null}{extraRows.length ? <div className="mb-4"><PublishedRows rows={extraRows} title="Faixas descritas" /></div> : null}{routes.length ? <div className="mb-4"><RouteMatrix routes={routes} /></div> : null}{protocolLine ? <div className="mt-3"><SentenceRead text={protocolLine} label="Protocolo descrito" /></div> : null}</GuideSection> : null}
-      {openCycle ? <GuideSection id="ciclo" eyebrow="Tempo e acompanhamento" title="Ciclo e expectativas descritas" subtitle="O registro descreve um contexto. Ele não prevê sua resposta individual.">{compoundPage ? null : <PublishedCycle blocks={blocks} />}{sections.compound && ins ? <CompoundStacks cycles={ins.cycles} /> : null}{ins && has.cycle && sections.simulator ? <div className="mb-5"><CycleSimulator insights={ins} /></div> : null}{rhythms.length ? <div className="mb-3"><CycleStrip rhythms={rhythms} /></div> : null}{!sections.compound && view.text('cycleInfo') && !ins?.cycles.length ? <div className="mb-3"><SentenceRead text={PublishedText.plain(view.text('cycleInfo'))} label="Ciclo descrito" /></div> : null}<div className="grid items-start gap-3 lg:grid-cols-2">{blocks.showPlanner ? <CyclePlanner subcutaneous name={p.name} tiers={shownTiers} rhythms={rhythms} vialMg={isBlend ? null : vialMg ?? null} appHref={`${APP_URL}/agenda`} /> : null}{halfLifeHours && firstPerDay ? <div><LevelsChart halfLifeHours={halfLifeHours} halfLifeText={p.facts.halfLife ?? ''} intervalHours={24 / firstPerDay} /></div> : null}</div>{!sections.compound && expectationStages.length ? <div className="mt-3"><EffectsTimeline stages={expectationStages} title="O que o registro descreve ao longo do tempo" /></div> : null}{!sections.compound && timelineStages.length ? <div className="mt-3"><EffectsTimeline stages={timelineStages} title="Linha do tempo do protocolo" /></div> : null}{!sections.compound && timeline && !expectationStages.length && !timelineStages.length ? <div className="mt-3"><GuideStepper label="Linha do tempo do registro" content={timeline} illustration={<Clock className="size-8 text-accent" strokeWidth={1.5} />} /></div> : null}</GuideSection> : null}
-      {ins?.projection ? <GuideSection id="resultados" eyebrow="Resultados publicados" title="Antes e depois"><ResultProjector projection={ins.projection} /></GuideSection> : null}
-      {hasResearch || has.research ? <GuideSection id="pesquisa" eyebrow="Pesquisa e mecanismo" title="O que está sendo investigado">{ins && has.research ? <div className="guide-fill-2 mb-5 items-start !gap-5"><PathwayFlow pathway={ins.pathway} /><TrialExplorer trials={ins.trials} /></div> : null}{mechanism ? <div className="mb-3"><h3 className="mb-3 text-sm font-semibold">Como é investigado</h3><TermChain text={mechanism} /></div> : null}{benefits.length ? <div className="mb-5"><h3 className="mb-3 text-sm font-semibold">Efeitos descritos</h3><BenefitsExplorer items={benefits} /></div> : null}<PublishedProse topics={research} /></GuideSection> : null}
-      {context.length || foodText ? <GuideSection id="contexto" eyebrow="Contexto de leitura" title="Interações e alimentação">{foodText && clockOwns(foodText) ? <div className="mb-3"><TimingClock text={foodText} perDay={firstPerDay} /></div> : null}{foodText && !clockOwns(foodText) ? <p className="text-sm">{foodText}</p> : null}<PublishedProse topics={context} /></GuideSection> : null}
-      {relations.length || combos.length || view.guide?.blendComponents?.length || has.synergy ? <GuideSection id="combinacoes" eyebrow="Relações do catálogo" title="Componentes e combinações" subtitle="Uma associação descrita não é uma recomendação de uso conjunto.">{ins && has.synergy ? <div className="mb-5"><SynergyTable synergy={ins.synergy} hrefs={productHrefs} /></div> : null}{blend.length > 1 ? <div className="mb-3"><BlendPicker components={blend} /></div> : null}{combos.length ? <div className="mb-3"><ComboNetwork name={p.name} combos={combos} hrefFor={productHrefs} /></div> : null}{view.guide?.blendComponents?.length ? <ul className="mb-3 divide-y divide-border border-y border-border">{view.guide.blendComponents.map((component) => <li key={component.slug}><BlendLink slug={component.slug} name={component.name} siblings={siblings} /></li>)}</ul> : null}<PublishedProse topics={relationProse} /></GuideSection> : null}
-      {faq ? <GuideSection id="perguntas" eyebrow="Dúvidas frequentes" title="Encontre sua resposta"><div className="guide-panel"><GuideQuestions content={faq} /></div></GuideSection> : null}
+      {openRanges ? <GuideSection id="faixas" eyebrow={siteSay(locale, 'Registros informativos')} title={siteSay(locale, 'Faixas, frequência e contexto')} subtitle={siteSay(locale, 'São descrições do catálogo. Elas não determinam uma dose para você.')}><PublishedRanges blocks={blocks} locale={locale} /><UsageBoard cards={recordCards.cards} notes={recordCards.notes} stages={stages} objectives={objectives} phaseAt={phaseAt} />{ins && has.protocol && !stages.length ? <div className="mb-5"><ProtocolStudio insights={ins} /></div> : null}{tiers.length ? <div className="mb-4"><DoseMatrix tiers={tiers} phrase={weeklyPhrase} vialMg={isBlend ? null : vialMg ?? null} vialOptions={isBlend ? [] : vials} /></div> : null}{!boardDraws && shownTiers.length + (shownTiers === tiers ? objectives.length : 0) > 1 ? <div className="mb-4"><DoseSpectrum tiers={shownTiers} objectives={shownTiers === tiers ? objectives : []} ceiling={view.scalar('doseCeiling')} /></div> : null}{extraRows.length ? <div className="mb-4"><PublishedRows rows={extraRows} title={siteSay(locale, 'Faixas descritas')} /></div> : null}{routes.length ? <div className="mb-4"><RouteMatrix routes={routes} /></div> : null}{protocolLine ? <div className="mt-3"><SentenceRead text={protocolLine} label={siteSay(locale, 'Protocolo descrito')} /></div> : null}</GuideSection> : null}
+      {openCycle ? <GuideSection id="ciclo" eyebrow={siteSay(locale, 'Tempo e acompanhamento')} title={siteSay(locale, 'Ciclo e expectativas descritas')} subtitle={siteSay(locale, 'O registro descreve um contexto. Ele não prevê sua resposta individual.')}>{compoundPage ? null : <PublishedCycle blocks={blocks} />}{sections.compound && ins ? <CompoundStacks cycles={ins.cycles} /> : null}{ins && has.cycle && sections.simulator ? <div className="mb-5"><CycleSimulator insights={ins} /></div> : null}{rhythms.length ? <div className="mb-3"><CycleStrip rhythms={rhythms} /></div> : null}{!sections.compound && view.text('cycleInfo') && !ins?.cycles.length ? <div className="mb-3"><SentenceRead text={PublishedText.plain(view.text('cycleInfo'))} label={siteSay(locale, 'Ciclo descrito')} /></div> : null}<div className="grid items-start gap-3 lg:grid-cols-2">{blocks.showPlanner ? <CyclePlanner subcutaneous name={p.name} tiers={shownTiers} rhythms={rhythms} vialMg={isBlend ? null : vialMg ?? null} appHref={`${APP_URL}/agenda`} /> : null}{halfLifeHours && firstPerDay ? <div><LevelsChart halfLifeHours={halfLifeHours} halfLifeText={p.facts.halfLife ?? ''} intervalHours={24 / firstPerDay} /></div> : null}</div>{!sections.compound && expectationStages.length ? <div className="mt-3"><EffectsTimeline stages={expectationStages} title={siteSay(locale, 'O que o registro descreve ao longo do tempo')} /></div> : null}{!sections.compound && timelineStages.length ? <div className="mt-3"><EffectsTimeline stages={timelineStages} title={siteSay(locale, 'Linha do tempo do protocolo')} /></div> : null}{!sections.compound && timeline && !expectationStages.length && !timelineStages.length ? <div className="mt-3"><GuideStepper label={siteSay(locale, 'Linha do tempo do registro')} content={timeline} illustration={<Clock className="size-8 text-accent" strokeWidth={1.5} />} /></div> : null}</GuideSection> : null}
+      {ins?.projection ? <GuideSection id="resultados" eyebrow={siteSay(locale, 'Resultados publicados')} title={siteSay(locale, 'Antes e depois')}><ResultProjector projection={ins.projection} /></GuideSection> : null}
+      {hasResearch || has.research ? <GuideSection id="pesquisa" eyebrow={siteSay(locale, 'Pesquisa e mecanismo')} title={siteSay(locale, 'O que está sendo investigado')}>{ins && has.research ? <div className="guide-fill-2 mb-5 items-start !gap-5"><PathwayFlow pathway={ins.pathway} /><TrialExplorer trials={ins.trials} /></div> : null}{mechanism ? <div className="mb-3"><h3 className="mb-3 text-sm font-semibold">{siteSay(locale, 'Como é investigado')}</h3><TermChain text={mechanism} /></div> : null}{benefits.length ? <div className="mb-5"><h3 className="mb-3 text-sm font-semibold">{siteSay(locale, 'Efeitos descritos')}</h3><BenefitsExplorer items={benefits} /></div> : null}<PublishedProse topics={research} /></GuideSection> : null}
+      {context.length || foodText ? <GuideSection id="contexto" eyebrow={siteSay(locale, 'Contexto de leitura')} title={siteSay(locale, 'Interações e alimentação')}>{foodText && clockOwns(foodText) ? <div className="mb-3"><TimingClock text={foodText} perDay={firstPerDay} /></div> : null}{foodText && !clockOwns(foodText) ? <p className="text-sm">{foodText}</p> : null}<PublishedProse topics={context} /></GuideSection> : null}
+      {relations.length || combos.length || view.guide?.blendComponents?.length || has.synergy ? <GuideSection id="combinacoes" eyebrow={siteSay(locale, 'Relações do catálogo')} title={siteSay(locale, 'Componentes e combinações')} subtitle={siteSay(locale, 'Uma associação descrita não é uma recomendação de uso conjunto.')}>{ins && has.synergy ? <div className="mb-5"><SynergyTable synergy={ins.synergy} hrefs={productHrefs} /></div> : null}{blend.length > 1 ? <div className="mb-3"><BlendPicker components={blend} /></div> : null}{combos.length ? <div className="mb-3"><ComboNetwork name={p.name} combos={combos} hrefFor={productHrefs} /></div> : null}{view.guide?.blendComponents?.length ? <ul className="mb-3 divide-y divide-border border-y border-border">{view.guide.blendComponents.map((component) => <li key={component.slug}><BlendLink slug={component.slug} name={component.name} siblings={siblings} locale={locale} /></li>)}</ul> : null}<PublishedProse topics={relationProse} /></GuideSection> : null}
+      {faq ? <GuideSection id="perguntas" eyebrow={siteSay(locale, 'Dúvidas frequentes')} title={siteSay(locale, 'Encontre sua resposta')}><div className="guide-panel"><GuideQuestions content={faq} /></div></GuideSection> : null}
       {!description && !view.guide && !hasEvidence && !openRanges && !openCycle ? (
-        <section className="guide-panel text-center"><FlaskConical className="mx-auto size-12 text-accent" aria-hidden /><h2 className="mt-4 text-xl font-semibold">Ficha em preparação</h2><p className="mt-3 text-sm text-muted">As informações disponíveis estão acima. A curadoria ainda não publicou a descrição completa.</p></section>
+        <section className="guide-panel text-center"><FlaskConical className="mx-auto size-12 text-accent" aria-hidden /><h2 className="mt-4 text-xl font-semibold">{siteSay(locale, 'Ficha em preparação')}</h2><p className="mt-3 text-sm text-muted">{siteSay(locale, 'As informações disponíveis estão acima. A curadoria ainda não publicou a descrição completa.')}</p></section>
       ) : null}
-      <GuideRecommendations recommendations={recommendations} />
-      <GuideSection id="citacoes" eyebrow="Para aprofundar" title="Citações">{citations.length ? <ul className="divide-y divide-border border-y border-border">{citations.map((citation) => <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="border-b border-border py-2 text-sm">{citation.labeledCommunity ? <p className="font-semibold">Comunidade</p> : <p className="font-semibold">{citation.title || citation.chemicalKey}</p>}{citation.labeledCommunity ? null : <p className="mt-2 leading-relaxed text-muted">{[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}</p>}<p className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">{citation.citationClass ? <span className="rounded-full border border-border px-2 py-0.5 text-muted">{citation.labeledCommunity ? 'comunidade' : citation.citationClass}</span> : null}{citation.labeledCommunity || !citationLink(citation.publicId) ? null : <a href={citationLink(citation.publicId)!} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Abrir publicação</a>}</p>{citation.labeledCommunity ? <p className="mt-3 text-xs text-muted">Relato da comunidade. Não é um artigo científico.</p> : null}</li>)}</ul> : null}{!citations.length && !references ? <p className="text-sm text-muted">Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.</p> : null}{references && parsedReferences.length ? <div className="guide-panel mt-4"><ReferenceList references={parsedReferences} /></div> : null}{references && !parsedReferences.length ? <div className="guide-panel mt-4"><h3 className="mb-4 text-sm font-semibold">Bibliografia do registro</h3><GuideText content={references} /></div> : null}</GuideSection>
-      {related.length ? <GuideSection id="relacionados" eyebrow="Continue explorando" title="Na mesma categoria"><ul className="divide-y divide-border border-y border-border">{related.map((r) => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm"><Link href={productHref(r)} className="font-semibold">{r.name}</Link><span className="text-xs text-muted">{categoryName(categories, r.categoryId)}</span><Link href={compareHref([p.slug, r.slug], back[0])} className="text-xs text-accent">Comparar</Link></li>)}</ul></GuideSection> : null}
+      <GuideRecommendations recommendations={recommendations} locale={locale} />
+      <GuideSection id="citacoes" eyebrow={siteSay(locale, 'Para aprofundar')} title={siteSay(locale, 'Citações')}>{citations.length ? <ul className="divide-y divide-border border-y border-border">{citations.map((citation) => <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="border-b border-border py-2 text-sm">{citation.labeledCommunity ? <p className="font-semibold">{siteSay(locale, 'Comunidade')}</p> : <p className="font-semibold">{citation.title || citation.chemicalKey}</p>}{citation.labeledCommunity ? null : <p className="mt-2 leading-relaxed text-muted">{[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}</p>}<p className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">{citation.citationClass ? <span className="rounded-full border border-border px-2 py-0.5 text-muted">{citation.labeledCommunity ? 'comunidade' : citation.citationClass}</span> : null}{citation.labeledCommunity || !citationLink(citation.publicId) ? null : <a href={citationLink(citation.publicId)!} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{siteSay(locale, 'Abrir publicação')}</a>}</p>{citation.labeledCommunity ? <p className="mt-3 text-xs text-muted">{siteSay(locale, 'Relato da comunidade. Não é um artigo científico.')}</p> : null}</li>)}</ul> : null}{!citations.length && !references ? <p className="text-sm text-muted">{siteSay(locale, 'Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.')}</p> : null}{references && parsedReferences.length ? <div className="guide-panel mt-4"><ReferenceList references={parsedReferences} /></div> : null}{references && !parsedReferences.length ? <div className="guide-panel mt-4"><h3 className="mb-4 text-sm font-semibold">{siteSay(locale, 'Bibliografia do registro')}</h3><GuideText content={references} /></div> : null}</GuideSection>
+      {related.length ? <GuideSection id="relacionados" eyebrow={siteSay(locale, 'Continue explorando')} title={siteSay(locale, 'Na mesma categoria')}><ul className="divide-y divide-border border-y border-border">{related.map((r) => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm"><Link href={publicProductHref(locale, r)} className="font-semibold">{r.name}</Link><span className="text-xs text-muted">{categoryName(categories, r.categoryId, locale)}</span><Link href={SiteLocale.publicPath(locale, compareHref([p.slug, r.slug], `/${section}`))} className="text-xs text-accent">{siteSay(locale, 'Comparar')}</Link></li>)}</ul></GuideSection> : null}
       <CompareTray scope={p.type} base={back[0]} />
     </div>
-    <p className="mb-8 text-sm text-muted">Estoque, datas e histórico ficam no app. <AccountOffer anonymousHref={`${APP_URL}/criar-conta`} anonymousLabel="Criar conta" signedInHref={`${APP_URL}/hoje`} signedInLabel="Ir para Hoje" className="text-accent hover:underline" /></p>
+    <p className="mb-8 text-sm text-muted">{siteSay(locale, 'Estoque, datas e histórico ficam no app.')} <AccountOffer anonymousHref={`${APP_URL}/criar-conta`} anonymousLabel={siteSay(locale, 'Criar conta')} signedInHref={`${APP_URL}/hoje`} signedInLabel={siteSay(locale, 'Ir para Hoje')} className="text-accent hover:underline" /></p>
   </main></GuideSyncProvider>;
 }
 
 export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
   if (!p) return {};
-  const summary = withoutDoseNotice(localText(p.texts, 'summary'));
+  const summary = withoutDoseNotice(localText(p.texts, 'summary') || new GuideView(p).text('summary'));
   const description = PublishedText.short(summary);
+  const locale = await requestLocale();
+  const path = productHref(p);
+  const canonical = SiteLocale.publicPath(locale, path);
   return {
     title: p.name,
     description,
-    alternates: { canonical: productHref(p) },
+    alternates: {
+      canonical,
+      languages: {
+        en: SiteLocale.publicPath('en', path),
+        pt: SiteLocale.publicPath('pt', path),
+        'x-default': SiteLocale.publicPath('en', path),
+      },
+    },
     openGraph: {
       title: p.name,
       description,
-      url: productHref(p),
+      url: canonical,
       siteName: SITE_NAME,
       type: 'article',
     },

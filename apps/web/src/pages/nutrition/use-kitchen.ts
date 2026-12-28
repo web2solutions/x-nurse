@@ -8,6 +8,7 @@ import { api } from '../../api';
 import { useToken } from '../training-hooks';
 import { failureText, refOf } from './amounts';
 import { withFood } from './kitchen-data';
+import { say } from '../../say';
 
 // Under the key of the shelf, so a write that reads the shelf again reads these too.
 const homeKey = ['nutrition-shelf', 'home'] as const;
@@ -88,10 +89,10 @@ export function useHomeFoods(toasts: Toasts, onFailure: (text: string | null) =>
     wanted.current = withFood(now, food, atHome);
     setDraft(wanted.current);
     toasts.dismiss(notice.current);
-    notice.current = toasts.push(undone ? { title: 'Desfeito' } : {
+    notice.current = toasts.push(undone ? { title: say('Desfeito') } : {
       tone: 'success',
-      title: `${food.name} ${atHome ? 'entrou na' : 'saiu da'} despensa`,
-      action: { label: 'Desfazer', run: () => mark(food, !atHome, true) },
+      title: `${food.name} ${atHome ? say('entrou na') : say('saiu da')} ${say('despensa')}`,
+      action: { label: say('Desfazer'), run: () => mark(food, !atHome, true) },
     });
     save().catch(() => undefined);
   }, [client, save, toasts, token]);

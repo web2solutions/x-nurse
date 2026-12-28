@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type PointerEvent } from 'react';
 import { hourText, latestStart, windowHours } from './diet-text';
+import { say } from '../../say';
 
 const middle = 120;
 const radius = 92;
@@ -38,7 +39,7 @@ export function FastingClock({ start, meals, onStart }: {
   };
   const from = spot(start, radius);
   const to = spot(start + windowHours, radius);
-  const clock = `${hourText(start)} às ${hourText(start + windowHours)}`;
+  const clock = `${hourText(start)}${say(' às ')}${hourText(start + windowHours)}`;
   return (
     <div className="w-full max-w-64 space-y-2" data-testid="fasting-clock">
       <svg
@@ -77,13 +78,13 @@ export function FastingClock({ start, meals, onStart }: {
           return <circle key={name} cx={x} cy={y} r={5} className="fill-primary-foreground" />;
         })}
         <text x={middle} y={middle - 9} className="fill-foreground text-[19px] font-bold" textAnchor="middle" dominantBaseline="middle">{hourText(start)}</text>
-        <text x={middle} y={middle + 13} className="fill-muted text-[13px]" textAnchor="middle" dominantBaseline="middle">{`às ${hourText(start + windowHours)}`}</text>
+        <text x={middle} y={middle + 13} className="fill-muted text-[13px]" textAnchor="middle" dominantBaseline="middle">{`${say('às')} ${hourText(start + windowHours)}`}</text>
       </svg>
       <input
         type="range"
         className="size-slider h-11 w-full cursor-pointer"
         style={{ '--filled': `${(start / latestStart) * 100}%` } as CSSProperties}
-        aria-label="Início da janela de comer"
+        aria-label={say('Início da janela de comer')}
         aria-valuetext={clock}
         data-testid="diet-window-start"
         min={0}

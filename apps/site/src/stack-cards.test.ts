@@ -5,6 +5,7 @@ import type { StackSummary } from '@x-nurse/contracts';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GlycemicValue, NamesakeNotice } from './components/food-marks';
+import { SiteLocaleProvider } from './components/site-locale-provider';
 import { StackList } from './components/stack-list';
 
 mock.module('next/navigation', () => ({
@@ -30,8 +31,11 @@ const stack = (change: Partial<StackSummary>): StackSummary => ({
 
 describe('005/FR-030 the cards of the stack list', () => {
   const cards = (bank: StackSummary[]) => {
-    const page = renderToStaticMarkup(createElement(StackList, { bank }));
-    return new Map([...page.matchAll(/<a [^>]*href="\/stacks\/([\w-]+)"[^>]*public-surface-hover.*?<\/a>|<a [^>]*public-surface-hover[^>]*href="\/stacks\/([\w-]+)".*?<\/a>/gsu)]
+    const page = renderToStaticMarkup(createElement(
+      SiteLocaleProvider,
+      { locale: 'pt', children: createElement(StackList, { bank }) },
+    ));
+    return new Map([...page.matchAll(/<a [^>]*href="\/pt\/stacks\/([\w-]+)"[^>]*public-surface-hover.*?<\/a>|<a [^>]*public-surface-hover[^>]*href="\/pt\/stacks\/([\w-]+)".*?<\/a>/gsu)]
       .map(([text, first, second]) => [first ?? second, text]));
   };
 
@@ -73,7 +77,7 @@ describe('005/FR-030 the cards of the stack list', () => {
 describe('023/FR-003 what sets a food apart in the list', () => {
   const value = (glycemicIndex: number | null, glycemicCommunity: boolean) => (
     renderToStaticMarkup(createElement(GlycemicValue, {
-      food: { glycemicIndex, glycemicCommunity },
+      food: { glycemicIndex, glycemicCommunity }, locale: 'pt',
     })));
 
   test('names a value of the community, and shows none that is unknown', () => {
@@ -81,7 +85,7 @@ describe('023/FR-003 what sets a food apart in the list', () => {
     expect(value(73, false)).toContain('Índice glicêmico 73');
     expect(value(73, false)).not.toContain('Comunidade');
     expect(value(73, true)).toContain('Comunidade');
-    expect(renderToStaticMarkup(createElement(NamesakeNotice)))
+    expect(renderToStaticMarkup(createElement(NamesakeNotice, { locale: 'pt' })))
       .toContain('Mesmo nome, composição diferente');
   });
 });

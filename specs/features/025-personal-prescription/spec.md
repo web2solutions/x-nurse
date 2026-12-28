@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-22
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-28
 - **Related:** constitution VI, 001, 003, 005, 006, 007, 008, 009, 014, 016, 017, 020, 021, 022, 023, decisions 0007, 0011, 0032, 0036, 0037, 0040, XNU-290, XNU-315
 
 > On 2026-12-22 the owner banned the former rule that the product does not prescribe,
@@ -76,9 +76,9 @@ councils.
 ### Scenario 4: Professional
 
 1. An operator sends an invitation with kind, country, authority, and number.
-2. The professional sets a password from that invitation. Public sign-up is refused.
+2. The professional signs in with the customer session of 032. Public sign-up is refused.
 3. After approval and a member grant in force, the professional suggests a prescription.
-4. The professional cannot accept for the member and cannot write the member's records.
+4. The professional cannot accept for the member. A granted nutrition write follows spec 033. The suggestion itself does not write the diary, the plan, the target, the protocol, or the dose.
 
 ## 6. Functional requirements
 
@@ -130,7 +130,7 @@ councils.
 - **AC-013.1** — Given a household owner who is not a Coach, when that owner suggests to a dependent, then the answer is not found.
 - **AC-014.1** — Given an invitation whose kind is outside the four kinds, when the operator sends it, then it is refused.
 - **AC-015.1** — Given no invitation, when a visitor posts the former public professional sign-up, then the account is not created.
-- **AC-015.2** — Given an operator invitation, when the professional sets a password from it, then the account exists and stays unable to suggest until approval.
+- **AC-015.2** — Given an operator invitation, when the professional signs in as a customer, then the registration exists and stays unable to suggest until approval.
 - **AC-016.1** — Given a support operator, when the operator lists professionals, then the response has the credential and no diary, dose, or suggestion.
 - **AC-017.1** — Given an approved professional with access in force, when the professional suggests, then the member sees the suggestion and the member's protocol is unchanged.
 - **AC-018.1** — Given a professional suggestion, when the member opens it, then the professional's name and kind are visible.
@@ -192,3 +192,5 @@ None. On 2026-12-22 the owner approved the plan: suggest, do not treat a suggest
 | 2026-12-24 | The owner asked to resolve every finding of the onboarding audit (XNU-315). FR-006 names the member and the substance; added FR-023 to FR-025, NFR-004, and their criteria. The safe defaults chosen here (refuse an ambiguous or unnamed substance; seal the body) stand unless the owner reverses them. Status stays Done. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Review of the audit pull request (XNU-315): different suggestions of one member are accepted one after the other (FR-024, AC-024.3, AC-024.4). Status stays Done. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Second review of the audit pull request (XNU-315): the acceptance names the version the member saw (FR-024, AC-024.5). | Claude Code for Eduardo Almeida |
+| 2026-12-27 | Invitation step 2 and AC-015.2 follow specs 032 and 033, approved 2026-12-25: the professional uses the customer session. | Grok Build for Eduardo Almeida |
+| 2026-12-28 | Scenario 4: a granted nutrition write follows spec 033; the suggestion itself does not write the member's records. | Cursor for Eduardo Almeida |

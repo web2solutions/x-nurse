@@ -13,6 +13,7 @@ import { withSuggestion } from './assessment-data';
 import { assessmentCopy } from './copy';
 import { Section } from './evolution-parts';
 import { useAssessment, type Writer } from './use-nutrition';
+import { say } from '../../say';
 
 const topics = ['reason', 'history', 'allergies', 'restrictions', 'routine'] as const;
 
@@ -33,7 +34,7 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
     const problem = await run(async (token) => {
       await api.saveNutritionAssessment(token, { ...answers, ...draft });
       return {
-        text: 'Ficha salva',
+        text: say('Ficha salva'),
         undo: async (bearer) => { await api.saveNutritionAssessment(bearer, answers); },
       };
     });
@@ -46,9 +47,9 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
   return (
     <form onSubmit={(event) => { save(event).catch(() => undefined); }} className="space-y-4">
       <Section
-        title="Sua ficha"
+        title={say('Sua ficha')}
         testId="assessment-record"
-        note={`${answered} de ${topics.length} respondidas. ${stored.updatedOn === null ? 'Responda o que quiser, na ordem que quiser.' : `Atualizada em ${formatDay(stored.updatedOn)}.`}`}
+        note={`${answered} ${say('de')} ${topics.length} ${say('respondidas.')} ${stored.updatedOn === null ? say('Responda o que quiser, na ordem que quiser.') : `${say('Atualizada em')} ${formatDay(stored.updatedOn)}.`}`}
       >
         <ul className="space-y-2">
           {topics.map((topic) => {
@@ -90,7 +91,7 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
                       <button
                         key={suggestion}
                         type="button"
-                        aria-label={`Adicionar ${suggestion} em ${label}`}
+                        aria-label={`${say('Adicionar ')}${suggestion} ${say('em')} ${label}`}
                         className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border px-2.5 text-xs text-muted transition-colors hover:border-primary hover:text-foreground"
                         onClick={() => setDraft({
                           ...draft, [topic]: withSuggestion(valueOf(topic), suggestion),
@@ -106,7 +107,7 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
                   <p className="text-xs text-muted">
                     {assessmentCopy.allergens}
                     {' '}
-                    <Link to="/nutricao/alimentos?parte=evitar" className="font-medium text-primary-text underline underline-offset-2">Abrir Cozinha</Link>
+                    <Link to="/nutricao/alimentos?parte=evitar" className="font-medium text-primary-text underline underline-offset-2">{say('Abrir Cozinha')}</Link>
                   </p>
                 ) : null}
                 </div>
@@ -120,7 +121,7 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
             <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             {assessmentCopy.privacy}
           </p>
-          <Button type="submit" data-testid="assessment-save" disabled={busy || !changed}>Salvar ficha</Button>
+          <Button type="submit" data-testid="assessment-save" disabled={busy || !changed}>{say('Salvar ficha')}</Button>
         </div>
       </Section>
     </form>
@@ -133,12 +134,12 @@ export function RecordPart(writer: Writer) {
   if (assessment.isError) {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-        <p>Não foi possível abrir a sua ficha.</p>
-        <Button size="sm" variant="outline" onClick={() => { assessment.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+        <p>{say('Não foi possível abrir a sua ficha.')}</p>
+        <Button size="sm" variant="outline" onClick={() => { assessment.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
       </div>
     );
   }
   return assessment.data === undefined
-    ? <p role="status" className="text-sm text-muted">Abrindo a ficha…</p>
+    ? <p role="status" className="text-sm text-muted">{say('Abrindo a ficha…')}</p>
     : <RecordForm stored={assessment.data} {...writer} />;
 }

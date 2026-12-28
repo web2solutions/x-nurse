@@ -2,6 +2,7 @@ import {
   Children, isValidElement, type ReactNode,
 } from 'react';
 import { Combobox, type ComboboxOption } from '@x-nurse/ui';
+import { say } from './say';
 
 type ChoiceChange = {
   target: { value: string };
@@ -18,7 +19,7 @@ function optionsOf(children: ReactNode): ComboboxOption[] {
       const label = Children.toArray(child.props.children).join('').trim();
       options.push({
         value: String(child.props.value ?? label),
-        label: label === '' ? 'Escolha' : label,
+        label: label === '' ? say('Escolha') : label,
       });
       return;
     }

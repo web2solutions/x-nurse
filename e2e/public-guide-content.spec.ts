@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -58,7 +58,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     };
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(guide), scenario.slug]);
     await client.query("UPDATE product_texts SET body=$1 WHERE product_id=(SELECT id FROM products WHERE slug=$2) AND kind='summary'", [guide.texts.summary.pt, scenario.slug]);
-    await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}`);
     await expect(page.getByTestId('product-summary')).toHaveText('Resumo curto publicado & legível.');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Resumo curto publicado & legível.');
     await expect(page.getByRole('heading', { name: 'Identidade química', exact: true })).toBeVisible();
@@ -112,8 +112,8 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await page.getByRole('button', { name: 'Copiar link da pergunta 2', exact: true }).click();
     await expect(page.getByText('Link copiado.', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(`${origins.site}/peptideos/${scenario.slug}#pergunta-2`);
-    await page.goto(`${origins.site}/peptideos/${scenario.slug}#pergunta-2`);
+      .toBe(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}#pergunta-2`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}#pergunta-2`);
     await expect(page.locator('#pergunta-2')).toHaveAttribute('open', '');
     await expect(page.locator('#pergunta-2 summary')).toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -166,7 +166,7 @@ test('XNU-262 a modified sequence at the mass floor stays published', async ({ p
     };
     expect(body.guide?.scalars.aminoAcidSequence).toBe('H-D-Arg-Dmt-Lys-Phe-NH2');
     expect(body.guide?.scalars.molarMass).toBe(228);
-    await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}`);
     await expect(page.getByText('228 g/mol').first()).toBeVisible();
     await expect(page.getByText('4 aminoácidos').first()).toBeVisible();
   } finally {

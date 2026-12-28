@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useUiSay } from '../../../ui-locale';
 import {
   wizardFromHash, wizardHash, wizardIndex, wizardMove, WIZARD_LENGTH,
 } from '../../../step-wizard';
@@ -28,6 +29,7 @@ export function StepWizard({
   reminder?: string;
   steps: readonly [WizardStepContent, WizardStepContent, WizardStepContent, WizardStepContent];
 }) {
+  const say = useUiSay();
   const [index, setIndex] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const fromControl = useRef(false);
@@ -69,8 +71,8 @@ export function StepWizard({
   return <section className="guide-panel" aria-label={label} data-testid="step-wizard">
     <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-4">
       <div>
-        <p className="text-xs text-muted lg:hidden">Passo {current + 1} de {WIZARD_LENGTH}</p>
-        <ol className="mt-3 grid grid-cols-4 gap-2 lg:sticky lg:top-24 lg:mt-0 lg:grid-cols-1" aria-label="Passos">
+        <p className="text-xs text-muted lg:hidden">{say('Passo')} {current + 1} {say('de')} {WIZARD_LENGTH}</p>
+        <ol className="mt-3 grid grid-cols-4 gap-2 lg:sticky lg:top-24 lg:mt-0 lg:grid-cols-1" aria-label={say('Passos')}>
           {steps.map((item, position) => {
             const on = position === current;
             return <li key={item.key}>
@@ -96,10 +98,10 @@ export function StepWizard({
         <div className="mt-4" aria-live="polite">{step.body}</div>
         <div className="sticky bottom-4 z-20 mt-5 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 p-2 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
           {current > 0 ? <button type="button" className={idle} onClick={() => choose(wizardMove(current, -1))}>
-            <ChevronLeft className="size-4" aria-hidden />Voltar
+            <ChevronLeft className="size-4" aria-hidden />{say('Voltar')}
           </button> : <span />}
           {current < WIZARD_LENGTH - 1 ? <button type="button" className={next} onClick={() => choose(wizardMove(current, 1))}>
-            Próximo<ChevronRight className="size-4" aria-hidden />
+            {say('Próximo')}<ChevronRight className="size-4" aria-hidden />
           </button> : null}
         </div>
       </div>

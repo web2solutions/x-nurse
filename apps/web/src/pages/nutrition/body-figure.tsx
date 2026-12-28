@@ -1,5 +1,6 @@
 import { cn } from '@x-nurse/ui';
 import type { MeasureField } from './assessment-data';
+import { say } from '../../say';
 
 type Spot = { view: 'front' | 'back'; x: number; y: number; band?: number };
 
@@ -46,7 +47,7 @@ export function BodyFigure({ fields, active, onPick }: {
             <g className="fill-input">
               <ellipse cx="100" cy="32" rx="19" ry="24" />
               <path d={half} />
-              <path d={half} transform="matrix(-1 0 0 1 200 0)" />
+              <path d={half} transform={'matrix(-1 0 0 1 200 0)'} />
             </g>
             {fields.map((field, index) => {
               const spot = spots[field];
@@ -60,12 +61,12 @@ export function BodyFigure({ fields, active, onPick }: {
                     <ellipse cx={spot.x} cy={spot.y} rx={spot.band} ry={spot.band / 5} className={cn('fill-none', lit ? 'stroke-accent' : 'stroke-primary')} strokeWidth={lit ? 4 : 2.5} />
                   )}
                   <circle cx={spot.x + (spot.band === undefined ? 0 : spot.band + 12)} cy={spot.y} r="12" className={cn('stroke-background', lit ? 'fill-accent' : 'fill-primary')} strokeWidth="2" />
-                  <text x={spot.x + (spot.band === undefined ? 0 : spot.band + 12)} y={spot.y + 5} textAnchor="middle" className={cn('text-[15px] font-bold', lit ? 'fill-accent-foreground' : 'fill-primary-foreground')}>{index + 1}</text>
+                  <text x={spot.x + (spot.band === undefined ? 0 : spot.band + 12)} y={spot.y + 5} textAnchor={'middle'} className={cn('text-[15px] font-bold', lit ? 'fill-accent-foreground' : 'fill-primary-foreground')}>{index + 1}</text>
                 </g>
               );
             })}
           </svg>
-          <figcaption className="text-xs text-muted">{view === 'front' ? 'Frente' : 'Costas'}</figcaption>
+          <figcaption className="text-xs text-muted">{view === 'front' ? say('Frente') : say('Costas')}</figcaption>
         </figure>
       ))}
     </div>

@@ -1,10 +1,19 @@
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { describe, expect, test } from 'bun:test';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import { ApplicationWizard } from './components/application-wizard';
 import { HandlingStates } from './components/handling-states';
 import { ReconstitutionCalc } from './components/reconstitution-calc';
 import { TowerStage } from './components/guides/tower-stage';
+import { SiteLocaleProvider } from './components/site-locale-provider';
+
+function inPortuguese(view: ReactNode): ReactNode {
+  return createElement(
+    SiteLocaleProvider,
+    { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+  );
+}
 
 async function renderCalc(props: {
   vialOptions?: number[];
@@ -24,7 +33,7 @@ async function renderCalc(props: {
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(ReconstitutionCalc, props));
+    root.render(inPortuguese(createElement(ReconstitutionCalc, props)));
   });
   return {
     host,
@@ -77,7 +86,7 @@ describe('024/FR-006 reconstitution calculator', () => {
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => {
-      root.render(createElement(
+      root.render(inPortuguese(createElement(
         'div',
         null,
         createElement(HandlingStates, {
@@ -136,7 +145,7 @@ describe('024/FR-006 reconstitution calculator', () => {
           frequency: 'diária',
           syringe: { marks: '10' },
         }),
-      ));
+      )));
     });
     const controls = [...host.querySelectorAll('button')].slice(0, 8);
     await controls.reduce(async (chain, node) => {
@@ -221,7 +230,7 @@ describe('024/FR-006 reconstitution calculator', () => {
       await act(async () => { next.click(); });
     };
     try {
-      await act(async () => { root.render(createElement(ApplicationWizard, base)); });
+      await act(async () => { root.render(inPortuguese(createElement(ApplicationWizard, base))); });
       expect(host.textContent).toContain('30 dias');
       await move();
       expect(host.textContent).toContain('Material registrado.');
@@ -231,17 +240,17 @@ describe('024/FR-006 reconstitution calculator', () => {
       expect(host.textContent).toContain('Não há volume de seringa para esta via.');
       expect(host.textContent).toContain('O registro não traz uma quantidade usual citada.');
       await act(async () => {
-        root.render(createElement(ApplicationWizard, { ...base, oralDoses: ['250 mcg'] }));
+        root.render(inPortuguese(createElement(ApplicationWizard, { ...base, oralDoses: ['250 mcg'] })));
       });
       expect(host.textContent).toContain('não entram na seringa');
       await act(async () => {
-        root.render(createElement(ApplicationWizard, {
+        root.render(inPortuguese(createElement(ApplicationWizard, {
           ...base, injectable: true, allowMap: true, waterMl: 5,
-        }));
+        })));
       });
       expect(host.textContent).toContain('não traz a massa do frasco');
       await act(async () => {
-        root.render(createElement(HandlingStates, {
+        root.render(inPortuguese(createElement(HandlingStates, {
           caption: '',
           aside: '',
           sealed: '',
@@ -251,7 +260,7 @@ describe('024/FR-006 reconstitution calculator', () => {
           minDays: null,
           maxDays: null,
           why: '',
-        }));
+        })));
       });
       expect(host.textContent).toContain('não traz um aviso específico');
     } finally {
@@ -299,13 +308,13 @@ describe('024/FR-006 reconstitution calculator', () => {
     );
     try {
       await act(async () => {
-        root.render(createElement(GuideSyncProvider, {
+        root.render(inPortuguese(createElement(GuideSyncProvider, {
           initialVialMg: 5,
           initialDoseMcg: 250,
           initialWaterMl: 4,
           publishedWaterMl: 4,
           children,
-        }));
+        })));
       });
       expect(host.textContent).toContain('A conta usa até 3 mL.');
       const free = host.querySelector<HTMLInputElement>('input[step="0.5"]');

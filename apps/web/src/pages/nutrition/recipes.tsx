@@ -13,11 +13,12 @@ import { macroNames } from './copy';
 import { Picker } from './picker';
 import type { Run } from './use-nutrition';
 import { dropMeal, keepMeal } from './saved-meals';
+import { say } from '../../say';
 
 export type SavedMeal = FoodShelfView['savedMeals'][number];
 
 export const portions = (count: number) => (
-  `${formatNumber(count, count % 1 === 0 ? 0 : 1)} ${count <= 1 ? 'porção' : 'porções'}`
+  `${formatNumber(count, count % 1 === 0 ? 0 : 1)} ${count <= 1 ? say('porção') : say('porções')}`
 );
 
 /** Saved meals and recipes, with what one portion supplies (014/FR-045). */
@@ -44,30 +45,30 @@ export function RecipeList({
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold">{meal.name}</h3>
-                  <p className="text-sm text-muted">{meal.yieldPortions === null ? 'Refeição inteira' : `Rende ${portions(meal.yieldPortions)}`}</p>
+                  <p className="text-sm text-muted">{meal.yieldPortions === null ? say('Refeição inteira') : `${say('Rende ')}${portions(meal.yieldPortions)}`}</p>
                 </div>
-                <Button variant="ghost" size="icon" aria-label={`Editar ${meal.name}`} onClick={() => onEdit(meal)}><Pencil /></Button>
+                <Button variant="ghost" size="icon" aria-label={`${say('Editar ')}${meal.name}`} onClick={() => onEdit(meal)}><Pencil /></Button>
                 <Button
                   size={leaving === meal.id ? 'sm' : 'icon'}
                   variant={leaving === meal.id ? 'destructive' : 'ghost'}
-                  aria-label={leaving === meal.id ? `Confirmar exclusão de ${meal.name}` : `Excluir ${meal.name}`}
+                  aria-label={leaving === meal.id ? `${say('Confirmar exclusão de ')}${meal.name}` : `${say('Excluir ')}${meal.name}`}
                   disabled={busy}
                   onClick={() => {
                     if (leaving !== meal.id) {
                       setLeaving(meal.id);
                       return;
                     }
-                    run((token) => dropMeal(token, meal, `${meal.name} excluída`))
+                    run((token) => dropMeal(token, meal, `${meal.name}${say(' excluída')}`))
                       .then(onFailure).catch(() => undefined);
                   }}
                 >
-                  {leaving === meal.id ? 'Excluir?' : <Trash2 />}
+                  {leaving === meal.id ? say('Excluir?') : <Trash2 />}
                 </Button>
               </div>
               <p className="text-sm">
                 <span className="font-semibold tabular-nums">{`${formatNumber(one('calories'), 0)} kcal`}</span>
                 <span className="text-muted">
-                  {`${meal.yieldPortions === null ? '' : ' por porção'} · ${macros.map((macro) => `${macroNames[macro]} ${formatNumber(one(macro), 0)} g`).join(' · ')}`}
+                  {`${meal.yieldPortions === null ? '' : say(' por porção')} · ${macros.map((macro) => `${macroNames[macro]} ${formatNumber(one(macro), 0)} g`).join(' · ')}`}
                 </span>
               </p>
               <p className="text-xs text-muted">
@@ -85,8 +86,8 @@ export function NoRecipes({ onNew }: { onNew: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border p-4">
       <ChefHat className="size-6 shrink-0 text-primary-text" aria-hidden />
-      <p className="min-w-48 flex-1 text-sm text-muted">Monte a panela inteira, diga quantas porções ela rende e registre só a que você comeu.</p>
-      <Button variant="outline" onClick={onNew}>Criar receita</Button>
+      <p className="min-w-48 flex-1 text-sm text-muted">{say('Monte a panela inteira, diga quantas porções ela rende e registre só a que você comeu.')}</p>
+      <Button variant="outline" onClick={onNew}>{say('Criar receita')}</Button>
     </div>
   );
 }
@@ -140,7 +141,7 @@ export function RecipeEditor({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
-        <Field label="Nome da receita">
+        <Field label={say('Nome da receita')}>
           {(id) => (
             <Input
               id={id}
@@ -152,14 +153,14 @@ export function RecipeEditor({
             />
           )}
         </Field>
-        <Field label="Rende quantas porções" hint="Vazio: comida inteira, de uma vez.">
+        <Field label={say('Rende quantas porções')} hint={say('Vazio: comida inteira, de uma vez.')}>
           {(id) => (
             <Input id={id} type="number" inputMode="decimal" min="0.25" max="100" step="any" value={yields} onChange={(event) => setYields(event.target.value)} />
           )}
         </Field>
       </div>
       {gone.length === 0 ? null : (
-        <p role="status" className="text-sm text-muted">{`Fora do catálogo, sai ao salvar: ${gone.map(({ foodName }) => foodName).join(', ')}`}</p>
+        <p role="status" className="text-sm text-muted">{`${say('Fora do catálogo, sai ao salvar: ')}${gone.map(({ foodName }) => foodName).join(', ')}`}</p>
       )}
       <div className="flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[1.2fr_1fr]">
         <Picker
@@ -170,9 +171,9 @@ export function RecipeEditor({
             newItem(food, measuresOf(shelf, food), grams)
           ))].slice(0, 30))}
         />
-        <section aria-label="Ingredientes" className="space-y-3">
-          <h3 className="text-sm font-semibold">Ingredientes da receita inteira</h3>
-          {items.length === 0 ? <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">Escolha os ingredientes e diga quanto vai na panela.</p> : (
+        <section aria-label={say('Ingredientes')} className="space-y-3">
+          <h3 className="text-sm font-semibold">{say('Ingredientes da receita inteira')}</h3>
+          {items.length === 0 ? <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">{say('Escolha os ingredientes e diga quanto vai na panela.')}</p> : (
             <ul className="space-y-2">
               {items.map((item) => (
                 <BasketRow
@@ -193,9 +194,9 @@ export function RecipeEditor({
       <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-5 py-3">
         <p className="text-sm" data-testid="recipe-portion" aria-live="polite">
           <span className="font-semibold tabular-nums">{`${formatNumber(total('calories'), 0)} kcal`}</span>
-          <span className="text-muted">{count === null ? ' no total' : ' por porção'}</span>
+          <span className="text-muted">{count === null ? say(' no total') : say(' por porção')}</span>
         </p>
-        <Button type="submit" disabled={!ready} data-testid="recipe-save">Salvar receita</Button>
+        <Button type="submit" disabled={!ready} data-testid="recipe-save">{say('Salvar receita')}</Button>
       </div>
     </form>
   );

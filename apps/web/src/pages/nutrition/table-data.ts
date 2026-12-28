@@ -4,6 +4,7 @@ import {
 } from '@x-nurse/contracts';
 import { nutrientIn } from './amounts';
 import { loggedIn, type PlanDay, type PlanMeal } from './plan-data';
+import { say } from '../../say';
 
 /** One meal of a day, as it goes on the plate. */
 export type TableMeal = {
@@ -43,7 +44,7 @@ function loggedPortion(entry: LoggedFood): TableMeal['portions'][number] {
   return {
     grams: entry.grams,
     food: {
-      ...unknownFood(entry.foodName ?? 'Alimento'),
+      ...unknownFood(entry.foodName ?? say('Alimento')),
       foodId: entry.foodId,
       ownFoodId: entry.ownFoodId,
       category: entry.category,

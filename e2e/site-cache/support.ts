@@ -1,22 +1,45 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, type Browser, type Page } from '@playwright/test';
+import {
+  expect, type APIRequestContext, type Browser, type Page,
+} from '@playwright/test';
 // eslint-disable-next-line import/no-relative-packages
 import PageStore from '../../apps/site/src/lib/pages/page-store';
 import confirmOfficeWrite from '../office-write';
 import { origins } from '../origins';
 import { operatorPassword } from '../support';
+import { api, jobSecret } from '../training-support';
 
 const { backoffice, site } = origins;
+
+/** A publish ends confirmed, or pending until the retry sweep runs (003/FR-029). */
+export async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
+  await expect(page.getByTestId('product-status').first())
+    .toHaveText(/^(Publicado|Published)$/u);
+  const confirmed = page.getByRole('status').filter({ hasText: /Publicado como versão|Published as version/u });
+  const pendingBanner = page.getByTestId('site-refresh-pending');
+  await expect(confirmed.or(pendingBanner)).toBeVisible();
+  if (await pendingBanner.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+  await expect(
+    page.getByRole('status').filter({ hasText: /Publicado como versão|Published as version|Site atualizado|Site updated/u }).first(),
+  ).toBeVisible();
+}
+
+export const draftSaved = /^(Rascunho salvo\.|Draft saved\.)$/u;
 
 /** Signs in a catalog editor and lands on the catalog screen. */
 export async function signIn(page: Page, email: string) {
   await page.goto(`${backoffice}/entrar`);
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel(/^(Senha|Password)$/u).fill(operatorPassword);
+  await page.getByRole('button', { name: /^(Continuar|Continue)$/u }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await page.getByRole('link', { name: /^(Catálogo|Catalog)$/u }).first().click();
   await expect(page).toHaveURL(/\/catalogo$/u);
 }
 
@@ -25,9 +48,9 @@ export async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Nome da categoria (PT)').fill(`Cache ${suffix}`);
   await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
-  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await page.getByRole('button', { name: /^(Criar categoria|Create category)$/u }).click();
   await confirmOfficeWrite(page);
-  await page.getByRole('link', { name: 'Novo produto' }).first().click();
+  await page.getByRole('link', { name: /^(Novo produto|New product)$/u }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
   await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
@@ -36,16 +59,15 @@ export async function startProduct(page: Page, suffix: string) {
 }
 
 /** Saves the summary and publishes it, and waits for the confirmation of the site. */
-export async function publishSummary(page: Page, text: string, version: number) {
+export async function publishSummary(page: Page, text: string) {
   await page.getByLabel('Resumo (PT)').fill(text);
   await page.getByLabel('Resumo (EN)').fill(`EN ${text}`);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);
-  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  await expect(page.getByRole('status')).toHaveText(draftSaved);
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
-  await expect(page.getByRole('status'))
-    .toHaveText(`Publicado como versão ${version}. O site já mostra esta versão.`);
+  await expectPublishConfirmed(page, page.request);
 }
 
 const pages = process.env.SITE_PAGES_DIR ?? '';

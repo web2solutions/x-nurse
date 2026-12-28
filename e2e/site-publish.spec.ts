@@ -3,7 +3,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { api, db, jobSecret } from './training-support';
 
@@ -103,14 +103,14 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
 
   // A draft is not public.
   const visitor = await browser.newPage();
-  const draft = await visitor.goto(`${site}/peptideos/${slug}`);
+  const draft = await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   expect(draft?.status()).toBe(404);
 
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expectPublishConfirmed(page, request);
 
-  await visitor.goto(`${site}/peptideos/${slug}`);
+  await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo publicado pelo teste.');
   await expect(visitor.getByRole('list', { name: 'Fatos do registro' })).toContainText('4 horas');
@@ -145,7 +145,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     await page.getByRole('button', { name: 'Publicar' }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
     await expectPublishConfirmed(page, request);
-    await visitor.goto(`${site}/peptideos/${slug}`);
+    await visitor.goto(`${ptSite(site, '/peptideos')}/${slug}`);
     await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo revisto pelo editor.');
     await expect(visitor.locator('meta[name="description"]')).toHaveAttribute('content', 'Resumo revisto pelo editor.');
     await expect(visitor.getByRole('dialog')).toHaveCount(0);
@@ -157,7 +157,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     expect(persisted.rows[0]?.guide).toEqual(imported);
   } finally { await client.end(); }
 
-  await visitor.goto(`${site}/peptideos?q=${encodeURIComponent(name)}`);
+  await visitor.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(name)}`);
   await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toBeVisible();
   await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toContainText('Resumo revisto pelo editor.');
   await visitor.close();

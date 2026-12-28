@@ -1,3 +1,5 @@
+import { locales } from '@x-nurse/i18n';
+import SiteLocale from '../site-locale';
 import type PageStore from './page-store';
 import { readFailures } from './read-failures';
 
@@ -51,10 +53,15 @@ const nothing: PagesState = {
 };
 
 /** Files too, and no page lists them. `/sitemap.xml` and the search follow every group. */
-const always: PageAddress[] = ['/sitemap.xml', '/busca.json', '/robots.txt', '/em-breve']
-  .map((path) => ({ path, groups: ['*'], version: null }));
+const always: PageAddress[] = [
+  '/sitemap.xml',
+  '/robots.txt',
+  ...locales.flatMap((locale) => [
+    SiteLocale.searchIndex(locale), SiteLocale.publicPath(locale, '/em-breve'),
+  ]),
+].map((path) => ({ path, groups: ['*'], version: null }));
 
-const isComparison = (path: string) => /^\/[a-z-]+\/comparar\/[^/]+$/u.test(path);
+const isComparison = (path: string) => /^\/(?:en|pt)\/[a-z-]+\/compare\/[^/]+$/u.test(path);
 
 const day = 24 * 60 * 60 * 1000;
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { db as nutritionDb, seedFood } from './nutrition-support';
 import { db as trainingDb, seedExercise } from './training-support';
 import { publishProduct } from './support';
@@ -16,13 +16,13 @@ test('public routes expose the approved visual shell and honest home preview', a
   test.setTimeout(120_000);
   await ['/', '/calculadoras', '/peptideos', '/termos', '/privacidade', '/em-breve?de=guia'].reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     await expect(page.locator('body.public-site')).toHaveCount(1);
     await expect(page.locator('header[data-design="public-shell"]')).toHaveCount(1);
     await expect(page.locator('footer[data-design="public-footer"]')).toHaveCount(1);
   }, Promise.resolve());
 
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   await expect(page.locator('[data-design="public-home-hero"]')).toHaveCount(1);
   await expect(page.getByText('Casa Ribeiro')).toHaveCount(0);
   await expect(page.getByText('1 atrasada')).toHaveCount(0);
@@ -41,7 +41,7 @@ test('each public page family exposes its visual contract at desktop and mobile 
 
   await families.reduce(async (previous, [path, design]) => {
     await previous;
-    const response = await page.goto(`${site}${path}`);
+    const response = await page.goto(ptSite(site, path));
     expect(response?.status(), `${path} should render`).toBe(path === '/pagina-que-nao-existe' ? 404 : 200);
     await expect(page.locator(`[data-design="${design}"]`)).toHaveCount(1);
   }, Promise.resolve());
@@ -50,7 +50,7 @@ test('each public page family exposes its visual contract at desktop and mobile 
     sealedShelfDays: 365, reconstitutedShelfDays: 30,
   });
   try {
-    const response = await page.goto(`${site}/peptideos/${product.slug}`);
+    const response = await page.goto(`${ptSite(site, '/peptideos')}/${product.slug}`);
     expect(response?.status(), 'published product detail should render').toBe(200);
     await expect(page.locator('[data-design="public-product"]')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(product.name);
@@ -66,18 +66,18 @@ test('each public page family exposes its visual contract at desktop and mobile 
     confirmedFields: ['calories'],
   });
   await foodClient.end();
-  await page.goto(`${site}/alimentos/${foodId}`);
+  await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
   await expect(page.locator('[data-design="public-nutrition"]')).toHaveCount(1);
 
   const exerciseClient = await trainingDb();
   const exerciseName = `Onda visual ${randomUUID().slice(0, 8)}`;
   await seedExercise(exerciseClient, { name: exerciseName, muscle: 'peito' });
   await exerciseClient.end();
-  await page.goto(`${site}/exercicios/${encodeURIComponent(exerciseName.toLowerCase())}`);
+  await page.goto(`${ptSite(site, '/exercicios')}/${encodeURIComponent(exerciseName.toLowerCase())}`);
   await expect(page.locator('[data-design="public-training"]')).toHaveCount(1);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   await expect(page.locator('[data-design="public-home-hero"]')).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
   const typography = await page.locator('h1').evaluate((heading) => ({

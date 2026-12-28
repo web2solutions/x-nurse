@@ -1,8 +1,10 @@
 import {
   ApiClient, contentReadOf, type Category, type Product, type ProductType,
 } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
 import { harmItems } from './harm-items';
 import { countReadFailure } from './pages/read-failures';
+import SiteLocale from './site-locale';
 
 /** The API origin the site server calls; the browser never reaches it from these pages. */
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:8788';
@@ -75,10 +77,17 @@ export function forBrowser(products: readonly Product[]): Product[] {
   });
 }
 
-/** The category name, or the explicit gap when the guide states none. */
-export function categoryName(categories: Category[], id: string | null): string {
-  if (!id) return 'Não consta no guia';
-  return categories.find((category) => category.id === id)?.namePt ?? '';
+/** The category name in the page language, or the explicit gap when the guide states none. */
+export function categoryName(
+  categories: Category[],
+  id: string | null,
+  locale: Locale = 'pt',
+): string {
+  if (!id) return locale === 'en' ? 'Not in the guide' : 'Não consta no guia';
+  const found = categories.find((category) => category.id === id);
+  if (!found) return '';
+  const named = locale === 'en' ? found.nameEn : found.namePt;
+  return named || found.namePt || found.nameEn;
 }
 
 export type { Category, Product, ProductType };
@@ -106,6 +115,11 @@ export function sectionOf(type: ProductType): CatalogSection | undefined {
 export function productHref(p: Pick<Product, 'type' | 'slug'>): string {
   const section = sectionOf(p.type);
   return section ? `${section.href}/${p.slug}` : `/${p.slug}`;
+}
+
+/** Locale-prefixed public URL for a product sheet (032/FR-004). */
+export function publicProductHref(locale: Locale, p: Pick<Product, 'type' | 'slug'>): string {
+  return SiteLocale.publicPath(locale, productHref(p));
 }
 
 /**

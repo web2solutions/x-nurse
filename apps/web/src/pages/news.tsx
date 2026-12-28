@@ -5,6 +5,8 @@ import {
 } from '@x-nurse/ui';
 import type { PublicEntryView } from '@x-nurse/contracts';
 import { api } from '../api';
+import { say } from '../say';
+import { FormatLocale } from '../format';
 
 type NewsItem = {
   slug: string;
@@ -22,7 +24,7 @@ function text(fields: PublicEntryView['fields'], preferred: string, fallback: st
 
 const dateLabel = (iso: string): string => {
   const date = new Date(`${iso}T12:00:00Z`);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString(FormatLocale.tag(), { timeZone: 'UTC' });
 };
 
 /**
@@ -58,19 +60,19 @@ export function NewsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
-        title="Notícias"
-        description="O que a equipe acompanha, com a fonte de cada item."
+        title={say('Notícias')}
+        description={say('O que a equipe acompanha, com a fonte de cada item.')}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-          Não foi possível carregar as notícias. Tente de novo.
+          {say('Não foi possível carregar as notícias. Tente de novo.')}
         </p>
       ) : null}
       {items !== null && items.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-subtle" data-testid="news-empty">
-              Nenhuma notícia publicada por enquanto.
+              {say('Nenhuma notícia publicada por enquanto.')}
             </p>
           </CardContent>
         </Card>
@@ -94,7 +96,7 @@ export function NewsPage() {
                       rel="noreferrer noopener"
                       className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
                     >
-                      Ler na fonte<ExternalLink className="size-3.5" aria-hidden />
+                      {say('Ler na fonte')}<ExternalLink className="size-3.5" aria-hidden />
                     </a>
                   </p>
                 ) : null}
@@ -108,7 +110,7 @@ export function NewsPage() {
           variant="ghost"
           onClick={() => { setError(false); setItems(null); setRound((value) => value + 1); }}
         >
-          Atualizar
+          {say('Atualizar')}
         </Button>
       </div>
     </div>

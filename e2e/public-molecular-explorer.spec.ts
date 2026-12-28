@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import {
   expect, test as base, type Locator,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -118,7 +118,7 @@ const test = base.extend<{ molecular: MolecularProof }>({
       expect(await response.json()).toMatchObject({
         slug: scenario.slug, type: 'peptide', lifecycle: 'published', guide: { scalars: { pdbId: '9TST' } },
       });
-      const opened = await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+      const opened = await page.goto(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}`);
       expect(opened?.status(), 'A published API product must be available through the real site.').toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
       const explorer = page.getByTestId('molecular-explorer');

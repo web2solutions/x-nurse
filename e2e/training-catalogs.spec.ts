@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { ptSite } from './origins';
 import {
   api, db, seedExercise, seedProgram, site, withLaunchState,
 } from './training-support';
@@ -24,26 +25,26 @@ test('AC-015.1 footer opens real noindex catalogs and their details before launc
     }
     const normalized = exerciseName.toLowerCase();
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Exercícios' }).click();
-    await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/pt\/exercises$/u, { timeout: 30_000 });
     expect(await page.content()).toContain('noindex');
     // The site runs in dev mode here: a parallel run can trigger a recompile whose full
     // reload cancels the in-flight client navigation, so the click retries until the
     // detail URL commits; the heading assertion itself stays exact.
     await expect(async () => {
       await page.getByRole('link', { name: new RegExp(exerciseName, 'u') }).click();
-      await page.waitForURL(new RegExp(`/exercicios/${encodeURIComponent(normalized)}$`, 'u'), { timeout: 10_000 });
+      await page.waitForURL(new RegExp(`/pt/exercises/${encodeURIComponent(normalized)}$`, 'u'), { timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
     await expect(page.getByRole('heading', { level: 1, name: exerciseName })).toBeVisible();
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
-    await expect(page).toHaveURL(/\/programas$/u, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/pt\/programs$/u, { timeout: 30_000 });
     expect(await page.content()).toContain('noindex');
     await expect(async () => {
       await page.getByRole('link', { name: new RegExp(programTitle, 'u') }).last().click();
-      await page.waitForURL(new RegExp(`/programas/${programId}$`, 'u'), { timeout: 10_000 });
+      await page.waitForURL(new RegExp(`/pt/programs/${programId}$`, 'u'), { timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
     await expect(page.getByRole('heading', { level: 1, name: programTitle })).toBeVisible();
 
@@ -71,9 +72,9 @@ test('AC-015.2 retired records have no catalog link', async ({ page }) => {
     await client.end();
   }
 
-  await page.goto(`${site}/exercicios`);
+  await page.goto(`${ptSite(site, '/exercicios')}`);
   await expect(page.getByText(exerciseName)).toHaveCount(0);
-  await page.goto(`${site}/programas`);
+  await page.goto(`${ptSite(site, '/programas')}`);
   await expect(page.getByText(programTitle)).toHaveCount(0);
 });
 
@@ -98,19 +99,19 @@ test('AC-015.3 launched catalogs and sitemap include only eligible details', asy
       await client.end();
     }
 
-    await page.goto(`${site}/exercicios`);
+    await page.goto(`${ptSite(site, '/exercicios')}`);
     expect(await page.content()).not.toContain('noindex');
     await expect(page.getByText(visibleExercise)).toBeVisible();
     await expect(page.getByText(additionalExercise)).toBeVisible();
-    await page.goto(`${site}/programas`);
+    await page.goto(`${ptSite(site, '/programas')}`);
     await expect(page.getByText(visibleProgram)).toBeVisible();
     await expect(page.getByText(hiddenProgram)).toHaveCount(0);
 
     const xml = await (await page.request.get(`${site}/sitemap.xml`)).text();
-    expect(xml).toContain('/exercicios</loc>');
-    expect(xml).toContain('/programas</loc>');
-    expect(xml).toContain(`/programas/${visibleProgramId}`);
-    expect(xml).not.toContain(`/programas/${hiddenProgramId}`);
+    expect(xml).toContain('/pt/exercises</loc>');
+    expect(xml).toContain('/pt/programs</loc>');
+    expect(xml).toContain(`/pt/programs/${visibleProgramId}`);
+    expect(xml).not.toContain(`/pt/programs/${hiddenProgramId}`);
   });
 });
 
@@ -152,7 +153,7 @@ test('007/NFR-004 catalog cards fit mobile and desktop without horizontal overfl
     await test.step(`007/${viewport}-navigation`, async () => {
       const size = mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 };
       await target.setViewportSize(size);
-      await target.goto(`${site}/${route}`, { waitUntil: 'domcontentloaded' });
+      await target.goto(`${ptSite(site, `/${route}`)}`, { waitUntil: 'domcontentloaded' });
     });
     await test.step(`007/${viewport}-ready`, async () => {
       const name = mobile ? /Exercícios?/u : /Programas?/u;
@@ -199,7 +200,7 @@ test('AC-015.4 public catalog responses and pages expose only navigation fields'
   expect(raw).not.toContain('memberId');
   expect(raw).not.toContain('http');
 
-  await page.goto(`${site}/programas`);
+  await page.goto(`${ptSite(site, '/programas')}`);
   const body = await page.content();
   expect(body).not.toContain(sourceKey);
   expect(body).not.toContain(externalId);

@@ -8,6 +8,7 @@ import { occasionNames } from './diet-text';
 import { dishName, plateOf } from './dish-data';
 import { FoodThumb } from './food-thumb';
 import { lacksText, missingOf } from './kitchen-data';
+import { say } from '../../say';
 
 const opener = 'text-left font-semibold leading-snug text-balance after:absolute after:inset-0 after:rounded-2xl hover:text-primary-text focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus';
 
@@ -44,16 +45,16 @@ export function KitchenDishCard({ dish, onMark, onOpenMeal }: {
                 {`${formatNumber(dish.minutes, 0)} min`}
               </span>
             )}
-            <span>{dish.occasion === null ? 'Sua receita' : occasionNames[dish.occasion]}</span>
+            <span>{dish.occasion === null ? say('Sua receita') : occasionNames[dish.occasion]}</span>
           </p>
         </div>
       </div>
       <p className="mt-auto flex items-center gap-2 text-sm font-medium" data-testid="kitchen-lacks">
         {missing.length === 0 ? <Check className="size-4 shrink-0 text-success" aria-hidden /> : null}
         {missing.length === 0
-          ? 'Não falta nada'
+          ? say('Não falta nada')
           : lacksText(missing)}
-        <span className="ml-auto shrink-0 font-normal text-muted tabular-nums">{`${total - missing.length} de ${total}`}</span>
+        <span className="ml-auto shrink-0 font-normal text-muted tabular-nums">{`${total - missing.length} ${say('de')} ${total}`}</span>
       </p>
       {missing.length === 0 ? null : (
         <ul className="relative z-10 flex flex-wrap gap-2">
@@ -61,7 +62,7 @@ export function KitchenDishCard({ dish, onMark, onOpenMeal }: {
             <li key={keyOf(food)}>
               <button
                 type="button"
-                aria-label={`Tenho ${food.name}`}
+                aria-label={`${say('Tenho')} ${food.name}`}
                 onClick={(event) => {
                   // The button leaves the screen with the food, so the focus stays on its dish.
                   event.currentTarget.closest('[data-testid^="kitchen-dish-"]')
@@ -71,7 +72,7 @@ export function KitchenDishCard({ dish, onMark, onOpenMeal }: {
                 className="flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-input bg-surface py-1 pl-1 pr-3 text-sm transition-colors hover:border-primary-text hover:bg-elevated motion-reduce:transition-none"
               >
                 <FoodThumb name={food.name} category={food.category} className="size-7 rounded-full" />
-                Tenho
+                {say('Tenho')}
                 <Plus className="size-3.5" aria-hidden />
               </button>
             </li>

@@ -1,5 +1,7 @@
 import { permanentRedirect } from 'next/navigation';
+import { requestLocale } from '../../lib/site-request-locale';
+import SiteLocale from '../../lib/site-locale';
 
-export default function Page() {
-  permanentRedirect('/controle-de-danos');
+export default async function Page() {
+  permanentRedirect(SiteLocale.publicPath(await requestLocale(), '/controle-de-danos'));
 }

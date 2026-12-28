@@ -117,7 +117,7 @@ describe('the map of harm control (005/FR-037)', () => {
 
 describe('a stored label inside a sentence (005/FR-037)', () => {
   it('lowers the first letter only, and keeps any acronym', () => {
-    expect(['Queda de cabelo', 'DHT', 'Queda do HDL', 'PSA alto', 'Órgãos', ''].map(inSentence))
+    expect(['Queda de cabelo', 'DHT', 'Queda do HDL', 'PSA alto', 'Órgãos', ''].map((label) => inSentence(label)))
       .toEqual(['queda de cabelo', 'DHT', 'queda do HDL', 'PSA alto', 'órgãos', '']);
   });
 });

@@ -15,6 +15,7 @@ import { api } from '../../api';
 import { formatNumber, formatNutrient } from '../../format';
 import { relevantNutrients } from '../../nutrients';
 import { dayReference } from './amounts';
+import { say } from '../../say';
 import { mealNames, noMeal } from './copy';
 import { plateOf } from './dish-data';
 import { FoodThumb } from './food-thumb';
@@ -48,7 +49,7 @@ function EntryEditor({ entry, act, onDone }: {
       mealSlot: slot === '' ? null : slot,
       eatenAt: eatenAt === '' ? null : eatenAt,
     }).then(() => ({
-      text: `${entry.foodName ?? 'Alimento'} alterado`,
+      text: `${entry.foodName ?? say('Alimento')} alterado`,
       undo: async (bearer) => {
         await api.editDiaryEntry(bearer, entry.id, {
           grams: entry.grams, mealSlot: entry.mealSlot, eatenAt: entry.eatenAt,
@@ -70,20 +71,20 @@ function EntryEditor({ entry, act, onDone }: {
           save();
         }}
       >
-        <Field label="Gramas">
+        <Field label={say('Gramas')}>
           {(id) => (
             <Input id={id} type="number" inputMode="decimal" min="0.001" step="any" required data-testid={`diary-grams-${entry.id}`} value={grams} onChange={(event) => setGrams(event.target.value)} />
           )}
         </Field>
-        <Field label="Refeição">
+        <Field label={say('Refeição')}>
           {(id) => (
             <Choice id={id} data-testid={`diary-slot-${entry.id}`} value={slot} onChange={(event) => setSlot(event.target.value as MealSlot | '')}>
-              {entry.mealSlot === null ? <option value="">{noMeal}</option> : null}
+              {entry.mealSlot === null ? <option value="">{say(noMeal)}</option> : null}
               {mealSlots.map((one) => <option key={one} value={one}>{mealNames[one]}</option>)}
             </Choice>
           )}
         </Field>
-        <Field label="Horário">
+        <Field label={say('Horário')}>
           {(id) => (
             <TimeField
               id={id}
@@ -92,11 +93,11 @@ function EntryEditor({ entry, act, onDone }: {
             />
           )}
         </Field>
-        <Button type="submit" data-testid={`diary-save-${entry.id}`} disabled={act.busy}>Salvar</Button>
+        <Button type="submit" data-testid={`diary-save-${entry.id}`} disabled={act.busy}>{say('Salvar')}</Button>
       </form>
       <div data-testid={`diary-detail-${entry.id}`}>
-        <h4 className="text-xs font-medium text-muted">Vitaminas, minerais e aminoácidos</h4>
-        {lines.length === 0 ? <p className="mt-1 text-sm text-muted">O catálogo não tem esses valores para este alimento.</p> : (
+        <h4 className="text-xs font-medium text-muted">{say('Vitaminas, minerais e aminoácidos')}</h4>
+        {lines.length === 0 ? <p className="mt-1 text-sm text-muted">{say('O catálogo não tem esses valores para este alimento.')}</p> : (
           <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {lines.map((line) => (
               <li key={line.key} className="flex justify-between gap-3 border-b border-border/60 py-1">
@@ -116,7 +117,7 @@ function EntryRow({ entry, act, onDelete }: {
   entry: DiaryEntryView; act: Act; onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const name = entry.foodName ?? 'Alimento';
+  const name = entry.foodName ?? say('Alimento');
   return (
     <li data-testid={`diary-entry-${entry.id}`}>
       <div className="flex items-center gap-1 pr-2 transition-colors hover:bg-elevated">
@@ -135,9 +136,7 @@ function EntryRow({ entry, act, onDelete }: {
               {`${formatNumber(entry.grams, entry.grams % 1 === 0 ? 0 : 1)} g${
                 entry.eatenAt === null ? '' : ` · ${entry.eatenAt}`}`}
               <span className="hidden sm:inline">
-                {` · P ${formatNumber(entry.nutrients.protein ?? 0, 0)} · C ${
-                  formatNumber(entry.nutrients.carbohydrate ?? 0, 0)} · G ${
-                  formatNumber(entry.nutrients.fat ?? 0, 0)}`}
+                {`${say(' · P ')}${formatNumber(entry.nutrients.protein ?? 0, 0)}${say(' · C ')}${formatNumber(entry.nutrients.carbohydrate ?? 0, 0)}${say(' · G ')}${formatNumber(entry.nutrients.fat ?? 0, 0)}`}
               </span>
             </span>
           </span>
@@ -145,7 +144,7 @@ function EntryRow({ entry, act, onDelete }: {
           <span className="text-sm tabular-nums">{`${formatNumber(entry.nutrients.calories ?? 0, 0)} kcal`}</span>
           <ChevronDown className={cn('size-4 text-muted transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
         </button>
-        <Button variant="ghost" size="icon" aria-label={`Excluir ${name}`} data-testid={`diary-delete-${entry.id}`} onClick={onDelete}><Trash2 /></Button>
+        <Button variant="ghost" size="icon" aria-label={`${say('Excluir ')}${name}`} data-testid={`diary-delete-${entry.id}`} onClick={onDelete}><Trash2 /></Button>
       </div>
       {open ? <EntryEditor entry={entry} act={act} onDone={() => setOpen(false)} /> : null}
     </li>
@@ -162,7 +161,7 @@ function SaveMeal({
   // A food that left the catalog has no id to save again.
   const items = entries.filter((entry) => entry.foodId !== null || entry.ownFoodId !== null);
   return (
-    <Dialog open onClose={onClose} title="Salvar refeição" description="Ela fica pronta para usar em qualquer dia, com as mesmas porções.">
+    <Dialog open onClose={onClose} title={say('Salvar refeição')} description={say('Ela fica pronta para usar em qualquer dia, com as mesmas porções.')}>
       <form
         className="space-y-4"
         onSubmit={(event) => {
@@ -173,7 +172,7 @@ function SaveMeal({
             items: items.slice(0, 30).map(({ foodId, ownFoodId, grams }) => (
               { foodId, ownFoodId, grams }
             )),
-          }, `${name.trim()} salva em Refeições`)).then((reason) => {
+          }, `${name.trim()}${say(' salva em Refeições')}`)).then((reason) => {
             setFailure(reason);
             if (reason === null) {
               onClose();
@@ -181,7 +180,7 @@ function SaveMeal({
           }).catch(() => undefined);
         }}
       >
-        <Field label="Nome da refeição">
+        <Field label={say('Nome da refeição')}>
           {(id) => (
             <Input
               id={id}
@@ -195,7 +194,7 @@ function SaveMeal({
         </Field>
         <p className="text-sm text-muted">{items.map((entry) => entry.foodName).join(', ')}</p>
         {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
-        <Button type="submit" disabled={act.busy || items.length === 0 || name.trim() === ''}>Salvar</Button>
+        <Button type="submit" disabled={act.busy || items.length === 0 || name.trim() === ''}>{say('Salvar')}</Button>
       </form>
     </Dialog>
   );
@@ -221,19 +220,19 @@ function Planned({
           <div className="min-w-48 flex-1 text-sm">
             <p className="flex items-center gap-2 text-xs font-medium text-muted">
               <CalendarCheck className="size-3.5 text-primary" aria-hidden />
-              {`Planejado · ${formatNumber(meal.calories, 0)} kcal`}
+              {`${say('Planejado · ')}${formatNumber(meal.calories, 0)} kcal`}
             </p>
             <p className="mt-1">{meal.items.map(({ foodName, grams }) => `${foodName} ${formatNumber(grams, 0)} g`).join(' · ')}</p>
-            {gone.length === 0 ? null : <p className="mt-1 text-xs text-warning">{`Fora do catálogo: ${gone.join(', ')}. Registre em Troquei.`}</p>}
+            {gone.length === 0 ? null : <p className="mt-1 text-xs text-warning">{`${say('Fora do catálogo: ')}${gone.join(', ')}${say('. Registre em Troquei.')}`}</p>}
           </div>
           <div className="flex gap-2">
             <Button size="sm" data-testid={`meal-eat-${slot}`} disabled={busy || gone.length > 0} onClick={() => onEat(slot)}>
               <Check />
-              Comi
+              {say('Comi')}
             </Button>
             <Button size="sm" variant="outline" data-testid={`meal-replace-${slot}`} disabled={busy} onClick={() => onReplace(slot)}>
               <RefreshCw />
-              Troquei
+              {say('Troquei')}
             </Button>
           </div>
         </>
@@ -242,10 +241,10 @@ function Planned({
           <p className="flex flex-1 items-center gap-2 text-xs text-muted" data-testid={`meal-outcome-${slot}`}>
             <OutcomeIcon outcome={meal.outcome} />
             {meal.outcome === 'eaten'
-              ? 'Comido como planejado'
-              : `Trocado. O plano era: ${meal.items.map(({ foodName }) => foodName).join(', ')}`}
+              ? say('Comido como planejado')
+              : `${say('Trocado. O plano era: ')}${meal.items.map(({ foodName }) => foodName).join(', ')}`}
           </p>
-          <Button size="sm" variant="ghost" data-testid={`meal-reopen-${slot}`} disabled={busy} onClick={() => onReopen(slot)}>Desfazer</Button>
+          <Button size="sm" variant="ghost" data-testid={`meal-reopen-${slot}`} disabled={busy} onClick={() => onReopen(slot)}>{say('Desfazer')}</Button>
         </>
       )}
     </div>
@@ -264,7 +263,7 @@ function Meal({
 }) {
   const [saving, setSaving] = useState(false);
   const entries = day.entries.filter((entry) => entry.mealSlot === slot);
-  const name = slot === null ? noMeal : mealNames[slot];
+  const name = slot === null ? say(noMeal) : mealNames[slot];
   const planned = day.plan.find(({ mealSlot }) => mealSlot === slot);
   const previous = slot === null ? undefined : day.previous[slot];
   const calories = sum(entries, 'calories');
@@ -279,7 +278,7 @@ function Meal({
           {entries.length === 0 ? null : (
             <p className="text-sm text-muted">
               <span className="tabular-nums text-foreground">{`${formatNumber(calories, 0)} kcal`}</span>
-              {share === null ? null : ` · ${share}% da meta`}
+              {share === null ? null : ` · ${share}${say('% da meta')}`}
             </p>
           )}
           </div>
@@ -288,16 +287,16 @@ function Meal({
               && previous !== undefined && slot !== null ? (
               <Button variant="ghost" size="sm" disabled={act.busy} data-testid={`meal-repeat-${slot}`} onClick={() => onCopy(previous, slot)}>
                 <RotateCcw />
-                {`Repetir de ${dayReference(previous, day.localDay)}`}
+                {`${say('Repetir de ')}${dayReference(previous, day.localDay)}`}
               </Button>
               ) : null}
             {entries.length > 0 ? (
-              <Button variant="ghost" size="icon" aria-label={`Salvar ${name} para usar de novo`} data-testid={`meal-save-${slot ?? 'none'}`} onClick={() => setSaving(true)}><BookmarkPlus /></Button>
+              <Button variant="ghost" size="icon" aria-label={`${say('Salvar ')}${name}${say(' para usar de novo')}`} data-testid={`meal-save-${slot ?? 'none'}`} onClick={() => setSaving(true)}><BookmarkPlus /></Button>
             ) : null}
             {slot === null ? null : (
-              <Button variant="ghost" className="px-2.5 text-primary-text" aria-label={`Adicionar em ${name}`} data-testid={`meal-add-${slot}`} onClick={() => onAdd(slot)}>
+              <Button variant="ghost" className="px-2.5 text-primary-text" aria-label={`${say('Adicionar em ')}${name}`} data-testid={`meal-add-${slot}`} onClick={() => onAdd(slot)}>
                 <Plus />
-                <span className="hidden sm:inline">Adicionar</span>
+                <span className="hidden sm:inline">{say('Adicionar')}</span>
               </Button>
             )}
           </div>
@@ -323,8 +322,8 @@ export function Meals(props: Omit<Parameters<typeof Meal>[0], 'slot'>) {
   const { day } = props;
   const loose = day.entries.some((entry) => entry.mealSlot === null);
   return (
-    <section aria-label="Refeições" className="space-y-3">
-      <h2 className="text-lg font-semibold">Refeições</h2>
+    <section aria-label={say('Refeições')} className="space-y-3">
+      <h2 className="text-lg font-semibold">{say('Refeições')}</h2>
       {mealSlots.map((slot) => <Meal key={slot} slot={slot} {...props} />)}
       {loose ? <Meal slot={null} {...props} /> : null}
     </section>

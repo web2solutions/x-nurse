@@ -4,7 +4,7 @@ import {
   api, bearer, changeSetFile, createOperator, db, importPrograms, memberToken, newEmail,
   openDraft, openNewRoutine, openTraining, resetAttempts, seedProgram, signInMemberUi,
   signInOperatorUi,
-  signUpMember, site, withLaunchState,
+  signUpMember, site, ptSite, withLaunchState,
 } from './training-support';
 
 // 007/T-110: programs and routines — import, catalog, detached copies, backoffice edits, and
@@ -71,7 +71,7 @@ test('AC-001.1 an imported program shows in the catalog with its structure; the 
     // The public page shows the structure and never the source key (007/FR-009).
     await withLaunchState(false, async () => {
       const visitor = await page.context().browser()!.newPage();
-      await visitor.goto(`${site}/programas/${programId}`);
+      await visitor.goto(`${ptSite(site, '/programas')}/${programId}`);
       await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Força total E2E');
       await expect(visitor.getByText('3 séries de 6–8 repetições · descanso 120s')).toBeVisible();
       await expect(visitor.getByText('4 séries de 5–5 repetições · descanso 180s')).toBeVisible();
@@ -121,7 +121,7 @@ test('AC-001.2 retiring a program hides it from the catalog and the public page;
   expect((await catalog.json() as { programs: { id: string }[] }).programs.map((p) => p.id))
     .not.toContain(programId);
   const visitor = await page.context().browser()!.newPage();
-  const hidden = await visitor.goto(`${site}/programas/${programId}`);
+  const hidden = await visitor.goto(`${ptSite(site, '/programas')}/${programId}`);
   expect(hidden?.status()).toBe(404);
   await visitor.close();
 

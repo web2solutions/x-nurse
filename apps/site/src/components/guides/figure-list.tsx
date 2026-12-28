@@ -5,6 +5,7 @@ import {
   DomainStage, PropRow, type Prop, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import { openPage } from '../../lib/address';
+import { useSiteSay } from '../site-locale-provider';
 import { ItemPanel, type PanelItem } from './item-panel';
 import { StageStep } from './stage-step';
 
@@ -12,7 +13,7 @@ export type FigureEntry = PanelItem & { prop: Prop };
 
 /** The opening of a list: one object for each result, and the chosen one opens (005/FR-029). */
 export function FigureList({
-  entries, layout, label, hint, scope, about = 'Dois cliques abrem',
+  entries, layout, label, hint, scope, about,
 }: {
   entries: FigureEntry[];
   /** A turntable always has one in front; a wall starts with none chosen. */
@@ -23,6 +24,8 @@ export function FigureList({
   scope?: string;
   about?: string;
 }) {
+  const say = useSiteSay();
+  const aboutText = about ?? say('Dois cliques abrem');
   const first = layout === 'domains' ? 0 : null;
   const [chosen, setChosen] = useState<string | null>(null);
   const found = entries.findIndex(({ href }) => href === chosen);
@@ -48,11 +51,11 @@ export function FigureList({
         poster={<PropRow props={figures} selected={at} />}
       />
       <div className="mx-auto max-w-3xl px-4 pb-6">
-        <StageStep at={at} count={entries.length} previous="Item anterior" next="Próximo item" onStep={pick}>
+        <StageStep at={at} count={entries.length} previous={say('Item anterior')} next={say('Próximo item')} onStep={pick}>
           {shown ? <ItemPanel item={shown} scope={scope} /> : (
             <p className="min-h-14 text-center leading-tight">
               <span className="public-display block text-xl">{hint}</span>
-              <span className="text-sm text-muted">{about}</span>
+              <span className="text-sm text-muted">{aboutText}</span>
             </p>
           )}
         </StageStep>

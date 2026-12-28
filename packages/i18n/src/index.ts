@@ -1,6 +1,7 @@
-export const locales = ['en', 'pt'] as const;
+import type { Locale } from './locales';
 
-export type Locale = (typeof locales)[number];
+export { locales } from './locales';
+export type { Locale } from './locales';
 
 const validationMessages: Record<Locale, string> = {
   en: 'Check the highlighted fields.',
@@ -13,6 +14,12 @@ export function validationErrorMessage(locale: Locale): string {
 
 export { flowKeys, flowText } from './screens';
 export type { FlowKey } from './screens';
+export { default as LocaleChoice } from './locale';
+export { default as CopyBook } from './say';
+export { customerCopy } from './customer-copy';
+export { siteCopy } from './site-copy';
+export { uiCopy } from './ui-copy';
+export { liveCopy } from './live-copy';
 
 export const ruleCodes = [
   'cycle_already_open',

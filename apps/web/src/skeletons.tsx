@@ -1,4 +1,5 @@
 import { cn } from '@x-nurse/ui';
+import { say } from './say';
 
 /** Pulse block used to compose loading skeletons that mirror the page layout (009/FR-008). */
 export function Skeleton({ className }: { className?: string }) {
@@ -12,8 +13,8 @@ export function Skeleton({ className }: { className?: string }) {
  */
 export function PageSkeleton() {
   return (
-    <div role="status" aria-label="Carregando…" className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
-      <span className="sr-only">Carregando…</span>
+    <div role="status" aria-label={say('Carregando…')} className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+      <span className="sr-only">{say('Carregando…')}</span>
       <aside aria-hidden className="hidden h-dvh flex-col gap-4 border-r border-border bg-surface p-5 lg:flex">
         <Skeleton className="h-8 w-32" />
         <div className="mt-4 space-y-3">

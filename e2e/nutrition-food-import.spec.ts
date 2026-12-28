@@ -11,7 +11,7 @@ import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
-  resetAttempts, signInCatalogEditorUi, site,
+  resetAttempts, signInCatalogEditorUi, site, ptSite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -167,7 +167,7 @@ test('AC-001.1 a snapshot with the FR-001 nutrients stores each one and invents 
     await withLaunchState(false, async () => {
       const response = await page.request.get(`${api}/v1/public/alimentos/${rows[0]!.id}`);
       expect(response.status()).toBe(200);
-      await page.goto(`${site}/alimentos/${rows[0]!.id}`);
+      await page.goto(`${ptSite(site, '/alimentos')}/${rows[0]!.id}`);
       await expect(page.getByRole('heading', { name })).toBeVisible();
       await expect(page.getByTestId('compare-vitaminC')).toContainText('12');
       await expect(page.getByTestId('compare-iron')).toContainText('1,1');
@@ -243,7 +243,7 @@ test('AC-001.2 vitamin C of 0 stays 0 after the import and a later estimate', as
   }
 
   await withLaunchState(false, async () => {
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByTestId('compare-vitaminC')).toContainText('0');
   });
 });
@@ -289,7 +289,7 @@ test('AC-001.3 a null mineral stays null after the import', async ({ page }) => 
     const iron = body.fields.find((field) => field.field === 'iron');
     // Both working and snapshot are null, so the page has no iron amount to show.
     expect(iron).toBeUndefined();
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByRole('heading', { name })).toBeVisible();
     await expect(page.getByTestId('compare-iron')).toHaveCount(0);
     await expect(page.getByTestId('food-field-iron')).toHaveCount(0);
@@ -581,7 +581,7 @@ test('AC-011.6 an operator-confirmed protein survives a later snapshot change', 
           values: [{ kind: 'working', value: 12 }, { kind: 'snapshot', value: 30 }],
         })]),
       });
-      await page.goto(`${site}/alimentos/${foodId}`);
+      await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
       await expect(page.getByRole('heading', { name })).toBeVisible();
       const protein = page.getByTestId('food-field-protein');
       await expect(protein).toContainText(/12 g\s*valor de trabalho/u);
@@ -589,7 +589,7 @@ test('AC-011.6 an operator-confirmed protein survives a later snapshot change', 
       const response = await request.get(`${api}/v1/public/alimentos/${owner.id}`);
       expect(response.status()).toBe(200);
       expect(await response.json()).toMatchObject({ namePt: fresh.namePt });
-      await page.goto(`${site}/alimentos/${owner.id}`);
+      await page.goto(`${ptSite(site, '/alimentos')}/${owner.id}`);
       await expect(page.getByRole('heading', { name: fresh.namePt })).toBeVisible();
       await expect(page.getByTestId('food-field-protein')).toContainText(/10 g\s*valor de trabalho/u);
     });
@@ -677,7 +677,7 @@ test('AC-018.1 a missing snapshot file stops the run before any write', async ({
   }
 
   await withLaunchState(false, async () => {
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByRole('heading', { name })).toBeVisible();
   });
 

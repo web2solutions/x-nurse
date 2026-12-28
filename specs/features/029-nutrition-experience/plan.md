@@ -228,7 +228,7 @@ check alongside the receipt check to avoid spending the undo window on serial re
 - **Dishes placed in a row.** A dish that lands while the last one is still being written waits for
   its turn, so none is lost and each undo gives back the right meal. The tray keeps one height, so
   the spaces do not move when a dish is picked up (AC-021.1).
-- **Migration.** The start of the window is in `20270107110000`, after the last one of `dev`.
+- **Migration.** The start of the window is in `20270107150000`, after the last one of `dev`.
 
 ## Choices of D6
 

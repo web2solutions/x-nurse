@@ -3,6 +3,7 @@
 import { type InputHTMLAttributes } from 'react';
 import { cn } from '../../cn';
 import { Input } from '../primitives';
+import { useUiSay } from '../../ui-locale';
 
 const masks = {
   email: { inputMode: 'email' as const, autoComplete: 'email', placeholder: 'nome@dominio' },
@@ -14,5 +15,7 @@ const masks = {
 export function MaskedInput({
   mask, className, ...props
 }: InputHTMLAttributes<HTMLInputElement> & { mask: keyof typeof masks }) {
-  return <Input className={cn(className)} {...masks[mask]} {...props} />;
+  const say = useUiSay();
+  const chosen = masks[mask];
+  return <Input className={cn(className)} {...chosen} placeholder={say(chosen.placeholder)} {...props} />;
 }

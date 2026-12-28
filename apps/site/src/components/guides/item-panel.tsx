@@ -2,6 +2,7 @@
 
 import { ArrowRight } from 'lucide-react';
 import Link from '../page-link';
+import { useSiteSay } from '../site-locale-provider';
 import type { ItemFact } from '../../lib/item-facts';
 import { CompareToggle } from '../compare-tray';
 
@@ -12,8 +13,10 @@ export type PanelItem = {
 };
 
 export function ItemPanel({ item, scope }: { item: PanelItem; scope?: string | undefined }) {
+  const say = useSiteSay();
+
   const facts = [
-    ...(item.grade ? [['Evidência', `Grau ${item.grade}`]] : []),
+    ...(item.grade ? [[say('Evidência'), `Grau ${item.grade}`]] : []),
     ...(item.facts ?? []),
   ];
   return (
@@ -32,7 +35,7 @@ export function ItemPanel({ item, scope }: { item: PanelItem; scope?: string | u
       ) : null}
       {facts.length ? (
         <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <Link href={item.href} className="inline-flex min-h-11 items-center rounded-full bg-[var(--domain)] px-5 text-sm font-semibold text-background">Abrir ficha</Link>
+          <Link href={item.href} className="inline-flex min-h-11 items-center rounded-full bg-[var(--domain)] px-5 text-sm font-semibold text-background">{say('Abrir ficha')}</Link>
           {scope && item.slug ? <CompareToggle scope={scope} slug={item.slug} name={item.name} className="min-h-11 px-5 text-sm" /> : null}
         </div>
       ) : null}

@@ -18,6 +18,8 @@ import {
   Figure, TrainerNav, gearText, levelText, muscleText, nameKey, patternText, useCatalog, LoadFailed,
   measureOf, setText, useHashScroll,
 } from './kit';
+import { say } from '../../say';
+import { FormatLocale } from '../../format';
 
 const bodyColor = '#ff7a66';
 const bodyMuscles = ['chest', 'back', 'shoulders', 'arms', 'core', 'glutes', 'legs'] as const;
@@ -49,13 +51,13 @@ export function TrainingExerciseSheetPage() {
 
   if (catalog.isPending) return <Skeleton className="mx-auto h-96 max-w-5xl rounded-2xl" />;
   if (catalog.isError) {
-    return <LoadFailed testId="catalog-error" what="o exercício" onRetry={() => { void catalog.refetch(); }} />;
+    return <LoadFailed testId="catalog-error" what={say('o exercício')} onRetry={() => { void catalog.refetch(); }} />;
   }
   if (!entry) {
     return (
       <div className="mx-auto max-w-5xl space-y-6">
         <TrainerNav />
-        <ListEmpty testId="exercise-missing" variant="treino" title="Exercício não encontrado" description="Volte ao catálogo e escolha outro exercício." action={<Link to="/treinos/exercicios" className="text-primary-text underline">Ver o catálogo</Link>} />
+        <ListEmpty testId="exercise-missing" variant="treino" title={say('Exercício não encontrado')} description={say('Volte ao catálogo e escolha outro exercício.')} action={<Link to="/treinos/exercicios" className="text-primary-text underline">{say('Ver o catálogo')}</Link>} />
       </div>
     );
   }
@@ -70,7 +72,7 @@ export function TrainingExerciseSheetPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <TrainerNav />
-      <Link to="/treinos/exercicios" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> Exercícios</Link>
+      <Link to="/treinos/exercicios" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> {say('Exercícios')}</Link>
       <PageHeader title={entry.name} description={entry.nameEn} />
       <div className="flex flex-wrap gap-1.5">
         <Badge>{muscleText[entry.primaryMuscle]}</Badge>
@@ -87,7 +89,7 @@ export function TrainingExerciseSheetPage() {
           {spec ? (
             <DomainStage
               spec={spec}
-              label={`Corpo em 3D com ${muscleText[entry.primaryMuscle]} em destaque`}
+              label={`${say('Corpo em 3D com ')}${muscleText[entry.primaryMuscle]}${say(' em destaque')}`}
               selected={0}
               onPick={() => {}}
               className="h-72"
@@ -96,28 +98,28 @@ export function TrainingExerciseSheetPage() {
               }} className="h-[85%]" />}
             />
           ) : null}
-          <p className="px-4 pb-3 text-xs text-muted">Em destaque: {muscleText[entry.primaryMuscle]}. Mais claro: músculos que ajudam.</p>
+          <p className="px-4 pb-3 text-xs text-muted">{say('Em destaque:')} {muscleText[entry.primaryMuscle]}{say('. Mais claro: músculos que ajudam.')}</p>
           <AtlasCredit className="px-4 pb-3" />
         </Card>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="p-4">
-          <h2 className="flex items-center gap-2 font-semibold"><ListOrdered className="size-4 text-primary" aria-hidden /> Como fazer</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><ListOrdered className="size-4 text-primary" aria-hidden /> {say('Como fazer')}</h2>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm" data-testid="sheet-steps">
             {entry.steps.map((step) => <li key={step}>{step}</li>)}
           </ol>
         </Card>
         <Card className="p-4">
-          <h2 className="flex items-center gap-2 font-semibold"><Lightbulb className="size-4 text-warning" aria-hidden /> Dicas</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><Lightbulb className="size-4 text-warning" aria-hidden /> {say('Dicas')}</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">{entry.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
         </Card>
         <Card className="p-4">
-          <h2 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4 text-danger" aria-hidden /> Erros comuns</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4 text-danger" aria-hidden /> {say('Erros comuns')}</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">{entry.mistakes.map((mistake) => <li key={mistake}>{mistake}</li>)}</ul>
         </Card>
       </div>
       <section aria-labelledby="alternatives-title" className="space-y-3">
-        <h2 id="alternatives-title" className="text-lg font-semibold">Alternativas</h2>
+        <h2 id="alternatives-title" className="text-lg font-semibold">{say('Alternativas')}</h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sheet-alternatives">
           {entry.alternatives.map((other) => {
             const alternative = bySlug(other);
@@ -135,21 +137,21 @@ export function TrainingExerciseSheetPage() {
         </ul>
       </section>
       <section aria-labelledby="mine-title" id="historico" className="scroll-mt-20 space-y-3">
-        <h2 id="mine-title" className="text-lg font-semibold">O seu histórico</h2>
+        <h2 id="mine-title" className="text-lg font-semibold">{say('O seu histórico')}</h2>
         {mine.length === 0 ? (
-          <p className="text-sm text-muted" data-testid="sheet-history-empty">Você ainda não registrou este exercício. As suas séries aparecem aqui depois do primeiro treino.</p>
+          <p className="text-sm text-muted" data-testid="sheet-history-empty">{say('Você ainda não registrou este exercício. As suas séries aparecem aqui depois do primeiro treino.')}</p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border" data-testid="sheet-history">
             {mine.map((session) => (
               <li key={session.localDay} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
-                <span className="w-24 text-muted">{new Date(`${session.localDay}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</span>
+                <span className="w-24 text-muted">{new Date(`${session.localDay}T12:00:00Z`).toLocaleDateString(FormatLocale.tag(), { timeZone: 'UTC' })}</span>
                 <span className="font-mono tabular-nums">{session.sets.map((set) => setText(set, measureOf(entry, entry.name))).join(' · ')}</span>
               </li>
             ))}
           </ul>
         )}
       </section>
-      <p className="text-xs text-muted">Orientação geral de execução. Ajuste a carga ao seu nível; em caso de dúvida, procure um profissional de educação física.</p>
+      <p className="text-xs text-muted">{say('Orientação geral de execução. Ajuste a carga ao seu nível; em caso de dúvida, procure um profissional de educação física.')}</p>
     </div>
   );
 }

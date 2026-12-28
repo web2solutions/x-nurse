@@ -2,7 +2,7 @@ import {
   expect, test, type Locator, type Page,
 } from '@playwright/test';
 import { db, seedFood, site } from './nutrition-support';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { withLaunchState } from './training-support';
 
@@ -78,7 +78,7 @@ test.describe('005/FR-032 one-glance openings', () => {
     });
     try {
       await page.setViewportSize(glance);
-      await page.goto(`${origins.site}/peptideos/${product.slug}`);
+      await page.goto(`${ptSite(origins.site, '/peptideos')}/${product.slug}`);
       await unscrolled(page);
       const hero = page.locator('[data-sheet-hero="peptide"]');
       await fullyBelowHeader(page, hero.getByRole('heading', { level: 1, name: product.name }));
@@ -108,7 +108,7 @@ test.describe('005/FR-032 one-glance openings', () => {
         await client.end();
       }
       await page.setViewportSize(glance);
-      await page.goto(`${site}/alimentos/${foodId}`);
+      await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
       await unscrolled(page);
       const hero = page.locator('[data-sheet-hero="food"]');
       await fullyBelowHeader(page, hero.getByRole('heading', { level: 1 }));
@@ -123,7 +123,7 @@ test.describe('005/FR-032 one-glance openings', () => {
     const product = await withSequence(request, noShelf);
     try {
       await page.setViewportSize(glance);
-      await page.goto(`${origins.site}/guia/peptideos`);
+      await page.goto(`${ptSite(origins.site, '/guia')}/peptideos`);
       await unscrolled(page);
       await fullyBelowHeader(page, page.getByRole('heading', { level: 1 }));
       await fullyBelowHeader(page, page.getByTestId('peptide-stage').locator('[data-stage]'));
@@ -138,7 +138,7 @@ test.describe('005/FR-032 one-glance openings', () => {
     const product = await publishProduct(request, noShelf);
     try {
       await page.setViewportSize(glance);
-      await page.goto(`${origins.site}/`);
+      await page.goto(ptSite(origins.site, '/'));
       await unscrolled(page);
       await fullyBelowHeader(page, page.getByRole('heading', { level: 1 }));
       await fullyBelowHeader(page, page.getByPlaceholder('Buscar BPC-157, semaglutida, creatina…'));
@@ -160,13 +160,13 @@ test.describe('005/FR-032 one-glance openings', () => {
     });
     try {
       await page.setViewportSize(phone);
-      await page.goto(`${origins.site}/peptideos/${product.slug}`);
+      await page.goto(`${ptSite(origins.site, '/peptideos')}/${product.slug}`);
       await noSideways(page);
-      await page.goto(`${origins.site}/guia/peptideos`);
+      await page.goto(`${ptSite(origins.site, '/guia')}/peptideos`);
       await noSideways(page);
-      await page.goto(`${origins.site}/`);
+      await page.goto(ptSite(origins.site, '/'));
       await noSideways(page);
-      await page.goto(`${origins.site}/calculadoras`);
+      await page.goto(`${ptSite(origins.site, '/calculadoras')}`);
       await noSideways(page);
     } finally {
       await product.archive();

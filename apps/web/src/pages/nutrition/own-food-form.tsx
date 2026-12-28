@@ -8,10 +8,11 @@ import { CodeCamera } from './code-camera';
 import { barcodeCopy, labelDay } from './copy';
 import { dropOwnFood, keepOwnFood, labelOf } from './shelf-writes';
 import { useFoodShelf, type Run } from './use-nutrition';
+import { say, spokenTree } from '../../say';
 
 type ValueKey = keyof OwnFoodInput['values'];
 
-const fields: { key: ValueKey; label: string; required: boolean }[] = [
+const fields: { key: ValueKey; label: string; required: boolean }[] = spokenTree([
   { key: 'calories', label: 'Calorias (kcal)', required: true },
   { key: 'protein', label: 'Proteína (g)', required: true },
   { key: 'carbohydrate', label: 'Carboidrato (g)', required: true },
@@ -19,7 +20,7 @@ const fields: { key: ValueKey; label: string; required: boolean }[] = [
   { key: 'fiber', label: 'Fibra (g), opcional', required: false },
   { key: 'sodium', label: 'Sódio (mg), opcional', required: false },
   { key: 'calcium', label: 'Cálcio (mg), opcional', required: false },
-];
+]);
 
 const number = (text: string | undefined): number | null => (
   text === undefined || text.trim() === '' ? null : Number(text)
@@ -117,7 +118,7 @@ export function OwnFoodForm({
   return (
     <form className="max-w-xl space-y-4" onSubmit={submit} data-testid="nutrition-own-food-form">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nome">
+        <Field label={say('Nome')}>
           {(id) => (
             <Input
               id={id}
@@ -129,7 +130,7 @@ export function OwnFoodForm({
             />
           )}
         </Field>
-        <Field label="Marca, opcional">
+        <Field label={say('Marca, opcional')}>
           {(id) => (
             <Input
               id={id}
@@ -140,7 +141,7 @@ export function OwnFoodForm({
           )}
         </Field>
       </div>
-      <Field label="Porção do rótulo (g)" hint="Os valores abaixo são desta porção.">
+      <Field label={say('Porção do rótulo (g)')} hint={say('Os valores abaixo são desta porção.')}>
         {(id) => (
           <Input id={id} className="max-w-40" type="number" inputMode="decimal" min="0.1" step="any" required value={portion} onChange={(event) => setPortion(event.target.value)} />
         )}
@@ -166,7 +167,7 @@ export function OwnFoodForm({
       <div className="space-y-3">
         <div className="flex items-end gap-2">
           <div className="flex-1">
-            <Field label="Código de barras, opcional" hint={barcodeCopy.digits}>
+            <Field label={say('Código de barras, opcional')} hint={barcodeCopy.digits}>
               {(id) => (
                 <Input id={id} inputMode="numeric" autoComplete="off" maxLength={20} data-testid="own-food-barcode" value={barcode} onChange={(event) => changeCode(event.target.value)} />
               )}
@@ -174,7 +175,7 @@ export function OwnFoodForm({
           </div>
           <Button variant="outline" aria-pressed={scanning} data-testid="own-food-scan" onClick={() => setScanning(!scanning)}>
             <ScanBarcode />
-            {scanning ? 'Fechar câmera' : 'Ler código'}
+            {scanning ? say('Fechar câmera') : say('Ler código')}
           </Button>
         </div>
         {scanning ? (
@@ -189,29 +190,29 @@ export function OwnFoodForm({
       {food?.label ? <p className="text-xs text-muted">{labelDay(food.label.savedAt)}</p> : null}
       {taken ? (
         <div role="alert" data-testid="barcode-taken" className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm">
-          <p>{`Este código já está em ${holder?.name ?? 'outro alimento seu'}. Passar para ${name.trim()}?`}</p>
+          <p>{`${say('Este código já está em ')}${holder?.name ?? say('outro alimento seu')}${say('. Passar para ')}${name.trim()}?`}</p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" data-testid="barcode-move" disabled={busy} onClick={() => save(true)}>Passar e salvar</Button>
-            <Button size="sm" variant="outline" onClick={() => changeCode(food?.label?.barcode ?? '')}>Deixar onde está</Button>
+            <Button size="sm" data-testid="barcode-move" disabled={busy} onClick={() => save(true)}>{say('Passar e salvar')}</Button>
+            <Button size="sm" variant="outline" onClick={() => changeCode(food?.label?.barcode ?? '')}>{say('Deixar onde está')}</Button>
           </div>
         </div>
       ) : null}
       {differs ? (
         <p role="status" className="text-sm text-muted">
-          {`Proteína, carboidrato e gordura somam ${formatNumber(fromMacros, 0)} kcal. Confira se os valores são da mesma porção.`}
+          {`${say('Proteína, carboidrato e gordura somam ')}${formatNumber(fromMacros, 0)}${say(' kcal. Confira se os valores são da mesma porção.')}`}
         </p>
       ) : null}
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy} data-testid="nutrition-own-food-save">Salvar alimento</Button>
-        <Button variant="ghost" onClick={() => onDone(null)}>Voltar</Button>
+        <Button type="submit" disabled={busy} data-testid="nutrition-own-food-save">{say('Salvar alimento')}</Button>
+        <Button variant="ghost" onClick={() => onDone(null)}>{say('Voltar')}</Button>
         {food === null ? null : (
           <Button variant="destructive" className="ml-auto" disabled={busy} onClick={remove}>
-            {leaving ? 'Confirmar exclusão' : 'Excluir'}
+            {leaving ? say('Confirmar exclusão') : say('Excluir')}
           </Button>
         )}
       </div>
-      {leaving ? <p className="text-sm text-muted">O que você já registrou com ele continua no diário.</p> : null}
+      {leaving ? <p className="text-sm text-muted">{say('O que você já registrou com ele continua no diário.')}</p> : null}
     </form>
   );
 }

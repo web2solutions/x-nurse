@@ -7,6 +7,7 @@ import { mealNames, planCopy } from './copy';
 import { Against } from './plan-day';
 import type { PlanDay } from './plan-data';
 import { usePlanAdjustment, type Run } from './use-nutrition';
+import { say } from '../../say';
 
 const gramsText = (grams: number) => `${formatNumber(grams, grams % 1 === 0 ? 0 : 1)} g`;
 
@@ -29,8 +30,8 @@ export function PlanAdjust({
       side
       open
       onClose={onClose}
-      title="Ajustar porções à meta"
-      description="Escolha os alimentos que podem mudar. Os outros ficam como estão."
+      title={say('Ajustar porções à meta')}
+      description={say('Escolha os alimentos que podem mudar. Os outros ficam como estão.')}
       footer={(
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-md text-xs text-muted">{planCopy.adjustment}</p>
@@ -41,7 +42,7 @@ export function PlanAdjust({
               run((token) => api.savePlanPortions(token, {
                 localDay: day.localDay, portions: [...result!.portions],
               }).then(() => ({
-                text: 'Porções ajustadas',
+                text: say('Porções ajustadas'),
                 undo: (bearer) => api.savePlanPortions(bearer, {
                   localDay: day.localDay,
                   portions: foods.filter(({ id }) => fresh.has(id))
@@ -56,7 +57,7 @@ export function PlanAdjust({
               }).catch(() => undefined);
             }}
           >
-            Usar estas porções
+            {say('Usar estas porções')}
           </Button>
         </div>
       )}
@@ -65,15 +66,15 @@ export function PlanAdjust({
         {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
         {preview.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-            <p>Não foi possível calcular.</p>
-            <Button size="sm" variant="outline" onClick={() => { preview.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+            <p>{say('Não foi possível calcular.')}</p>
+            <Button size="sm" variant="outline" onClick={() => { preview.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
           </div>
         ) : null}
         <div aria-live="polite">
           <Against planned={result?.planned ?? day.planned} target={day.target} testId="plan-adjust-total" />
         </div>
         <Button variant="outline" size="sm" onClick={() => setChosen(new Set(all ? [] : foods.map(({ id }) => id)))}>
-          {all ? 'Limpar escolha' : 'Escolher todos'}
+          {all ? say('Limpar escolha') : say('Escolher todos')}
         </Button>
         {meals.map((meal) => (
           <fieldset key={meal.mealSlot}>
@@ -97,7 +98,7 @@ export function PlanAdjust({
                         <span className={grams === undefined ? undefined : 'text-muted'}>{gramsText(item.grams)}</span>
                         {grams === undefined ? null : (
                           <>
-                            <ArrowRight className="size-3.5 text-muted" aria-label="passa a" />
+                            <ArrowRight className="size-3.5 text-muted" aria-label={say('passa a')} />
                             <span className="font-semibold">{gramsText(grams)}</span>
                           </>
                         )}

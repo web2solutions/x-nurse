@@ -5,17 +5,18 @@ import {
 import { Link, useLocation } from 'react-router';
 import { cn } from '@x-nurse/ui';
 import { formatKg, formatNumber } from '../format';
+import { say, spoken } from '../say';
 
 export { useToken } from './training-hooks';
 
 /** Formula labels in pt-BR, each result labeled and none replacing another (008/FR-008). */
-export const formulaLabels: Record<string, string> = {
+export const formulaLabels: Record<string, string> = spoken({
   manual: 'Manual',
   'us-navy': 'Marinha dos EUA',
   deurenberg: 'Deurenberg',
   'jackson-pollock-3': 'Jackson-Pollock 3 pontos',
   'jackson-pollock-7': 'Jackson-Pollock 7 pontos',
-};
+});
 
 interface AreaTab {
   readonly href: string;
@@ -58,7 +59,7 @@ export function NutritionNav() {
   const measuring = new URLSearchParams(search).get('parte') === 'medidas';
   const address = pathname === '/nutricao/avaliacao' && measuring ? measures : pathname;
   return (
-    <nav aria-label="Nutrição" className="-mx-3 flex justify-between sm:mx-0 sm:flex-wrap sm:justify-start sm:gap-2">
+    <nav aria-label={say('Nutrição')} className="-mx-3 flex justify-between sm:mx-0 sm:flex-wrap sm:justify-start sm:gap-2">
       {areaTabs.map(({
         href, label, id, icon: Icon, inner,
       }) => {
@@ -76,7 +77,7 @@ export function NutritionNav() {
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden />
-            {label}
+            {say(label)}
           </Link>
         );
       })}
@@ -89,5 +90,5 @@ export function bodyFatRow(result: BodyFatResultView): string {
   const percent = `${formatNumber(result.percent)}%`;
   return result.leanMassKg === null
     ? percent
-    : `${percent} · massa magra ${formatKg(result.leanMassKg)}`;
+    : `${percent} · ${say('massa magra')} ${formatKg(result.leanMassKg)}`;
 }

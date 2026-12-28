@@ -9,26 +9,27 @@ import { formatKg } from '../../format';
 import { dayText } from './amounts';
 import { answerOf, type Answer } from './evolution-data';
 import type { Writer } from './use-nutrition';
+import { say } from '../../say';
 
 type Change = Extract<Answer, { kind: 'change' }>;
 
-const daysText = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'}`;
+const daysText = (days: number) => `${days} ${days === 1 ? say('dia') : say('dias')}`;
 
 function changeText({ changeKg, spanDays }: Change): string {
   const moved = Math.abs(changeKg) >= 0.05;
   if (!moved) {
-    return `Seu peso ficou igual em ${daysText(spanDays)}.`;
+    return `${say('Seu peso ficou igual em')} ${daysText(spanDays)}.`;
   }
-  return `Seu peso ${changeKg < 0 ? 'caiu' : 'subiu'} ${formatKg(Math.abs(changeKg))} em ${daysText(spanDays)}.`;
+  return `${say('Seu peso')} ${changeKg < 0 ? say('caiu') : say('subiu')} ${formatKg(Math.abs(changeKg))} ${say('em')} ${daysText(spanDays)}.`;
 }
 
 function goalText({ goal }: Change): string {
   if (goal === null) {
-    return 'Defina um peso-alvo em Marcas para ver a distância até ele.';
+    return say('Defina um peso-alvo em Marcas para ver a distância até ele.');
   }
   return goal.leftKg === 0
-    ? `O peso-alvo de ${formatKg(goal.weightKg)} foi atingido.`
-    : `Faltam ${formatKg(goal.leftKg)} para o peso-alvo de ${formatKg(goal.weightKg)}.`;
+    ? `${say('O peso-alvo de')} ${formatKg(goal.weightKg)} ${say('foi atingido.')}`
+    : `${say('Faltam')} ${formatKg(goal.leftKg)} ${say('para o peso-alvo de')} ${formatKg(goal.weightKg)}.`;
 }
 
 /** Where the weight started, where it is, and the target, on one line. The sentence says it. */
@@ -71,15 +72,15 @@ function Weigh({ run, busy }: Writer) {
     event.preventDefault();
     run(async (token) => {
       await api.logTrainingWeight(token, Number(text));
-      return 'Peso registrado';
+      return say('Peso registrado');
     }).then(setFailure).catch(() => undefined);
   };
   return (
     <form onSubmit={save} className="space-y-2">
-      <label htmlFor="result-weight" className="block text-sm text-muted">Seu peso hoje, em kg</label>
+      <label htmlFor="result-weight" className="block text-sm text-muted">{say('Seu peso hoje, em kg')}</label>
       <div className="flex max-w-xs gap-2">
         <Input id="result-weight" type="number" inputMode="decimal" min="1" max="700" step="0.1" required data-testid="result-weight" value={text} onChange={(event) => setText(event.target.value)} />
-        <Button type="submit" disabled={busy} data-testid="result-weight-save">Registrar</Button>
+        <Button type="submit" disabled={busy} data-testid="result-weight-save">{say('Registrar')}</Button>
       </div>
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
     </form>
@@ -94,7 +95,7 @@ function Ask({ view, answer, ...writer }: {
     && (answer.kind === 'none' || answer.weight.day !== view.today);
   return here ? <Weigh {...writer} /> : (
     <Link to="/progresso" className={buttonVariants({ variant: 'outline' })} data-testid="result-weight-other">
-      Registrar o peso de outro dia
+      {say('Registrar o peso de outro dia')}
     </Link>
   );
 }
@@ -104,10 +105,10 @@ export function ResultAnswer({ view, ...writer }: { view: EvolutionView } & Writ
   const answer = answerOf(view);
   const sentences = () => {
     switch (answer.kind) {
-      case 'none': return ['Nenhum peso neste período.', 'Dois pesos, em dias diferentes, mostram a mudança.'];
+      case 'none': return [say('Nenhum peso neste período.'), say('Dois pesos, em dias diferentes, mostram a mudança.')];
       case 'one': return [
-        `Um peso neste período: ${formatKg(answer.weight.value)} em ${dayText(answer.weight.day, { day: 'numeric', month: 'long' })}.`,
-        'Registre mais um, em outro dia, para ver a mudança.',
+        `${say('Um peso neste período')}: ${formatKg(answer.weight.value)} ${say('em')} ${dayText(answer.weight.day, { day: 'numeric', month: 'long' })}.`,
+        say('Registre mais um, em outro dia, para ver a mudança.'),
       ];
       default: return [changeText(answer), goalText(answer)];
     }
@@ -115,7 +116,7 @@ export function ResultAnswer({ view, ...writer }: { view: EvolutionView } & Writ
   const [first, second] = sentences();
   return (
     <Card className="space-y-4 p-5 sm:p-6">
-      <section aria-label="Resposta do período" className="space-y-4">
+      <section aria-label={say('Resposta do período')} className="space-y-4">
         <p data-testid="result-answer" className="text-balance text-xl font-semibold leading-snug sm:text-2xl">
           {first}
           {' '}

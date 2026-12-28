@@ -475,25 +475,25 @@ describe('024/T-007 024/FR-006 customer forms against the live API', () => {
     expect(sessions).toHaveLength(2);
     const page = await mount('/configuracoes');
     try {
-      await page.text(/This session/u);
+      await page.text(/Esta sessão/u);
       const other = [...page.host.querySelectorAll('li')].find((item) => (
-        item.textContent?.includes('Last used') && !item.textContent.includes('This session')
+        item.textContent?.includes('Último uso') && !item.textContent.includes('Esta sessão')
       ));
       if (!other) throw new Error('Missing second sign-in.');
-      await page.button('End', other);
+      await page.button('Encerrar', other);
       const confirm = await page.find('[role="dialog"]');
       await page.fill('[role="dialog"] input[name="password"]', 'incorrect test passphrase');
-      await page.button('End', confirm);
+      await page.button('Encerrar', confirm);
       expect((await page.find('[role="dialog"] [role="alert"]')).textContent)
-        .toBe('The current password is incorrect.');
+        .toBe('A senha atual está incorreta.');
       expect(await page.act(() => browser.listSessions(token))).toHaveLength(2);
       await page.fill('[role="dialog"] input[name="password"]', credentials.password);
-      await page.button('End', confirm);
-      await page.find('li:only-child button[aria-label^="End "]');
+      await page.button('Encerrar', confirm);
+      await page.find('li:only-child button[aria-label^="Encerrar "]');
       const remaining = await page.act(() => browser.listSessions(token));
       expect(remaining).toMatchObject([{ current: true }]);
       expect(other.isConnected).toBe(false);
-      expect(page.host.textContent).toContain('This session');
+      expect(page.host.textContent).toContain('Esta sessão');
     } finally {
       await page.close();
     }
@@ -701,7 +701,7 @@ describe('024/T-007 024/FR-006 customer forms against the live API', () => {
     const page = await mount('/configuracoes');
     const urls = spyOn(URL, 'createObjectURL');
     try {
-      await page.text(/This session/u);
+      await page.text(/Esta sessão/u);
       await page.button('Exportar dados');
       const password = 'input[name="exportPassword"]';
       await page.fill(password, 'wrong test password');
@@ -1114,15 +1114,19 @@ describe('024/T-007 024/FR-006 customer forms against the live API', () => {
     try {
       await page.text(/Tentar de novo/u);
       expect(page.host.querySelectorAll('[data-testid="protocol-row"]').length).toBe(0);
-      await page.button('Week');
-      await page.text(/Could not finish. Try again/u);
+      await page.button('Semana');
+      await page.text(/Não foi possível concluir. Tente de novo/u);
       expect(page.host.querySelectorAll('[data-testid="agenda-week"]').length).toBe(0);
       server.connectBrowser();
-      await page.button('Try again');
+      const weekAlert = [...page.host.querySelectorAll('[role="alert"]')]
+        .filter((node) => node.textContent?.includes('Não foi possível concluir'))
+        .at(-1);
+      if (!(weekAlert instanceof HTMLElement)) throw new Error('Missing week retry.');
+      await page.button('Tentar de novo', weekAlert);
       const week = await page.find('[data-testid="agenda-week"]');
       expect(week.querySelectorAll('section').length).toBe(7);
-      expect(week.textContent).toContain('Today');
-      await page.button('List');
+      expect(week.textContent).toContain('Hoje');
+      await page.button('Lista');
       await page.button('Tentar de novo');
       await page.find('[data-testid="protocol-row"]');
       expect(page.host.textContent).toContain('BPC-157');

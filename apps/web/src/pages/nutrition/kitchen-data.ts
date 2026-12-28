@@ -1,5 +1,6 @@
 import type { HomeFoodsView, KitchenDish, ShelfFood } from '@x-nurse/contracts';
 import { keyOf } from './amounts';
+import { say } from '../../say';
 
 /** A food that can be marked, and how many dishes use it; null for one no dish uses. */
 export type PantryFood = { readonly food: ShelfFood; readonly dishes: number | null };
@@ -53,15 +54,15 @@ export const missingOf = (dish: KitchenDish): ShelfFood[] => [
 export const lacksText = (missing: readonly ShelfFood[]): string => {
   const names = missing.map(({ name }) => name);
   return names.length === 1
-    ? `Falta ${names[0]}`
-    : `Faltam ${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
+    ? `${say('Falta')} ${names[0]}`
+    : `${say('Faltam')} ${names.slice(0, -1).join(', ')} ${say('e')} ${names.at(-1)}`;
 };
 
 export const shelfTitle = (missing: number): string => {
   if (missing === 0) {
-    return 'Você tem tudo';
+    return say('Você tem tudo');
   }
-  return missing === 1 ? 'Falta 1 alimento' : `Faltam ${missing} alimentos`;
+  return missing === 1 ? say('Falta 1 alimento') : `${say('Faltam')} ${missing} ${say('alimentos')}`;
 };
 
 /** The answer before anything else on the screen: what can be cooked now, or what opens it. */
@@ -71,13 +72,13 @@ export function kitchenAnswer(
   first: KitchenDish | undefined,
 ): string {
   if (ready > 0) {
-    return ready === 1 ? 'Dá para fazer 1 prato agora' : `Dá para fazer ${ready} pratos agora`;
+    return ready === 1 ? say('Dá para fazer 1 prato agora') : `${say('Dá para fazer')} ${ready} ${say('pratos agora')}`;
   }
   if (marked === 0 || first === undefined) {
-    return 'O que você tem em casa?';
+    return say('O que você tem em casa?');
   }
   const [only, ...more] = missingOf(first);
   return more.length === 0 && only !== undefined
-    ? `Falta só ${only.name} para ${first.name}`
-    : `Faltam ${first.missing} alimentos para o prato mais próximo`;
+    ? `${say('Falta só')} ${only.name} ${say('para')} ${first.name}`
+    : `${say('Faltam')} ${first.missing} ${say('alimentos para o prato mais próximo')}`;
 }

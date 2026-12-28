@@ -8,6 +8,7 @@ import {
 import type { MemberPostView } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
+import { say } from '../say';
 
 /** Looksmaxxing or a blog. The member writes the text. There is no vendor, offer, or rank. */
 export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
@@ -29,7 +30,7 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
       setError(null);
       await queryClient.invalidateQueries({ queryKey: ['member-posts', token, area] });
     },
-    onError: () => setError('Escreva um título e um texto.'),
+    onError: () => setError(say('Escreva um título e um texto.')),
   });
   const revise = useMutation({
     mutationFn: (input: { id: string; title: string; body: string }) => api.reviseMemberPost(
@@ -42,7 +43,7 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
       setEditing(null);
       await queryClient.invalidateQueries({ queryKey: ['member-posts', token, area] });
     },
-    onError: () => setError('Escreva um título e um texto.'),
+    onError: () => setError(say('Escreva um título e um texto.')),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.deleteMemberPost(token, id),
@@ -50,7 +51,7 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
       setError(null);
       await queryClient.invalidateQueries({ queryKey: ['member-posts', token, area] });
     },
-    onError: () => setError('Não foi possível excluir o texto.'),
+    onError: () => setError(say('Não foi possível excluir o texto.')),
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,27 +71,27 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
       body: String(data.get('body') ?? ''),
     });
   };
-  const title = area === 'blog' ? 'Blogs' : 'Aparência';
+  const title = area === 'blog' ? say('Blogs') : say('Aparência');
   const list = posts.data ?? [];
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title={title}
-        description="Textos gravados na sua conta. Outro aparelho lê os mesmos textos. Não há lista de vendedores nem oferta."
+        description={say('Textos gravados na sua conta. Outro aparelho lê os mesmos textos. Não há lista de vendedores nem oferta.')}
       />
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <Card>
-        <CardHeader><CardTitle>Escrever</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Escrever')}</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={submit} className="space-y-4">
-            <Field label="Título">{(id) => <Input id={id} name="title" required maxLength={160} />}</Field>
-            <Field label="Texto">{(id) => <RichText id={id} name="body" required maxLength={8000} />}</Field>
-            <div className="flex justify-end"><Button type="submit" disabled={write.isPending}>Publicar</Button></div>
+            <Field label={say('Título')}>{(id) => <Input id={id} name="title" required maxLength={160} />}</Field>
+            <Field label={say('Texto')}>{(id) => <RichText id={id} name="body" required maxLength={8000} />}</Field>
+            <div className="flex justify-end"><Button type="submit" disabled={write.isPending}>{say('Publicar')}</Button></div>
           </form>
         </CardContent>
       </Card>
       {list.length === 0 ? (
-        <EmptyState icon={<NotebookPen />} title="Nenhum texto" description="Esta área fica vazia até um membro escrever. Nada é publicado por conta própria." />
+        <EmptyState icon={<NotebookPen />} title={say('Nenhum texto')} description={say('Esta área fica vazia até um membro escrever. Nada é publicado por conta própria.')} />
       ) : (
         <ul className="space-y-3">
           {list.map((post) => (
@@ -103,19 +104,19 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={`Alterar ${post.title}`}
+                      aria-label={`${say('Alterar ')}${post.title}`}
                       onClick={() => setEditing(post)}
                     >
-                      Alterar
+                      {say('Alterar')}
                     </Button>
                     <Button
                       size="sm"
                       variant="destructive"
-                      aria-label={`Excluir ${post.title}`}
+                      aria-label={`${say('Excluir ')}${post.title}`}
                       disabled={remove.isPending}
                       onClick={() => remove.mutate(post.id)}
                     >
-                      Excluir
+                      {say('Excluir')}
                     </Button>
                   </div>
                 </CardContent>
@@ -127,16 +128,16 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title="Alterar texto"
-        description="O título e o texto gravados aparecem nos campos. Nada muda até salvar."
+        title={say('Alterar texto')}
+        description={say('O título e o texto gravados aparecem nos campos. Nada muda até salvar.')}
       >
         {editing ? (
           <form key={editing.id} onSubmit={saveEdit} className="space-y-4">
-            <Field label="Título">{(id) => <Input id={id} name="title" required maxLength={160} defaultValue={editing.title} />}</Field>
-            <Field label="Texto">{(id) => <RichText id={id} name="body" required maxLength={8000} defaultValue={editing.body} />}</Field>
+            <Field label={say('Título')}>{(id) => <Input id={id} name="title" required maxLength={160} defaultValue={editing.title} />}</Field>
+            <Field label={say('Texto')}>{(id) => <RichText id={id} name="body" required maxLength={8000} defaultValue={editing.body} />}</Field>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
-              <Button type="submit" disabled={revise.isPending}>Salvar texto</Button>
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>{say('Cancelar')}</Button>
+              <Button type="submit" disabled={revise.isPending}>{say('Salvar texto')}</Button>
             </div>
           </form>
         ) : null}

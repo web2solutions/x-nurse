@@ -7,6 +7,7 @@ import { noFood } from './copy';
 import { FoodThumb } from './food-thumb';
 import { pantryOf, type PantryFood } from './kitchen-data';
 import { useFoodSearch } from './use-nutrition';
+import { say } from '../../say';
 
 const firstFoods = 18;
 
@@ -62,7 +63,7 @@ function PantryTile({ item: { food, dishes }, atHome, onMark }: {
         <FoodThumb name={food.name} category={food.category} className="size-12 bg-transparent" />
         <span className="line-clamp-2 font-medium leading-tight">{food.name}</span>
         {dishes === null ? null : (
-          <span className="mt-auto text-muted tabular-nums">{dishes === 1 ? '1 prato' : `${dishes} pratos`}</span>
+          <span className="mt-auto text-muted tabular-nums">{dishes === 1 ? say('1 prato') : `${dishes} ${say('pratos')}`}</span>
         )}
       </button>
     </li>
@@ -94,9 +95,9 @@ export function KitchenPantry({
   return (
     <section aria-labelledby="pantry-title" className="min-w-0 space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 id="pantry-title" className="font-semibold">Sua despensa</h3>
+        <h3 id="pantry-title" className="font-semibold">{say('Sua despensa')}</h3>
         <p className="text-sm text-muted tabular-nums" data-testid="pantry-count">
-          {foods.length === 1 ? '1 alimento' : `${foods.length} alimentos`}
+          {foods.length === 1 ? say('1 alimento') : `${foods.length} ${say('alimentos')}`}
         </p>
       </div>
       <Boards
@@ -108,19 +109,19 @@ export function KitchenPantry({
         <Input
           type="search"
           className="pl-9"
-          aria-label="Buscar o que tenho em casa"
-          placeholder="Tenho em casa…"
+          aria-label={say('Buscar o que tenho em casa')}
+          placeholder={say('Tenho em casa…')}
           autoComplete="off"
           data-testid="pantry-search"
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
       </div>
-      {query !== '' && search.isPending ? <p role="status" className="text-sm text-muted">Buscando alimentos…</p> : null}
+      {query !== '' && search.isPending ? <p role="status" className="text-sm text-muted">{say('Buscando alimentos…')}</p> : null}
       {query !== '' && search.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-          <p>Não foi possível buscar alimentos.</p>
-          <Button size="sm" variant="outline" onClick={() => { search.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+          <p>{say('Não foi possível buscar alimentos.')}</p>
+          <Button size="sm" variant="outline" onClick={() => { search.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
         </div>
       ) : null}
       {query !== '' && search.isSuccess && found.length === 0
@@ -147,7 +148,7 @@ export function KitchenPantry({
       </ul>
       {query !== '' || pantry.length <= firstFoods ? null : (
         <Button variant="outline" size="sm" aria-expanded={all} data-testid="pantry-all" onClick={() => setAll(!all)}>
-          {all ? 'Ver menos' : `Ver os ${pantry.length} alimentos`}
+          {all ? say('Ver menos') : `${say('Ver os')} ${pantry.length} ${say('alimentos')}`}
         </Button>
       )}
     </section>

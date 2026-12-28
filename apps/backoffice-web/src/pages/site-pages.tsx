@@ -169,7 +169,7 @@ export function SitePagesPage() {
               <div className="min-w-0 flex-1">
                 <Field label={t('Endereço da página', 'Address of the page')}>
                   {(id) => (
-                    <Input id={id} list="site-addresses" placeholder="/peptideos/bpc-157" value={path} onChange={(event) => setPath(event.target.value)} />
+                    <Input id={id} list="site-addresses" placeholder="/pt/peptides/bpc-157" value={path} onChange={(event) => setPath(event.target.value)} />
                   )}
                 </Field>
                 <datalist id="site-addresses">

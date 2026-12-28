@@ -24,8 +24,8 @@ const laterMigrations = [
   load('../migrations/20270105100000-planned-dishes.cjs') as Migration,
   load('../migrations/20270106100000-recipe-review.cjs') as Migration,
   load('../migrations/20270106110000-catalog-dish-foods.cjs') as Migration,
-  load('../migrations/20270107100000-home-foods.cjs') as Migration,
-  load('../migrations/20270107110000-diet-window-start.cjs') as Migration,
+  load('../migrations/20270107140000-home-foods.cjs') as Migration,
+  load('../migrations/20270107150000-diet-window-start.cjs') as Migration,
 ];
 
 const group = '11111111-1111-4111-8111-111111111111';

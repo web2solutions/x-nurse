@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import type { ProductInput } from '@x-nurse/contracts';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { createOperator, operatorPassword } from './support';
 import {
   db, resetAttempts, seedExercise, seedProgram,
@@ -172,7 +172,7 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
       await client.end();
     }
 
-    const catalogResponse = await page.goto(`${site}/peptideos`);
+    const catalogResponse = await page.goto(`${ptSite(site, '/peptideos')}`);
     expect(catalogResponse?.status()).toBe(200);
     await page.getByText('Explore por categoria', { exact: false }).click();
     const category = page.locator('main details').getByRole('link').filter({ hasText: scenario.categoryName });
@@ -181,11 +181,11 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     await category.click();
     await expect(page).toHaveURL(new RegExp(`categoria=${scenario.categorySlug}`, 'u'));
     const results = page.getByRole('region', { name: 'Resultados' });
-    await expect(results.locator('a[href^="/peptideos/"]')).toHaveCount(2);
-    await expect(results.locator(`a[href="/peptideos/${scenario.otherSlug}"]`)).toHaveCount(0);
+    await expect(results.locator('a[href^="/pt/peptides/"]')).toHaveCount(2);
+    await expect(results.locator(`a[href="/pt/peptides/${scenario.otherSlug}"]`)).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: test.info().outputPath('catalog-published-desktop.png'), fullPage: true });
-    await results.locator(`a[href="/peptideos/${scenario.primarySlug}"]`).click();
+    await results.locator(`a[href="/pt/peptides/${scenario.primarySlug}"]`).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.primaryName);
     await expect(page.getByTestId('product-summary')).toHaveText(`Resumo ${scenario.primaryName}`);
     await expect(page.getByText('777 mcg', { exact: true })).toBeVisible();
@@ -213,11 +213,11 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     expect(new URL(inventoryHref!).origin).toBe(origins.web);
     expect(new URL(inventoryHref!).pathname).toBe('/estoque');
     expect(new URL(inventoryHref!).searchParams.get('adicionar')).toBe(scenario.primarySlug);
-    await expect(page.locator(`#relacionados a[href="/peptideos/${scenario.siblingSlug}"]`)).toBeVisible();
+    await expect(page.locator(`#relacionados a[href="/pt/peptides/${scenario.siblingSlug}"]`)).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: test.info().outputPath('product-published-desktop.png'), fullPage: true });
 
-    await page.goto(`${site}/suplementos/${scenario.supplementSlug}`);
+    await page.goto(`${ptSite(site, '/suplementos')}/${scenario.supplementSlug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.supplementName);
     await expect(page.getByRole('navigation', { name: 'Nesta ficha' }).getByRole('link', { name: 'Visão geral' })).toHaveCount(0);
     await expect(page.locator('#evidencia')).toHaveCount(0);
@@ -227,7 +227,7 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     await expect(page.locator('#citacoes').getByRole('listitem')).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${site}/peptideos/${scenario.primarySlug}`);
+    await page.goto(`${ptSite(site, '/peptideos')}/${scenario.primarySlug}`);
     const fitsViewport = await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     );
@@ -263,13 +263,13 @@ test('009/AC-007.2: populated public food and program graphics preserve zero, ga
     await client.end();
   }
 
-  await page.goto(`${site}/alimentos/${foodId}`);
+  await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
   await expect(page.getByRole('heading', { name: 'Estado de revisão' })).toBeVisible();
   await expect(page.getByTestId('food-field-protein')).toContainText('0 g');
   await expect(page.getByTestId('food-field-fat')).toHaveCount(0);
-  await page.goto(`${site}/exercicios/${encodeURIComponent(exerciseName.toLowerCase())}`);
+  await page.goto(`${ptSite(site, '/exercicios')}/${encodeURIComponent(exerciseName.toLowerCase())}`);
   await expect(page.locator('[data-design="public-training"]')).toBeVisible();
-  await page.goto(`${site}/programas/${programId}`);
+  await page.goto(`${ptSite(site, '/programas')}/${programId}`);
   const day = page.locator('main details').first();
   await expect(day.locator('ul')).toContainText('3 séries de 8–12 repetições');
   await day.locator('summary').click();

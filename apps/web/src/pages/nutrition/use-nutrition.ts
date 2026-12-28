@@ -13,6 +13,7 @@ import {
 } from './amounts';
 import { refusals } from './copy';
 import { withheldFoods } from './withheld';
+import { say } from '../../say';
 
 const keys = {
   day: ['nutrition-day'],
@@ -238,7 +239,7 @@ function useDelay(toasts: Toasts) {
     toasts.push({
       title,
       action: {
-        label: 'Desfazer',
+        label: say('Desfazer'),
         run: () => {
           if (take(id) !== undefined) {
             restore();
@@ -272,23 +273,23 @@ export function useRun(toasts: Toasts): Writer {
     setBusy(true);
     try {
       await back(token);
-      toasts.push({ title: 'Desfeito' });
+      toasts.push({ title: say('Desfeito') });
     } catch (error) {
       if (error instanceof ApiFailure && error.status < 500) {
         const known = error.fields.map((field) => refusals[field])
           .find((text) => text !== undefined);
         toasts.push({
           tone: 'failure',
-          title: known ?? 'Não foi possível desfazer. Confira o que ficou registrado.',
+          title: known ?? say('Não foi possível desfazer. Confira o que ficou registrado.'),
         });
       } else {
         // Part of it may be undone. What is already gone counts as undone, so the same way back
         // runs again, and the notice stays until the member decides (029/AC-005.3).
         toasts.push({
           tone: 'failure',
-          title: 'Não foi possível desfazer tudo.',
+          title: say('Não foi possível desfazer tudo.'),
           ttlMs: 0,
-          action: { label: 'Tentar de novo', run: () => { undo(back).catch(() => undefined); } },
+          action: { label: say('Tentar de novo'), run: () => { undo(back).catch(() => undefined); } },
         });
       }
     } finally {
@@ -321,7 +322,7 @@ export function useRun(toasts: Toasts): Writer {
           tone: 'success',
           title: text,
           ...(back === null ? {} : {
-            action: { label: 'Desfazer', run: () => { undo(back).catch(() => undefined); } },
+            action: { label: say('Desfazer'), run: () => { undo(back).catch(() => undefined); } },
           }),
         });
       }
@@ -355,11 +356,11 @@ export function useUndoableDelete(toasts: Toasts) {
       new Set([...current].filter((one) => one !== entry.id))
     ));
     setGone((current) => new Set([...current, entry.id]));
-    delay(entry.id, `${entry.foodName ?? 'Alimento'} excluído`, restore, async (leaving) => {
+    delay(entry.id, `${entry.foodName ?? say('Alimento')} ${say('excluído')}`, restore, async (leaving) => {
       try {
         await api.deleteDiaryEntry(token, entry.id, leaving);
       } catch {
-        toasts.push({ tone: 'failure', title: 'O alimento não foi excluído. Tente de novo.' });
+        toasts.push({ tone: 'failure', title: say('O alimento não foi excluído. Tente de novo.') });
       }
       await client.invalidateQueries({ queryKey: keys.day });
       restore();

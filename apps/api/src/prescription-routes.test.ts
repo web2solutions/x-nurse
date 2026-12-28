@@ -60,13 +60,44 @@ describe('prescription suggestions (025)', () => {
     })
   );
 
+  const linkToken = (fragment: string) => (
+    new RegExp(`${fragment}#([\\w-]+)`, 'u').exec(sent.at(-1)!.Text)![1]!
+  );
+
+  const accessToken = async (credentials: {
+    email: string; password: string; timeZone: string;
+  }) => {
+    const signed = await call('POST', '/v1/app/auth/sign-in', undefined, credentials);
+    const step = await signed.json() as {
+      accessToken?: string; status?: string; ticket?: string; secret?: string;
+    };
+    if (step.status === 'enroll') {
+      const enrolled = await call('POST', '/v1/app/auth/enroll', undefined, {
+        ticket: step.ticket!, code: totp(step.secret!, new Date()),
+      });
+      return (await enrolled.json() as { accessToken: string }).accessToken;
+    }
+    expect(signed.status).toBe(200);
+    return step.accessToken!;
+  };
+
   const member = async (email: string) => {
     const credentials = { email, password, timeZone: 'UTC' };
     expect((await call('POST', '/v1/app/auth/sign-up', undefined, credentials)).status).toBe(202);
-    const token = /confirmar#([\w-]+)/u.exec(sent.at(-1)!.Text)![1]!;
+    const token = linkToken('confirmar');
     expect((await call('POST', '/v1/app/auth/confirm', undefined, { token })).status).toBe(200);
-    const signed = await call('POST', '/v1/app/auth/sign-in', undefined, credentials);
-    return (await signed.json() as { accessToken: string }).accessToken;
+    return accessToken(credentials);
+  };
+
+  const proPassword = 'outra frase longa e segura';
+
+  const professionalFromInvite = async (email: string) => {
+    const credentials = { email, password: proPassword, timeZone: 'UTC' };
+    expect((await call('POST', '/v1/app/auth/sign-up', undefined, credentials)).status).toBe(202);
+    const confirm = linkToken('confirmar');
+    expect((await call('POST', '/v1/app/auth/confirm', undefined, { token: confirm })).status).toBe(200);
+    expect((await call('POST', '/v1/professional/auth/sign-in', undefined, credentials)).status).toBe(403);
+    return accessToken(credentials);
   };
 
   const board = async (token: string) => prescriptionBoardSchema.parse(
@@ -253,20 +284,10 @@ describe('prescription suggestions (025)', () => {
       expect((await call('POST', '/v1/admin/professional-invitations', support, {
         email, name: 'Clara Lima', kind, country: 'PT', authority: 'Ordem', registration: '99',
       })).status).toBe(202);
-      const link = /senha#([\w-]+)/u.exec(sent.at(-1)!.Text)![1]!;
-      expect((await call('POST', '/v1/professional/password', undefined, {
-        token: link, password: 'outra frase longa e segura',
-      })).status).toBe(204);
+      expect(sent.at(-1)!.Text).toContain('/entrar');
     };
     await invite('rx-pro@example.com', 'nutritionist');
-    const started = await call('POST', '/v1/professional/auth/sign-in', undefined, {
-      email: 'rx-pro@example.com', password: 'outra frase longa e segura',
-    });
-    const step = await started.json() as { ticket: string; secret: string };
-    const enrolled = await call('POST', '/v1/professional/auth/enroll', undefined, {
-      ticket: step.ticket, code: totp(step.secret, new Date()),
-    });
-    const professional = (await enrolled.json() as { token: string }).token;
+    const professional = await professionalFromInvite('rx-pro@example.com');
     const listed = await (await call('GET', '/v1/admin/professionals', support)).json() as {
       professionals: {
         email: string; kind: string | null; country: string | null; diary?: unknown;
@@ -276,10 +297,6 @@ describe('prescription suggestions (025)', () => {
     expect(row?.kind).toBe('nutritionist');
     expect(row?.country).toBe('PT');
     expect(row).not.toHaveProperty('diary');
-
-    const memberToken = await member('rx-grant@example.com');
-    const unknown = '/v1/professional/people/00000000-0000-4000-8000-000000000001/suggestions';
-    expect((await call('POST', unknown, professional, { doseText: '0.5 mg' })).status).toBe(404);
 
     const professionals = await (await call('GET', '/v1/admin/professionals', support)).json() as {
       professionals: { id: string; email: string }[];
@@ -291,6 +308,10 @@ describe('prescription suggestions (025)', () => {
         name: 'Clara Lima', council: 'Ordem', region: 'PT', registration: '99',
       },
     })).status).toBe(200);
+
+    const memberToken = await member('rx-grant@example.com');
+    const unknown = '/v1/professional/people/00000000-0000-4000-8000-000000000001/suggestions';
+    expect((await call('POST', unknown, professional, { doseText: '0.5 mg' })).status).toBe(404);
 
     const invited = await (await call('POST', '/v1/app/nutrition/professionals', memberToken, {
       sections: ['diary'], periodDays: 90,
@@ -324,14 +345,7 @@ describe('prescription suggestions (025)', () => {
       await previous;
       const email = `rx-${kind}@example.com`;
       await invite(email, kind);
-      const startedKind = await call('POST', '/v1/professional/auth/sign-in', undefined, {
-        email, password: 'outra frase longa e segura',
-      });
-      const stepKind = await startedKind.json() as { ticket: string; secret: string };
-      const enrolledKind = await call('POST', '/v1/professional/auth/enroll', undefined, {
-        ticket: stepKind.ticket, code: totp(stepKind.secret, new Date()),
-      });
-      const tokenKind = (await enrolledKind.json() as { token: string }).token;
+      const tokenKind = await professionalFromInvite(email);
       const listedKind = await (await call('GET', '/v1/admin/professionals', support)).json() as {
         professionals: { id: string; email: string }[];
       };
@@ -463,26 +477,15 @@ describe('prescription suggestions (025)', () => {
       authority: 'Ordem',
       registration: '77',
     })).status).toBe(202);
-    const firstLink = /senha#([\w-]+)/u.exec(sent.at(-1)!.Text)![1]!;
+    const firstMail = sent.at(-1)!.Text;
+    expect(firstMail).toContain('/entrar');
     expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {
       email: 'rx-history-pro@example.com',
     })).status).toBe(202);
-    const resent = /senha#([\w-]+)/u.exec(sent.at(-1)!.Text)![1]!;
-    expect(resent).not.toBe(firstLink);
-    expect((await call('POST', '/v1/professional/password', undefined, {
-      token: firstLink, password: 'outra frase longa e segura',
-    })).status).toBe(400);
-    expect((await call('POST', '/v1/professional/password', undefined, {
-      token: resent, password: 'outra frase longa e segura',
-    })).status).toBe(204);
-    const started = await call('POST', '/v1/professional/auth/sign-in', undefined, {
-      email: 'rx-history-pro@example.com', password: 'outra frase longa e segura',
-    });
-    const step = await started.json() as { ticket: string; secret: string };
-    const enrolled = await call('POST', '/v1/professional/auth/enroll', undefined, {
-      ticket: step.ticket, code: totp(step.secret, new Date()),
-    });
-    const professional = (await enrolled.json() as { token: string }).token;
+    const resentMail = sent.at(-1)!.Text;
+    expect(resentMail).toContain('/entrar');
+    expect(resentMail).not.toContain('/profissional/senha');
+    const professional = await professionalFromInvite('rx-history-pro@example.com');
     const listed = await (await call('GET', '/v1/admin/professionals', support)).json() as {
       professionals: { id: string; email: string }[];
     };
@@ -806,7 +809,7 @@ describe('prescription suggestions (025)', () => {
     expect(exported).toContain('8 mg');
   }, 60_000);
 
-  it('refuses a resend without an e-mail and a resend after the password is set', async () => {
+  it('refuses a resend without an e-mail and a resend after the customer account is attached', async () => {
     expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {})).status)
       .toBe(400);
     expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {
@@ -826,13 +829,18 @@ describe('prescription suggestions (025)', () => {
       authority: 'CRN',
       registration: '12345',
     })).status).toBe(202);
-    const link = /senha#([\w-]+)/u.exec(sent.at(-1)!.Text)![1]!;
+    expect(sent.at(-1)!.Text).toContain('/entrar');
     expect((await call('POST', '/v1/admin/professional-invitations/revoke', support, {
       email: 'rx-revoke@example.com',
     })).status).toBe(202);
-    expect((await call('POST', '/v1/professional/password', undefined, {
-      token: link, password: 'outra frase longa e segura',
-    })).status).toBe(400);
+    const credentials = {
+      email: 'rx-revoke@example.com', password: proPassword, timeZone: 'UTC',
+    };
+    expect((await call('POST', '/v1/app/auth/sign-up', undefined, credentials)).status).toBe(202);
+    const confirm = linkToken('confirmar');
+    expect((await call('POST', '/v1/app/auth/confirm', undefined, { token: confirm })).status).toBe(200);
+    const revokedToken = await accessToken(credentials);
+    expect((await call('GET', '/v1/professional/me', revokedToken)).status).toBe(404);
   }, 60_000);
 
   it('keeps suggestion text out of the request log', async () => {

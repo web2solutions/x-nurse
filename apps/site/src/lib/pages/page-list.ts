@@ -1,9 +1,11 @@
 import type { ContentGroup } from '@x-nurse/contracts';
+import { locales } from '@x-nurse/i18n';
 import { catalog, productHref, sectionOf } from '../catalog';
 import { compareHref } from '../compare';
 import { publishedDomains } from '../domain-guides';
 import { publishedArticles, suggestedPairs } from '../editorial';
 import { loadFrame } from '../frame';
+import SiteLocale from '../site-locale';
 import { bodyExercises } from '../training-scenes';
 import type { PageAddress, PageList } from './static-pages';
 
@@ -71,9 +73,6 @@ export default async function readPageList(): Promise<PageList> {
     ...listed.map((product) => ({
       path: productHref(product), groups: compounds, version: versionOf(product),
     })),
-    ...listed.filter(({ index }) => index?.hasStructure).map((product) => ({
-      path: `/molecula/${product.slug}`, groups: ['catalog'], version: versionOf(product),
-    })),
     ...curated.flat().map((path) => ({
       path, groups: ['catalog', 'pairs'], version: versionOf(path),
     })),
@@ -99,9 +98,19 @@ export default async function readPageList(): Promise<PageList> {
       version: versionOf(article),
     })),
   ];
+  // The language is in the address (032/FR-004), so each page is one file for each language. A
+  // structure has no words, and one file serves both.
+  const all: PageAddress[] = [
+    ...locales.flatMap((locale) => pages.map((page) => ({
+      ...page, path: SiteLocale.publicPath(locale, page.path),
+    }))),
+    ...listed.filter(({ index }) => index?.hasStructure).map((product) => ({
+      path: `/molecula/${product.slug}`, groups: ['catalog'], version: versionOf(product),
+    })),
+  ];
   // An address that two lists give, such as a comparison of two categories, is one page.
   return {
-    pages: [...new Map(pages.map((page) => [page.path, page])).values()],
+    pages: [...new Map(all.map((page) => [page.path, page])).values()],
     frame: JSON.stringify(frame),
   };
 }

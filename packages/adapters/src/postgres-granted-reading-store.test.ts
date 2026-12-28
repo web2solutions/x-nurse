@@ -39,6 +39,25 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     return (await database.query(sql, { transaction }))[0] as Record<string, unknown>[];
   });
 
+  /** NFR-004: a broad write fails or changes no row; a sensitive read returns no row. */
+  const broadWriteOutcome = async (who: string, sql: string) => {
+    try {
+      const [rows, meta] = await database.transaction(async (transaction) => {
+        await database.query(`SELECT set_config('app.professional_id', '${who}', true)`, { transaction });
+        await database.query('SET LOCAL ROLE app_professional', { transaction });
+        return database.query(sql, { transaction });
+      });
+      const upper = sql.trimStart().toUpperCase();
+      if (upper.startsWith('SELECT')) {
+        return (rows as unknown[]).length > 0 ? 'done' : 'refused';
+      }
+      const rowCount = (meta as { rowCount?: number }).rowCount ?? 0;
+      return rowCount > 0 ? 'done' : 'refused';
+    } catch {
+      return 'refused';
+    }
+  };
+
   /** Invites, accepts, and confirms; the answer is the person in the professional's list. */
   const open = async (
     memberId: string,
@@ -97,6 +116,8 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     expect(await reading.accept(professional, hashOf('1'))).toBe('accepted');
     expect(await reading.accept(professional, hashOf('1'))).toBe('invalid');
     expect(await reading.people(professional)).toEqual([]);
+    expect(await reading.waiting(professional)).toEqual([{ id: grant.id, name: 'Ana' }]);
+    expect(await reading.waiting(stranger)).toEqual([]);
     expect(await direct(professional, 'SELECT account_id FROM weight_records')).toEqual([]);
 
     // Another member cannot confirm it.
@@ -104,6 +125,7 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     expect(await grants.confirm(memberA, grant.id)).toBe(true);
     const [person] = await reading.people(professional);
     expect(person).toMatchObject({ name: 'Ana', memberId: memberA, sections: ['body'] });
+    expect(await reading.waiting(professional)).toEqual([]);
     const body = await reading.read(professional, person!, 'body', range);
     expect(body).toEqual({
       section: 'body', weights: [{ localDay: '2026-12-16', weightKg: 70.5 }], measurements: [],
@@ -133,21 +155,45 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     expect(row).toEqual({ hour: '00:00', days: 31 });
   });
 
-  it('gives the professional no way to write', async () => {
-    await open(memberA, '2', sections);
-    const writes = [
-      'UPDATE weight_records SET weight_kg = 1',
+  it('refuses broad writes and saves through the store when the grant allows (033/FR-009)', async () => {
+    const person = await open(memberA, '2', sections);
+    const abusive = [
+      `UPDATE weight_records SET weight_kg = 1 WHERE account_id = '${memberB}'`,
       'DELETE FROM weight_records',
       'DELETE FROM diary_entries',
       'UPDATE nutrition_grants SET ended_at = NULL',
       'DELETE FROM nutrition_grant_reads',
-      'SELECT password_hash FROM professional_accounts',
-      'SELECT token_hash FROM nutrition_grants',
+      'SELECT password_hash FROM account_credentials',
+      `SELECT token_hash FROM nutrition_grants WHERE account_id = '${memberB}'`,
       'SELECT id FROM lab_results',
     ];
-    await Promise.all(writes.map(async (sql) => {
-      expect(await direct(professional, sql).then(() => 'done', () => 'refused')).toBe('refused');
-    }));
+    await abusive.reduce(async (waiting, sql) => {
+      await waiting;
+      expect(await broadWriteOutcome(professional, sql)).toBe('refused');
+    }, Promise.resolve());
+    expect(await reading.saveBody(professional, person, '2026-12-25', 71.2, null)).toBe(true);
+    const outsideRange = { from: '2026-12-25', to: '2026-12-25' };
+    const body = await reading.read(professional, person, 'body', outsideRange);
+    expect((body as { weights: { localDay: string; weightKg: number }[] }).weights)
+      .toEqual(expect.arrayContaining([{ localDay: '2026-12-25', weightKg: 71.2 }]));
+    expect(await reading.savePlan(professional, person, '2026-12-25', 'lunch', [{
+      id: 'ffffffff-ffff-4fff-8fff-fffffffffff1',
+      foodId: null,
+      ownFoodId: null,
+      foodName: 'Arroz',
+      grams: 120,
+    }])).toBe(true);
+    const plan = await reading.read(professional, person, 'plan', outsideRange);
+    type PlanDay = {
+      meals: { mealSlot: string; items: { foodName: string; grams: number }[] }[];
+    };
+    const meals = (plan as { days: PlanDay[] }).days.flatMap(({ meals: slots }) => slots);
+    expect(meals.some((meal) => (
+      meal.mealSlot === 'lunch'
+      && meal.items.some((item) => item.foodName === 'Arroz' && item.grams === 120)
+    ))).toBe(true);
+    expect((await grants.reads(memberA, 20)).map(({ section }) => section).sort())
+      .toEqual(expect.arrayContaining(['body', 'plan']));
   });
 
   it('stops at the end, the expiry, and the suspension', async () => {

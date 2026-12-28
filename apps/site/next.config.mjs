@@ -2,6 +2,11 @@
 export default {
   transpilePackages: ['@x-nurse/ui', '@x-nurse/contracts', '@x-nurse/i18n'],
   poweredByHeader: false,
+  // Next writes `localhost` in place of the 127.0.0.1 it listens on, takes the page of a language
+  // for another server, and asks itself over the network: behind nginx that is a call over HTTPS to
+  // a port without it, and every page answers 500. The address stays as it came (032/FR-004,
+  // 035/FR-001).
+  skipProxyUrlNormalize: true,
   async redirects() {
     return [
       { source: '/entrar', destination: '/app/entrar', permanent: false },

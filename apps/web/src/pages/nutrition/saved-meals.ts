@@ -2,6 +2,7 @@ import type { FoodShelfView, SavedMealInput, ShelfFood } from '@x-nurse/contract
 import { api } from '../../api';
 import { refOf } from './amounts';
 import type { Saved } from './use-nutrition';
+import { say } from '../../say';
 
 type SavedMeal = FoodShelfView['savedMeals'][number];
 
@@ -58,7 +59,7 @@ export async function markFavorite(
 ): Promise<Saved> {
   await api.setFavoriteFood(token, { ...refOf(food), favorite });
   return {
-    text: `${food.name} ${favorite ? 'entrou nos' : 'saiu dos'} favoritos`,
+    text: `${food.name} ${favorite ? say('entrou nos') : say('saiu dos')} favoritos`,
     undo: (bearer) => api.setFavoriteFood(bearer, { ...refOf(food), favorite: !favorite }),
   };
 }

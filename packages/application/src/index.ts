@@ -1,3 +1,7 @@
+export { default as AccountLanguage, accountLocales } from './account-language';
+export type {
+  AccountLanguageResult, AccountLanguageStore, AccountLocale,
+} from './account-language';
 export { default as AcceptPrescription } from './accept-prescription';
 export type {
   AcceptedDose, AcceptPrescriptionResult, OpenProtocol, PrescriptionAcceptanceStore,
@@ -54,7 +58,7 @@ export type {
 export { default as NutritionGrants } from './nutrition-grants';
 export type {
   GrantedPerson, GrantedRange, GrantedReadingStore, GrantedSectionView, GrantPeriod, GrantRead,
-  GrantSection, GrantState, NutritionGrant, NutritionGrantStore,
+  GrantSection, GrantState, NutritionGrant, NutritionGrantStore, WaitingAccess,
 } from './nutrition-grants';
 export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,

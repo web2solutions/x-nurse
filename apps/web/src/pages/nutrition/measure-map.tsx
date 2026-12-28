@@ -8,6 +8,7 @@ import { LineChart, seriesColors } from './chart';
 import { measureNames } from './copy';
 import { readingAt, shortDay, type Reading } from './evolution-data';
 import { signed, type PartProps } from './evolution-parts';
+import { say } from '../../say';
 
 const unitOf = (field: MeasureField) => (field.endsWith('Cm') ? 'cm' : 'mm');
 
@@ -20,11 +21,11 @@ const pointsOf = (view: EvolutionView, field: MeasureField) => (
 
 function changeOf(reading: Reading | null, unit: string): string {
   if (reading === null) {
-    return 'sem medida até este dia';
+    return say('sem medida até este dia');
   }
   return reading.before === null
-    ? 'primeira medida do período'
-    : `${signed(reading.now.value - reading.before.value)} ${unit} desde ${shortDay(reading.before.day)}`;
+    ? say('primeira medida do período')
+    : `${signed(reading.now.value - reading.before.value)} ${unit} ${say('desde')} ${shortDay(reading.before.day)}`;
 }
 
 /** One measurement at a time, chosen on the body or in the list beside it (029/FR-053). */
@@ -59,7 +60,7 @@ export function MeasureMap({
           className="h-28"
         />
         <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-2">
-          <legend className="sr-only">Medida</legend>
+          <legend className="sr-only">{say('Medida')}</legend>
           {fields.map((one, index) => {
             const now = readingAt(pointsOf(view, one), chosen);
             return (

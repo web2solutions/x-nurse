@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { seedFood } from './nutrition-support';
+import { ptPublicPath, ptSite } from './origins';
 import {
   db, seedExercise, seedProgram, site, withLaunchState, type Db,
 } from './training-support';
@@ -23,7 +24,7 @@ async function withDb<T>(work: (client: Db) => Promise<T>): Promise<T> {
 
 /** Opens a page and waits until React answers on it; an earlier key press would be lost. */
 async function open(page: Page, path: string, control: string) {
-  await page.goto(`${site}${path}`);
+  await page.goto(ptSite(site, path));
   await expect.poll(() => page.locator(control).first().evaluate((node) => Object.keys(node)
     .some((key) => key.startsWith('__reactProps')))).toBe(true);
 }
@@ -90,7 +91,7 @@ test('AC-028.7, AC-030.1 the week moves the compounds of a stack in and out of i
     await expect(page).toHaveURL(new RegExp(`/stacks/${slug}$`, 'u'));
 
     // The list draws only the towers of its result.
-    await page.goto(`${site}/stacks?q=${encodeURIComponent(name)}`);
+    await page.goto(`${ptSite(site, '/stacks')}?q=${encodeURIComponent(name)}`);
     await expect(page.getByTestId('figure-list')).toHaveAttribute('data-figures', '1');
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   } finally {
@@ -143,13 +144,13 @@ test('AC-028.8, AC-029.1, AC-030.1 the plate adds the published 100 g, by touch 
 
       // Each food opens its own page, with its own plate.
       await onPlate.getByRole('link', { name: `Prato A ${tag}` }).click();
-      await expect(page).toHaveURL(new RegExp(`/alimentos/${ids[0]}$`, 'u'));
+      await expect(page).toHaveURL(new RegExp(`${ptPublicPath(`/alimentos/${ids[0]}`)}$`, 'u'));
       await expect(page.locator('[data-sheet-hero="food"] [data-macro="protein"]')).toHaveText('31 g');
-      await page.goto(`${site}/alimentos/${ids[2]}`);
+      await page.goto(`${ptSite(site, '/alimentos')}/${ids[2]}`);
       await expect(page.locator('[data-sheet-opening]')).toHaveCount(0);
 
       // The group control keeps the search when it narrows the result.
-      await page.goto(`${site}/alimentos?q=${encodeURIComponent(tag)}`);
+      await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(tag)}`);
       const group = page.locator('[data-food-control="Grupo"]');
       await group.getByRole('textbox', { name: 'Grupo' }).fill('Carnes');
       await group.getByRole('link', { name: 'Carnes' }).click();
@@ -192,7 +193,7 @@ test('AC-028.1, AC-028.9, AC-030.1 the body lights the published muscle until th
     });
     await withLaunchState(true, async () => {
       // Nobody confirmed the muscle: the exercise stays in the list, without it.
-      await page.goto(`${site}/exercicios`);
+      await page.goto(`${ptSite(site, '/exercicios')}`);
       const other = page.locator('#musculo-outros').getByRole('link', { name });
       await expect(other).toBeVisible();
       await expect(other).not.toContainText('Barra');
@@ -227,11 +228,11 @@ test('AC-028.1, AC-029.1, AC-030.1 the bar takes one plate for each published se
       await expect(page.getByTestId('bar-sets')).toHaveText('9 séries');
       await expect(bar).toContainText('1 min 30 s de descanso');
       await bar.getByRole('link', { name: title }).click();
-      await expect(page).toHaveURL(new RegExp(`/programas/${id}$`, 'u'));
+      await expect(page).toHaveURL(new RegExp(`${ptPublicPath(`/programas/${id}`)}$`, 'u'));
       await expect(page.locator('[data-sheet-opening="program"] [data-testid="bar-stage"]'))
         .toHaveAttribute('data-sets', '30');
-      await page.goto(`${site}/programas`);
-      await expect(page.locator(`main ul a[href="/programas/${id}"]`)).toContainText('2 dias · 39 séries');
+      await page.goto(`${ptSite(site, '/programas')}`);
+      await expect(page.locator(`main ul a[href="${ptPublicPath(`/programas/${id}`)}"]`)).toContainText('2 dias · 39 séries');
     });
   } finally {
     await withDb((client) => client.query('DELETE FROM programs WHERE id = $1', [id]));
@@ -270,10 +271,10 @@ test('AC-028.4, AC-030.2 the four guides show the notice and fit a narrow screen
         '/stacks', '/alimentos', '/exercicios', '/programas', `/stacks/${made.stack}`,
       ].reduce<Promise<void>>(async (chain, path) => {
         await chain;
-        await page.goto(`${site}${path}`);
+        await page.goto(ptSite(site, path));
         await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
         if (path === '/guia/alimentos') {
-          const row = page.locator(`[aria-labelledby="podio"] a[href="/alimentos/${made.food}"]`)
+          const row = page.locator(`[aria-labelledby="podio"] a[href="${ptPublicPath(`/alimentos/${made.food}`)}"]`)
             .filter({ hasText: '97 g' });
           const label = row.getByText(foodName, { exact: true });
           await expect(label).toBeVisible();

@@ -11,11 +11,12 @@ import { TargetPart } from './assessment-target';
 import { Notice } from './notice';
 import { partOf } from './shell';
 import { useRun, useTarget } from './use-nutrition';
+import { say, spokenTree } from '../../say';
 
-const parts = [
+const parts = spokenTree([
   { id: 'meta', label: 'Meta' },
   { id: 'ficha', label: 'Ficha' },
-] as const;
+] as const);
 
 type Part = (typeof parts)[number]['id'] | 'medidas';
 
@@ -38,13 +39,13 @@ export function NutritionAssessmentPage() {
     if (target.isError) {
       return (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-          <p>Não foi possível abrir os seus dados.</p>
-          <Button size="sm" variant="outline" onClick={() => { target.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+          <p>{say('Não foi possível abrir os seus dados.')}</p>
+          <Button size="sm" variant="outline" onClick={() => { target.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
         </div>
       );
     }
     if (target.data === undefined) {
-      return <p role="status" className="text-sm text-muted">Abrindo os seus dados…</p>;
+      return <p role="status" className="text-sm text-muted">{say('Abrindo os seus dados…')}</p>;
     }
     return part === 'meta'
       ? <TargetPart view={target.data} {...writer} />
@@ -57,14 +58,14 @@ export function NutritionAssessmentPage() {
         <div className="space-y-2">
           <Link to="/nutricao/evolucao" className="inline-flex items-center gap-1 text-sm font-medium text-primary-text underline-offset-2 hover:underline">
             <ChevronLeft className="size-4" aria-hidden />
-            Resultado
+            {say('Resultado')}
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Medidas</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{say('Medidas')}</h1>
         </div>
       ) : (
         <>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Minha meta</h1>
-          <Tabs tabs={[...parts]} value={part} onChange={(id) => setParams(id === 'meta' ? {} : { parte: id }, { replace: true })} label="Minha meta" />
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{say('Minha meta')}</h1>
+          <Tabs tabs={[...parts]} value={part} onChange={(id) => setParams(id === 'meta' ? {} : { parte: id }, { replace: true })} label={say('Minha meta')} />
         </>
       )}
       {body()}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
@@ -11,7 +11,7 @@ test('the goal finder opens a filtered catalog', async ({ page, request }) => {
     sealedShelfDays: null, reconstitutedShelfDays: null, vialSize: '10 mg', evidenceGrade: 'A',
   });
   try {
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     const finder = page.locator('section[aria-labelledby="categorias"]');
     await finder.getByRole('radio').first().click();
     await finder.getByLabel('Só evidência A').check();
@@ -20,11 +20,11 @@ test('the goal finder opens a filtered catalog', async ({ page, request }) => {
       await open.click();
       await expect(page).toHaveURL(/categoria=.+&evidencia=A/u);
     }
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await page.locator('[data-home-pages]').getByRole('link', { name: 'Glossário' }).click();
-    await expect(page).toHaveURL(/\/glossario$/u);
+    await expect(page).toHaveURL(/\/pt\/glossary$/u);
     const xml = await (await request.get(`${site}/sitemap.xml`)).text();
-    expect(xml).toContain(`/peptideos/${product.slug}</loc>`);
+    expect(xml).toContain(`${ptPublicPath(`/peptideos/${product.slug}`)}</loc>`);
   } finally {
     await product.archive();
   }

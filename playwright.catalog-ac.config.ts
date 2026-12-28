@@ -71,7 +71,7 @@ export default defineConfig({
     },
     {
       ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, siteMode, ports.site),
-      url: `${origins.site}/calculadoras`,
+      url: `${origins.site}/pt/calculators`,
       reuseExistingServer: false,
       // A cold Next compile on a busy machine can take more than two minutes; parallel local
       // e2e runs push it past three.

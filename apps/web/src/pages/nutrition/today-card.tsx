@@ -7,6 +7,7 @@ import { formatNumber } from '../../format';
 import { macros } from './amounts';
 import { macroNames } from './copy';
 import { useNutritionDay } from './use-nutrition';
+import { say } from '../../say';
 
 /** The nutrition of today on the home screen of the app (014/T-012). */
 export function NutritionTodayCard() {
@@ -18,13 +19,13 @@ export function NutritionTodayCard() {
   const whole = (value: number) => formatNumber(value, 0);
   const energy = target === null
     ? `${whole(consumed.calories)} kcal`
-    : `${whole(consumed.calories)} de ${whole(target.calories)} kcal`;
+    : `${whole(consumed.calories)} ${say('de')} ${whole(target.calories)} kcal`;
   return (
     <Card data-testid="today-nutrition">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Utensils className="size-4 text-accent" aria-hidden />
-          Nutrição de hoje
+          {say('Nutrição de hoje')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -48,8 +49,8 @@ export function NutritionTodayCard() {
           ))}
         </dl>
         <div className="grid grid-cols-2 gap-2">
-          <Link to="/nutricao" className={buttonVariants({ size: 'sm' })}>Registrar</Link>
-          <Link to="/nutricao/evolucao" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}>Resultado</Link>
+          <Link to="/nutricao" className={buttonVariants({ size: 'sm' })}>{say('Registrar')}</Link>
+          <Link to="/nutricao/evolucao" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}>{say('Resultado')}</Link>
         </div>
       </CardContent>
     </Card>

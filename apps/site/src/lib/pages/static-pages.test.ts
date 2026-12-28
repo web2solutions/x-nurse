@@ -11,7 +11,7 @@ import PageStore from './page-store';
 import { countReadFailure } from './read-failures';
 import StaticPages, { type PageAddress } from './static-pages';
 
-const extra = ['/sitemap.xml', '/busca.json', '/robots.txt', '/em-breve'];
+const extra = ['/sitemap.xml', '/robots.txt', '/en/busca.json', '/en/coming-soon', '/pt/busca.json', '/pt/coming-soon'];
 
 /** The site as the generator sees it: a list of pages and what each one answers. */
 class FakeSite {
@@ -105,7 +105,8 @@ describe('PageStore (039/FR-001)', () => {
       ['/', 'index.html'],
       ['/peptideos/bpc-157', 'peptideos/bpc-157.html'],
       ['/exercicios/supino%20reto', 'exercicios/supino reto.html'],
-      ['/busca.json', 'busca.json'],
+      ['/en', 'en.html'],
+      ['/pt/busca.json', 'pt/busca.json'],
       ['/molecula/bpc-157', 'molecula/bpc-157.txt'],
       ['/../etc/passwd', null], ['/a/%2e%2e/b', null], ['/.env', null], ['/a//b', null],
       ['/a%00b', null], ['/a%5Cb', null], ['/%E0%A4%A', null], [`/${'a'.repeat(201)}`, null],
@@ -141,14 +142,14 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     expect(await file('index.html')).toBe('home');
     expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
     expect(pages.state()).toMatchObject({
-      complete: true, pages: 9, running: null, failures: [], last: { reason: 'start', pages: 9 },
+      complete: true, pages: 11, running: null, failures: [], last: { reason: 'start', pages: 11 },
     });
     await started();
     expect(site.asked).toEqual([]);
     const later = generator({ clock: { now: () => new Date(Date.now() + 25 * 3_600_000) } });
     await later.start();
     await idle(later);
-    expect(site.asked).toHaveLength(9);
+    expect(site.asked).toHaveLength(11);
     expect(later.state().last?.reason).toBe('daily');
   });
 
@@ -273,7 +274,7 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     const pages = await started();
     expect(await Promise.all([pages.all('operator'), pages.all('operator')])).toEqual([true, false]);
     await idle(pages);
-    expect(pages.state().last).toMatchObject({ reason: 'operator', pages: 9 });
+    expect(pages.state().last).toMatchObject({ reason: 'operator', pages: 11 });
     expect(await pages.all()).toBe(true);
     await idle(pages);
   });
@@ -318,20 +319,20 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     });
     pages.stop();
     await asking.start();
-    asking.keep('/peptideos/comparar/a-vs-b');
-    asking.keep('/peptideos/comparar/c-vs-d');
-    asking.keep('/peptideos/qualquer');
+    asking.keep('/en/peptides/compare/a-vs-b');
+    asking.keep('/en/peptides/compare/c-vs-d');
+    asking.keep('/en/peptides/qualquer');
     await idle(asking);
-    expect(await file('peptideos/comparar/a-vs-b.html')).toBe('/peptideos/comparar/a-vs-b');
-    expect(await file('peptideos/comparar/c-vs-d.html')).toBeNull();
-    expect(await file('peptideos/qualquer.html')).toBeNull();
+    expect(await file('en/peptides/compare/a-vs-b.html')).toBe('/en/peptides/compare/a-vs-b');
+    expect(await file('en/peptides/compare/c-vs-d.html')).toBeNull();
+    expect(await file('en/peptides/qualquer.html')).toBeNull();
     // The next run over every page gives its place to another one.
     await asking.all();
     await idle(asking);
-    expect(await file('peptideos/comparar/a-vs-b.html')).toBeNull();
-    asking.keep('/peptideos/comparar/c-vs-d');
+    expect(await file('en/peptides/compare/a-vs-b.html')).toBeNull();
+    asking.keep('/en/peptides/compare/c-vs-d');
     await idle(asking);
-    expect(await file('peptideos/comparar/c-vs-d.html')).not.toBeNull();
+    expect(await file('en/peptides/compare/c-vs-d.html')).not.toBeNull();
   });
 
   it('starts again from a state that cannot be read', async () => {

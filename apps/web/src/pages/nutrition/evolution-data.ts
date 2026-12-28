@@ -2,6 +2,7 @@ import type {
   EvolutionMark, EvolutionView, LabResult, ProgressList, PhotoAngle,
 } from '@x-nurse/contracts';
 import { dayText, shiftDay } from './amounts';
+import { say } from '../../say';
 
 export type Point = { day: string; value: number };
 
@@ -198,6 +199,6 @@ export function evolutionCsv(view: EvolutionView): string {
       day.target?.calories, day.waterMl, weights.get(day.localDay),
     ].map(csvNumber),
   ].join(';')]));
-  const header = 'dia;energia_kcal;proteina_g;carboidrato_g;gordura_g;meta_kcal;agua_ml;peso_kg';
+  const header = say('dia;energia_kcal;proteina_g;carboidrato_g;gordura_g;meta_kcal;agua_ml;peso_kg');
   return `\uFEFF${[header, ...lines].join('\r\n')}\r\n`;
 }

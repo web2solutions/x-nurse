@@ -175,6 +175,35 @@ export async function publishProduct(
   return { slug, name, archive };
 }
 
+/** 032 UI prefs and 0005 appearance bootstrap; not session or health data (0013). */
+const allowedClientStorageKeys = new Set([
+  'xn_language',
+  'x-coach.appearance.palette',
+  'x-coach.appearance.mode',
+]);
+
+/** Serialized local and session storage with only {@link allowedClientStorageKeys} removed. */
+export async function serializedSensitiveClientStorage(page: Page): Promise<string> {
+  return page.evaluate((allowed) => {
+    const sensitive = (storage: Storage): Record<string, string> => (
+      Object.fromEntries(
+        Object.keys(storage)
+          .filter((key) => !allowed.includes(key))
+          .map((key) => [key, storage.getItem(key) ?? '']),
+      )
+    );
+    return JSON.stringify({
+      ...sensitive(localStorage),
+      ...sensitive(sessionStorage),
+    });
+  }, [...allowedClientStorageKeys]);
+}
+
+/** 002/FR-001, 0013: no tokens or health payloads in browser storage. */
+export async function expectNoSensitiveClientStorage(page: Page): Promise<void> {
+  expect(await serializedSensitiveClientStorage(page)).toBe('{}');
+}
+
 /** 002/T-141. Match only this request, even when parallel workers raise the same alert. */
 export async function expectSecurityAlert(
   request: APIRequestContext,

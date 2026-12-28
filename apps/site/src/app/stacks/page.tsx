@@ -3,7 +3,9 @@ import { pageMeta } from '../../lib/seo';
 import { StackIndex } from '../../components/stack-index';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta('Stacks', '/stacks');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Stacks', '/stacks');
+}
 
 export default function Page() {
   return <StackIndex />;

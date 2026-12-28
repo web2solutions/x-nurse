@@ -19,17 +19,17 @@ const longestMs = 10_000;
 const site = 'x-coach.app';
 const api = 'api.x-coach.app';
 const pages: readonly (readonly [LoadPart, string, string])[] = [
-  ['site', site, '/'],
+  ['site', site, '/pt'],
   ['api', api, '/v1/health'],
   ['app', site, '/app/'],
-  ['site', site, '/exercicios'],
+  ['site', site, '/pt/exercises'],
   ['api', api, '/v1/public/exercicios'],
-  ['site', site, '/guia'],
+  ['site', site, '/pt/guide'],
   ['api', api, '/v1/public/catalog/categories'],
-  ['site', site, '/suplementos'],
+  ['site', site, '/en/supplements'],
   ['api', api, '/v1/public/alimentos'],
   ['app', site, '/app/'],
-  ['site', site, '/glossario'],
+  ['site', site, '/pt/glossary'],
   ['api', api, '/v1/public/harm-control'],
 ];
 

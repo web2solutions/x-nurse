@@ -2,6 +2,7 @@ import type {
   MeasurementSaveInput, ProfileView, SettingsPatchInput, SettingsView, TargetView,
 } from '@x-nurse/contracts';
 import { plateShares, type Macro } from './amounts';
+import { spokenTree, say } from '../../say';
 
 export type MeasureField = keyof MeasurementSaveInput['values'];
 
@@ -12,9 +13,9 @@ export const methodFormula: Record<Method, string | null> = {
   navy: 'us-navy', jp3: 'jackson-pollock-3', jp7: 'jackson-pollock-7', manual: 'manual', tape: null,
 };
 
-const sevenSites: readonly MeasureField[] = [
+const sevenSites: readonly MeasureField[] = spokenTree([
   'chestMm', 'midaxillaryMm', 'tricepsMm', 'subscapularMm', 'abdomenMm', 'suprailiacMm', 'thighMm',
-];
+]);
 
 /**
  * What a method measures on this member. Null when the formula exists for the male and the female
@@ -186,7 +187,7 @@ const lunchShare = 0.3;
 
 /** The three macronutrients of a lunch, drawn as one food each; it is not a dish. */
 export const macroPlate = (target: Target) => [
-  { foodName: 'Tofu', category: null, grams: target.proteinGrams * lunchShare * 4 },
-  { foodName: 'Arroz', category: null, grams: target.carbohydrateGrams * lunchShare * 3 },
-  { foodName: 'Abacate', category: null, grams: target.fatGrams * lunchShare * 5 },
+  { foodName: say('Tofu'), category: null, grams: target.proteinGrams * lunchShare * 4 },
+  { foodName: say('Arroz'), category: null, grams: target.carbohydrateGrams * lunchShare * 3 },
+  { foodName: say('Abacate'), category: null, grams: target.fatGrams * lunchShare * 5 },
 ].filter(({ grams }) => grams > 0);

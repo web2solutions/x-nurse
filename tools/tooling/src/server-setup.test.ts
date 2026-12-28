@@ -91,8 +91,8 @@ describe('server setup (035/FR-002)', () => {
     }));
     const fileOf = (uri: string) => (cases.find(({ fits }) => fits(uri))
       ?? cases.find(({ other }) => other)!).to.replace('$uri', uri);
-    ['/', '/peptideos', '/peptideos/bpc-157', '/busca.json', '/sitemap.xml', '/robots.txt',
-      '/molecula/bpc-157', '/peptideos/comparar/a-vs-b', '/exercicios/supino%20reto']
+    ['/en', '/pt/peptides', '/en/peptides/bpc-157', '/pt/busca.json', '/sitemap.xml', '/robots.txt',
+      '/molecula/bpc-157', '/en/peptides/compare/a-vs-b', '/pt/exercises/supino%20reto']
       .forEach((uri) => expect(fileOf(decodeURI(uri)), uri).toBe(`/${PageStore.fileOf(uri)}`));
   });
 

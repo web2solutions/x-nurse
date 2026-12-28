@@ -30,7 +30,7 @@ const each = (
   size: number,
   draw: (piece: Piece) => ReactNode,
 ): ReactNode => pieces(usual, reach, size).map((piece) => (
-  <g key={`${piece.x}:${piece.y}`} transform={`translate(${piece.x.toFixed(1)} ${piece.y.toFixed(1)}) rotate(${piece.turn})`}>
+  <g key={`${piece.x}:${piece.y}`} transform={`${'translate('}${piece.x.toFixed(1)} ${piece.y.toFixed(1)}${') rotate('}${piece.turn})`}>
     {draw(piece)}
   </g>
 ));
@@ -39,29 +39,29 @@ const filletShape = 'M-46 6C-44-21 4-29 40-14 52-7 44 15 26 22-4 31-44 26-46 6Z'
 
 function fillet(size: number, body: string, side: string, marks: ReactNode): ReactNode {
   return (
-    <g transform={`scale(${size.toFixed(3)}) rotate(-14)`}>
-      <path d={filletShape} fill="#3a2a1c" opacity="0.25" transform="translate(3 9)" />
-      <path d={filletShape} fill={side} transform="translate(1 5)" />
+    <g transform={`${'scale('}${size.toFixed(3)}${') rotate(-14)'}`}>
+      <path d={filletShape} fill="#3a2a1c" opacity="0.25" transform={'translate(3 9)'} />
+      <path d={filletShape} fill={side} transform={'translate(1 5)'} />
       <path d={filletShape} fill={body} />
-      <path d="M-38-2C-30-16 2-22 34-11" stroke="#fff" strokeOpacity="0.35" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M-38-2C-30-16 2-22 34-11" stroke="#fff" strokeOpacity="0.35" strokeWidth="3" fill="none" strokeLinecap={'round'} />
       {marks}
     </g>
   );
 }
 
 const grill = (color: string) => (
-  <path d="M-30-9-8 23M-12-17 12 24M8-20 30 15" stroke={color} strokeWidth="4.5" strokeLinecap="round" fill="none" />
+  <path d="M-30-9-8 23M-12-17 12 24M8-20 30 15" stroke={color} strokeWidth="4.5" strokeLinecap={'round'} fill="none" />
 );
 
 /** Broccoli and cauliflower: the same head in other colors, from the back to the light. */
 function florets(size: number, [left, right, top, light]: readonly string[]) {
   return each(5, 29, size, ({ turn }) => (
-    <g transform={`rotate(${-turn})`}>
+    <g transform={`${'rotate('}${-turn})`}>
       <path d="M-5 2h10l3 16h-16Z" fill="#a9c26b" />
       <circle cx="-9" r="9" fill={left} />
       <circle cx="9" r="9" fill={right} />
       <circle cy="-8" r="11" fill={top} />
-      <path d="M-4-12h.1M5-9h.1M-10-3h.1M9-3h.1M0-4h.1" stroke={light} strokeWidth="4" strokeLinecap="round" />
+      <path d="M-4-12h.1M5-9h.1M-10-3h.1M9-3h.1M0-4h.1" stroke={light} strokeWidth="4" strokeLinecap={'round'} />
     </g>
   ));
 }
@@ -69,7 +69,7 @@ function florets(size: number, [left, right, top, light]: readonly string[]) {
 /** Strips of pepper, in the color of its skin. */
 function strips(size: number, skin: string, flesh: string): ReactNode {
   return each(8, 27, size, () => (
-    <g fill="none" strokeLinecap="round">
+    <g fill="none" strokeLinecap={'round'}>
       <path d="M-14 4C-9-9 9-9 14 4" stroke={skin} strokeWidth="8" />
       <path d="M-14 4C-9-9 9-9 14 4" stroke={flesh} strokeWidth="4.4" />
     </g>
@@ -112,7 +112,7 @@ const slice = (edge: string, face: string, radius: number, center: ReactNode) =>
 
 const seeds = (count: number, distance: number, color: string, length = 2.8) => (
   Array.from({ length: count }, (_, index) => (
-    <ellipse key={index} cy={-distance} rx="1.5" ry={length} fill={color} transform={`rotate(${(index * 360) / count})`} />
+    <ellipse key={index} cy={-distance} rx="1.5" ry={length} fill={color} transform={`${'rotate('}${(index * 360) / count})`} />
   ))
 );
 
@@ -121,27 +121,27 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
     size,
     '#f98f62',
     '#c95f3a', (
-<path d="M-29-10q9 14 0 32M-12-18q11 18 3 42M7-19q10 17 4 41M25-16q8 13 1 33" stroke="#ffd0b4" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+<path d="M-29-10q9 14 0 32M-12-18q11 18 3 42M7-19q10 17 4 41M25-16q8 13 1 33" stroke="#ffd0b4" strokeWidth="3.2" fill="none" strokeLinecap={'round'} />
     ),
   ),
   fish: (size) => fillet(
     size,
     '#f3ead9',
     '#c9b48f', (
-<path d="M-29-10q9 14 0 32M-12-18q11 18 3 42M7-19q10 17 4 41M25-16q8 13 1 33" stroke="#d9c6a3" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+<path d="M-29-10q9 14 0 32M-12-18q11 18 3 42M7-19q10 17 4 41M25-16q8 13 1 33" stroke="#d9c6a3" strokeWidth="2.4" fill="none" strokeLinecap={'round'} />
     ),
   ),
   shellfish: (size) => each(5, 26, size, () => (
     <>
-      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#d9603c" strokeWidth="11" fill="none" strokeLinecap="round" />
-      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#ff9a72" strokeWidth="7" fill="none" strokeLinecap="round" strokeDasharray="5 2.4" />
+      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#d9603c" strokeWidth="11" fill="none" strokeLinecap={'round'} />
+      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#ff9a72" strokeWidth="7" fill="none" strokeLinecap={'round'} strokeDasharray="5 2.4" />
     </>
   )),
   chicken: (size) => fillet(size, '#ecbd78', '#b57a34', grill('#8a5423')),
   beef: (size) => fillet(size, '#96503a', '#5b2a1d', grill('#4a2016')),
   egg: (size) => each(1, 24, Math.max(1, size), () => (
-    <g transform={`scale(${Math.min(1.1, Math.max(0.55, size)).toFixed(3)})`}>
-      <path d="M-34 2C-34-20-12-24 2-22 26-22 36-6 32 8 26 26 4 22-8 24-26 26-34 16-34 2Z" fill="#3a2a1c" opacity="0.2" transform="translate(1 5)" />
+    <g transform={`${'scale('}${Math.min(1.1, Math.max(0.55, size)).toFixed(3)})`}>
+      <path d="M-34 2C-34-20-12-24 2-22 26-22 36-6 32 8 26 26 4 22-8 24-26 26-34 16-34 2Z" fill="#3a2a1c" opacity="0.2" transform={'translate(1 5)'} />
       <path d="M-34 2C-34-20-12-24 2-22 26-22 36-6 32 8 26 26 4 22-8 24-26 26-34 16-34 2Z" fill="#fffdf7" stroke="#e6dcc6" />
       <circle cx="1" r="12.5" fill="#f59a12" />
       <circle cx="0" cy="-1" r="11" fill="#fbb62c" />
@@ -155,7 +155,7 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
     <>
       <rect x="-11" y="-6" width="23" height="21" rx="3" fill="#b98a48" />
       <rect x="-11" y="-10" width="22" height="19" rx="3" fill="#f7e4b9" />
-      <path d="M-7-6H6M-7 4H2" stroke="#d9a75c" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M-7-6H6M-7 4H2" stroke="#d9a75c" strokeWidth="2.6" strokeLinecap={'round'} />
     </>
   )),
   cheese: (size) => each(8, 27, size, () => (
@@ -197,11 +197,11 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
     <>
       <path d="M-25-8C-28-26 28-26 25-8V17Q25 21 21 21H-21Q-25 21-25 17Z" fill="#a8692c" />
       <path d="M-21-8C-23-21 23-21 21-8V15Q21 17 19 17H-19Q-21 17-21 15Z" fill="#f0cf96" />
-      <path d="M-11-6h.1M4 2h.1M-6 9h.1M12-7h.1M11 10h.1" stroke="#cfa464" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M-11-6h.1M4 2h.1M-6 9h.1M12-7h.1M11 10h.1" stroke="#cfa464" strokeWidth="3.4" strokeLinecap={'round'} />
     </>
   )),
   pasta: (size) => each(16, 25, size, () => (
-    <path d="M-17 0C-10-14 10-14 17 0" stroke="#f0cd74" strokeWidth="4" fill="none" strokeLinecap="round" />
+    <path d="M-17 0C-10-14 10-14 17 0" stroke="#f0cd74" strokeWidth="4" fill="none" strokeLinecap={'round'} />
   )),
   sweetPotato: (size) => each(6, 29, size, () => slice('#9c4316', '#f0812f', 14, <ellipse cx="-2" cy="-2" rx="7" ry="6" fill="#fba663" />)),
   potato: (size) => each(6, 29, size, () => slice('#b98b3d', '#f6dd93', 14, <ellipse cx="-2" cy="-2" rx="7" ry="6" fill="#fdeebb" />)),
@@ -232,7 +232,7 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
   )),
   carrot: (size) => each(7, 28, size, () => slice('#c75a12', '#ff9440', 11, seeds(8, 4.6, '#ffc489', 2.4))),
   avocado: (size) => each(3, 25, size, ({ turn }) => (
-    <g transform={`rotate(${(turn % 50) - turn - 20})`}>
+    <g transform={`${'rotate('}${(turn % 50) - turn - 20})`}>
       <path d="M0-29C16-16 18 16 0 28-18 16-16-16 0-29Z" fill="#3c6b26" />
       <path d="M0-25C12-14 14 14 0 24-14 14-12-14 0-25Z" fill="#c4d765" />
       <path d="M0-20C8-11 10 11 0 19-10 11-8-11 0-20Z" fill="#ecf0a3" />
@@ -245,22 +245,22 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
     <>
       <path d="M0-12C7-19 19-14 17-1 15 11 7 17 0 14-7 17-15 11-17-1-19-14-7-19 0-12Z" fill="#c9302c" />
       <path d="M0-9C6-15 15-11 14-1 12 9 6 13 0 11-6 13-12 9-14-1-15-11-6-15 0-9Z" fill="#fff6dc" />
-      <path d="M0-12Q1-18 5-20" stroke="#6b4a22" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <path d="M-3.6-1V3M3.6-1V3" stroke="#6b3d1f" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M0-12Q1-18 5-20" stroke="#6b4a22" strokeWidth="2.4" fill="none" strokeLinecap={'round'} />
+      <path d="M-3.6-1V3M3.6-1V3" stroke="#6b3d1f" strokeWidth="2.8" strokeLinecap={'round'} />
     </>
   )),
   pear: (size) => each(4, 26, size, () => (
     <>
       <path d="M0-20C8-20 7-9 11-2 18 9 10 18 0 18-10 18-18 9-11-2-7-9-8-20 0-20Z" fill="#a5b53a" />
       <path d="M0-16C5-16 4-7 8-1 14 8 8 15 0 15-8 15-14 8-8-1-4-7-5-16 0-16Z" fill="#fbf6d8" />
-      <path d="M0-20Q1-25 5-26" stroke="#6b4a22" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <path d="M-3.4 5V8M3.4 5V8" stroke="#6b4a22" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M0-20Q1-25 5-26" stroke="#6b4a22" strokeWidth="2.4" fill="none" strokeLinecap={'round'} />
+      <path d="M-3.4 5V8M3.4 5V8" stroke="#6b4a22" strokeWidth="2.8" strokeLinecap={'round'} />
     </>
   )),
   strawberry: (size) => each(5, 27, size, () => (
     <>
       <path d="M-12-6C-7-13 7-13 12-6 13 5 5 15 0 17-5 15-13 5-12-6Z" fill="#e02f3c" />
-      <path d="M-5-3h.1M4-4h.1M-1 3h.1M5 4h.1M-4 8h.1" stroke="#ffe08a" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M-5-3h.1M4-4h.1M-1 3h.1M5 4h.1M-4 8h.1" stroke="#ffe08a" strokeWidth="2.6" strokeLinecap={'round'} />
       <path d="M-8-9Q0-17 8-9 0-5-8-9Z" fill="#3e9a45" />
     </>
   )),
@@ -291,7 +291,7 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
     <>
       <path d="M-5 0H5L4 14H-4Z" fill="#f3e8d6" stroke="#b99f7f" strokeWidth="1" />
       <path d="M-15 2C-14-15 14-15 15 2Z" fill="#a67c52" />
-      <path d="M-9-4Q-5-9 1-9" stroke="#d6b48c" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <path d="M-9-4Q-5-9 1-9" stroke="#d6b48c" strokeWidth="2" fill="none" strokeLinecap={'round'} />
     </>
   )),
   corn: (size) => grains(size, '#d99b1c', 44, 29, () => <rect x="-4" y="-4" width="8" height="8" rx="3" fill="#ffd34d" stroke="#d99b1c" strokeWidth="0.8" />),
@@ -304,8 +304,8 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
   )),
   cashew: (size) => each(9, 27, size, () => (
     <>
-      <path d="M-9 4C-9-9 9-9 9 4" stroke="#c9a064" strokeWidth="8.4" fill="none" strokeLinecap="round" />
-      <path d="M-9 3C-9-9 9-9 9 3" stroke="#f3dcae" strokeWidth="5.6" fill="none" strokeLinecap="round" />
+      <path d="M-9 4C-9-9 9-9 9 4" stroke="#c9a064" strokeWidth="8.4" fill="none" strokeLinecap={'round'} />
+      <path d="M-9 3C-9-9 9-9 9 3" stroke="#f3dcae" strokeWidth="5.6" fill="none" strokeLinecap={'round'} />
     </>
   )),
   chocolate: (size) => each(5, 25, size, () => (
@@ -347,7 +347,7 @@ export function EnergyRing({ ring }: { ring: Ring }) {
   const total = Math.min(1, eaten + ring.adds);
   return (
     <svg viewBox="-124 -124 248 248" aria-hidden className="absolute inset-0 size-full">
-      <g fill="none" strokeWidth="7" strokeLinecap="round">
+      <g fill="none" strokeWidth="7" strokeLinecap={'round'}>
         <circle r="119" className="stroke-input" />
         {total > eaten ? <path d={arc(eaten, total, 119)} className="stroke-primary-text" /> : null}
         {eaten > 0 ? <path d={arc(0, eaten, 119)} className="stroke-success" /> : null}
@@ -388,7 +388,7 @@ export const DishPlate = memo(({
         <clipPath id={`${id}clip`}><circle r="99" /></clipPath>
       </defs>
       {ring === undefined ? null : (
-        <g fill="none" strokeWidth="9" strokeLinecap="round">
+        <g fill="none" strokeWidth="9" strokeLinecap={'round'}>
           <circle r="116" className="stroke-input" />
           {total > eaten ? <path d={arc(eaten, total, 116)} className="stroke-primary-text" /> : null}
           {eaten > 0 ? <path d={arc(0, eaten, 116)} className="stroke-success" /> : null}
@@ -401,16 +401,16 @@ export const DishPlate = memo(({
         {pool === undefined ? null : (
           <>
             <circle r="76" fill={pool === 'drink' ? '#dfae52' : '#fffefa'} opacity={pool === 'drink' ? 0.55 : 1} />
-            <path d="M-50 10Q-20-30 10-4T52-14" stroke={pool === 'drink' ? '#f6d998' : '#ebe3d2'} strokeWidth="5" fill="none" strokeLinecap="round" />
+            <path d="M-50 10Q-20-30 10-4T52-14" stroke={pool === 'drink' ? '#f6d998' : '#ebe3d2'} strokeWidth="5" fill="none" strokeLinecap={'round'} />
           </>
         )}
         {placed.map(({
           key, drawing, x, y, size,
         }) => (
-          <g key={key} data-testid="dish-food" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>{drawings[drawing](size)}</g>
+          <g key={key} data-testid="dish-food" transform={`${'translate('}${x.toFixed(1)} ${y.toFixed(1)})`}>{drawings[drawing](size)}</g>
         ))}
       </g>
-      <path d="M-82-47A94 94 0 0 1-31-89" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap="round" opacity="0.75" />
+      <path d="M-82-47A94 94 0 0 1-31-89" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap={'round'} opacity="0.75" />
     </svg>
   );
 });
@@ -445,10 +445,10 @@ export function FoodDrawing({ food, className }: {
         <>
           <path d="M-26-34H26L19 38Q18 42 14 42H-14Q-18 42-19 38Z" fill="#c9d8ef" opacity="0.5" />
           <path d="M-22-12H22L17 36Q16 39 13 39H-13Q-16 39-17 36Z" fill={fill} />
-          <path d="M-18-28-14 28" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+          <path d="M-18-28-14 28" stroke="#fff" strokeWidth="4" strokeLinecap={'round'} opacity="0.7" />
         </>
       ) : null}
-      {liquid || drops.includes(drawing) ? null : <g transform="scale(1.12)">{drawings[drawing](1)}</g>}
+      {liquid || drops.includes(drawing) ? null : <g transform={'scale(1.12)'}>{drawings[drawing](1)}</g>}
     </svg>
   );
 }

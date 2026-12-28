@@ -2,18 +2,15 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import { identity, projection } from './lake-projection';
-import { lastLink } from './support';
 import {
-  api, bearer, inviteProfessional, logMeal, member, seedFoods, setProfile, signInMemberUi,
-  supportToken,
+  api, bearer, inviteProfessional, logMeal, member, readyProfessional, seedFoods, setProfile,
+  signInMemberUi, signInProfessionalUi, signUpMember, supportToken,
 } from './nutrition-support';
 import {
-  accountId, resetAttempts, db, shareGroup, totp,
+  accountId, resetAttempts, db, shareGroup,
 } from './training-support';
 
 // Spec 025: suggestion is not acceptance. Real screens, real API, real Postgres.
-
-const professionalPassword = 'outra frase longa e segura';
 
 test.beforeEach(async () => {
   const client = await db();
@@ -44,39 +41,17 @@ async function invitedProfessional(
   kind: string,
 ): Promise<{ email: string; token: string; id: string }> {
   const email = `rx-${kind}-${Date.now()}@example.test`;
-  await inviteProfessional(request, email, 'Clara Lima', {
+  const token = await readyProfessional(request, email, 'Clara Lima', {
     kind, country: 'PT', authority: 'Ordem', registration: '99',
   });
-  const link = await lastLink(request, email, 'profissional/senha');
-  expect((await request.post(`${api}/v1/professional/password`, {
-    data: { token: link.split('#')[1], password: professionalPassword },
-  })).status()).toBe(204);
-  const started = await request.post(`${api}/v1/professional/auth/sign-in`, {
-    data: { email, password: professionalPassword },
-  });
-  const step = await started.json() as { ticket: string; secret: string };
-  const enrolled = await request.post(`${api}/v1/professional/auth/enroll`, {
-    data: { ticket: step.ticket, code: totp(step.secret) },
-  });
-  expect(enrolled.status(), await enrolled.text()).toBe(200);
-  const { token } = await enrolled.json() as { token: string };
   const support = await supportToken(request);
   const listed = await request.get(`${api}/v1/admin/professionals`, { headers: bearer(support) });
   const listedBody = await listed.json() as {
     professionals: { id: string; email: string }[];
   };
-  const found = listedBody.professionals.find((one) => one.email === email)!;
-  const { id } = found;
-  expect((await request.put(`${api}/v1/admin/professionals/${id}/decision`, {
-    headers: bearer(support),
-    data: {
-      status: 'approved',
-      checked: {
-        name: 'Clara Lima', council: 'Ordem', region: 'PT', registration: '99',
-      },
-    },
-  })).status()).toBe(200);
-  return { email, token, id };
+  const found = listedBody.professionals.find((one) => one.email === email);
+  if (!found) throw new Error(`Missing professional ${email}`);
+  return { email, token, id: found.id };
 }
 
 async function grantAccess(
@@ -113,9 +88,9 @@ test('025 suggestion stays unaccepted until the member accepts', async ({ page, 
   await page.goto('/hoje');
   await expect(page.getByTestId('prescription-today')).toContainText('Ainda não foi aceita');
   // 030/T-003 AC-004.1: changing appearance must leave the suggestion pending.
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Palette', exact: true }).selectOption('violet');
-  await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption('light');
+  await page.getByRole('button', { name: /^(Appearance|Aparência)$/u }).click();
+  await page.getByRole('combobox', { name: /^(Palette|Paleta)$/u }).selectOption('violet');
+  await page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u }).selectOption('light');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('prescription-today')).toContainText('Ainda não foi aceita');
   const afterOpen = await (await request.get(`${api}/v1/app/nutrition/diets`, {
@@ -212,10 +187,7 @@ test('025 operator invites a professional and public sign-up is refused', async 
   await inviteProfessional(request, email, 'Clara Lima', {
     kind: 'physician', country: 'PT', authority: 'Ordem', registration: '99',
   });
-  const link = await lastLink(request, email, 'profissional/senha');
-  expect((await request.post(`${api}/v1/professional/password`, {
-    data: { token: link.split('#')[1], password: professionalPassword },
-  })).status()).toBe(204);
+  await signUpMember(request, email);
   const listed = await request.get(`${api}/v1/admin/professionals`, { headers: bearer(token) });
   expect(listed.status()).toBe(200);
   const body = await listed.json() as { professionals: Record<string, unknown>[] };
@@ -272,16 +244,11 @@ test('025 each professional kind suggests and does not accept', async ({ request
   }, Promise.resolve());
 });
 
-/** The professional's first sign-in on the screen; answers the session token. */
-async function enroll(page: Page, email: string): Promise<string> {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
-  await page.getByLabel('6-digit code').fill(totp(secret));
-  const answer = page.waitForResponse((one) => one.url().endsWith('/v1/professional/auth/enroll'));
-  await page.getByRole('button', { name: 'Verify' }).click();
-  return (await (await answer).json() as { token: string }).token;
+/** Customer sign-in of the professional, then English chart copy (027, 032). */
+async function enroll(page: Page, email: string): Promise<void> {
+  await signInProfessionalUi(page, email);
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await page.goto('/pacientes');
 }
 
 type Protocol = { id: string; name: string; dose_mg: number; state: string };
@@ -525,27 +492,13 @@ test('025/AC-023.2 a professional names the substance on the screen and the memb
   test.setTimeout(180_000);
   const owner = await member(request, 'rx-named');
   const email = `rx-screen-${Date.now()}@example.test`;
-  await inviteProfessional(request, email, 'Clara Lima', {
+  const token = await readyProfessional(request, email, 'Clara Lima', {
     kind: 'physician', country: 'PT', authority: 'Ordem', registration: '99',
   });
-  const link = await lastLink(request, email, 'profissional/senha');
-  expect((await request.post(`${api}/v1/professional/password`, {
-    data: { token: link.split('#')[1], password: professionalPassword },
-  })).status()).toBe(204);
-  const client = await db();
-  try {
-    await client.query(
-      'UPDATE professional_accounts SET status = \'approved\' WHERE email = $1',
-      [email],
-    );
-  } finally {
-    await client.end();
-  }
 
   const desk = await (await browser.newContext()).newPage();
   try {
-    await desk.goto('/profissional/entrar');
-    const token = await enroll(desk, email);
+    await enroll(desk, email);
     const grantId = await grantAccess(request, owner.token, token);
     await desk.getByRole('button', { name: 'Refresh list' }).click();
     await desk.getByTestId(`person-${grantId}`).click();

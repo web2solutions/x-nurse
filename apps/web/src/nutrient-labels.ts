@@ -1,5 +1,7 @@
-/** Portuguese names for the food catalog keys (008/FR-001). The key stays the stored name. */
-export const nutrientLabels: Record<string, string> = {
+import { spoken } from './say';
+
+/** Names for the food catalog keys (008/FR-001). The key stays the stored name. */
+const nutrientSources: Record<string, string> = spoken({
   calories: 'Calorias',
   protein: 'Proteína',
   carbohydrate: 'Carboidrato',
@@ -40,7 +42,9 @@ export const nutrientLabels: Record<string, string> = {
   glycine: 'Glicina',
   arginine: 'Arginina',
   citrulline: 'Citrulina',
-};
+});
+
+export const nutrientLabels: Record<string, string> = spoken(nutrientSources);
 
 export function nutrientLabel(key: string): string {
   return nutrientLabels[key] ?? key;

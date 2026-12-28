@@ -15,6 +15,7 @@
         "@types/d3-scale": "4.0.9",
         "@types/d3-shape": "3.2.0",
         "@types/node": "26.6.11",
+        "@types/pg": "8.23.1",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "@typescript-eslint/eslint-plugin": "7.18.0",
@@ -115,11 +116,13 @@
       "version": "0.0.0",
       "dependencies": {
         "@x-nurse/contracts": "workspace:*",
+        "@x-nurse/i18n": "workspace:*",
         "@x-nurse/ui": "workspace:*",
         "lucide-react": "1.88.0",
         "next": "16.5.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
+        "server-only": "0.0.1",
       },
       "devDependencies": {
         "@tailwindcss/postcss": "4.3.5",
@@ -212,6 +215,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@x-nurse/contracts": "workspace:*",
+        "@x-nurse/i18n": "workspace:*",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "d3-scale": "^4.0.3",
@@ -1897,6 +1901,8 @@
     "sequelize-pool": ["sequelize-pool@7.1.0", "", {}, "sha512-G9c0qlIWQSK29pR/5U2JF5dDQeqqHRragoyahj/Nx4KOOQ3CPPfzxnfqFPCSB7x5UgjOgnZ61nSxz+fjDpRlJg=="],
 
     "serialize-javascript": ["serialize-javascript@7.1.4", "", {}, "sha512-FqlEuoTq/zRmA4Lg6aOqyH3lCHbUtCB0bmHCeFniX2GBdDqMJM3FwdvEhlE5Pim1dlt2FfBdVPmUNNiGhhKqpw=="],
+
+    "server-only": ["server-only@0.0.1", "", {}, "sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA=="],
 
     "set-function-length": ["set-function-length@1.2.2", "", { "dependencies": { "define-data-property": "1.1.4", "es-errors": "1.3.0", "function-bind": "1.1.2", "get-intrinsic": "1.3.0", "gopd": "1.2.0", "has-property-descriptors": "1.0.2" } }, "sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg=="],
 

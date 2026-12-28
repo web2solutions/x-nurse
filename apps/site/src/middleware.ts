@@ -1,9 +1,11 @@
+import { locales } from '@x-nurse/i18n';
 import { NextResponse, type NextRequest } from 'next/server';
+import SiteLocale from './lib/site-locale';
 
 /** Read on each call: the server sets it when it starts, not when the site is built. */
 const apiOrigin = () => process.env.API_ORIGIN?.trim() || 'http://127.0.0.1:8788';
 
-/** Drop encodings that fetch already decoded, and keep every Set-Cookie. */
+/** Drop encodings the platform already decoded, and keep every Set-Cookie. */
 function proxyHeaders(upstream: Headers): Headers {
   const headers = new Headers();
   upstream.forEach((value, key) => {
@@ -16,10 +18,8 @@ function proxyHeaders(upstream: Headers): Headers {
   return headers;
 }
 
-/** Browser calls stay on this host, and the API answers behind it (decision 0034, 035/FR-001). */
-export async function middleware(request: NextRequest) {
+async function proxyApi(request: NextRequest): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return NextResponse.next();
   const target = new URL(url.pathname + url.search, apiOrigin());
   const headers = new Headers(request.headers);
   headers.delete('host');
@@ -40,4 +40,79 @@ export async function middleware(request: NextRequest) {
   });
 }
 
-export const config = { matcher: ['/v1', '/v1/:path*'] };
+function skipLocale(pathname: string): boolean {
+  return pathname.startsWith('/_next')
+    || pathname.startsWith('/app')
+    || pathname.startsWith('/internal')
+    || pathname.startsWith('/p/')
+    // The structures have no words: one address serves both languages (039/FR-001).
+    || pathname.startsWith('/molecula/')
+    || pathname === '/pagina-ausente-idioma'
+    || pathname === '/robots.txt'
+    || pathname === '/sitemap.xml'
+    || [
+      '/entrar', '/criar-conta', '/confirmar', '/confirmar-exclusao',
+      '/esqueci-a-senha', '/recuperar-senha',
+    ].includes(pathname)
+    || pathname.includes('.');
+}
+
+/** Browser calls stay on this host. The API answers without a Vercel login (decision 0034). */
+export async function middleware(request: NextRequest) {
+  const url = new URL(request.url);
+  if (url.pathname === '/v1' || url.pathname.startsWith('/v1/')) {
+    return proxyApi(request);
+  }
+  const indexed = locales.find((one) => SiteLocale.searchIndex(one) === url.pathname);
+  if (indexed) {
+    const headers = new Headers(request.headers);
+    headers.set(SiteLocale.header, indexed);
+    return NextResponse.rewrite(new URL('/busca.json', request.url), { request: { headers } });
+  }
+  if (skipLocale(url.pathname)) {
+    // Share links stay unprefixed (012). Stamp the browser language so the page
+    // still follows 032/FR-005 instead of falling through to English.
+    const stamped = request.headers.get(SiteLocale.header);
+    if (stamped && SiteLocale.isLocale(stamped)) {
+      return NextResponse.next();
+    }
+    const headers = new Headers(request.headers);
+    headers.set(SiteLocale.header, SiteLocale.firstVisit(request.headers.get('accept-language')));
+    headers.set('x-site-path', url.pathname);
+    return NextResponse.next({ request: { headers } });
+  }
+  const locale = SiteLocale.localeOf(url.pathname);
+  if (locale) {
+    const rest = url.pathname.split('/').filter(Boolean).slice(1);
+    if (rest[0] === 'insumos' || (rest[0] === 'guide' && rest[1] === 'insumos')
+      || (rest[0] === 'guia' && rest[1] === 'insumos')) {
+      const target = new URL(SiteLocale.publicPath(locale, url.pathname) + url.search, request.url);
+      return NextResponse.redirect(target);
+    }
+  }
+  if (!locale) {
+    // Next.js runs middleware again on the rewritten filesystem path. The first
+    // pass already stamped the language; without this the public prefix loops.
+    const stamped = request.headers.get(SiteLocale.header);
+    if (stamped && SiteLocale.isLocale(stamped)) {
+      return NextResponse.next();
+    }
+    const first = url.pathname.split('/').filter(Boolean)[0] ?? '';
+    if (/^[a-z]{2}$/u.test(first) && first !== 'p') {
+      return NextResponse.rewrite(new URL('/pagina-ausente-idioma', request.url));
+    }
+    const chosen = SiteLocale.firstVisit(request.headers.get('accept-language'));
+    const target = new URL(SiteLocale.publicPath(chosen, url.pathname) + url.search, request.url);
+    return NextResponse.redirect(target);
+  }
+  const internal = SiteLocale.internalPath(url.pathname);
+  const rewritten = new URL(internal + url.search, request.url);
+  const headers = new Headers(request.headers);
+  headers.set(SiteLocale.header, locale);
+  headers.set('x-site-path', url.pathname);
+  return NextResponse.rewrite(rewritten, { request: { headers } });
+}
+
+export const config = {
+  matcher: ['/v1', '/v1/:path*', '/((?!_next/static|_next/image|favicon.ico).*)'],
+};

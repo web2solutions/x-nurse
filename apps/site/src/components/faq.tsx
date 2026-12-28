@@ -1,3 +1,5 @@
+import { siteSay } from '../lib/site-say';
+import { requestLocale } from '../lib/site-request-locale';
 /** Public FAQ (trust layer). Answers repeat only what the site already states elsewhere. */
 const items = [
   {
@@ -22,29 +24,35 @@ const items = [
   },
 ];
 
-export function Faq() {
+export async function Faq() {
+  const locale = await requestLocale();
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })),
+    mainEntity: items.map((i) => ({
+      '@type': 'Question',
+      name: siteSay(locale, i.q),
+      acceptedAnswer: { '@type': 'Answer', text: siteSay(locale, i.a) },
+    })),
   };
   return (
     <section aria-labelledby="faq-titulo" className="mx-auto mt-20 max-w-7xl px-4 lg:px-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
       <div className="max-w-2xl">
-        <p className="public-kicker">Perguntas frequentes</p>
-        <h2 id="faq-titulo" className="public-display mt-1 text-2xl font-semibold tracking-tight">Antes de começar</h2>
+        <p className="public-kicker">{siteSay(locale, 'Perguntas frequentes')}</p>
+        <h2 id="faq-titulo" className="public-display mt-1 text-2xl font-semibold tracking-tight">{siteSay(locale, 'Antes de começar')}</h2>
       </div>
       <div className="mt-6 grid gap-3 lg:grid-cols-2">
         {items.map((i) => (
           <details key={i.q} className="public-surface-hover group rounded-xl border border-border bg-card p-4 open:border-primary/30">
             <summary className="cursor-pointer list-none text-sm font-medium marker:hidden [&::-webkit-details-marker]:hidden">
               <span className="flex min-w-0 items-center justify-between gap-3">
-                <span className="min-w-0">{i.q}</span>
+                <span className="min-w-0">{siteSay(locale, i.q)}</span>
                 <span aria-hidden className="text-primary transition-transform group-open:rotate-45">+</span>
               </span>
             </summary>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{i.a}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{siteSay(locale, i.a)}</p>
           </details>
         ))}
       </div>

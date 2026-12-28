@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  api, db, foodSnapshotFile, importFoods, site,
+  api, db, foodSnapshotFile, importFoods, site, ptSite,
   withFoodCatalogWrite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
@@ -161,13 +161,13 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
   });
 
   await withLaunchState(true, async () => {
-    const oil = await request.get(`${site}/alimentos/${oilId}`);
+    const oil = await request.get(`${ptSite(site, '/alimentos')}/${oilId}`);
     expect(oil.status()).toBe(200);
     const oilHtml = await oil.text();
     expect(oilHtml).toContain('Persea americana');
     expect(oilHtml).not.toContain('NCBI Taxonomy 3435');
 
-    await page.goto(`${site}/alimentos/${oilId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${oilId}`);
     await expect(page.getByText('Persea americana')).toBeVisible();
 
     const juice = await request.get(`${api}/v1/public/alimentos/${juiceId}`);
@@ -178,11 +178,11 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
     };
     expect(juiceBody.scientificName).toBeNull();
     expect(juiceBody.ingredientScientificNames).toContain('Malus domestica');
-    await page.goto(`${site}/alimentos/${juiceId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${juiceId}`);
     await expect(page.getByTestId('food-ingredient-names')).toContainText('Malus domestica');
     await expect(page.locator('p.italic')).toHaveCount(0);
 
-    await page.goto(`${site}/alimentos/${soyId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${soyId}`);
     await expect(page.getByTestId('food-glycemic')).toHaveText('Índice glicêmico 34');
     const soyHtml = await page.content();
     expect(soyHtml).not.toContain('PMC2584181');
@@ -192,7 +192,7 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
     expect(colaPage.status()).toBe(200);
     const colaBody = await colaPage.json() as { glycemicIndex: number | null };
     expect(colaBody.glycemicIndex).toBeNull();
-    await page.goto(`${site}/alimentos/${colaId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${colaId}`);
     await expect(page.getByTestId('food-glycemic')).toHaveCount(0);
 
     const horseradishPage = await request.get(
@@ -205,7 +205,7 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
     };
     expect(horseradishBody.scientificName).toBeNull();
     expect(horseradishBody.ingredientScientificNames).toEqual(['Armoracia rusticana']);
-    await page.goto(`${site}/alimentos/${horseradishId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${horseradishId}`);
     await expect(page.getByTestId('food-ingredient-names'))
       .toContainText('Armoracia rusticana');
     await expect(page.locator('p.italic')).toHaveCount(0);
@@ -218,16 +218,16 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
       ingredientScientificNames: string[];
     };
     expect(mozzarellaBody.ingredientScientificNames).toEqual(['Bos taurus']);
-    await page.goto(`${site}/alimentos/${mozzarellaId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${mozzarellaId}`);
     await expect(page.getByTestId('food-ingredient-names').locator('li'))
       .toHaveCount(1);
 
-    const serenoa = await request.get(`${site}/suplementos/serenoa`);
+    const serenoa = await request.get(`${ptSite(site, '/suplementos')}/serenoa`);
     expect(serenoa.status()).toBe(200);
     const serenoaHtml = await serenoa.text();
     expect(serenoaHtml).toContain('Serenoa repens');
     expect(serenoaHtml).not.toContain('FOODON_03414202');
-    await page.goto(`${site}/suplementos/serenoa`);
+    await page.goto(`${ptSite(site, '/suplementos')}/serenoa`);
     await expect(page.getByText('Serenoa repens', { exact: true })).toBeVisible();
   });
 });

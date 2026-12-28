@@ -2,7 +2,8 @@ import {
   ApiFailure, type DiaryEntryView, type FoodMeasure, type FoodShelfView, type FoodView,
   type MealLogInput, type MealSlot, type NutritionDayView, type ShelfFood,
 } from '@x-nurse/contracts';
-import { formatNumber } from '../../format';
+import { FormatLocale, formatNumber } from '../../format';
+import { say } from '../../say';
 import { genericFailure, refusals, unitNames } from './copy';
 
 export type Macro = 'protein' | 'carbohydrate' | 'fat';
@@ -113,7 +114,7 @@ export function unitsOf(food: ShelfFood, measures: readonly FoodMeasure[]): Food
     ...(food.serving === null ? [] : [native(food.serving.unit, food.serving.grams)]),
     ...measures.map((measure) => ({
       id: `measure:${measure.id ?? measure.label}`,
-      label: `${measure.label} (${formatNumber(measure.grams, measure.grams % 1 === 0 ? 0 : 1)} g)`,
+      label: `${measure.label} (${formatNumber(measure.grams, measure.grams % 1 === 0 ? 0 : 1)}${say(' g)')}`,
       grams: measure.grams,
       native: null,
       other: false,
@@ -231,7 +232,7 @@ export function dayWithout(day: NutritionDayView, gone: ReadonlySet<string>): Nu
 /** What is left to the target, or by how much it was passed (014/FR-005). */
 export function leftText(left: number, unit: string, places: number): string {
   const amount = `${formatNumber(Math.abs(left), places)} ${unit}`;
-  return left < 0 ? `${amount} acima da meta` : `faltam ${amount}`;
+  return left < 0 ? `${amount} ${say('acima da meta')}` : `${say('faltam')} ${amount}`;
 }
 
 /** The meal the clock suggests; the member can always choose another. */
@@ -244,44 +245,44 @@ export function slotNow(hour = new Date().getHours()): MealSlot {
 
 /** Moves a calendar day written as YYYY-MM-DD. */
 export function shiftDay(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00Z`);
+  const date = new Date(`${day}${'T00:00:00Z'}`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
 
 export function dayText(day: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('pt-BR', { ...options, timeZone: 'UTC' })
-    .format(new Date(`${day}T00:00:00Z`));
+  return new Intl.DateTimeFormat(FormatLocale.tag(), { ...options, timeZone: 'UTC' })
+    .format(new Date(`${day}${'T00:00:00Z'}`));
 }
 
 /** "ontem", or the short date. */
 export function dayReference(day: string, open: string): string {
-  return day === shiftDay(open, -1) ? 'ontem' : dayText(day, { day: '2-digit', month: '2-digit' });
+  return day === shiftDay(open, -1) ? say('ontem') : dayText(day, { day: '2-digit', month: '2-digit' });
 }
 
 /** Says what went wrong and, for a meal, which food stopped it. */
 export function failureText(error: unknown, items: readonly { food: ShelfFood }[] = []): string {
   if (!(error instanceof ApiFailure)) {
-    return genericFailure;
+    return say(genericFailure);
   }
   if (error.code === 'retired_ingredient') {
-    return `${error.fields[0] ?? 'Um alimento'} saiu do catálogo, e a receita não foi copiada.`;
+    return `${error.fields[0] ?? say('Um alimento')} ${say('saiu do catálogo, e a receita não foi copiada.')}`;
   }
   const at = error.fields.find((field) => field.startsWith('items.'));
   const name = at === undefined ? undefined : items[Number(at.split('.')[1])]?.food.name;
   if (error.status === 404 && name !== undefined) {
-    return `${name} não está mais disponível. Remova-o para salvar os outros.`;
+    return `${name} ${say('não está mais disponível. Remova-o para salvar os outros.')}`;
   }
   const reason = error.fields.map((field) => refusals[field]).find((text) => text !== undefined);
   if (reason === undefined) {
-    return genericFailure;
+    return say(genericFailure);
   }
   return name === undefined ? reason : `${name}: ${reason}`;
 }
 
 export const sourcesOf = (entries: readonly DiaryEntryView[], macro: Macro) => entries
   .map((entry) => ({
-    id: entry.id, name: entry.foodName ?? 'Alimento', grams: entry.nutrients[macro] ?? 0,
+    id: entry.id, name: entry.foodName ?? say('Alimento'), grams: entry.nutrients[macro] ?? 0,
   }))
   .filter((source) => source.grams > 0)
   .sort((first, second) => second.grams - first.grams);

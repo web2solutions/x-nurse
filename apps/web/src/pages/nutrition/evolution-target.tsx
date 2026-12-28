@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { mealSlots, type EvolutionView, type MealSlot } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import { formatNumber } from '../../format';
+import { say, spokenTree } from '../../say';
 import { dayText, shiftDay } from './amounts';
 import {
   ColumnChart, DataTable, seriesColors, type Column,
@@ -16,13 +17,13 @@ import {
 
 type Metric = 'calories' | 'protein' | 'carbohydrate' | 'fat' | 'water';
 
-const metrics: readonly { id: Metric; label: string; unit: string }[] = [
+const metrics: readonly { id: Metric; label: string; unit: string }[] = spokenTree([
   { id: 'calories', label: 'Energia', unit: 'kcal' },
   { id: 'protein', label: macroNames.protein, unit: 'g' },
   { id: 'carbohydrate', label: macroNames.carbohydrate, unit: 'g' },
   { id: 'fat', label: macroNames.fat, unit: 'g' },
   { id: 'water', label: 'Água', unit: 'ml' },
-];
+]);
 
 const mean = (values: readonly number[]): number | null => (
   values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length
@@ -43,8 +44,8 @@ function Intake({
   const byWeek = !daily || grain === 'week';
   const { label, unit } = metrics.find(({ id }) => id === metric)!;
   const written = (value: number | null) => (value === null ? evolutionCopy.unlogged : `${formatNumber(value, 0)} ${unit}`);
-  const spoken = (when: string, value: number | null, target: number | null) => (
-    `${when}: ${written(value)}${value === null || target === null ? '' : ` de ${formatNumber(target, 0)} ${unit}`}`
+  const spokenValue = (when: string, value: number | null, target: number | null) => (
+    `${when}: ${written(value)}${value === null || target === null ? '' : ` ${say('de')} ${formatNumber(target, 0)} ${unit}`}`
   );
   const columns: Column[] = byWeek ? view.weeks.map((week) => {
     const days = view.days.filter(({ localDay }) => localDay >= week.from && localDay <= week.to);
@@ -54,14 +55,14 @@ function Intake({
       return day.intake === null || one === null || day.localDay >= view.today ? [] : [one];
     }));
     const value = metric === 'water' ? week.waterMl : week.mean?.[metric] ?? null;
-    const when = `${shortDay(week.from)} a ${shortDay(week.to)}`;
+    const when = `${shortDay(week.from)}${say(' a ')}${shortDay(week.to)}`;
     const count = metric === 'water' ? week.waterDays : week.days;
     return {
       key: week.from,
       label: shortDay(week.from),
       value,
       target,
-      spoken: `${spoken(when, value, target)}${value === null ? '' : `, média de ${count} ${count === 1 ? 'dia' : 'dias'}`}`,
+      spoken: `${spokenValue(when, value, target)}${value === null ? '' : `${say(', média de ')}${count} ${count === 1 ? say('dia') : say('dias')}`}`,
       chosen: chosen >= week.from && chosen <= week.to,
     };
   }) : view.days.map((day) => {
@@ -72,7 +73,7 @@ function Intake({
       label: shortDay(day.localDay),
       value,
       target,
-      spoken: spoken(dayText(day.localDay, { weekday: 'short', day: 'numeric', month: 'short' }), value, target),
+      spoken: spokenValue(dayText(day.localDay, { weekday: 'short', day: 'numeric', month: 'short' }), value, target),
       chosen: day.localDay === chosen,
       onChoose: () => onChoose(day.localDay),
     };
@@ -80,15 +81,15 @@ function Intake({
   const current = columns.find((column) => column.chosen);
   return (
     <Section
-      title={`${label} contra a meta`}
-      note={metric === 'water' ? 'A linha é a sua meta atual de água.' : 'A linha de cada coluna é a meta que valia naquele dia.'}
+      title={`${label}${say(' contra a meta')}`}
+      note={metric === 'water' ? say('A linha é a sua meta atual de água.') : say('A linha de cada coluna é a meta que valia naquele dia.')}
       testId="evolution-intake"
       actions={daily ? (
-        <Choice label="Agrupar por" name="grain" value={grain} onChange={setGrain} options={[{ id: 'day', label: 'Por dia' }, { id: 'week', label: 'Por semana' }]} />
-      ) : <span className="text-xs text-muted">Média por semana</span>}
+        <Choice label={say('Agrupar por')} name="grain" value={grain} onChange={setGrain} options={[{ id: 'day', label: say('Por dia') }, { id: 'week', label: say('Por semana') }]} />
+      ) : <span className="text-xs text-muted">{say('Média por semana')}</span>}
     >
-      <Choice label="O que comparar" name="metric" value={metric} onChange={setMetric} options={metrics} />
-      <p className="sr-only" data-testid="intake-chosen">{current?.spoken ?? 'O dia de hoje entra na semana quando terminar.'}</p>
+      <Choice label={say('O que comparar')} name="metric" value={metric} onChange={setMetric} options={metrics} />
+      <p className="sr-only" data-testid="intake-chosen">{current?.spoken ?? say('O dia de hoje entra na semana quando terminar.')}</p>
       <ColumnChart
         columns={columns}
         color={seriesColors[0]}
@@ -98,8 +99,8 @@ function Intake({
       <p className="text-xs text-muted">{evolutionCopy.gapRule}</p>
       <DataTable
         testId="intake-table"
-        caption={`${label} ${byWeek ? 'por semana' : 'por dia'}`}
-        head={[byWeek ? 'Semana' : 'Dia', `${label} (${unit})`, 'Meta']}
+        caption={`${label} ${byWeek ? say('por semana') : say('por dia')}`}
+        head={[byWeek ? say('Semana') : say('Dia'), `${label} (${unit})`, say('Meta')]}
         rows={columns.map((column) => [
           column.label,
           column.value === null ? evolutionCopy.unlogged : formatNumber(column.value, 0),
@@ -121,13 +122,13 @@ const statusStyle: Record<DayStatus, string> = {
 
 function Calendar({ view, chosen, onChoose }: PartProps) {
   // Columns are weeks that start on Monday, so the first one may begin with empty cells.
-  const weekday = (new Date(`${view.summary.from}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const weekday = (new Date(`${view.summary.from}${'T00:00:00Z'}`).getUTCDay() + 6) % 7;
   const long = view.days.length > 120;
   const states = (['inside', 'outside', 'open', 'logged', 'gap'] as const).map((status) => ({
     status, count: view.days.filter((day) => dayStatus(day, view.today) === status).length,
   }));
   return (
-    <Section title="Dias registrados" note={evolutionCopy.rangeRule} testId="evolution-calendar" actions={<DayTag day={chosen} />}>
+    <Section title={say('Dias registrados')} note={evolutionCopy.rangeRule} testId="evolution-calendar" actions={<DayTag day={chosen} />}>
       {/* A long range opens at its end, where the latest days are. */}
       <div
         className="overflow-x-auto pb-1"
@@ -178,17 +179,17 @@ function Pattern({ view }: { view: EvolutionView }) {
   const meals = [...view.meals].sort((a, b) => order(a.mealSlot) - order(b.mealSlot));
   const top = Math.max(1, ...view.meals.map(({ calories }) => calories));
   return (
-    <Section title="Seu padrão" note="Média de energia dos dias registrados." testId="evolution-pattern">
+    <Section title={say('Seu padrão')} note={say('Média de energia dos dias registrados.')} testId="evolution-pattern">
       {view.summary.intake.days === 0 ? (
         <Nothing>
           {view.days.some(({ intake }) => intake !== null)
-            ? 'O dia de hoje entra no seu padrão amanhã.'
-            : 'Registre refeições para ver o padrão da semana.'}
+            ? say('O dia de hoje entra no seu padrão amanhã.')
+            : say('Registre refeições para ver o padrão da semana.')}
         </Nothing>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-3">
-            <h3 className="text-sm font-medium">Por dia da semana</h3>
+            <h3 className="text-sm font-medium">{say('Por dia da semana')}</h3>
             <ColumnChart
               color={seriesColors[0]}
               format={(value) => formatNumber(value, 0)}
@@ -199,23 +200,23 @@ function Pattern({ view }: { view: EvolutionView }) {
                 target: null,
                 spoken: one.mean === null
                   ? `${weekdayNames[index]}: ${evolutionCopy.unlogged}`
-                  : `${weekdayNames[index]}: ${formatNumber(one.mean.calories, 0)} kcal, média de ${one.days} ${one.days === 1 ? 'dia' : 'dias'}`,
+                  : `${weekdayNames[index]}: ${formatNumber(one.mean.calories, 0)}${say(' kcal, média de ')}${one.days} ${one.days === 1 ? say('dia') : say('dias')}`,
               }))}
             />
             <DataTable
-              caption="Média por dia da semana"
-              head={['Dia', 'Energia (kcal)', 'Dias']}
+              caption={say('Média por dia da semana')}
+              head={[say('Dia'), say('Energia (kcal)'), say('Dias')]}
               rows={view.weekdays.map((one, index) => [weekdayNames[index]!, one.mean === null ? '—' : formatNumber(one.mean.calories, 0), String(one.days)])}
             />
           </div>
           <div className="space-y-3">
-            <h3 className="text-sm font-medium">Por refeição</h3>
+            <h3 className="text-sm font-medium">{say('Por refeição')}</h3>
             <ul className="space-y-3">
               {meals.map((meal) => (
                 <li key={meal.mealSlot ?? 'none'} className="text-sm">
                   <span className="flex justify-between gap-3">
-                    <span>{meal.mealSlot === null ? noMeal : mealNames[meal.mealSlot]}</span>
-                    <span className="text-muted tabular-nums">{`${formatNumber(meal.calories, 0)} kcal em ${meal.days} ${meal.days === 1 ? 'dia' : 'dias'}`}</span>
+                    <span>{meal.mealSlot === null ? say(noMeal) : mealNames[meal.mealSlot]}</span>
+                    <span className="text-muted tabular-nums">{`${formatNumber(meal.calories, 0)}${say(' kcal em ')}${meal.days} ${meal.days === 1 ? say('dia') : say('dias')}`}</span>
                   </span>
                   <span aria-hidden className="mt-1 block h-2 rounded-r" style={{ width: `${(meal.calories / top) * 100}%`, background: seriesColors[0] }} />
                 </li>

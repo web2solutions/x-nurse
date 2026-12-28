@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import type { ProductInput } from '@x-nurse/contracts';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { operatorSession } from './support';
 import { db, resetAttempts } from './training-support';
 
@@ -183,7 +183,7 @@ test('001/AC-051.1 AC-051.2 AC-051.3 AC-051.4 AC-031.1 the product record render
   const scenario = new CitationScenario(request);
   try {
     await scenario.publish();
-    const response = await page.goto(`${site}/peptideos/${scenario.slug}`);
+    const response = await page.goto(`${ptSite(site, '/peptideos')}/${scenario.slug}`);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
 

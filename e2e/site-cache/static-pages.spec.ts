@@ -38,19 +38,23 @@ async function changeInSecret(slug: string, text: string) {
   }
 }
 
-test('AC-001.1, AC-002.1, AC-004.2, AC-005.1 a publication makes its pages, which work with the site stopped', async ({ page, browser }) => {
+test('AC-001.1, AC-001.3, AC-002.1, AC-004.2, AC-005.1 a publication makes its pages, which work with the site stopped', async ({ page, browser }) => {
   test.setTimeout(300_000);
   const suffix = randomUUID().slice(0, 8);
-  const address = `/peptideos/e2e-peptide-${suffix}`;
+  const address = `/pt/peptides/e2e-peptide-${suffix}`;
   const name = `E2E Peptide ${suffix}`;
   const other = await publishProduct(page.request, facts);
   await signIn(page, createOperator('catalog editor'));
   await startProduct(page, suffix);
-  await publishSummary(page, 'Primeiro resumo em arquivo.', 1);
+  await publishSummary(page, 'Primeiro resumo em arquivo.');
   // The confirmation waited for the page, its list, and the index of the search.
   expect(await pageFile(address)).toContain('Primeiro resumo em arquivo.');
-  expect(await pageFile('/peptideos')).toContain(name);
-  expect(await pageFile('/busca.json')).toContain(name);
+  expect(await pageFile('/pt/peptides')).toContain(name);
+  expect(await pageFile('/pt/busca.json')).toContain(`"${address}"`);
+  // 032/FR-004: the other language is another file, with its own index.
+  const english = address.replace('/pt/', '/en/');
+  expect(await pageFile(english)).toContain('<html lang="en"');
+  expect(await pageFile('/en/busca.json')).toContain(`"${english}"`);
   expect(await pageFile('/sitemap.xml')).toContain(address);
 
   const visitor = await visitorOfFiles(browser);
@@ -59,7 +63,7 @@ test('AC-001.1, AC-002.1, AC-004.2, AC-005.1 a publication makes its pages, whic
 
   // The filters, the views, and their shared addresses are the work of the browser.
   const list = visitor.page.getByRole('region', { name: 'Resultados' });
-  await visitor.page.goto(`${site}/peptideos`);
+  await visitor.page.goto(`${site}/pt/peptides`);
   await expect(list.getByText(other.name).first()).toBeVisible();
   await visitor.page.getByRole('searchbox', { name: 'Buscar', exact: true })
     .or(visitor.page.locator('#busca')).first().fill(name);
@@ -76,19 +80,27 @@ test('AC-001.1, AC-002.1, AC-004.2, AC-005.1 a publication makes its pages, whic
   await visitor.page.goBack();
   await expect(list.getByRole('table')).toHaveCount(0);
 
-  await visitor.page.goto(`${site}/busca?q=${encodeURIComponent(name)}`);
+  await visitor.page.goto(`${site}/pt/search?q=${encodeURIComponent(name)}`);
   await visitor.page.getByRole('main').getByRole('link', { name: new RegExp(name, 'u') }).first().click();
   await expect(visitor.page).toHaveURL(`${site}${address}`);
+  // The same page in the other language, with the program stopped (AC-001.3).
+  await visitor.page.getByTestId('language-selector').getByRole('link', { name: 'EN' }).click();
+  await expect(visitor.page).toHaveURL(`${site}${english}`);
+  await expect(visitor.page.locator('html')).toHaveAttribute('lang', 'en');
+  await visitor.page.getByRole('searchbox', { name: 'Search the catalog' })
+    .or(visitor.page.getByRole('combobox', { name: 'Search the catalog' })).first().fill(name);
+  await expect(visitor.page.getByRole('option').filter({ hasText: name }).getByRole('link'))
+    .toHaveAttribute('href', english);
   expect(visitor.missing.filter((asked) => asked !== '/icon.svg')).toEqual([]);
 
   // A newer version replaces the file, and an archived item leaves no page.
-  await publishSummary(page, 'Segundo resumo em arquivo.', 2);
+  await publishSummary(page, 'Segundo resumo em arquivo.');
   expect(await pageFile(address)).toContain('Segundo resumo em arquivo.');
-  const gone = `/peptideos/${other.slug}`;
+  const gone = `/pt/peptides/${other.slug}`;
   expect(await pageFile(gone)).toContain(other.name);
   await other.archive();
   expect(await pageFile(gone)).toBeNull();
-  expect(await pageFile('/peptideos')).not.toContain(other.name);
+  expect(await pageFile('/pt/peptides')).not.toContain(other.name);
   expect((await page.request.get(`${site}${gone}`)).status()).toBe(404);
   expect((await productOf(page, other.slug)).status()).toBe(404);
   await visitor.close();
@@ -97,12 +109,23 @@ test('AC-001.1, AC-002.1, AC-004.2, AC-005.1 a publication makes its pages, whic
 test('AC-003.1, AC-006.1 the backoffice clears the cache and makes one page or all of them', async ({ page }) => {
   test.setTimeout(300_000);
   const { slug, name } = await publishProduct(page.request, facts);
-  const address = `/peptideos/${slug}`;
+  const address = `/pt/peptides/${slug}`;
   const summary = async () => JSON.stringify(await (await productOf(page, slug)).json());
   expect(await summary()).toContain('Resumo');
+  // A read never waits for a slow store: it answers from the database and leaves the store alone
+  // for some seconds (NFR-003). So the test first waits until Redis keeps the answer.
+  const redis = new RedisClient(redisUrl);
+  try {
+    await expect.poll(async () => {
+      await summary();
+      return (await redis.send('KEYS', [`*${slug}*`]) as string[]).length;
+    }, { timeout: 30_000 }).toBeGreaterThan(0);
+  } finally {
+    redis.close();
+  }
   await changeInSecret(slug, 'Gravado sem aviso.');
-  // The second answer comes from Redis, and does not know of the write.
-  expect(await summary()).not.toContain('Gravado sem aviso.');
+  // The kept answer comes from Redis, and does not know of the write.
+  await expect.poll(summary, { timeout: 30_000 }).not.toContain('Gravado sem aviso.');
 
   const email = createOperator('catalog editor');
   await signIn(page, email);
@@ -117,10 +140,10 @@ test('AC-003.1, AC-006.1 the backoffice clears the cache and makes one page or a
   await page.getByLabel('Endereço da página').fill('/nao-existe');
   await page.getByRole('button', { name: 'Gerar página' }).click();
   await expect(page.getByTestId('site-message')).toContainText('Este endereço não tem página.');
-  await page.getByLabel('Endereço da página').fill('/peptideos');
+  await page.getByLabel('Endereço da página').fill('/pt/peptides');
   await page.getByRole('button', { name: 'Gerar página' }).click();
-  await expect(page.getByTestId('site-message')).toHaveText('Página /peptideos gerada.');
-  expect(await pageFile('/peptideos')).toContain(name);
+  await expect(page.getByTestId('site-message')).toHaveText('Página /pt/peptides gerada.');
+  expect(await pageFile('/pt/peptides')).toContain(name);
 
   await page.getByRole('button', { name: 'Gerar tudo' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Gerar tudo' }).click();
@@ -136,7 +159,7 @@ test('AC-003.1, AC-006.1 the backoffice clears the cache and makes one page or a
          WHERE target LIKE 'site-pages:%' OR target = 'read-cache'`,
     );
     expect(rows.map(({ target }) => target)).toEqual(
-      expect.arrayContaining(['read-cache', 'site-pages:all', 'site-pages:/peptideos']),
+      expect.arrayContaining(['read-cache', 'site-pages:all', 'site-pages:/pt/peptides']),
     );
   } finally {
     await client.end();

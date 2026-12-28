@@ -20,14 +20,16 @@ import { MeasureBars } from '../measure-bars';
 import {
   bodyFatRow, formulaLabels, useToken,
 } from './nutrition-hooks';
+import { say, spoken } from '../say';
+import { FormatLocale } from '../format';
 
-const angleLabels: Record<PhotoAngle, string> = {
+const angleLabels: Record<PhotoAngle, string> = spoken({
   front: 'Frente',
   side: 'Lado',
   back: 'Costas',
-};
+});
 
-const refusals: Record<string, string> = {
+const refusals: Record<string, string> = spoken({
   owner_only: 'Somente o dono do grupo vê os registros dos outros membros.',
   weight_missing: 'Salve o peso do dia antes de anexar a foto.',
   file_too_large: 'A foto passa de 5 MB. Escolha um arquivo menor.',
@@ -35,23 +37,23 @@ const refusals: Record<string, string> = {
   validation_failed: 'Revise os campos.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
   not_found: 'O registro não existe mais.',
-};
+});
 
 const failure = (error: unknown) => (
-  refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.'
+  refusals[error instanceof ApiFailure ? error.code : ''] ?? say('Não foi possível concluir. Tente de novo.')
 );
 
 const localDate = (day: string) => day.split('-').reverse().join('/');
 
-const kg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`;
+const kg = (value: number) => `${value.toLocaleString(FormatLocale.tag(), { maximumFractionDigits: 2 })} kg`;
 
 type FlatPhoto = ProgressPhoto & { day: string };
 
-const measureLabels: Record<string, string> = {
+const measureLabels: Record<string, string> = spoken({
   waistCm: 'Cintura',
   neckCm: 'Pescoço',
   hipCm: 'Quadril',
-};
+});
 
 /** Measurements and body fat already stored for the account (011), shown under the 012
  * weight and photo module. Missing inputs stay named; nothing is filled in as zero. */
@@ -85,25 +87,25 @@ function NutritionProgress() {
       {measures.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>{`Medidas de ${measurement.data?.localDay ?? ''}`}</CardTitle>
+            <CardTitle>{`${say('Medidas de ')}${measurement.data?.localDay ?? ''}`}</CardTitle>
           </CardHeader>
           <CardContent>
-            <MeasureBars caption="Circunferências" items={measures} />
+            <MeasureBars caption={say('Circunferências')} items={measures} />
           </CardContent>
         </Card>
       ) : null}
       {fats.length > 0 ? (
         <Card>
-          <CardHeader><CardTitle>Gordura corporal</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{say('Gordura corporal')}</CardTitle></CardHeader>
           <CardContent>
-            <MeasureBars caption="Percentual por fórmula" items={fats} scale={100} />
+            <MeasureBars caption={say('Percentual por fórmula')} items={fats} scale={100} />
           </CardContent>
         </Card>
       ) : (
         <p className="text-sm text-subtle">
-          Nenhuma fórmula de gordura corporal tem os dados desta conta.
+          {say('Nenhuma fórmula de gordura corporal tem os dados desta conta.')}
           {' '}
-          <Link to="/nutricao/avaliacao?parte=medidas" className="underline">Medidas</Link>
+          <Link to="/nutricao/avaliacao?parte=medidas" className="underline">{say('Medidas')}</Link>
         </p>
       )}
     </>
@@ -121,7 +123,7 @@ const readFile = (file: File): Promise<string> => new Promise((resolve, reject) 
 function WeightChart({ records }: { records: WeightRecord[] }) {
   const ordered = [...records].sort((a, b) => a.day.localeCompare(b.day));
   if (ordered.length < 2) {
-    return <p className="text-sm text-muted">Salve pesos em dias diferentes para ver o gráfico.</p>;
+    return <p className="text-sm text-muted">{say('Salve pesos em dias diferentes para ver o gráfico.')}</p>;
   }
   const weights = ordered.map((record) => record.weightKg);
   const min = Math.min(...weights);
@@ -141,7 +143,7 @@ function WeightChart({ records }: { records: WeightRecord[] }) {
       viewBox={`0 0 ${width} ${height}`}
       className="w-full"
       role="img"
-      aria-label="Gráfico de peso"
+      aria-label={say('Gráfico de peso')}
       data-testid="weight-chart"
     >
       <text x={4} y={pad} className="fill-muted text-[10px]">{kg(max)}</text>
@@ -226,7 +228,7 @@ export function ProgressPage() {
       weightKg: Number(data.get('weightKg') ?? 0),
       note: String(data.get('note') ?? '') || null,
     }).then(async () => {
-      setNotice('Peso salvo.');
+      setNotice(say('Peso salvo.'));
       await load(memberId);
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -235,7 +237,7 @@ export function ProgressPage() {
     setError(null);
     setNotice(null);
     api.deleteWeight(token, day, memberId).then(async () => {
-      setNotice('Registro removido, com as fotos dele.');
+      setNotice(say('Registro removido, com as fotos dele.'));
       await load(memberId);
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -249,7 +251,7 @@ export function ProgressPage() {
     const data = new FormData(form);
     const file = data.get('file');
     if (!(file instanceof File) || file.size === 0) {
-      setError('Escolha o arquivo da foto.');
+      setError(say('Escolha o arquivo da foto.'));
       return;
     }
     setError(null);
@@ -265,7 +267,7 @@ export function ProgressPage() {
       }))
       .then(async () => {
         setPhotoDay(null);
-        setNotice('Foto anexada.');
+        setNotice(say('Foto anexada.'));
         await load(memberId);
       })
       .catch((problem: unknown) => setError(failure(problem)));
@@ -274,7 +276,7 @@ export function ProgressPage() {
   const removePhoto = (id: string) => {
     setError(null);
     api.deleteProgressPhoto(token, id).then(async () => {
-      setNotice('Foto removida.');
+      setNotice(say('Foto removida.'));
       await load(memberId);
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -286,7 +288,7 @@ export function ProgressPage() {
       return;
     }
     if (selected.length >= 4) {
-      setError('A comparação aceita de 2 a 4 fotos.');
+      setError(say('A comparação aceita de 2 a 4 fotos.'));
       return;
     }
     setSelected([...selected, id]);
@@ -294,7 +296,7 @@ export function ProgressPage() {
 
   const compare = () => {
     if (selected.length < 2 || selected.length > 4) {
-      setError('Selecione de 2 a 4 fotos para comparar.');
+      setError(say('Selecione de 2 a 4 fotos para comparar.'));
       return;
     }
     setError(null);
@@ -304,9 +306,9 @@ export function ProgressPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        title="Progresso"
-        description="Peso e fotos de evolução de cada membro do grupo."
-        actions={<Link to="/nutricao/evolucao" className={buttonVariants({ variant: 'outline' })}>Ver no Resultado</Link>}
+        title={say('Progresso')}
+        description={say('Peso e fotos de evolução de cada membro do grupo.')}
+        actions={<Link to="/nutricao/evolucao" className={buttonVariants({ variant: 'outline' })}>{say('Ver no Resultado')}</Link>}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>
@@ -315,7 +317,7 @@ export function ProgressPage() {
         <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p>
       ) : null}
       {members.length > 0 ? (
-        <Field label="Membro">
+        <Field label={say('Membro')}>
           {(id) => (
             <Choice id={id} value={memberId} onChange={pickMember}>
               {members.map((member) => (
@@ -326,20 +328,20 @@ export function ProgressPage() {
         </Field>
       ) : null}
       <Card>
-        <CardHeader><CardTitle>Peso</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Peso')}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           {records !== null && records.length === 0 ? (
             <ListEmpty
               variant="treino"
-              title="Nenhum registro ainda"
-              description="Salve o primeiro peso do membro para começar o acompanhamento."
+              title={say('Nenhum registro ainda')}
+              description={say('Salve o primeiro peso do membro para começar o acompanhamento.')}
               testId="progress-empty"
             />
           ) : null}
           {records !== null && records.length > 0 ? <WeightChart records={records} /> : null}
           <form key={weightDraft ? `${weightDraft.day}-${weightDraft.weight}` : 'new-weight'} onSubmit={saveWeight} className="grid gap-3 sm:grid-cols-4">
-            <Field label="Dia">{(id) => <DayField id={id} name="day" defaultValue={weightDraft?.day ?? ''} required />}</Field>
-            <Field label="Peso (kg)">
+            <Field label={say('Dia')}>{(id) => <DayField id={id} name="day" defaultValue={weightDraft?.day ?? ''} required />}</Field>
+            <Field label={say('Peso (kg)')}>
               {(id) => (
                 <Input
                   id={id}
@@ -353,14 +355,14 @@ export function ProgressPage() {
                 />
               )}
             </Field>
-            <Field label="Nota">{(id) => <Input id={id} name="note" maxLength={280} defaultValue={weightDraft?.note ?? ''} />}</Field>
-            <div className="flex items-end"><Button type="submit">Salvar peso</Button></div>
+            <Field label={say('Nota')}>{(id) => <Input id={id} name="note" maxLength={280} defaultValue={weightDraft?.note ?? ''} />}</Field>
+            <div className="flex items-end"><Button type="submit">{say('Salvar peso')}</Button></div>
           </form>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
-          <CardTitle>Registros</CardTitle>
+          <CardTitle>{say('Registros')}</CardTitle>
           <Button
             size="sm"
             variant="outline"
@@ -368,7 +370,7 @@ export function ProgressPage() {
             onClick={compare}
             data-testid="compare-open"
           >
-            {`Comparar (${selected.length})`}
+            {`${say('Comparar (')}${selected.length})`}
           </Button>
         </CardHeader>
         <CardContent>
@@ -380,7 +382,7 @@ export function ProgressPage() {
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {localDate(record.day)} · {kg(record.weightKg)}
                       <Badge variant="secondary">
-                        {`${record.photos.length} ${record.photos.length === 1 ? 'foto' : 'fotos'}`}
+                        {`${record.photos.length} ${record.photos.length === 1 ? say('foto') : say('fotos')}`}
                       </Badge>
                     </p>
                     {record.note ? <p className="text-xs text-muted">{record.note}</p> : null}
@@ -389,30 +391,30 @@ export function ProgressPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={`Alterar peso de ${localDate(record.day)}`}
+                      aria-label={`${say('Alterar peso de ')}${localDate(record.day)}`}
                       onClick={() => setWeightDraft({
                         day: record.day,
                         weight: String(record.weightKg),
                         note: record.note ?? '',
                       })}
                     >
-                      Alterar
+                      {say('Alterar')}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={`Anexar foto em ${localDate(record.day)}`}
+                      aria-label={`${say('Anexar foto em ')}${localDate(record.day)}`}
                       onClick={() => setPhotoDay(record.day)}
                     >
-                      Anexar foto
+                      {say('Anexar foto')}
                     </Button>
                     <Button
                       size="sm"
                       variant="destructive"
-                      aria-label={`Excluir peso de ${localDate(record.day)}`}
+                      aria-label={`${say('Excluir peso de ')}${localDate(record.day)}`}
                       onClick={() => removeRecord(record.day)}
                     >
-                      Excluir
+                      {say('Excluir')}
                     </Button>
                   </div>
                 </div>
@@ -426,11 +428,11 @@ export function ProgressPage() {
                             className="sr-only"
                             checked={selected.includes(photo.id)}
                             onChange={() => toggle(photo.id)}
-                            aria-label={`Comparar foto de ${localDate(record.day)} (${angleLabels[photo.angle]})`}
+                            aria-label={`${say('Comparar foto de ')}${localDate(record.day)} (${angleLabels[photo.angle]})`}
                           />
                           <img
                             src={photo.url}
-                            alt={`Foto de ${angleLabels[photo.angle]} em ${localDate(record.day)}`}
+                            alt={`${say('Foto de ')}${angleLabels[photo.angle]} ${say('em')} ${localDate(record.day)}`}
                             className={`aspect-square w-24 rounded-lg border object-cover ${
                               selected.includes(photo.id) ? 'border-primary ring-2 ring-primary' : 'border-border'
                             }`}
@@ -443,10 +445,10 @@ export function ProgressPage() {
                           size="sm"
                           variant="ghost"
                           className="mt-1 w-full"
-                          aria-label={`Remover foto ${angleLabels[photo.angle]} de ${localDate(record.day)}`}
+                          aria-label={`${say('Remover foto ')}${angleLabels[photo.angle]} ${say('de')} ${localDate(record.day)}`}
                           onClick={() => removePhoto(photo.id)}
                         >
-                          Remover
+                          {say('Remover')}
                         </Button>
                       </li>
                     ))}
@@ -462,25 +464,25 @@ export function ProgressPage() {
         <Dialog
           open
           onClose={() => setPhotoDay(null)}
-          title={`Foto de ${localDate(photoDay)}`}
-          description="A foto se liga ao peso do dia; o peso salvo não muda."
+          title={`${say('Foto de ')}${localDate(photoDay)}`}
+          description={say('A foto se liga ao peso do dia; o peso salvo não muda.')}
         >
           <form onSubmit={addPhoto} className="space-y-3">
-            <Field label="Ângulo">
+            <Field label={say('Ângulo')}>
               {(id) => (
                 <Choice id={id} name="angle" required defaultValue="">
-                  <option value="" disabled>Escolha</option>
-                  <option value="front">Frente</option>
-                  <option value="side">Lado</option>
-                  <option value="back">Costas</option>
+                  <option value="" disabled>{say('Escolha')}</option>
+                  <option value="front">{say('Frente')}</option>
+                  <option value="side">{say('Lado')}</option>
+                  <option value="back">{say('Costas')}</option>
                 </Choice>
               )}
             </Field>
-            <Field label="Arquivo (JPEG, PNG ou WebP, até 5 MB)">
+            <Field label={say('Arquivo (JPEG, PNG ou WebP, até 5 MB)')}>
               {(id) => <Input id={id} name="file" type="file" accept="image/jpeg,image/png,image/webp" required />}
             </Field>
-            <Field label="Nota">{(id) => <Input id={id} name="note" maxLength={280} />}</Field>
-            <Button type="submit">Anexar foto</Button>
+            <Field label={say('Nota')}>{(id) => <Input id={id} name="note" maxLength={280} />}</Field>
+            <Button type="submit">{say('Anexar foto')}</Button>
           </form>
         </Dialog>
       ) : null}
@@ -488,19 +490,19 @@ export function ProgressPage() {
         <Dialog
           open
           onClose={() => setComparing(false)}
-          title="Comparar fotos"
-          description="Lado a lado, com o dia e o ângulo de cada uma."
+          title={say('Comparar fotos')}
+          description={say('Lado a lado, com o dia e o ângulo de cada uma.')}
         >
           <div
             className="grid gap-3"
-            style={{ gridTemplateColumns: `repeat(${chosen.length}, minmax(0, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${chosen.length}${say(', minmax(0, 1fr))')}` }}
             data-testid="compare-grid"
           >
             {chosen.map((photo) => (
               <figure key={photo.id}>
                 <img
                   src={photo.url}
-                  alt={`Foto de ${angleLabels[photo.angle]} em ${localDate(photo.day)}`}
+                  alt={`${say('Foto de ')}${angleLabels[photo.angle]} ${say('em')} ${localDate(photo.day)}`}
                   className="w-full rounded-lg border border-border object-cover"
                 />
                 <figcaption className="mt-1 text-center text-xs text-muted">

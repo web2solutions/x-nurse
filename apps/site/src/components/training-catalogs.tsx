@@ -4,7 +4,9 @@ import { PageHeader, cn } from '@x-nurse/ui';
 import { PropArt } from '@x-nurse/ui/scenes';
 import type { PublicExerciseCatalog, PublicProgramCatalog } from '@x-nurse/contracts';
 import Link from './page-link';
+import { siteSay } from '../lib/site-say';
 import { domainGuides } from '../lib/domain-guides';
+import { requestLocale } from '../lib/site-request-locale';
 import {
   bodyExercises, bodyGroups, partId, type BodyExercise,
 } from '../lib/training-scenes';
@@ -39,18 +41,20 @@ type TrainingCatalogProps = {
 };
 
 /** The body map, then one shelf of exercises for each group of the body (005/FR-029). */
-function ExerciseList({ exercises }: { exercises: BodyExercise[] }) {
+async function ExerciseList({ exercises }: { exercises: BodyExercise[] }) {
+  const locale = await requestLocale();
+
   const { color } = domainGuides.exercise;
   const parts = bodyGroups(exercises);
   const mapped = parts.some(({ muscle }) => muscle);
   return (
     <>
-      <OpeningFrame kind="exercise" title={exercises.length === 1 ? 'Exercício' : 'Exercícios'} total={exercises.length} guide={mapped} overlap={false}>
+      <OpeningFrame kind="exercise" title={exercises.length === 1 ? siteSay(locale, 'Exercício') : siteSay(locale, 'Exercícios')} total={exercises.length} guide={mapped} overlap={false}>
         {mapped ? <BodyStage parts={parts} color={color} jump className="h-[min(60svh,34rem)] min-h-96" /> : null}
       </OpeningFrame>
       {parts.map(({ muscle, label, exercises: own }) => (
         <section key={label} id={partId(muscle)} className="mt-10 scroll-mt-24" aria-labelledby={`${partId(muscle)}-nome`}>
-          {mapped ? <h2 id={`${partId(muscle)}-nome`} className="public-display flex items-baseline gap-3 text-2xl sm:text-4xl">{label}<span className="text-lg text-[var(--domain)]">{own.length}</span></h2> : <h2 id={`${partId(muscle)}-nome`} className="sr-only">Todos</h2>}
+          {mapped ? <h2 id={`${partId(muscle)}-nome`} className="public-display flex items-baseline gap-3 text-2xl sm:text-4xl">{label}<span className="text-lg text-[var(--domain)]">{own.length}</span></h2> : <h2 id={`${partId(muscle)}-nome`} className="sr-only">{siteSay(locale, 'Todos')}</h2>}
           <ul className="mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {own.map((exercise) => (
               <li key={exercise.href}>
@@ -73,8 +77,9 @@ function ExerciseList({ exercises }: { exercises: BodyExercise[] }) {
 }
 
 /** Real public catalog navigation, rendered from the API on every request (007/FR-015). */
-export function TrainingCatalog(props: TrainingCatalogProps) {
+export async function TrainingCatalog(props: TrainingCatalogProps) {
   const { kind, catalog } = props;
+  const locale = await requestLocale();
   const copy = content[kind];
   const total = kind === 'exercises' ? catalog.exercises.length : catalog.programs.length;
   return (
@@ -85,7 +90,11 @@ export function TrainingCatalog(props: TrainingCatalogProps) {
     >
       {total === 0 ? (
         <>
-          <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} />
+          <PageHeader
+            eyebrow={siteSay(locale, copy.eyebrow)}
+            title={siteSay(locale, copy.title)}
+            description={siteSay(locale, copy.description)}
+          />
           <section
             className="mt-8 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center"
             data-testid={`empty-${kind}`}
@@ -93,12 +102,12 @@ export function TrainingCatalog(props: TrainingCatalogProps) {
             {kind === 'exercises'
               ? <Dumbbell className="mx-auto size-8 text-primary" aria-hidden />
               : <ListChecks className="mx-auto size-8 text-primary" aria-hidden />}
-            <h2 className="mt-4 text-lg font-semibold">{copy.emptyTitle}</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted">{copy.emptyText}</p>
+            <h2 className="mt-4 text-lg font-semibold">{siteSay(locale, copy.emptyTitle)}</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted">{siteSay(locale, copy.emptyText)}</p>
           </section>
         </>
       ) : null}
-      {total > 0 && kind === 'exercises' ? <ExerciseList exercises={bodyExercises(catalog)} /> : null}
+      {total > 0 && kind === 'exercises' ? <ExerciseList exercises={bodyExercises(catalog, locale)} /> : null}
       {total > 0 && kind === 'programs' ? <ProgramList programs={catalog.programs} /> : null}
     </main>
   );

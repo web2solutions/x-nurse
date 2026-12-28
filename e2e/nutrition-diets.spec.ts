@@ -12,6 +12,7 @@ import {
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, db, foodSnapshotFile, holdRecipeCatalog, importFoods, logWeight, member,
+  recipeCatalogLockTimeout,
   openLogger, openNutrition, readDay, resetAttempts, setProfile, shiftDay, signInMemberUi,
   skipDietFill, withFoodCatalogWrite,
 } from './nutrition-support';
@@ -125,20 +126,28 @@ test.describe.configure({ mode: 'serial' });
 
 let releaseCatalog: (() => Promise<void>) | null = null;
 
-test.beforeAll(async () => {
+// Playwright requires fixture destructuring; this hook uses no fixtures.
+// eslint-disable-next-line no-empty-pattern
+test.beforeAll(async ({}) => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(300_000);
-  releaseCatalog = await holdRecipeCatalog();
-  const names = new Set(recipes.flatMap((recipe) => (
-    recipe.items.map((item) => item.namePt)
-  )));
-  const rows = foods.filter((food) => names.has(food.namePt));
-  expect(rows.length).toBe(names.size);
-  await withFoodCatalogWrite(() => {
-    expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
-    expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
-    expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
-  });
+  const lockWait = recipeCatalogLockTimeout(300_000);
+  try {
+    releaseCatalog = await holdRecipeCatalog(lockWait.signal);
+    lockWait.cancel();
+    const names = new Set(recipes.flatMap((recipe) => (
+      recipe.items.map((item) => item.namePt)
+    )));
+    const rows = foods.filter((food) => names.has(food.namePt));
+    expect(rows.length).toBe(names.size);
+    await withFoodCatalogWrite(() => {
+      expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
+      expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
+      expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
+    });
+  } finally {
+    lockWait.cancel();
+  }
 });
 
 test.afterAll(async () => {
@@ -700,6 +709,7 @@ test('029/AC-032.2 a recipe with a food to avoid says so, there and in the plan,
     headers: bearer(a.token), data: { foodId: food!.foodId, ownFoodId: null, avoided: true },
   })).status()).toBe(204);
   await page.reload();
+  await expect(page.getByTestId('recipe-eat')).toBeEnabled();
   const notice = page.getByTestId('avoided-notice');
   await expect(notice).toHaveText(`Tem alimento que você evita: ${food!.foodName}.`);
   await expect(notice).not.toContainText(other!.foodName);
