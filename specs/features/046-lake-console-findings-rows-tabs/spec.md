@@ -20,7 +20,7 @@ The owner cannot decide one job at a time.
 
 - Findings open on Alimentos. Tradução is a second primary tab. Food findings of one origin are one list. Translation findings of one catalog family are one list.
 - Each finding row is one field. Named Aprovar and Rejeitar sit on that row. Multi-select applies the same action to a bounded set.
-- Linhas open on Tabela GI. Tabela CHO and Confronto are primary tabs. Each has one list per origin, typed columns, a locator identity, named actions, and the same multi-select.
+- Linhas open on Tabela de resposta glicémica. Tabela de contagem de carboidrato and Confronto are primary tabs. Each has one list per origin, typed columns, a locator identity, named actions, and the same multi-select. The list of one origin is never mixed with another; a request without that origin is refused.
 - Approving a compiled row decides that row’s pending sibling findings. It does not write the product database.
 - The panel no longer dumps a mixed pending table.
 
@@ -65,13 +65,13 @@ The owner cannot decide one job at a time.
 
 ### Scenario 4: compiled GI row
 
-1. The owner opens Linhas. Tabela GI is selected. CHO rows are not on that list.
+1. The owner opens Linhas. Tabela de resposta glicémica is selected. CHO rows are not on that list.
 2. Columns are GI fields. Carbohydrate of a counting table is not in the GI column.
 3. The owner approves the pending sibling findings of one row, confirms N, and those findings are decided.
 
 ### Scenario 5: CHO and confrontation
 
-1. The owner opens Tabela CHO. GI columns are absent.
+1. The owner opens Tabela de contagem de carboidrato. GI columns are absent.
 2. The owner opens Confronto. It is not stacked under the GI table. The food name is shown, not only the food id.
 
 ### Scenario 6: panel and reload
@@ -84,16 +84,16 @@ The owner cannot decide one job at a time.
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | Achados has two primary tabs: Alimentos and Tradução. The default is Alimentos. A food finding never appears on Tradução. A translation finding never appears on Alimentos. | Must |
-| FR-002 | Alimentos has one sub-tab per origin. The visible label is the host. The route uses an opaque key, not the hostname. An origin with zero pending findings still has a sub-tab. Default origin is the one with most pending findings; a tie is the visible name. | Must |
-| FR-003 | Tradução has one sub-tab per catalog family that already has translation findings. Families not present in the lake are not invented. | Must |
+| FR-002 | Alimentos has one sub-tab per origin, including a crawl host with zero findings. The visible label is the host. The route uses an opaque key, not the hostname. Default origin is the one with most pending findings; a tie is the visible name. `/findings` is not a mixed list: the grid is fetched only after an origin key is in the route, and the server refuses a food-finding list that has no origin, no food id, and no locator. | Must |
+| FR-003 | Tradução has one sub-tab per catalog family that already has translation findings. Families not present in the lake are not invented. The translation list is fetched only after a catalog family is in the route, and the server refuses a translation list without that family. | Must |
 | FR-004 | A findings row is one finding. The field column uses the Portuguese field name. It never labels scientific name, grams, carbohydrate, or load as glycemic index. | Must |
 | FR-005 | Each pending finding row has named **Aprovar este achado** and **Rejeitar este achado**. Approve is hidden when the glycemic index is outside 0–100, the export already confirms that field, the origin is a refused encyclopedia, or the finding is already decided. Reject always asks for a reason and confirmation. The click does not leave the list. | Must |
 | FR-006 | The owner can select the visible page (at most 50) and apply Aprovar seleccionados or Rejeitar seleccionados. Changing tab, origin, family, or filter clears the set. Changing page keeps ids still in the current filter. One confirm names N. One write decides each id with the same rules as a single decide. At most 50 ids per write. Mixed food and translation ids are refused. An empty reject reason is refused before the write. | Must |
-| FR-007 | Linhas has three primary tabs: Tabela GI, Tabela CHO, and Confronto. The default is Tabela GI. A CHO row never appears on Tabela GI. A GI row never appears on Tabela CHO. Confrontation is not stacked under the GI table. | Must |
-| FR-008 | Each Linhas tab has one sub-tab per origin, opaque key in the route, host as the visible label. GI columns are glycemic-response fields. CHO columns are household measure, carbohydrate, and calories. Confrontation columns name the food (source name when unmatched), the field, source value, export value, derived value, and result. | Must |
+| FR-007 | Linhas has three primary tabs: Tabela de resposta glicémica, Tabela de contagem de carboidrato, and Confronto. The default is Tabela de resposta glicémica. A CHO row never appears on Tabela de resposta glicémica. A GI row never appears on Tabela de contagem de carboidrato. Confrontation is not stacked under the glycemic-response table. Chrome does not abbreviate those table names. | Must |
+| FR-008 | Each Linhas tab has one sub-tab per origin, including a crawl host with zero rows. Opaque key in the route, host as the visible label. `/linhas/gi` is not a mixed list: the grid is fetched only after an origin key is in the route, and the server refuses rows or confrontation without a source. GI columns are glycemic-response fields. CHO columns are household measure, carbohydrate, and calories. Confrontation columns name the food (source name when unmatched), the field, source value, export value, derived value, and result. | Must |
 | FR-009 | A compiled row is identified by its locator. Named actions on that row decide its pending sibling findings: **Aprovar achados desta linha**, **Rejeitar achados desta linha**, and **Abrir achados desta linha**. The row itself has no decide state. Opening findings filters to that locator and origin. If resolving selected locators would exceed 50 findings, the console refuses before the write. | Must |
 | FR-010 | A confrontation row of a pending field has the same named approve, reject, and open actions as a finding row. | Must |
-| FR-011 | The panel replaces the mixed pending table with named open buttons and counts for food findings, translation findings, GI rows, and CHO rows. | Must |
+| FR-011 | The panel replaces the mixed pending table with named open buttons and counts for food findings, translation findings, glycemic-response rows, and carbohydrate-counting rows. Button labels use the full Portuguese table names, not GI or CHO. | Must |
 | FR-012 | Previous and next pending on the finding page stay inside the same tab logic: same origin for food, same catalog family for translation. The food page lists that food’s findings, every field, every origin, with the same row actions, and does not list translation. | Must |
 | FR-013 | Reloading a findings or rows tab URL restores that tab. The console does not show Entrar. Visible text stays Portuguese. Public artifacts have no host name. Writes still confirm. The product database is not written. | Must |
 
@@ -105,6 +105,9 @@ This spec amends 039/FR-031: the findings list is tabs and origin (or catalog fa
 - **AC-001.2** — Given the same lake, when the owner opens Tradução, then no crawl URL and no glycemic-index value treated as an index are visible.
 - **AC-002.1** — Given two origins with food findings, when the owner opens one origin sub-tab, then every visible row belongs to that origin.
 - **AC-002.2** — Given one food with three published fields on one origin, when that origin is open, then the list shows three rows and the field column distinguishes glycemic index from scientific name.
+- **AC-002.3** — Given two origins with food findings, when the owner opens Achados, then the first grid is one origin and the other origin’s food is absent until its sub-tab is selected.
+- **AC-002.4** — Given a food-finding list request with no source, no food id, and no locator, when it is sent, then the server refuses and returns no rows.
+- **AC-002.5** — Given a crawl host with no food finding, when Achados tabs load, then that host is still an origin sub-tab with pending 0.
 - **AC-003.1** — Given translation findings of one catalog family, when Tradução is open on that family, then only that family is listed.
 - **AC-004.1** — Given a scientific-name finding, when it appears on Alimentos, then the field column is the Portuguese scientific-name label, not glycemic index.
 - **AC-005.1** — Given a pending in-range food finding, when the owner clicks Aprovar este achado on the list and confirms, then the finding is approved and the list stays open.
@@ -113,12 +116,13 @@ This spec amends 039/FR-031: the findings list is tabs and origin (or catalog fa
 - **AC-006.1** — Given two pending in-range findings of the same origin, when the owner selects both, confirms Aprovar seleccionados, then both are approved and the selection bar disappears.
 - **AC-006.2** — Given a reject bulk with an empty reason, when the owner confirms, then the write does not happen and the findings stay pending.
 - **AC-006.3** — Given selected ids of both food and translation, when a bulk write is posted, then the server refuses and no finding changes.
-- **AC-007.1** — Given GI and CHO stored rows, when the owner opens Linhas, then Tabela GI is selected and no CHO row and no CHO/calorie column appear.
-- **AC-007.2** — Given the same lake, when the owner opens Tabela CHO, then no glycemic-index column and no GI row appear.
-- **AC-008.1** — Given stored rows of two origins, when one origin sub-tab is open on Tabela GI, then every visible row belongs to that origin and each row has a locator.
-- **AC-008.2** — Given a confrontation row, when Confronto is open, then the food name (or source food if unmatched) is shown, not only the food id, and confrontation is not listed under the GI table.
+- **AC-007.1** — Given GI and CHO stored rows, when the owner opens Linhas, then Tabela de resposta glicémica is selected and no CHO row and no CHO/calorie column appear.
+- **AC-007.2** — Given the same lake, when the owner opens Tabela de contagem de carboidrato, then no glycemic-index column and no GI row appear.
+- **AC-008.1** — Given stored rows of two origins, when one origin sub-tab is open on Tabela de resposta glicémica, then every visible row belongs to that origin and each row has a locator.
+- **AC-008.3** — Given a rows or confrontation request with no source, when it is sent, then the server refuses and returns no rows.
+- **AC-008.2** — Given a confrontation row, when Confronto is open, then the food name (or source food if unmatched) is shown, not only the food id, and confrontation is not listed under the glycemic-response table.
 - **AC-009.1** — Given a GI row with two pending sibling findings, when the owner confirms Aprovar achados desta linha for N=2, then those two findings are approved.
-- **AC-009.2** — Given two selected GI rows on Tabela GI, when the owner switches to Tabela CHO, then the selection is cleared.
+- **AC-009.2** — Given two selected GI rows on Tabela de resposta glicémica, when the owner switches to Tabela de contagem de carboidrato, then the selection is cleared.
 - **AC-010.1** — Given a confrontation row whose field is pending, when the owner uses Aprovar este achado on that row and confirms, then that finding is approved.
 - **AC-011.1** — Given pending food and translation findings, when the panel is open, then the mixed pending table is absent and named open buttons for those jobs are present.
 - **AC-012.1** — Given a pending food finding and a pending translation finding, when previous or next is used on the food finding, then the other job is not opened.
@@ -146,8 +150,8 @@ This spec amends 039/FR-031: the findings list is tabs and origin (or catalog fa
 | Origin | Public host of the source URL; labeled by host, keyed opaquely |
 | Alimentos | Food findings from public sources |
 | Tradução | Catalog translation findings |
-| Tabela GI | Stored `gi-table` rows |
-| Tabela CHO | Stored `cho-table` rows |
+| Tabela de resposta glicémica | Stored `gi-table` rows (console chrome; the kind name stays `gi-table`) |
+| Tabela de contagem de carboidrato | Stored `cho-table` rows (console chrome; the kind name stays `cho-table`) |
 | Confronto | One published field compared with the product export |
 
 ## 9. Health data and privacy
@@ -158,7 +162,9 @@ This spec amends 039/FR-031: the findings list is tabs and origin (or catalog fa
 
 ## 10. Edge cases and errors
 
-- An origin with zero pending findings stays as a sub-tab.
+- An origin with zero pending findings stays as a sub-tab, including a crawl host that has never written a finding.
+- A food-finding list without origin, food id, or locator is refused. A translation list without catalog family is refused. A rows or confrontation list without origin is refused.
+- `/findings` and `/linhas/gi` replace to the default origin; they are not mixed catalogs.
 - A compiled row with no pending siblings shows that it has none and still offers open.
 - An unmatched row does not invent a food id.
 - Bulk of mixed kinds is refused.
@@ -176,3 +182,4 @@ None. The owner named Tradução, per-source Alimentos sub-tabs, row actions, mu
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-28 | Created and approved by the owner's instruction to implement the plan | Cursor for Eduardo Almeida |
+| 2026-12-28 | Origin is a server rule; table names in full Portuguese; two-host proof (owner live 20/100) | Cursor for Eduardo Almeida |

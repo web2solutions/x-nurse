@@ -16,8 +16,8 @@ import { expect, test } from '@playwright/test';
 // 041/AC-008.1, AC-013.4, AC-013.6–7. Real console, real files, local loopback.
 // 042/AC-002.1–2, AC-009.1–2, AC-012.1, AC-015.1–2, AC-016.1, AC-017.1, AC-018.2, AC-019.1.
 // 045/AC-001.1–2, AC-005.1, AC-007.1.
-// 046/AC-001.1, AC-002.2, AC-004.1, AC-005.2, AC-006.1–2, AC-007.1,
-// AC-009.1–2, AC-011.1, AC-012.1, AC-013.1.
+// 046/AC-001.1, AC-002.1–3, AC-004.1, AC-005.2, AC-006.1–2, AC-007.1,
+// AC-008.1, AC-009.1–2, AC-011.1, AC-012.1, AC-013.1.
 
 const extractRoot = fileURLToPath(new URL('../../x-extract-cursor-443', import.meta.url));
 const nurseRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -183,11 +183,11 @@ function writeLakeFixture(): LakeFixture {
     throw new Error('local crawl fixture failed to bind');
   });
   const sourceUrl = 'http://127.0.0.1:18742/banana';
-  const carrotUrl = 'http://127.0.0.1:18742/carrot';
+  const carrotUrl = 'http://carrot.test/carrot';
   const laterUrl = 'http://127.0.0.1:18742/spinach';
   const peruUrl = 'http://127.0.0.1:18742/peru';
   const seeds = join(root, 'seeds');
-  writeFileSync(seeds, `${sourceUrl}\n${carrotUrl}\n`);
+  writeFileSync(seeds, `${sourceUrl}\nhttp://127.0.0.1:18742/carrot\n`);
   const run = join(root, 'run-1');
   mkdirSync(run);
   mkdirSync(join(root, 'collect'));
@@ -234,7 +234,7 @@ function writeLakeFixture(): LakeFixture {
   })}\n`);
   writeFileSync(join(run, 'findings.jsonl'), `${finding(findingId, '51')}\n${finding(rejectId, '52')}\n${JSON.stringify({
     finding_id: 'find-carrot-1',
-    food_id: 'food-banana',
+    food_id: 'food-carrot',
     field: 'glycemic_index',
     value: '47',
     span: 'glycemic index 47',
@@ -242,9 +242,9 @@ function writeLakeFixture(): LakeFixture {
     class: 'table',
     rank: 'table',
     locator: 'def',
-    food: 'Banana',
+    food: 'Cenoura',
     preparation: '',
-    source_food: 'Banana',
+    source_food: 'Cenoura',
     source_preparation: '',
     relevance: 'same-food-same-preparation',
     state: 'pending',
@@ -386,6 +386,14 @@ function writeLakeFixture(): LakeFixture {
     food_id: 'food-banana',
     span: 'siblings',
     locator: 'sib',
+  })}\n${JSON.stringify({
+    kind: 'gi-table',
+    source_food: 'Cenoura',
+    glycemic_index: '47',
+    matched: false,
+    food_id: 'food-carrot',
+    span: 'carrot',
+    locator: 'def',
   })}\n`);
   writeFileSync(join(run, 'confront.jsonl'), `${JSON.stringify({
     food_id: 'food-banana',
@@ -433,8 +441,8 @@ function writeLakeFixture(): LakeFixture {
   writeFileSync(join(incomplete, 'kind.json'), '{"kind":"crawl"}\n');
   writeFileSync(join(incomplete, 'gaps.jsonl'), '');
   writeFileSync(join(incomplete, 'findings.jsonl'), '');
-  writeFileSync(join(root, 'sources.jsonl'), `${JSON.stringify({ host: '127.0.0.1:18742', url: sourceUrl })}\n${JSON.stringify({ host: '127.0.0.1:18742', url: carrotUrl })}\n${JSON.stringify({ host: '127.0.0.1:18742', url: peruUrl })}\n`);
-  writeFileSync(join(root, 'source-class'), '127.0.0.1 table\nencyclopedia.test refuse\n');
+  writeFileSync(join(root, 'sources.jsonl'), `${JSON.stringify({ host: '127.0.0.1:18742', url: sourceUrl })}\n${JSON.stringify({ host: 'carrot.test', url: carrotUrl })}\n${JSON.stringify({ host: '127.0.0.1:18742', url: peruUrl })}\n`);
+  writeFileSync(join(root, 'source-class'), '127.0.0.1 table\ncarrot.test table\nencyclopedia.test refuse\n');
   const ui = spawnSync('bun', ['run', '--filter', '@x-nurse/lake-console', 'build'], {
     cwd: nurseRoot, encoding: 'utf8',
   });
@@ -1070,13 +1078,13 @@ test.describe('039 lake console', () => {
     await openConsole(page);
     await page.getByRole('link', { name: 'Linhas', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Linhas', exact: true, level: 1 })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Tabela GI/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /Tabela de resposta glicémica/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText(/Mostrando 1–50 de /).first()).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Banana, prata', exact: true })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Banana medida' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Próxima página' }).first().click();
     await expect(page.getByText(/Mostrando 51–/)).toBeVisible();
-    await page.getByRole('tab', { name: /Tabela CHO/ }).click();
+    await page.getByRole('tab', { name: /Tabela de contagem de carboidrato/ }).click();
     await expect(page.getByRole('cell', { name: 'Banana medida', exact: true })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Índice glicêmico' })).toHaveCount(0);
     await page.getByRole('tab', { name: /Confronto/ }).click();
@@ -1148,17 +1156,24 @@ test.describe('039 lake console', () => {
     await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
   });
 
-  test('046/AC-001.1 AC-002.2 AC-004.1 AC-005.2 findings tabs split jobs and fields', async ({ page }) => {
+  test('046/AC-001.1 AC-002.1 AC-002.2 AC-002.3 AC-004.1 AC-005.2 findings tabs split jobs and origins', async ({ page }) => {
     await openConsole(page);
     await page.getByRole('link', { name: 'Achados', exact: true }).click();
+    await expect(page).toHaveURL(/\/findings\/alimentos\//);
     await expect(page.getByRole('tab', { name: /Alimentos/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('fly fly fly')).toHaveCount(0);
+    await expect(page.getByRole('cell', { name: 'Cenoura', exact: true })).toHaveCount(0);
     await expect(page.getByRole('columnheader', { name: 'Campo' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Nome científico' }).first()).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Índice glicêmico' }).first()).toBeVisible();
     const outOfRange = page.getByRole('row').filter({ hasText: '138' });
     await expect(outOfRange.getByRole('button', { name: 'Aprovar este achado' })).toHaveCount(0);
+    await page.getByRole('tab', { name: /carrot\.test/ }).click();
+    await expect(page.getByRole('cell', { name: 'Cenoura', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Nome científico' })).toHaveCount(0);
     await page.getByRole('tab', { name: /Tradução/ }).click();
+    await expect(page).toHaveURL(/\/findings\/traducao\//);
+    await page.getByRole('tablist', { name: 'Famílias de catálogo' }).getByRole('tab', { name: /exercise/ }).click();
     await expect(page.getByText('fly fly fly')).toBeVisible();
     await expect(page.getByText(fixture.sourceUrl)).toHaveCount(0);
   });
@@ -1185,8 +1200,11 @@ test.describe('039 lake console', () => {
       has: page.getByRole('heading', { name: 'Achados pendentes', exact: true }),
     });
     await expect(pendingPanel.getByRole('table')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Abrir linhas da tabela de resposta glicémica/ })).toBeVisible();
     await page.getByRole('link', { name: 'Linhas', exact: true }).click();
-    await expect(page.getByRole('tab', { name: /Tabela GI/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page).toHaveURL(/\/linhas\/gi\//);
+    await expect(page.getByRole('tab', { name: /Tabela de resposta glicémica/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('cell', { name: 'Cenoura', exact: true })).toHaveCount(0);
     await expect(page.getByRole('cell', { name: 'Banana medida' })).toHaveCount(0);
     await page.getByLabel('Buscar linha').fill('Irmãos GI');
     const sibling = page.getByRole('row').filter({ hasText: 'Irmãos GI' });
@@ -1195,8 +1213,12 @@ test.describe('039 lake console', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Aprovar seleccionados' }).click();
     await expect(sibling.getByText('Sem achados pendentes')).toBeVisible({ timeout: 10_000 });
     await sibling.getByRole('checkbox').check();
-    await page.getByRole('tab', { name: /Tabela CHO/ }).click();
+    await page.getByRole('tab', { name: /Tabela de contagem de carboidrato/ }).click();
     await expect(page.getByRole('button', { name: 'Aprovar seleccionados' })).toHaveCount(0);
+    await page.getByRole('tab', { name: /Tabela de resposta glicémica/ }).click();
+    await page.getByRole('tab', { name: /carrot\.test/ }).click();
+    await expect(page.getByRole('cell', { name: 'Cenoura', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Banana, prata', exact: true })).toHaveCount(0);
   });
 
   test('046/AC-012.1 AC-013.1 previous stays in job and reload restores tab', async ({ page }) => {

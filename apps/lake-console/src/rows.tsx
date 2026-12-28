@@ -384,6 +384,7 @@ export function RowsView({
   onDecided: () => void;
 }) {
   const [tabs, setTabs] = useState<RowsTabs>({ gi: [], cho: [], confront: [] });
+  const [tabsState, setTabsState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [query, setQuery] = useState('');
   const [matched, setMatched] = useState('all');
   const [result, setResult] = useState('all');
@@ -401,8 +402,12 @@ export function RowsView({
   const lead = leadOf(work);
 
   useEffect(() => {
-    void api.rowsTabs().then(setTabs).catch((caught: unknown) => {
-      setError(caught instanceof Error ? caught.message : copy.emptyList);
+    void api.rowsTabs().then((next) => {
+      setTabs(next);
+      setTabsState('ready');
+    }).catch((caught: unknown) => {
+      setTabsState('error');
+      setError(caught instanceof Error ? errorOf(caught.message) : copy.emptyList);
     });
   }, [pendingCount, setError, work]);
 
@@ -413,19 +418,23 @@ export function RowsView({
   }, [originTabs, setRoute, sourceKey, work]);
 
   useEffect(() => {
+    if (sourceKey === undefined) {
+      setRows([]);
+      setRowTotal(0);
+      setConfront([]);
+      setConfrontTotal(0);
+      return;
+    }
     const offset = String(page * 50);
     if (work === 'confront') {
       const queryMap: Record<string, string> = {
-        offset, limit: '50', q: query, result,
+        offset, limit: '50', q: query, result, source: sourceKey,
       };
-      if (sourceKey !== undefined) {
-        queryMap.source = sourceKey;
-      }
       void api.confront(queryMap).then((paged) => {
         setConfront(paged.rows);
         setConfrontTotal(paged.total);
       }).catch((caught: unknown) => {
-        setError(caught instanceof Error ? caught.message : copy.emptyList);
+        setError(caught instanceof Error ? errorOf(caught.message) : copy.emptyList);
       });
       return;
     }
@@ -435,15 +444,13 @@ export function RowsView({
       q: query,
       matched: matched === 'all' ? '' : matched,
       kind: work === 'cho' ? 'cho-table' : 'gi-table',
+      source: sourceKey,
     };
-    if (sourceKey !== undefined) {
-      queryMap.source = sourceKey;
-    }
     void api.rows(queryMap).then((paged) => {
       setRows(paged.rows);
       setRowTotal(paged.total);
     }).catch((caught: unknown) => {
-      setError(caught instanceof Error ? caught.message : copy.emptyList);
+      setError(caught instanceof Error ? errorOf(caught.message) : copy.emptyList);
     });
   }, [matched, page, pendingCount, query, result, setError, sourceKey, work]);
 
@@ -505,7 +512,13 @@ export function RowsView({
     setSelected([]);
     setPage(0);
     setQuery('');
-    go(pathForWork(id), setRoute);
+    const nextTabs = originTabsOf(id, tabs);
+    const key = nextTabs[0]?.key;
+    if (key === undefined) {
+      go(pathForWork(id), setRoute);
+      return;
+    }
+    go(`${pathForWork(id)}/${key}`, setRoute);
   };
 
   return (
@@ -530,8 +543,11 @@ export function RowsView({
             setPage(0);
             go(`${pathForWork(work)}/${id}`, setRoute);
           }}
-          tabs={originTabs.map((tab) => ({ id: tab.key, label: `${tab.label} ${tab.total}` }))}
+          tabs={originTabs.map((tab) => ({ id: tab.key, label: `${tab.label} ${tab.pending_findings ?? tab.total}` }))}
         />
+      ) : null}
+      {tabsState === 'ready' && originTabs.length === 0 ? (
+        <p>{copy.noPublicSources}</p>
       ) : null}
       <Panel title={lead}>
         <div className="grid gap-3">
@@ -575,7 +591,10 @@ export function RowsView({
             onReject={openBulkReject}
             onClear={() => setSelected([])}
           />
-          {work === 'gi' ? (
+          {sourceKey === undefined ? (
+            <p>{copy.originRequiredRows}</p>
+          ) : null}
+          {sourceKey !== undefined && work === 'gi' ? (
             <GiTable
               rows={rowSlice.rows}
               selected={selected}
@@ -589,7 +608,7 @@ export function RowsView({
               sourceKey={sourceKey}
             />
           ) : null}
-          {work === 'cho' ? (
+          {sourceKey !== undefined && work === 'cho' ? (
             <ChoTable
               rows={rowSlice.rows}
               selected={selected}
@@ -603,7 +622,7 @@ export function RowsView({
               sourceKey={sourceKey}
             />
           ) : null}
-          {work === 'confront' ? (
+          {sourceKey !== undefined && work === 'confront' ? (
             <ConfrontTable
               rows={confrontSlice.rows}
               selected={selected}

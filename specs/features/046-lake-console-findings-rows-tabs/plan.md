@@ -34,13 +34,13 @@ Playwright drives the real console against the real lake fixture.
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
 | FR-001 | Findings tabs Alimentos / Tradução | Playwright AC-001.1–2 |
-| FR-002 | Origin sub-tabs; opaque `source` | Go + Playwright AC-002.1 |
+| FR-002 | Origin sub-tabs; opaque `source`; list 400 without origin | Go + Playwright AC-002.1 AC-002.3–5 |
 | FR-003 | Catalog-family sub-tabs | Playwright AC-003.1 |
 | FR-004 | `fieldLabel`; one finding per row | Playwright AC-002.2 AC-004.1 |
 | FR-005 | Row approve/reject; hide out-of-range | Playwright AC-005.1–3 |
 | FR-006 | Bulk POST; mixed kind 400 | Go + Playwright AC-006.1–3 |
-| FR-007 | Rows tabs GI / CHO / Confronto | Playwright AC-007.1–2 |
-| FR-008 | Typed columns; origin filter | Playwright AC-008.1–2 |
+| FR-007 | Rows tabs full Portuguese table names / Confronto | Playwright AC-007.1–2 |
+| FR-008 | Typed columns; origin filter; source required | Playwright AC-008.1–2 AC-008.3 |
 | FR-009 | Sibling bulk via locator pending ids | Playwright AC-009.1–2 |
 | FR-010 | Confront row actions | Playwright AC-010.1 |
 | FR-011 | Panel named buttons | Playwright AC-011.1 |
@@ -53,12 +53,12 @@ Unchanged lake files. Console DTOs add origin key (SHA-256 of the host, 16 hex c
 
 ## 5. Interfaces and contracts
 
-- `GET /api/findings?kind=gi|language&source=&catalog_family=&locator=&state=&q=` pages 50. Existing `family=` still filters language vs food for the food page.
-- `GET /api/findings/tabs` → `{ foods: [{ key, label, pending, total }], language: [{ family, pending, total }] }`.
+- `GET /api/findings?kind=gi|language&source=&catalog_family=&locator=&state=&q=` pages 50. `kind=gi` without `source`, `food`, or `locator` is 400. `kind=language` without `catalog_family` is 400. Existing `food=` is the food page (every origin of that food).
+- `GET /api/findings/tabs` → `{ foods: [{ key, label, pending, total }], language: [{ family, pending, total }] }`. Foods union crawl sources so a host with zero findings stays a tab.
 - `POST /api/findings/bulk` form: `csrf`, `confirm=yes`, `action`, `reason`, repeated `ids`. Limit 50. Mixed kind 400. Empty reject reason 400. Response `{ done, refused: [{ id, code }], missing }`.
 - `GET /api/findings/:id` includes `previous_id` and `next_id` in the same origin or catalog family.
-- `GET /api/rows?kind=gi-table|cho-table&source=` includes `locator`, `source_key`, `source_host`, `pending_ids`.
-- `GET /api/confront?source=` includes `source_food`, `food`, `source_key`, `finding_id`.
+- `GET /api/rows?kind=gi-table|cho-table&source=` includes `locator`, `source_key`, `source_host`, `pending_ids`. Missing `source` is 400.
+- `GET /api/confront?source=` includes `source_food`, `food`, `source_key`, `finding_id`. Missing `source` is 400.
 - `GET /api/rows/tabs` → `{ gi, cho, confront }` origin counts.
 - Routes: `/findings/alimentos/:sourceKey`, `/findings/traducao/:catalogFamily`, `/linhas/gi/:sourceKey`, `/linhas/cho/:sourceKey`, `/linhas/confronto/:sourceKey`. `/findings/:id` stays a finding when the first segment is not `alimentos` or `traducao`.
 
@@ -75,6 +75,9 @@ Loopback, CSRF, confirmation, owner operator of 045. Bulk is one process write. 
 | Treating a compiled row as one field | Sibling findings only; Playwright AC-009 |
 | Locator resolution over 50 findings | Refuse before POST |
 | Host in the URL | Opaque key |
+| Unscoped list GET | Server 400; client does not fetch until the route has a key |
+| Playwright one host | Second public host in the fixture |
+| Live UI newer than lake mux | Rebuild lake + embed in the same slice |
 | `glycemic_index ?? carbohydrate` | Typed columns by kind |
 | Checkbox on the finding page | Checkboxes only on lists |
 

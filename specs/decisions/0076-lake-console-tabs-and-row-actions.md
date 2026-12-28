@@ -12,9 +12,10 @@ The findings list mixed food fields with translation and labeled sibling 044 fie
 ## Decision
 
 - Achados: primary tabs Alimentos and Tradução; Alimentos sub-tabs per origin; Tradução sub-tabs per catalog family; one finding per row; named approve/reject; bulk of at most 50 ids with the same decide rules.
-- Linhas: primary tabs Tabela GI, Tabela CHO, and Confronto; sub-tabs per origin; typed columns; locator identity; row actions decide sibling findings, not the compiled row as a field.
-- Panel: named counts and open buttons instead of a mixed pending table.
+- Linhas: primary tabs Tabela de resposta glicémica, Tabela de contagem de carboidrato, and Confronto; sub-tabs per origin; typed columns; locator identity; row actions decide sibling findings, not the compiled row as a field. Chrome does not abbreviate those table names. Stored kind names stay `gi-table` and `cho-table`.
+- Panel: named counts and open buttons instead of a mixed pending table, using the same full Portuguese table names.
 - Origin keys in the URL are opaque. Hosts stay console labels. The product database is not written.
+- A food-finding list without origin, food id, or locator is refused. A translation list without catalog family is refused. A rows or confrontation list without origin is refused. `/findings` and `/linhas/gi` are not mixed catalogs.
 
 ## Consequences
 

@@ -64,6 +64,7 @@ export function FindingsView({
   locator?: string;
 }) {
   const [tabs, setTabs] = useState<FindingsTabs>({ foods: [], language: [] });
+  const [tabsState, setTabsState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [query, setQuery] = useState('');
   const [state, setState] = useState('all');
   const [page, setPage] = useState(0);
@@ -79,8 +80,12 @@ export function FindingsView({
   const languagePending = tabs.language.reduce((sum, tab) => sum + tab.pending, 0);
 
   useEffect(() => {
-    void api.findingsTabs().then(setTabs).catch((caught: unknown) => {
-      setError(caught instanceof Error ? caught.message : copy.emptyList);
+    void api.findingsTabs().then((next) => {
+      setTabs(next);
+      setTabsState('ready');
+    }).catch((caught: unknown) => {
+      setTabsState('error');
+      setError(caught instanceof Error ? errorOf(caught.message) : copy.emptyList);
     });
   }, [setError, snap.counts.pending, snap.encyclopedia_pending]);
 
@@ -94,6 +99,16 @@ export function FindingsView({
   }, [catalogFamily, setRoute, sourceKey, tabs, work]);
 
   useEffect(() => {
+    if (work === 'foods' && sourceKey === undefined && locator === undefined) {
+      setRows([]);
+      setTotal(0);
+      return;
+    }
+    if (work === 'language' && catalogFamily === undefined) {
+      setRows([]);
+      setTotal(0);
+      return;
+    }
     const offset = String(page * 50);
     const queryMap: Record<string, string> = {
       offset, limit: '50', q: query, state,
@@ -116,7 +131,7 @@ export function FindingsView({
       setRows(result.rows.map(emptyFinding));
       setTotal(result.total);
     }).catch((caught: unknown) => {
-      setError(caught instanceof Error ? caught.message : copy.emptyList);
+      setError(caught instanceof Error ? errorOf(caught.message) : copy.emptyList);
     });
   }, [
     catalogFamily, locator, page, query, setError, snap.counts.pending,
@@ -144,7 +159,15 @@ export function FindingsView({
     });
   };
 
-  const empty = work === 'foods' ? copy.emptySourceFindings : copy.emptyFamilyFindings;
+  const scoped = work === 'foods'
+    ? sourceKey !== undefined || locator !== undefined
+    : catalogFamily !== undefined;
+  let empty: string = copy.originRequired;
+  if (scoped && work === 'foods') {
+    empty = copy.emptySourceFindings;
+  } else if (scoped) {
+    empty = copy.emptyFamilyFindings;
+  }
   const lead = work === 'foods' ? copy.foodsLead : copy.translateLead;
 
   return (
@@ -157,13 +180,55 @@ export function FindingsView({
           setSelected([]);
           setPage(0);
           setQuery('');
-          go(id === 'foods' ? '/findings/alimentos' : '/findings/traducao', setRoute);
+          if (id === 'foods') {
+            const key = tabs.foods[0]?.key;
+            go(key === undefined ? '/findings/alimentos' : `/findings/alimentos/${key}`, setRoute);
+            return;
+          }
+          const family = tabs.language[0]?.family;
+          go(family === undefined ? '/findings/traducao' : `/findings/traducao/${family}`, setRoute);
         }}
         tabs={[
           { id: 'foods', label: `${copy.foodsTab} ${foodsPending}` },
           { id: 'language', label: `${copy.translateTab} ${languagePending}` },
         ]}
       />
+      {work === 'foods' && tabs.foods.length > 0 ? (
+        <Tabs
+          label={copy.originTabs}
+          value={sourceKey ?? tabs.foods[0]?.key ?? ''}
+          onChange={(id) => {
+            setSelected([]);
+            setPage(0);
+            go(`/findings/alimentos/${id}`, setRoute);
+          }}
+          tabs={tabs.foods.map((tab) => ({
+            id: tab.key,
+            label: `${tab.label} ${tab.pending}`,
+          }))}
+        />
+      ) : null}
+      {work === 'foods' && tabsState === 'ready' && tabs.foods.length === 0 ? (
+        <p>{copy.noPublicSources}</p>
+      ) : null}
+      {work === 'language' && tabs.language.length > 0 ? (
+        <Tabs
+          label={copy.catalogFamilyTabs}
+          value={catalogFamily ?? tabs.language[0]?.family ?? ''}
+          onChange={(id) => {
+            setSelected([]);
+            setPage(0);
+            go(`/findings/traducao/${id}`, setRoute);
+          }}
+          tabs={tabs.language.map((tab) => ({
+            id: tab.family,
+            label: `${familyName(tab.family)} ${tab.pending}`,
+          }))}
+        />
+      ) : null}
+      {work === 'language' && tabsState === 'ready' && tabs.language.length === 0 ? (
+        <p>{copy.noCatalogFamilies}</p>
+      ) : null}
       {work === 'foods' ? (
         <Panel title={copy.rejectEncyclopedia}>
           <p>{copy.rejectEncyclopediaLead}</p>
@@ -183,36 +248,6 @@ export function FindingsView({
             {copy.rejectEncyclopedia}
           </Button>
         </Panel>
-      ) : null}
-      {work === 'foods' && tabs.foods.length > 0 ? (
-        <Tabs
-          label={copy.originTabs}
-          value={sourceKey ?? tabs.foods[0]?.key ?? ''}
-          onChange={(id) => {
-            setSelected([]);
-            setPage(0);
-            go(`/findings/alimentos/${id}`, setRoute);
-          }}
-          tabs={tabs.foods.map((tab) => ({
-            id: tab.key,
-            label: `${tab.label} ${tab.pending}`,
-          }))}
-        />
-      ) : null}
-      {work === 'language' && tabs.language.length > 0 ? (
-        <Tabs
-          label={copy.catalogFamilyTabs}
-          value={catalogFamily ?? tabs.language[0]?.family ?? ''}
-          onChange={(id) => {
-            setSelected([]);
-            setPage(0);
-            go(`/findings/traducao/${id}`, setRoute);
-          }}
-          tabs={tabs.language.map((tab) => ({
-            id: tab.family,
-            label: `${familyName(tab.family)} ${tab.pending}`,
-          }))}
-        />
       ) : null}
       <Panel title={copy.findingsPanel}>
         <div className="grid gap-3">
