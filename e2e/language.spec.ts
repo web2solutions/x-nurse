@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import {
   api, bearer, db, memberToken, newEmail, readDay, resetAttempts, signUpMember,
 } from './nutrition-support';
@@ -244,4 +244,38 @@ test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, r
   await expect(page).toHaveURL(/\/en\/peptides/u);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await scan(page);
+});
+
+test('AC-006.1 compare, stack list, and training lists declare canonical and hreflang', async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const first = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: null,
+  });
+  const second = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: null,
+  });
+  try {
+    const pair = `${first.slug}-vs-${second.slug}`;
+    const pages = [
+      `/peptideos/comparar/${pair}`,
+      '/stacks',
+      '/exercicios',
+      '/programas',
+      '/guia/alimentos',
+    ];
+    await pages.reduce(async (previous, path) => {
+      await previous;
+      await page.goto(ptSite(site, path), { timeout: 60_000, waitUntil: 'domcontentloaded' });
+      const publicPath = ptPublicPath(path);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`${publicPath}$`, 'u'),
+      );
+      await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+      await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveCount(1);
+    }, Promise.resolve());
+  } finally {
+    await first.archive();
+    await second.archive();
+  }
 });

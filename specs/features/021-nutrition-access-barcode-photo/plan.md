@@ -43,17 +43,17 @@ which is already a draft, so saving follows the one rule of 014/FR-002.
 
 **Delivery 3.** A third audience beside the customer and the operator.
 
-- `ProfessionalAccounts` owns the registration, the password link, the check by an operator, and
-  the end of the account. `OperatorSignIn` is reused over the professional store with a second
-  factor that is always asked, so both audiences follow one set of sign-in rules.
+- `ProfessionalAccounts` owns the registration, the customer session of 032, the check by an
+  operator, and the end of the account. There is no separate professional password and no
+  professional second factor.
 - `NutritionGrants` owns what the member does: invite, confirm, change sections, renew, end, and
   read the history. The account always comes from the member's token.
 - `PostgresGrantedReadingStore` is the only way a professional reads. Each read is one transaction
   as the role `app_professional`: it checks the grant, writes the history row, and selects the
   section. A failed history row fails the read. The stores of the member are not reused, because
   they run as a role that can write.
-- The professional area is part of the customer app, outside the customer session, and keeps its
-  token in memory only. The check is one page of the backoffice.
+- The professional area is part of the customer app and uses the customer session of 032.
+  The check is one page of the backoffice.
 
 ## 3. Requirement coverage
 
@@ -118,8 +118,9 @@ older one of the same professional.
 - `/v1/app/nutrition/professionals` is the access of the member: list, invite, confirm, sections,
   period, and end. `/v1/app/nutrition/professional-reads` is the history. The bodies are strict, so
   a field that names another member is refused.
-- `/v1/professional/*` is the professional account: registration, password link, sign-in, second
-  factor, invitation, people, and one section of one person. No route writes nutrition.
+- `/v1/professional/*` is the professional registration on the customer session: invitation,
+  people, and one section of one person. Spec 033 adds the granted-section writes. The former
+  professional password and second-factor routes answer as refused.
 - `/v1/admin/professionals` lists the registrations; `decision` and `second-factor` change them.
 - What is not granted answers 404, the same as what does not exist.
 
@@ -129,8 +130,8 @@ older one of the same professional.
 - The camera starts only when the member asks and stops when the dialog closes. Frames stay in
   memory. The decoder is bundled with the app, and nothing is fetched from another host.
 - The deletion of nutrition data already removes `own_foods`.
-- The registration and the password link answer the same for any address, and a professional
-  token and a customer token do not open each other's routes.
+- The professional uses the customer session. The former professional password routes answer
+  as refused.
 - Tokens of invitations and links are stored as hashes and travel in the fragment of the URL.
 - The answer of a section is `no-store`. The export and the deletion include grants and history.
 
@@ -144,7 +145,7 @@ older one of the same professional.
 | A photo carries where it was taken | Drawn again in the browser, and stripped again on the server |
 | Two photos at once pass the limit | One conditional update takes the use |
 | The label of a product changes | The day of the label is on the screen, with Editar beside it |
-| A professional loses the phone | The support desk clears the second factor, with a reason and audit |
+| A professional loses the phone | The customer second-factor recovery of 002 applies |
 | An operator approves by mistake | Suspending stops every read at once |
 
 The other risks of deliveries 2 and 3 are in section 9 of the spec.

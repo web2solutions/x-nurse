@@ -853,3 +853,29 @@ test('NFR-003 clinic screens pass axe, keyboard, and 375 px', async ({ browser, 
   await expect(page.getByRole('heading', { name: /Attendance|Atendimento/u })).toBeVisible();
   await scan(page);
 });
+
+test('AC-016.1 a signed-in customer requests a professional registration', async ({ page, request }) => {
+  const owner = await member(request, 'clinic-request');
+  await signInMemberUi(page, owner.email);
+  await page.goto('/configuracoes');
+  await expect(page.getByTestId('professional-request')).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel(/Nome completo|Full name/u).fill('Pedido Clinic');
+  await page.getByLabel(/Tipo de profissional|Kind of professional/u).selectOption('nutritionist');
+  await page.getByLabel(/Autoridade|Credentialing authority/u).fill('CRN');
+  await page.getByLabel(/País|Country/u).fill('BR');
+  await page.getByLabel(/Número de registro|Registration number/u).fill('99887');
+  await page.getByRole('button', { name: /Pedir conta profissional|Request professional account/u }).click();
+  await expect(page.getByTestId('professional-status')).toContainText(/Under review|Em revisão/u, {
+    timeout: 20_000,
+  });
+  expect((await request.post(`${api}/v1/app/professional/request`, {
+    headers: bearer(owner.token),
+    data: {
+      name: 'Pedido Clinic',
+      kind: 'nutritionist',
+      council: 'CRN',
+      region: 'BR',
+      registration: '99887',
+    },
+  })).status()).toBe(409);
+});

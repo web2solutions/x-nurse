@@ -15,7 +15,7 @@
 | T-007 | Migration, store, contract, and routes of the meal photo | FR-013, FR-015 | T-006 | `postgres-meal-photo-store.test.ts`, `nutrition-routes.test.ts` |
 | T-008 | Notice, photo, and review in the logger | FR-010–FR-016, NFR-003 | T-007 | `e2e/nutrition-meal-photo.spec.ts` |
 | T-009 | Migration with the role, the grants, and the history | FR-022–FR-026, NFR-001 | T-008 | `postgres-granted-reading-store.test.ts` |
-| T-010 | Account, password link, second factor, and check by the operator | FR-020, FR-021 | T-009 | `professional-routes.test.ts` |
+| T-010 | Customer session, registration, and check by the operator | FR-020, FR-021 | T-009 | `professional-routes.test.ts` |
 | T-011 | Grants of the member and reads of the professional, with export and deletion | FR-022–FR-027, NFR-004 | T-009 | `postgres-granted-reading-store.test.ts`, `professional-routes.test.ts` |
 | T-012 | Page Acesso profissional of the member | FR-022, FR-023, FR-025, FR-026 | T-011 | `e2e/nutrition-professional.spec.ts` |
 | T-013 | Professional area | FR-020, FR-023, FR-024, FR-028, NFR-003 | T-010, T-011 | `e2e/nutrition-professional.spec.ts` |

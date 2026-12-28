@@ -182,7 +182,7 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await expect(pro.getByRole('tab')).toHaveCount(1);
   const id = pro.url().split('/').at(-1)!;
 
-  // AC-024.1 and AC-024.2: what was not granted answers as not found, and nothing can be written.
+  // AC-024.1 and AC-024.2: what was not granted answers as not found; a granted diary write stores.
   expect(await readSection(request, token, id, 'diary')).toBe(200);
   expect(await Promise.all(['assessment', 'plan', 'body', 'record', 'lab-results'].map((section) => (
     readSection(request, token, id, section)
@@ -193,10 +193,26 @@ test('021 a member opens the diary to a checked professional and ends it', async
   expect((await request.delete(`${api}/v1/app/nutrition/diary/${before[0]!.id}`, {
     headers: bearer(token),
   })).status()).toBe(404);
+  expect((await request.put(`${api}/v1/professional/people/${id}/assessment`, {
+    headers: bearer(token),
+    data: {
+      history: 'None', allergies: '', restrictions: '', routine: '', reason: 'Should refuse',
+    },
+  })).status()).toBe(404);
   expect((await request.put(`${api}/v1/professional/people/${id}/diary`, {
-    headers: bearer(token), data: {},
-  })).ok()).toBe(false);
-  expect((await readDay(request, owner.token)).entries).toEqual(before);
+    headers: bearer(token),
+    data: {
+      localDay: today,
+      mealSlot: 'dinner',
+      eatenAt: null,
+      items: [{
+        foodId: rice, ownFoodId: null, quantity: 80, unit: 'g',
+      }],
+    },
+  })).status()).toBe(201);
+  expect((await readDay(request, owner.token)).entries.some((entry) => (
+    entry.foodName?.includes('Arroz do acompanhamento') && entry.grams === 80
+  ))).toBe(true);
 
   // AC-026.1: the member sees who read what.
   await page.reload();

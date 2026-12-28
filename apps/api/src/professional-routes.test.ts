@@ -300,6 +300,23 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       .toBe(404);
     expect((await call('PUT', `/v1/professional/people/${id}/diary`, token, {})).status)
       .toBeGreaterThanOrEqual(400);
+    const foodId = '00000000-0000-4000-8000-000000000901';
+    await database.query(
+      `INSERT INTO foods (id, name_pt, name_en, category, retired, serving_unit, serving_size_grams)
+       VALUES (:foodId, 'Arroz da cobertura', 'Coverage rice', 'Grãos', false, 'g', 100)
+       ON CONFLICT (id) DO NOTHING`,
+      { replacements: { foodId } },
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    const diaryWrite = await call('PUT', `/v1/professional/people/${id}/diary`, token, {
+      localDay: today,
+      mealSlot: 'lunch',
+      eatenAt: null,
+      items: [{
+        foodId, ownFoodId: null, quantity: 100, unit: 'g',
+      }],
+    });
+    expect(diaryWrite.status).toBe(201);
 
     const sections = (values: string[]) => (
       call('PUT', `/v1/app/nutrition/professionals/${id}/sections`, member, { sections: values })
@@ -313,12 +330,66 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       )),
     );
     expect(opened).toEqual(['body', 'plan', 'record', 'assessment']);
+    expect((await call('PUT', `/v1/professional/people/${id}/diary`, token, {
+      localDay: today,
+      mealSlot: 'lunch',
+      eatenAt: null,
+      items: [{
+        foodId, ownFoodId: null, quantity: 80, unit: 'g',
+      }],
+    })).status).toBe(404);
+    expect((await call('PUT', `/v1/professional/people/${id}/plan`, token, {
+      localDay: today,
+      mealSlot: 'dinner',
+      items: [{ foodId, ownFoodId: null, grams: 90 }],
+    })).status).toBe(204);
+    expect((await call('PUT', `/v1/professional/people/${id}/record`, token, {
+      localDay: today,
+      hunger: 3,
+      energy: 4,
+      digestion: 3,
+      sleepHours: 7.5,
+      note: 'Coverage check-in',
+    })).status).toBe(204);
+    expect((await call('PUT', `/v1/professional/people/${id}/body`, token, {
+      localDay: today,
+      weightKg: 78.4,
+    })).status).toBe(204);
+    expect((await call('PUT', `/v1/professional/people/${id}/body`, token, {
+      localDay: today,
+      measurement: { values: { waistCm: 81 }, manualBodyFatPercent: 15 },
+    })).status).toBe(204);
+    expect((await call('PUT', `/v1/professional/people/${id}/body`, token, {
+      localDay: today,
+    })).status).toBe(400);
+    expect((await call('PUT', `/v1/professional/people/${id}/record`, token, {})).status).toBe(400);
+    expect((await call('PUT', `/v1/professional/people/${id}/assessment`, token, {})).status)
+      .toBe(400);
+    expect((await call('PUT', `/v1/professional/people/${id}/plan`, token, {
+      localDay: today,
+      mealSlot: 'lunch',
+      items: [{
+        foodId: '00000000-0000-4000-8000-000000000000', ownFoodId: null, grams: 90,
+      }],
+    })).status).toBe(404);
+    expect((await call('PUT', `/v1/professional/people/${id}/assessment`, token, {
+      history: 'None',
+      allergies: '',
+      restrictions: '',
+      routine: 'Walks',
+      reason: 'Coverage',
+    })).status).toBe(204);
+    expect((await call('PUT', `/v1/professional/people/${id}/plan`, token, {
+      localDay: '2020-01-01',
+      mealSlot: 'lunch',
+      items: [{ foodId, ownFoodId: null, grams: 90 }],
+    })).status).toBe(400);
 
     const copy = nutritionExportSchema.parse(
       await (await call('GET', '/v1/app/nutrition/export', member)).json(),
     );
     expect(copy.professionalAccess.grants).toHaveLength(1);
-    expect(copy.professionalAccess.reads.map((read) => read.section).sort())
+    expect([...new Set(copy.professionalAccess.reads.map((read) => read.section))].sort())
       .toEqual(['assessment', 'body', 'diary', 'plan', 'record']);
 
     expect((await decide('suspended', 'Registro cassado no conselho.')).status).toBe(200);
@@ -404,6 +475,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       country: 'BR',
       authority: 'CRN',
     };
+    expect((await call('POST', '/v1/app/professional/request', requester, {})).status).toBe(400);
     expect((await call('POST', '/v1/app/professional/request', undefined, body)).status).toBe(401);
     expect((await call('POST', '/v1/app/professional/request', requester, {
       ...body, kind: 'wizard',

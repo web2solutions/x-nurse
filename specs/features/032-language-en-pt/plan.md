@@ -16,7 +16,7 @@
 | V. Explicit uncertainty | Pass | Section 11 is empty |
 | VI. Health data is sensitive | Pass | Language switch rewrites no health record |
 | VII. Simplicity | Pass | Reuse `packages/i18n`; site language stays in the address |
-| VIII. Decisions are recorded | Pass | Decision 0048 |
+| VIII. Decisions are recorded | Pass | Decision 0061 |
 | IX. Public artifacts stay neutral | Pass | No external product is named |
 
 ## 2. Approach
@@ -66,7 +66,7 @@ The preference is not health data. The write requires the customer session. The 
 
 ## 8. Decisions
 
-- [0048](../../decisions/0048-bilingual-site-and-customer-area.md)
+- [0061](../../decisions/0061-bilingual-site-and-customer-area.md)
 
 ## 9. Rollout
 

@@ -90,6 +90,7 @@ An approved professional opens the dashboard, the patient list, and the patient 
 | FR-013 | Loading, empty, denied, and failure states of the dashboard, the list, the chart, and attendance are named. A failed write does not appear as a persisted success. | Must |
 | FR-014 | Illustrations and charts identify the measure and do not invent a health value. A drawing that repeats text already on the screen is hidden from assistive technology. | Must |
 | FR-015 | Fixed copy of these screens follows the language of the customer shell (032). | Must |
+| FR-016 | A signed-in customer may request a professional registration on that same account. The request stays pending until an operator decides (021/FR-021). A second request while one is pending is refused. Public sign-up stays refused (021/FR-020). | Must |
 
 ### Acceptance criteria
 
@@ -113,6 +114,7 @@ An approved professional opens the dashboard, the patient list, and the patient 
 - **AC-013.1** — Given a failed diary write, when the response arrives, then the chart shows the failure and the diary does not claim the new food.
 - **AC-014.1** — Given the body figure on the chart, when the page is read by assistive technology, then the measurements are available as text.
 - **AC-015.1** — Given the shell in English, when the dashboard opens, then its fixed copy is English; given Portuguese, then its fixed copy is Portuguese.
+- **AC-016.1** — Given a signed-in customer with no professional registration, when they send a request from settings, then the registration is pending; a second request is refused.
 
 ## 7. Non-functional requirements
 
@@ -155,7 +157,7 @@ An approved professional opens the dashboard, the patient list, and the patient 
 - The member and the professional may edit the same record. The last successful write is the stored value. The history names who wrote.
 - An empty granted section shows the illustrated empty state and, when writing is allowed, the form to add the first record.
 - Suspension closes the clinic and refuses writes (021/FR-021).
-- Reload keeps the customer session (032/FR-002, 021/FR-020).
+- Reload keeps the customer session (021/FR-020). Language restore is 032/FR-002. Changing the language does not sign the person out (032/FR-008).
 
 ## 11. Open questions
 
@@ -168,3 +170,4 @@ None. On 2026-12-25 the owner asked for rich visual authorship of the profession
 | 2026-12-25 | Created from the owner's visual audit of the professional dashboard and patients, and from the decision that the professional may write granted nutrition sections. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Approved by the owner with the word "sim". | Eduardo Almeida |
 | 2026-12-28 | Implemented. Playwright `e2e/professional-clinic.spec.ts` proves AC-001.1–AC-015.1 and NFR-003. Status Done. | Cursor for Eduardo Almeida |
+| 2026-12-28 | FR-016 and AC-016.1 state the signed-in customer request that the customer session of 032 needs, because public professional sign-up stays refused. | Grok Build for Eduardo Almeida |

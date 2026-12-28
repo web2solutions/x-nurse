@@ -2,6 +2,7 @@ import {
   afterAll, beforeAll, describe, expect, it,
 } from 'bun:test';
 import type { GrantSection, GrantedPerson } from '@x-nurse/application';
+import { DiaryEntry } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import { dryRunDatabase } from './dry-run-database';
 import HealthFieldVault from './health-field-vault';
@@ -194,6 +195,101 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     ))).toBe(true);
     expect((await grants.reads(memberA, 20)).map(({ section }) => section).sort())
       .toEqual(expect.arrayContaining(['body', 'plan']));
+    expect(await reading.appendDiary(professional, person, [])).toBe(false);
+    expect(await reading.appendDiary(professional, person, [DiaryEntry.restore({
+      memberId: memberA,
+      localDay: '2026-12-25',
+      foodId: null,
+      ownFoodId: null,
+      foodName: 'Arroz',
+      grams: 100,
+      nutrients: {
+        calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+      },
+      mealSlot: 'lunch',
+      eatenAt: '12:00',
+    })])).toBe(true);
+    expect(await reading.saveCheckIn(professional, person, {
+      localDay: '2026-12-25',
+      hunger: 3,
+      energy: 4,
+      digestion: 3,
+      sleepHours: 7.5,
+      note: 'Coverage check-in',
+    }, vault.seal(JSON.stringify({
+      hunger: 3, energy: 4, digestion: 3, sleepHours: 7.5, note: 'Coverage check-in',
+    })))).toBe(true);
+    expect(await reading.saveAssessment(professional, person, {
+      history: 'None',
+      allergies: '',
+      restrictions: '',
+      routine: 'Walks',
+      reason: 'Coverage',
+      updatedOn: '2026-12-25',
+    }, '2026-12-25', vault.seal(JSON.stringify({
+      history: 'None', allergies: '', restrictions: '', routine: 'Walks', reason: 'Coverage',
+    })))).toBe(true);
+    expect(await reading.saveBody(professional, person, '2026-12-26', null, {
+      values: { waistCm: 81, neckCm: null },
+      manualBodyFatPercent: 15,
+    })).toBe(true);
+    const measured = await reading.read(professional, person, 'body', {
+      from: '2026-12-26', to: '2026-12-26',
+    });
+    expect((measured as { measurements: { localDay: string }[] }).measurements)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ localDay: '2026-12-26' })]));
+    const closed = { ...person, memberId: memberB };
+    const entry = DiaryEntry.restore({
+      memberId: memberB,
+      localDay: '2026-12-25',
+      foodId: null,
+      ownFoodId: null,
+      foodName: 'Feijão',
+      grams: 80,
+      nutrients: {
+        calories: 100, protein: 7, carbohydrate: 18, fat: 0.5,
+      },
+      mealSlot: 'dinner',
+      eatenAt: null,
+    });
+    expect(await reading.appendDiary(professional, closed, [entry])).toBe(false);
+    expect(await reading.saveCheckIn(professional, closed, {
+      localDay: '2026-12-25',
+      hunger: 1,
+      energy: 1,
+      digestion: 1,
+      sleepHours: 6,
+      note: '',
+    }, vault.seal('{}'))).toBe(false);
+    expect(await reading.saveBody(professional, closed, '2026-12-26', 70, null)).toBe(false);
+    expect(await reading.saveAssessment(professional, closed, {
+      history: '',
+      allergies: '',
+      restrictions: '',
+      routine: '',
+      reason: '',
+      updatedOn: '2026-12-25',
+    }, '2026-12-25', vault.seal('{}'))).toBe(false);
+    expect(await reading.savePlan(professional, closed, '2026-12-25', 'lunch', [{
+      id: 'ffffffff-ffff-4fff-8fff-fffffffffff2',
+      foodId: null,
+      ownFoodId: null,
+      foodName: 'Feijão',
+      grams: 80,
+    }])).toBe(false);
+    await database.query(
+      `INSERT INTO plan_outcomes (account_id, local_day, meal_slot, outcome, entry_ids)
+       VALUES ('${memberA}', '2026-12-27', 'lunch', 'eaten', '[]')
+       ON CONFLICT DO NOTHING`,
+    );
+    await expect(reading.savePlan(professional, person, '2026-12-27', 'lunch', [{
+      id: 'ffffffff-ffff-4fff-8fff-fffffffffff3',
+      foodId: null,
+      ownFoodId: null,
+      foodName: 'Ovos',
+      grams: 90,
+    }])).rejects.toThrow('meal_closed');
+    await database.query(`DELETE FROM nutrition_assessments WHERE account_id = '${memberA}'`);
   });
 
   it('stops at the end, the expiry, and the suspension', async () => {

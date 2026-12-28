@@ -73,8 +73,8 @@ Authorization is the customer access credential plus approved registration plus 
 
 ## 8. Decisions
 
-- [0040](../../decisions/0040-professional-as-customer.md)
-- [0048](../../decisions/0048-bilingual-site-and-customer-area.md)
+- [0040](../../decisions/0040-prescription-acceptance-and-sealing.md)
+- [0061](../../decisions/0061-bilingual-site-and-customer-area.md)
 
 ## 9. Rollout
 
