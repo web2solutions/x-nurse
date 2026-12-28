@@ -25,7 +25,12 @@ const common: Piece[] = [
   ['lash', 'Cílios', 'eyelashes/eyelashes01', 'eyelashes01', 'eyelashes/eyelashes01/eyelashes01.png', 512],
 ];
 type Look = {
-  skin: string; pieces: Piece[]; cloth: Cloth; hairs: [string, Growth][];
+  skin: string;
+  normal?: string;
+  spec?: string;
+  pieces: Piece[];
+  cloth: Cloth;
+  hairs: [string, Growth][];
 };
 const shorts = (low: number, high: number): Cloth => (x, y) => (
   Math.min(y - low, high - y, 0.34 - Math.abs(x)));
@@ -36,7 +41,9 @@ const top: Cloth = (x, y, z) => {
 };
 const looks: Record<Sex, Look> = {
   men: {
-    skin: 'skins/young_caucasian_male/young_lightskinned_male_diffuse.png',
+    skin: 'skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png',
+    normal: 'skins/mindfront_skin_male_african_middleage/skin_male_african_middleage_NRM.png',
+    spec: 'skins/mindfront_skin_male_african_middleage/skin_male_african_middleage_SPEC.png',
     pieces: [...common,
       ['brow', 'Sobrancelhas', 'eyebrows/eyebrow001', 'eyebrow001', 'eyebrows/eyebrow001/eyebrow001.png', 512],
       ['hair', 'Cabelo', 'hair/short02', 'short02', 'hair/short02/short02_diffuse.png', 1024]],
@@ -174,7 +181,7 @@ export default async function main(
       .reduce(async (before, [tone, photo, side]) => {
         await before;
         const data = (await readFile(path.join(assets, photo))).toString('base64');
-        const packed = await page.evaluate(async ([own, wide]) => {
+        const packed = await page.evaluate(async ([own, wide, quality]) => {
           const image = new Image();
           image.src = `data:image/png;base64,${own}`;
           await image.decode();
@@ -184,12 +191,46 @@ export default async function main(
           const brush = canvas.getContext('2d')!;
           brush.imageSmoothingQuality = 'high';
           brush.drawImage(image, 0, 0, canvas.width, canvas.height);
-          return canvas.toDataURL('image/webp', 0.84);
-        }, [data, side] as const);
+          return canvas.toDataURL('image/webp', quality);
+        }, [data, side, tone === 'skin' && look.normal ? 0.92 : 0.84] as const);
         const file = Buffer.from(packed.split(',')[1]!, 'base64');
         await writeFile(path.join(target, `${start}-${tone}.webp`), file);
         process.stdout.write(`${start}-${tone}.webp: ${Math.round(file.length / 1024)} KB\n`);
       }, Promise.resolve());
+    if (look.normal && look.spec) {
+      const writeMap = async (name: string, photo: string, invert: boolean) => {
+        const data = (await readFile(path.join(assets, photo))).toString('base64');
+        const packed = await page.evaluate(async ([own, flip]) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${own}`;
+          await image.decode();
+          const canvas = Object.assign(document.createElement('canvas'), {
+            width: 2048, height: 2048,
+          });
+          const brush = canvas.getContext('2d')!;
+          brush.drawImage(image, 0, 0, 2048, 2048);
+          if (flip) {
+            const pixels = brush.getImageData(0, 0, 2048, 2048);
+            for (let at = 0; at < pixels.data.length; at += 4) {
+              const light = 0.2126 * pixels.data[at]!
+                + 0.7152 * pixels.data[at + 1]!
+                + 0.0722 * pixels.data[at + 2]!;
+              const rough = Math.round(255 - light);
+              pixels.data[at] = rough;
+              pixels.data[at + 1] = rough;
+              pixels.data[at + 2] = rough;
+            }
+            brush.putImageData(pixels, 0, 0);
+          }
+          return canvas.toDataURL('image/webp', 0.92);
+        }, [data, invert] as const);
+        const file = Buffer.from(packed.split(',')[1]!, 'base64');
+        await writeFile(path.join(target, `${start}-${name}.webp`), file);
+        process.stdout.write(`${start}-${name}.webp: ${Math.round(file.length / 1024)} KB\n`);
+      };
+      await writeMap('skin-normal', look.normal, false);
+      await writeMap('skin-rough', look.spec, true);
+    }
   } finally {
     await browser.close();
   }

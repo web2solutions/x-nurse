@@ -247,3 +247,12 @@ test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, r
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await scan(page);
 });
+
+test('032/FR-004, FR-007 the English preparation timer starts and pauses in English', async ({ page }) => {
+  await page.goto(`${site}/en/guide/reconstitution`);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+});

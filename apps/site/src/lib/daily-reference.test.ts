@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  coverage, dailyReference, densest, plotsOf, shareOf, trackTone,
+  dailyNeeds, dailyReference, densest, mainNeeds, mineralKeys, needLevel, plotsOf,
+  referenceProfile, shareOf,
+  vitaminKeys,
 } from './daily-reference';
 
 describe('daily reference', () => {
-  it('keeps the 19-to-30 column for iron, vitamin A, and fiber', () => {
-    expect(dailyReference.iron).toMatchObject({ male: 8, female: 18, unit: 'mg' });
-    expect(dailyReference.vitaminA).toMatchObject({ male: 900, female: 700, unit: 'µg' });
-    expect(dailyReference.fiber).toMatchObject({
-      male: 38,
-      female: 25,
-      unit: 'g',
-      kind: 'ai',
-    });
+  // daily-reference-drift.test.ts in packages/adapters compares the amounts with the domain.
+  it('has a reference for every vitamin and mineral it lists, and for nothing else', () => {
+    expect(Object.keys(dailyReference).sort()).toEqual([...vitaminKeys, ...mineralKeys].sort());
     expect(dailyReference.protein).toBeUndefined();
   });
 
@@ -22,7 +18,7 @@ describe('daily reference', () => {
     expect(shareOf(0, 15)).toBe(0);
   });
 
-  it('leaves a conflict out of the reading and ranks the rest by the higher reference', () => {
+  it('leaves a conflict out of the reading and ranks the rest by the reference', () => {
     const plots = plotsOf([
       {
         field: 'vitaminA',
@@ -36,18 +32,30 @@ describe('daily reference', () => {
     ]);
     expect(plots.find((plot) => plot.key === 'vitaminA')).toMatchObject({ conflict: true });
     expect(densest(plots).map((plot) => plot.key)).toEqual(['vitaminB12', 'vitaminC']);
-    const { vitaminB12: b12, vitaminC } = dailyReference;
-    if (!b12 || !vitaminC) {
-      throw new Error('missing reference');
-    }
-    expect(coverage(70, b12)).toBeGreaterThan(coverage(27, vitaminC));
   });
 
-  it('colors a track from where 100 g sits against both sexes', () => {
-    expect(trackTone(6, 8, 18)).toBe('under');
-    expect(trackTone(12, 8, 18)).toBe('between');
-    expect(trackTone(20, 8, 18)).toBe('over');
-    expect(trackTone(15, 15, 15)).toBe('meet');
-    expect(trackTone(0, 38, 25)).toBe('under');
+  it('colors a bar by how much of the day 100 g gives, and sodium on its own', () => {
+    const level = (percent: number | null, key = 'iron') => needLevel({ key, percent });
+    expect([null, 0, 4, 5, 19, 20, 99, 100, 400].map((percent) => level(percent)))
+      .toEqual(['none', 'low', 'low', 'some', 'some', 'high', 'high', 'full', 'full']);
+    expect(level(100, 'sodium')).toBe('over');
+    expect(level(99, 'sodium')).toBe('high');
+  });
+
+  it('says the sex and the age of the reference', () => {
+    expect(referenceProfile).toEqual([['Sexo', 'masculino'], ['Idade', '31 a 50 anos']]);
+  });
+
+  it('gives the day of each nutrient, and never reads a missing amount as zero', () => {
+    const [iron, calcium] = dailyNeeds(['iron', 'calcium', 'leucine'], { iron: 4 });
+    expect(iron).toMatchObject({ amount: 4, need: 8, percent: 50 });
+    expect(calcium).toMatchObject({ amount: null, percent: null });
+  });
+
+  it('summarizes what 100 g covers most, without sodium and fiber', () => {
+    const amounts = {
+      sodium: 9000, fiber: 90, iron: 14, zinc: 1.1, vitaminC: 50, calcium: 900, copper: 0,
+    };
+    expect(mainNeeds(amounts, 3).map(({ key }) => key)).toEqual(['iron', 'calcium', 'vitaminC']);
   });
 });

@@ -1,0 +1,326 @@
+import AxeBuilder from '@axe-core/playwright';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
+import { chooseFood } from './nutrition-support';
+import { origins } from './origins';
+import { publishProduct } from './support';
+import { db } from './training-support';
+
+// XNU-448 (005/AC-029.7 to AC-029.11): the opening of the peptide list searches, narrows by
+// purpose, route, and status, and focuses one peptide. Real screen, real API, real Postgres.
+
+const { site } = origins;
+test.describe.configure({ timeout: 180_000 });
+
+const wide = { width: 1280, height: 800 };
+const phone = { width: 390, height: 844 };
+const root = (page: Page) => page.getByTestId('peptide-board');
+const board = (page: Page, version: 'desktop' | 'phone' = 'desktop') => page.locator(`[data-board="${version}"]`);
+const places = (page: Page, version?: 'desktop' | 'phone') => board(page, version).getByRole('list', { name: 'Peptídeos', exact: true });
+const named = (page: Page, name: string) => places(page).getByRole('button', { name: new RegExp(name, 'u') });
+
+type Peptide = Awaited<ReturnType<typeof publishProduct>>;
+
+type Given = {
+  facts?: Omit<Parameters<typeof publishProduct>[1], 'sealedShelfDays' | 'reconstitutedShelfDays'>;
+  sequence?: string;
+  mechanism?: string;
+  benefits?: string;
+};
+
+async function publish(request: APIRequestContext, given: Given): Promise<Peptide> {
+  const product = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: 28, ...given.facts,
+  });
+  const client = await db();
+  try {
+    await client.query('UPDATE products SET guide = $1::jsonb WHERE slug = $2', [JSON.stringify({
+      scalars: given.sequence ? { aminoAcidSequence: given.sequence } : {},
+      texts: {
+        ...(given.mechanism ? { mechanism: { pt: given.mechanism, en: given.mechanism } } : {}),
+        ...(given.benefits ? { benefits: { pt: given.benefits, en: given.benefits } } : {}),
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: [],
+    }), product.slug]);
+  } finally {
+    await client.end();
+  }
+  return product;
+}
+
+/** Peptides that live as long as the test. */
+async function withPeptides(
+  request: APIRequestContext,
+  given: Given[],
+  run: (products: Peptide[]) => Promise<void>,
+) {
+  const products = await given.reduce<Promise<Peptide[]>>(async (chain, one) => (
+    [...await chain, await publish(request, one)]
+  ), Promise.resolve([]));
+  try {
+    await run(products);
+  } finally {
+    await Promise.all(products.map((product) => product.archive()));
+  }
+}
+
+/** One category, so a parallel E2E Vial cannot push these rows off the first page. */
+async function together(products: Peptide[]): Promise<string> {
+  const [first, ...rest] = products;
+  const category = `cat-${first!.slug.replace(/^e2e-/u, '')}`;
+  if (!rest.length) return category;
+  const client = await db();
+  try {
+    await client.query(
+      `UPDATE products SET category_id = (
+         SELECT category_id FROM products WHERE slug = $1
+       ) WHERE slug = ANY($2::text[])`,
+      [first!.slug, rest.map((one) => one.slug)],
+    );
+  } finally {
+    await client.end();
+  }
+  return category;
+}
+
+/** Puts a peptide of the opening in focus. A press made before React starts is lost. */
+async function focusPeptide(page: Page, name: string, version: 'desktop' | 'phone' = 'desktop') {
+  await expect(async () => {
+    if (await root(page).getAttribute('data-focused') === 'true') {
+      await expect(board(page, version)).toContainText(name, { timeout: 1_000 });
+      return;
+    }
+    await places(page, version).getByRole('button', { name: new RegExp(name, 'u') }).click({ timeout: 1_000 });
+    await board(page, version).getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
+    await expect(root(page)).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
+  }).toPass();
+}
+
+async function expectAccessible(page: Page) {
+  await (['dark', 'light'] as const).reduce(async (chain, mode) => {
+    await chain;
+    await page.evaluate(async (value) => {
+      document.documentElement.dataset.mode = value;
+      await new Promise(requestAnimationFrame);
+      await Promise.allSettled(document.getAnimations()
+        .filter((motion) => motion instanceof CSSTransition).map(({ finished }) => finished));
+    }, mode);
+    const { violations } = await new AxeBuilder({ page }).include('[data-list-opening]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(violations.map(({ id, nodes }) => ({
+      mode, id, targets: nodes.map(({ target, failureSummary }) => [target, failureSummary]),
+    }))).toEqual([]);
+  }, Promise.resolve());
+}
+
+test('005/AC-029.7 the search suggests a peptide with its purpose, focuses it, and finds the typed text', async ({ page, request }) => {
+  await withPeptides(request, [{}], async ([one]) => {
+    await page.goto(`${site}/pt/peptides?via=Nasal`);
+    const field = page.getByRole('search').getByRole('combobox', { name: 'Buscar peptídeo' });
+    await expect(async () => {
+      await field.fill('');
+      await field.pressSequentially(one!.name);
+      await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1, { timeout: 1_000 });
+    }).toPass();
+    await expect(page.getByRole('option')).toContainText('Categoria');
+    await field.press('ArrowDown');
+    await field.press('Enter');
+    // The filters leave this item out of the list, and stay as they were.
+    await expect(root(page)).toHaveAttribute('data-focused', 'true');
+    await expect(board(page)).toContainText(one!.name);
+    await expect(page).toHaveURL(new RegExp(`via=Nasal.*item=${one!.slug}`, 'u'));
+
+    await page.goto(`${site}/pt/peptides`);
+    await expect(async () => {
+      await field.fill(one!.name);
+      await field.press('Enter');
+      await expect(page).toHaveURL(/q=E2E/u, { timeout: 3_000 });
+    }).toPass();
+    await expect(places(page).getByRole('listitem')).toHaveCount(1);
+    await expect(named(page, one!.name)).toBeVisible();
+    await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
+  });
+});
+
+test('005/AC-029.8 each option says how many peptides its click lists, and a filter with no choice is shown', async ({ page, request, browser }) => {
+  await withPeptides(request, [
+    { facts: { primaryRoute: 'oral', evidenceGrade: 'A' } },
+    { facts: { primaryRoute: 'nasal', evidenceGrade: 'B' } },
+  ], async ([oral, nasal]) => {
+    await page.goto(`${site}/pt/peptides?categoria=cat-${oral!.slug.replace('e2e-', '')}`);
+    await expect(places(page).getByRole('listitem')).toHaveCount(1);
+    await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
+    await expect(page.locator('[data-controls="desktop"] nav[aria-label="Objetivo"] a[aria-current="page"]'))
+      .toContainText('1');
+    await expect(named(page, oral!.name)).toBeVisible();
+    const category = await together([oral!, nasal!]);
+
+    await page.goto(`${site}/pt/peptides`);
+    const route = page.getByRole('combobox', { name: /^Via/u });
+    await expect(async () => {
+      if (await route.getAttribute('aria-expanded') !== 'true') await route.click({ timeout: 1_000 });
+      await expect(page.getByRole('option', { name: /^Oral/u })).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    const said = Number(/(\d+)$/u.exec(await page.getByRole('option', { name: /^Oral/u }).innerText())?.[1]);
+    await page.keyboard.press('Escape');
+    await chooseFood(page, 'Via', /^Oral/u, /via=Oral/u);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(String(said));
+    await expect(page.getByRole('region', { name: 'Resultados' })).toContainText(`${said} `);
+
+    await page.goto(`${site}/pt/peptides?categoria=${category}&evidencia=B`);
+    await expect(named(page, nasal!.name)).toBeVisible();
+    await expect(named(page, oral!.name)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Remover filtro: Evidência B' }).click();
+    await expect(page).not.toHaveURL(/evidencia/u);
+    await expect(named(page, oral!.name)).toBeVisible();
+
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const plain = await context.newPage();
+      await plain.goto(`${site}/pt/peptides?categoria=${category}`);
+      const filters = plain.locator('[data-controls="desktop"]').getByRole('form', { name: 'Via e situação' });
+      await filters.locator('select[name="via"]').selectOption('Nasal');
+      const [response] = await Promise.all([
+        plain.waitForNavigation(),
+        filters.getByRole('button', { name: 'Aplicar' }).click(),
+      ]);
+      expect(response?.headers()['cache-control']).toContain('no-store');
+      await expect(plain).toHaveURL(new RegExp(`categoria=${category}`, 'u'));
+      await expect(named(plain, nasal!.name)).toBeVisible();
+      await expect(named(plain, oral!.name)).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test('005/AC-029.9, AC-029.10 a peptide goes in focus with its facts, changes, and gives the list back', async ({ page, request }) => {
+  await withPeptides(request, [
+    {
+      facts: { halfLife: '2-3 hours', vialSize: '10 mg per vial', primaryRoute: 'subcutaneous' },
+      sequence: 'Gly-His-Lys',
+      mechanism: 'Liga ao receptor de teste.',
+    },
+    { facts: { halfLife: '15.2 minutes (rats, IV)' } },
+  ], async ([drawn, silent]) => {
+    await page.setViewportSize(wide);
+    const asked: string[] = [];
+    page.on('request', (sent) => {
+      const slug = /\/(?:peptides|peptideos)\/texto\/([\w-]+)$/u.exec(sent.url())?.[1];
+      if (slug && sent.resourceType() === 'fetch') asked.push(slug);
+    });
+    const category = await together([drawn!, silent!]);
+    await page.goto(`${site}/pt/peptides?categoria=${category}`);
+    const row = (one: Peptide) => places(page).getByRole('listitem').filter({ hasText: one.name });
+    await expect(row(drawn!)).toContainText('2–3 h');
+    await expect(row(drawn!).locator('[style*="width"]')).toHaveCount(1);
+    await expect(row(silent!)).toContainText('15,2 min (em ratos, intravenosa)');
+    await expect(row(silent!).locator('[style*="width"]')).toHaveCount(0);
+    // The opening shows the published reading of the peptide in front, and asks for that text only.
+    const front = await board(page).locator('[data-front]').getAttribute('data-front');
+    expect(front).toBeTruthy();
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    expect(asked.every((slug) => slug === front)).toBe(true);
+
+    await focusPeptide(page, drawn!.name);
+    await expect(page).toHaveURL(new RegExp(`/pt/peptides\\?.*item=${drawn!.slug}$`, 'u'));
+    await expect(places(page)).toHaveCount(0);
+    const panel = board(page).getByTestId('item-panel');
+    await expect(panel).toContainText('10 mg');
+    await expect(panel).toContainText('Dura 28 dias');
+    await expect(panel).toContainText('3 aminoácidos');
+    await expect(panel).toContainText('Liga ao receptor de teste.', { timeout: 45_000 });
+    await expect(board(page).getByLabel(/com a corrente de 3 aminoácidos/u).first()).toBeVisible();
+
+    await board(page).getByRole('group', { name: 'Peptídeos da lista' }).getByRole('button', { name: silent!.name }).click();
+    await expect(panel).toContainText('15,2 min (em ratos, intravenosa)');
+    await expect(panel).not.toContainText('aminoácidos');
+    // The address holds each step, and a text seen before is not asked for again.
+    await page.goBack();
+    await expect(panel).toContainText('Liga ao receptor de teste.');
+    await board(page).getByRole('button', { name: 'Voltar à lista' }).click();
+    await expect(places(page).locator('[aria-current="true"]')).toContainText(drawn!.name);
+    await expect(page).not.toHaveURL(/item=/u);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`item=${drawn!.slug}`, 'u'));
+    await expect(board(page).getByRole('link', { name: 'Abrir ficha completa' })).toBeVisible();
+    // A compile of the sheet can reload the list before the address changes.
+    await expect(async () => {
+      const sheet = board(page).getByRole('link', { name: 'Abrir ficha completa' });
+      if (await sheet.isVisible().catch(() => false)) await sheet.click({ timeout: 2_000 });
+      await expect(page).toHaveURL(`${site}/pt/peptides/${drawn!.slug}`, { timeout: 8_000 });
+    }).toPass({ timeout: 90_000 });
+  });
+});
+
+test('005/AC-029.9 a failed read of the text says so and can be tried again', async ({ page, request }) => {
+  await withPeptides(request, [{ mechanism: 'Texto que chega depois.' }], async ([one]) => {
+    let down = true;
+    await page.route(/\/(?:peptides|peptideos)\/texto\/[\w-]+$/u, (route) => (down ? route.abort() : route.continue()));
+    await page.goto(`${site}/pt/peptides?q=${encodeURIComponent(one!.name)}`);
+    await focusPeptide(page, one!.name);
+    await expect(board(page).getByRole('alert')).toContainText('Não foi possível carregar');
+    down = false;
+    await board(page).getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(board(page)).toContainText('Texto que chega depois.');
+  });
+});
+
+test('005/AC-029.11, FR-032 the opening fits a laptop and a phone, and passes axe in both themes', async ({ page, request }) => {
+  await withPeptides(request, [{
+    facts: { halfLife: '2-3 hours', vialSize: '10 mg' },
+    sequence: 'Gly-His-Lys',
+    benefits: 'A pele do rosto fica mais firme.',
+  }, ...Array.from({ length: 9 }, () => ({}))], async ([one]) => {
+    await page.setViewportSize(wide);
+    await page.goto(`${site}/pt/peptides?q=${encodeURIComponent(one!.name)}`);
+    await expect(board(page).getByTestId('peptide-front')).toBeVisible();
+    await expect(board(page).getByText('A pele do rosto fica mais firme.')).toBeVisible();
+    const bottom = () => page.locator('[data-list-opening]').evaluate((node) => node.getBoundingClientRect().bottom);
+    const measured = await bottom();
+    expect(measured, `opening bottom ${measured}`).toBeLessThanOrEqual(wide.height);
+    await page.goto(`${site}/pt/peptides`);
+    await expect(board(page).getByTestId('peptide-front')).toBeVisible();
+    const listed = await bottom();
+    expect(listed, `opening bottom ${listed}`).toBeLessThanOrEqual(wide.height);
+    const rows = board(page).getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('listitem');
+    await expect(rows).toHaveCount(10);
+    const rowBottoms = await rows.evaluateAll((items) => (
+      items.map((item) => item.getBoundingClientRect().bottom)
+    ));
+    const lowest = Math.max(...rowBottoms);
+    expect(lowest, `row bottom ${lowest}`).toBeLessThanOrEqual(wide.height);
+    await page.goto(`${site}/pt/peptides?q=${encodeURIComponent(one!.name)}`);
+    await expect(board(page).getByText('A pele do rosto fica mais firme.')).toBeVisible();
+    await expectAccessible(page);
+
+    await page.setViewportSize(phone);
+    await page.goto(`${site}/pt/peptides?q=${encodeURIComponent(one!.name)}`);
+    const sideways = () => page.evaluate(() => (
+      document.documentElement.scrollWidth - document.documentElement.clientWidth
+    ));
+    await expect(board(page)).toBeHidden();
+    expect(await sideways()).toBeLessThanOrEqual(0);
+    await focusPeptide(page, one!.name, 'phone');
+    await expect(board(page, 'phone').getByTestId('item-panel')).toContainText('2–3 h');
+    expect(await sideways()).toBeLessThanOrEqual(0);
+    await expectAccessible(page);
+  });
+});
+
+test('032/FR-004, 005/FR-029 the English opening and guide keep their language', async ({ page, request }) => {
+  await withPeptides(request, [{}], async ([one]) => {
+    await page.goto(`${site}/en/peptides?q=${encodeURIComponent(one!.name)}`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('peptide');
+    await expect(page.locator('[data-list-opening]')).toContainText('Choose a goal');
+    await expect(page.locator('[data-list-opening]').getByRole('link', { name: 'Open the guide' }))
+      .toHaveAttribute('href', '/en/guide/peptides');
+    await expect(page.getByRole('search').getByRole('combobox', { name: 'Search peptide' })).toBeVisible();
+    await expect(page.locator('[data-controls="desktop"]').getByRole('navigation', { name: 'Goal' })).toBeVisible();
+  });
+});

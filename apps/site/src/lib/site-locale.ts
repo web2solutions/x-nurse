@@ -19,7 +19,7 @@ const toEnglish: Record<string, string> = {
   privacidade: 'privacy',
   stacks: 'stacks',
   'em-breve': 'coming-soon',
-  reconstitucao: 'reconstitution',
+  reconstituicao: 'reconstitution',
   comparar: 'compare',
   protocolo: 'protocol',
   agenda: 'calendar',
@@ -76,6 +76,13 @@ export default class SiteLocale {
   /** The search index of a language, one file (039/FR-005). */
   static searchIndex(locale: Locale): string {
     return `/${locale}/busca.json`;
+  }
+
+  /** The public address of an internal list href, keeping its query. */
+  static publicHref(locale: Locale, href: string): string {
+    const [path, search] = href.split('?');
+    const prefixed = SiteLocale.publicPath(locale, path ?? '/');
+    return search ? `${prefixed}?${search}` : prefixed;
   }
 
   static switchPath(pathname: string, next: Locale): string {

@@ -28,6 +28,8 @@
 | T-020 | Serenoa repens stays a supplement and is absent from the public food list | FR-010, AC-010.1, AC-010.2 | — | seed test and Playwright |
 | T-021 | Glycemic index from a published table, a peer-reviewed study, or a community source, always the same food and the same preparation. The card and the glycemic filters follow the launch switch of 008/FR-014. After launch, an unconfirmed published-table, peer-reviewed, or community glycemic index is omitted from the card and does not place the food in those filters. A confirmed published-table or peer-reviewed value is shown and may place the food in those filters. A confirmed community value is shown with the community label. A confirmed glycemic index stays the working value. A later source does not replace it and does not leave that confirmation on a number the operator never accepted. The source rank of that confirmed index stays with the number. Community enters only when no operator has confirmed that glycemic index and neither higher rank declares that food and preparation. An incomparable same-rank date leaves a hold that a later source does not fill. Published table wins over a peer-reviewed study and over a community source. A peer-reviewed study wins over a community source. Two sources of the same rank, including two community sources, keep the more recent publication. WHO cutoff stays. Public response has no source key | FR-003, AC-003.1, AC-003.2, AC-003.3, AC-003.4, AC-003.5, AC-003.6, AC-003.7, AC-003.8, AC-003.9, AC-003.10, AC-003.11, AC-003.12, AC-003.13, AC-003.14, NFR-003 | — | validator test and Playwright on the real screen, API, and Postgres in CI |
 | T-022 | Chinese supplement enters with name, a stable identifier from the source used, and the source. Official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule: fact recorded, public screen without the source name, no monograph copy. Item stays on `/suplementos` only | FR-011, FR-012, AC-011.3, AC-011.4, AC-012.2, NFR-003 | — | seed test and Playwright on `/suplementos` and the public food list |
+| T-029 | Foods classified by diet: reviewed file, storage, seed, and public read | FR-004, AC-004.1 to AC-004.3, XNU-396 | T-004 | seed test, store test, and Playwright |
+| T-030 | Opening of the food list: one search with suggestions, one row of choices with true counts, the list by page, and the food in focus with its vitamins and minerals | FR-001, FR-002, AC-002.1 to AC-002.11, XNU-445 | T-029 | unit and Playwright `e2e/food-hero.spec.ts` |
 
 ## Progress
 
@@ -73,6 +75,8 @@ during the first read stops the camera and sends no offer. Verified by
 - [x] T-026 — Where and how each collateral acts, in men and in women, as sourced records, shown on the body (FR-022, AC-022.1 to AC-022.3, decision 0052, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, and `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-027 — A point for each sex, the look of outer effects, and both shown on the right body (FR-019, FR-022, FR-023, AC-022.4, AC-023.1, decisions 0051 and 0052, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, and `e2e/harm-control-signals.spec.ts`.
 - [x] T-028 — Evidence only of published products, and no missing-record text after a failed read (FR-017, AC-017.4, AC-017.5, XNU-329). Verified by `collateral-seed.test.ts`, `harm-control-views.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+- [x] T-029 — Foods classified by diet (FR-004, AC-004.1 to AC-004.3, XNU-396). Verified by `food-diet-seed.test.ts` and `e2e/food-hero.spec.ts`.
+- [x] T-030 — Opening of the food list (FR-001, FR-002, AC-002.1 to AC-002.11, XNU-445). Verified by `food-list.test.ts` and `e2e/food-hero.spec.ts`.
 
 ## Acceptance evidence for XNU-358
 
@@ -89,7 +93,6 @@ during the first read stops the camera and sends no offer. Verified by
 
 ## Public acceptance evidence for XNU-274
 
-- T-002, AC-002.1 in `e2e/session-021.spec.ts` checks that the group search replaces the visible matches.
 - T-007 and T-018, AC-007.2 in `e2e/harm-control-signals.spec.ts` checks the same supplement in the catalog and outside the control list.
 - T-008, AC-008.1 and AC-009.1 in `e2e/harm-control-signals.spec.ts` checks the two stored contexts and the later phase of the unmarked stack.
 - T-009, AC-012.1 in `e2e/nutrition-public.spec.ts` checks a food in Suplementos in both the response and the browser.

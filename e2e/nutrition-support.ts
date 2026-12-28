@@ -95,7 +95,23 @@ export type SeedFoodInput = {
   snapshot?: Record<string, number | null>;
   sourceId?: string;
   confirmedFields?: string[];
+  /** The reviewed diets of the food; left out, the food has no review (023/FR-004). */
+  diets?: string[];
 };
+
+/**
+ * Picks an option of a choice of the food list (023/FR-002). A press made before React starts is
+ * lost, so this one repeats until the address follows.
+ */
+export async function chooseFood(page: Page, label: string, option: RegExp, address: RegExp) {
+  await expect(async () => {
+    if (address.test(page.url())) return;
+    const field = page.getByRole('combobox', { name: new RegExp(`^${label}`, 'u') });
+    if (await field.getAttribute('aria-expanded') !== 'true') await field.click({ timeout: 1_000 });
+    await page.getByRole('option', { name: option }).click({ timeout: 1_000 });
+    await expect(page).toHaveURL(address, { timeout: 3_000 });
+  }).toPass();
+}
 
 /** Inserts a shared food with its nutrient rows, as an import would; answers the food id. */
 export async function seedFood(
@@ -106,8 +122,8 @@ export async function seedFood(
   await client.query(
     `INSERT INTO foods
        (id, name_pt, name_en, category, retired, flags, serving_unit, serving_size_grams,
-        serving_marked_default, snapshot_serving_unit, snapshot_serving_size_grams)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        serving_marked_default, snapshot_serving_unit, snapshot_serving_size_grams, diets)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
     [
       id,
       food.namePt ?? null,
@@ -120,6 +136,7 @@ export async function seedFood(
       food.servingMarkedDefault ?? false,
       food.servingUnit ?? 'g',
       food.servingSizeGrams ?? 100,
+      food.diets ?? null,
     ],
   );
   if (food.sourceId) {

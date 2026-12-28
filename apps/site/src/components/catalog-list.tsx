@@ -1,9 +1,10 @@
 'use client';
 
-import type { ComparisonPairView, ProductClass, StackSummary } from '@x-nurse/contracts';
+import type { ProductClass, ComparisonPairView, StackSummary } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
+import { notFound } from 'next/navigation';
 import {
-  ArrowDownAZ, LayoutGrid, ListTree, Search, SlidersHorizontal, Table2,
+  ArrowDownAZ, LayoutGrid, List, ListTree, Search, SlidersHorizontal, Table2,
 } from 'lucide-react';
 import {
   Badge, EmptyState, PageHeader, buttonVariants, cn,
@@ -15,7 +16,7 @@ import {
   type Category, type Product, type ProductType,
 } from '../lib/catalog';
 import {
-  applyQuery, catalogTiles, compoundCatalog, facetsOf, initialOf, queryHref, readQuery,
+  applyQuery, catalogTiles, compoundCatalog, defaultView, facetsOf, initialOf, queryHref, readQuery,
   routeLabel, sortLabels,
   type CatalogQuery, type SortKey,
 } from '../lib/catalog-query';
@@ -24,9 +25,13 @@ import { useAddress } from '../lib/address';
 import { ProductCard, gradeVariant } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
 import { CompareToggle, CompareTray } from './compare-tray';
-import { ListSearch } from './list-search';
 import { CatalogHero } from './catalog-art';
 import { bandsOf, inBand } from '../lib/list-bands';
+import { halfLifeLabel } from '../lib/peptide-words';
+import { categoriesOf } from '../lib/peptide-goals';
+import {
+  askedOrder, inPurposeOrder, peptideHref, peptidesOf,
+} from '../lib/peptide-list';
 import { harmOf } from '../lib/harm-use';
 import { harmSignals } from '../lib/compound-scenes';
 import { CollateralGroups, CollateralIndex } from './guides/collateral-groups';
@@ -34,6 +39,7 @@ import {
   kindNames, substanceKind, type HarmCatalog, type KindKey,
 } from '../lib/harm-items';
 import { hasWorld } from '../lib/domain-guides';
+import { PeptideOpening } from './guides/peptide-opening';
 import { CatalogOpening, HarmOpening } from './guides/catalog-opening';
 import { useSiteLocale } from './site-locale-provider';
 import SiteLocale from '../lib/site-locale';
@@ -126,7 +132,7 @@ function ResultsTable({
                   </th>
                   <td className="px-4 py-3 text-muted">{categoryName(categories, p.categoryId, locale) || '—'}</td>
                   <td className="px-4 py-3">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>{p.facts.evidenceGrade}</Badge> : <span className="text-muted">—</span>}</td>
-                  <td className="px-4 py-3 text-muted">{p.facts.halfLife ?? '—'}</td>
+                  <td className="px-4 py-3 text-muted">{halfLifeLabel(p.facts.halfLife) ?? '—'}</td>
                   <td className="px-4 py-3 text-muted">{routeLabel(p.facts.primaryRoute) || '—'}</td>
                   <td className="px-4 py-3 text-right font-mono text-muted">{mass ? siteNumber(locale, mass, 2) : '—'}</td>
                 </tr>
@@ -174,8 +180,39 @@ const pages: Partial<Record<ProductType, {
   },
 };
 
+/** The comparisons the backoffice curated for the category in view, up to six (005/FR-008). */
+function SuggestedPairs({
+  pairs, base, locale, inline = false,
+}: {
+  pairs: ComparisonPairView[];
+  base: string;
+  locale: Locale;
+  /** Side by side above the results, and not one under the other beside them. */
+  inline?: boolean;
+}) {
+  if (!pairs.length) return null;
+  return (
+    <nav aria-label={siteSay(locale, 'Comparações sugeridas')} data-testid="suggested-pairs" className={cn(inline && 'mb-6')}>
+      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">{siteSay(locale, 'Comparações sugeridas')}</p>
+      <ul className={inline ? 'flex flex-wrap gap-2' : 'space-y-1.5'}>
+        {pairs.slice(0, 6).map((pair) => (
+          <li key={pair.id}>
+            <Link
+              href={compareHref([pair.first.slug, pair.second.slug], base)}
+              className="block rounded-lg border border-border px-3 py-2 text-xs leading-snug text-muted hover:bg-elevated hover:text-foreground"
+            >
+              {pair.first.name} <span className="text-primary">vs</span> {pair.second.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /** What the server reads for one list; the selection of the address is made here. */
 export type CatalogData = {
+  selection?: Record<string, string>;
   type: ProductType;
   /** Harm control mixes types, so it has a domain of its own. */
   domain: HarmCatalog | null;
@@ -188,17 +225,21 @@ export type CatalogData = {
 
 export const catalogBase = (type: ProductType): string | undefined => pages[type]?.base;
 
-/** The public catalog list. The address holds the search, the filters, the order, and the view. */
+/** The static collection is selected in the browser (039/FR-005, 005/FR-029). */
 export function CatalogList({
-  type, domain, products: every, categories, stacks, pairs: curated,
+  type, domain, products: every, categories, stacks, pairs: curated, selection,
 }: CatalogData) {
-  const params = useAddress();
-  const page = pages[type]!;
+  const params = useAddress(selection);
+  const page = pages[type];
+  if (!page) notFound();
   const locale = useSiteLocale();
   const { base, singular: label } = page;
   const publicBase = SiteLocale.publicPath(locale, base);
   const harm = type === 'supply';
+  const peptide = type === 'peptide';
+  // 005/FR-002, AC-002.4: a catalog with no published item has no page; its address is not-found.
   const total = (domain?.items ?? every).length;
+  if (total === 0) notFound();
   const asked = readQuery(params, base);
   // 023/FR-016: with a compound in use, the page holds only what its records name.
   const compound = domain?.compounds.find(({ slug }) => slug === asked.uso);
@@ -207,16 +248,21 @@ export function CatalogList({
   const products = scoped?.items ?? every;
   const selected = categories.find((c) => c.slug === query.categoria);
   // 005/FR-008: the pairs the backoffice curated for the selected category, up to six.
-  const pairs = selected ? curated[selected.slug] ?? [] : [];
-  const found = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
+  const paired = peptide ? categoriesOf(query.categoria, categories) : [selected ?? []].flat();
+  const pairs = paired.flatMap(({ slug }) => curated[slug] ?? []);
+  const summaryOf = (p: Product) => localText(p.texts, 'summary', locale);
+  const found = peptide ? peptidesOf({ products, categories, summaryOf }, query)
+    : applyQuery(products, query, selected?.id ?? null, summaryOf);
   // An item of harm control is a drug, a peptide, a plant, or a supplement (023/FR-007).
   const classes = domain?.classes ?? [];
   const isOf = (key: KindKey) => (p: Product) => substanceKind(p, classes) === kindNames[key][0];
   const matched = harm && query.tipo ? found.filter(isOf(query.tipo)) : found;
   // A band is defined by the whole list and counted in the result of the other filters.
-  const bands = bandsOf(products, matched, query.faixa, scoped);
+  const bands = peptide ? [] : bandsOf(products, matched, query.faixa, scoped);
   const band = bands.find(({ key }) => key === query.faixa)?.key ?? '';
-  const list = inBand(products, band, matched, scoped);
+  const orderAsked = peptide ? askedOrder(params.ordem) : '';
+  const ordered = peptide && !orderAsked ? inPurposeOrder(matched, categories) : matched;
+  const list = inBand(products, band, ordered, scoped);
   // The collaterals of the page. A search leaves only the ones that still hold an item.
   const signals = harm ? harmSignals(matched, scoped, locale)
     .filter(({ items }) => items.length || matched.length === products.length) : [];
@@ -237,7 +283,16 @@ export function CatalogList({
       label: locale === 'en' ? category.nameEn : category.namePt,
       count: counts.get(category.id) ?? 0,
     }));
-  const to = (change: Partial<CatalogQuery>) => queryHref(publicBase, query, change);
+  const publicHref = (href: string) => {
+    const [path, search] = href.split('?');
+    const prefixed = SiteLocale.publicPath(locale, path ?? base);
+    return search ? `${prefixed}?${search}` : prefixed;
+  };
+  const to = (change: Partial<CatalogQuery>) => (
+    peptide
+      ? publicHref(peptideHref(query, change, orderAsked))
+      : queryHref(publicBase, query, change)
+  );
   const filtered = Boolean(query.q || selected || query.via || query.evidencia
     || query.status || query.sequencia || query.objetivo || query.uso || query.tipo || band);
   const collaterals = signals.filter(({ key }) => !band || key === band);
@@ -245,7 +300,16 @@ export function CatalogList({
   const tiles = catalogTiles(type, products, shown.length, facets.sequencia);
   const main = (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8 lg:pt-6" data-design="public-catalog">
-      {type !== 'supply' && hasWorld(type) ? (
+      {peptide ? (
+        <PeptideOpening
+          products={products}
+          list={list}
+          categories={categories}
+          query={query}
+          asked={orderAsked}
+        />
+      ) : null}
+      {type !== 'supply' && type !== 'peptide' && hasWorld(type) ? (
         <CatalogOpening
           type={type}
           title={siteSay(locale, page.title)}
@@ -305,35 +369,24 @@ export function CatalogList({
           }))}
         />
       )}
-      <div className="mt-8 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside aria-label={siteSay(locale, 'Filtros')} className="public-surface h-fit min-w-0 space-y-6 p-4">
-          {pairs.length ? (
-            <nav aria-label={siteSay(locale, 'Comparações sugeridas')} data-testid="suggested-pairs">
-              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">{siteSay(locale, 'Comparações sugeridas')}</p>
-              <ul className="space-y-1.5">
-                {pairs.slice(0, 6).map((pair) => (
-                  <li key={pair.id}>
-                    <Link
-                      href={SiteLocale.publicPath(
-                        locale,
-                        compareHref([pair.first.slug, pair.second.slug], base),
-                      )}
-                      className="block rounded-lg border border-border px-3 py-2 text-xs leading-snug text-muted hover:bg-elevated hover:text-foreground"
-                    >
-                      {pair.first.name} <span className="text-primary">vs</span> {pair.second.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-          <ListSearch
-            id="busca"
-            label={siteSay(locale, 'Buscar')}
-            placeholder={siteSay(locale, 'Nome, sinônimo, CAS…')}
-            query={query.q}
-            hrefOf={(q) => to({ q, faixa: band })}
-          />
+      <div className={cn('mt-8', !peptide && 'grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]')}>
+        {peptide ? null : (<aside aria-label={siteSay(locale, 'Filtros')} className="public-surface h-fit min-w-0 space-y-6 p-4">
+          <SuggestedPairs pairs={pairs} base={publicBase} locale={locale} />
+          <form role="search" action={publicBase} className="relative">
+            {(['categoria', 'via', 'evidencia', 'status'] as const).map((key) => (
+              query[key] ? <input key={key} type="hidden" name={key} value={query[key]} /> : null
+            ))}
+            {query.sequencia ? <input type="hidden" name="sequencia" value="1" /> : null}
+            {band ? <input type="hidden" name="faixa" value={band} /> : null}
+            {query.objetivo ? <input type="hidden" name="objetivo" value={query.objetivo} /> : null}
+            {query.ordem !== 'nome' ? <input type="hidden" name="ordem" value={query.ordem} /> : null}
+            {query.uso ? <input type="hidden" name="uso" value={query.uso} /> : null}
+            {query.tipo ? <input type="hidden" name="tipo" value={query.tipo} /> : null}
+            {query.vista !== defaultView(base) ? <input type="hidden" name="vista" value={query.vista} /> : null}
+            <label htmlFor="busca" className="sr-only">{siteSay(locale, 'Buscar')}</label>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+            <input id="busca" name="q" defaultValue={query.q} placeholder={siteSay(locale, 'Nome, sinônimo, CAS…')} className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
+          </form>
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted"><SlidersHorizontal className="size-3.5" aria-hidden /> {groupName}</p>
             <ul className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5">
@@ -361,7 +414,7 @@ export function CatalogList({
           ) : null}
           <FacetGroup
             title={siteSay(locale, 'Evidência')}
-            entries={facets.evidencia.map((f) => ({ ...f, label: `${siteSay(locale, 'Grau')} ${f.value}` }))}
+            entries={facets.evidencia.map((f) => ({ ...f, label: `Grau ${f.value}` }))}
             active={query.evidencia}
             href={(value) => to({ evidencia: value })}
           />
@@ -381,28 +434,85 @@ export function CatalogList({
               {siteSay(locale, 'Limpar todos os filtros')}
             </Link>
           ) : null}
-        </aside>
+        </aside>)}
         <section id="resultados" aria-label={siteSay(locale, 'Resultados')} className="min-w-0 scroll-mt-28">
+          {peptide ? (
+            <SuggestedPairs pairs={pairs} base={publicBase} locale={locale} inline />
+          ) : null}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">{list.length} {siteSay(locale, list.length === 1 ? 'item' : 'itens')}</p>
             <div className="flex flex-wrap items-center gap-3">
               <nav aria-label={siteSay(locale, 'Ordenar por')} className="flex flex-wrap items-center gap-1.5">
                 <ArrowDownAZ className="size-4 text-muted" aria-hidden />
-                {(Object.keys(sortLabels) as SortKey[]).map((key) => (
-                  <Link key={key} href={to({ ordem: key })} className={chip(query.ordem === key)} aria-current={query.ordem === key ? 'true' : undefined}>{siteSay(locale, sortLabels[key])}</Link>
-                ))}
+                {peptide ? (
+                  <Link
+                    href={publicHref(peptideHref(query))}
+                    className={chip(!orderAsked)}
+                    aria-current={!orderAsked ? 'true' : undefined}
+                  >
+                    {siteSay(locale, 'Objetivo')}
+                  </Link>
+                ) : null}
+                {(Object.keys(sortLabels) as SortKey[]).map((key) => {
+                  const current = peptide && key === 'nome' ? orderAsked === 'nome' : query.ordem === key;
+                  return (
+                    <Link
+                      key={key}
+                      href={to({ ordem: key })}
+                      className={chip(current)}
+                      aria-current={current ? 'true' : undefined}
+                    >
+                      {sortLabels[key]}
+                    </Link>
+                  );
+                })}
               </nav>
               <nav aria-label={siteSay(locale, 'Modo de exibição')} className="flex gap-1">
-                {harm ? <Link href={to({ vista: 'colateral' })} className={chip(query.vista === 'colateral')} aria-current={query.vista === 'colateral' ? 'true' : undefined}><ListTree className="size-3.5" aria-hidden />{siteSay(locale, 'Por colateral')}</Link> : null}
-                <Link href={to({ vista: 'grade' })} className={chip(query.vista === 'grade')} aria-current={query.vista === 'grade' ? 'true' : undefined}><LayoutGrid className="size-3.5" aria-hidden />{siteSay(locale, 'Grade')}</Link>
-                <Link href={to({ vista: 'tabela' })} className={chip(query.vista === 'tabela')} aria-current={query.vista === 'tabela' ? 'true' : undefined}><Table2 className="size-3.5" aria-hidden />{siteSay(locale, 'Tabela')}</Link>
+                {harm ? (
+                  <Link
+                    href={to({ vista: 'colateral' })}
+                    className={chip(query.vista === 'colateral')}
+                    aria-current={query.vista === 'colateral' ? 'true' : undefined}
+                  >
+                    <ListTree className="size-3.5" aria-hidden />
+                    {siteSay(locale, 'Por colateral')}
+                  </Link>
+                ) : null}
+                {peptide ? (
+                  <Link
+                    href={to({ vista: 'lista' })}
+                    className={chip(query.vista === 'lista')}
+                    aria-current={query.vista === 'lista' ? 'true' : undefined}
+                  >
+                    <List className="size-3.5" aria-hidden />
+                    {siteSay(locale, 'Lista')}
+                  </Link>
+                ) : null}
+                {peptide ? null : (
+                  <Link
+                    href={to({ vista: 'grade' })}
+                    className={chip(query.vista === 'grade')}
+                    aria-current={query.vista === 'grade' ? 'true' : undefined}
+                  >
+                    <LayoutGrid className="size-3.5" aria-hidden />
+                    {siteSay(locale, 'Grade')}
+                  </Link>
+                )}
+                <Link
+                  href={to({ vista: 'tabela' })}
+                  className={chip(query.vista === 'tabela')}
+                  aria-current={query.vista === 'tabela' ? 'true' : undefined}
+                >
+                  <Table2 className="size-3.5" aria-hidden />
+                  {siteSay(locale, 'Tabela')}
+                </Link>
               </nav>
             </div>
           </div>
           {query.vista === 'colateral' && band ? <CollateralGroups signals={collaterals} stacks={stacks} locale={locale} /> : null}
           {query.vista === 'colateral' && !band && collaterals.length ? <CollateralIndex signals={collaterals} hrefOf={groupHref} locale={locale} /> : null}
           {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} scope={type} classes={classes} locale={locale} /> : null}
-          {list.length && query.vista === 'grade' ? (
+          {list.length && query.vista === 'grade' && !peptide ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => (
               <div key={p.id} className="relative flex">
                 <ProductCard

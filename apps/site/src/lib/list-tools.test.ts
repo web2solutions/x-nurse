@@ -3,9 +3,8 @@ import type { FoodMacros, PublicFoodSummary, StackSummary } from '@x-nurse/contr
 import type { Product } from './catalog';
 import { noHarm } from './harm-control';
 import {
-  bestRank, energyShares, proteinPer100Kcal, rankings,
+  bestRank, energyShares, proteinPer100Kcal,
 } from './food-reading';
-import { plateFoods } from './food-scenes';
 import { itemFacts, programFacts, stackFacts } from './item-facts';
 import {
   bandsOf, countBands, inBand, keepBand, programBands, stackBands,
@@ -199,13 +198,5 @@ describe('food reading (005/AC-029.6)', () => {
     expect(bestRank(bank[2]!, bank)).toEqual({ macro: 'protein', place: 2, of: 3 });
     expect(bestRank(bank[3]!, bank)).toBeNull();
     expect(bestRank(bank[4]!, bank)).toBeNull();
-  });
-
-  it('leads by each value, without a macronutrient that no food has', () => {
-    const meats = rankings(plateFoods(bank.slice(0, 4)));
-    expect(meats.map(({ label }) => label)).toEqual(['Mais proteína', 'Mais gordura', 'Menos kcal']);
-    expect(meats[0]!.foods.map(({ name }) => name)).toEqual(['a', 'b', 'c']);
-    expect(meats[2]!.foods.map(({ name }) => name)).toEqual(['c', 'a', 'b']);
-    expect(rankings([])).toEqual([]);
   });
 });

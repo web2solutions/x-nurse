@@ -50,7 +50,7 @@ also ask the database each time, although their answer is the same for everybody
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | Every public page that is the same for all visitors is served as a file that already exists. The private protocol link and the affiliate landing stay out. | Must |
+| FR-001 | Every public page that is the same for all visitors is served as a file that already exists. The private protocol link and the affiliate landing stay out. An explicitly submitted no-script list filter is the only dynamic list exception: its response is not cached and keeps the submitted search, filters and order. Normal list visits remain generated files. | Must |
 | FR-002 | The pages are generated without a person: after each publication, the affected ones; with each release and once a day, all of them; and when a scheduled news item becomes visible, the ones of the news. | Must |
 | FR-003 | A super admin or a catalog editor can generate all pages, or one, and clear the read cache, in the backoffice. One generation runs at a time, and each use is audited. | Must |
 | FR-004 | A page whose generation fails keeps its former file, and the failure is shown with its reason. A page whose content was unpublished answers not-found. | Must |
@@ -129,3 +129,7 @@ None.
 | 2026-12-27 | Created. The owner asked for static pages, a Redis cache in a class of its own, and events after each write, and approved the plan on the same day | Claude Code for Eduardo Almeida |
 | 2026-12-28 | Source of the approval, asked for by the review of the pull request 352. The owner wrote on 2026-12-27: "site nao sera mais dinamico, tera paginas publicas estaticas e geradas automaticamente e manualmente no backoffice. os end points de leitura vao ter uma camada de cache usando o redis. deve se criar uma classe pra isso. cache expira no ttl padrao e eventos disparados apos escrita vao triggar a limpeza do cache especifico". The owner then approved the plan "Site público estático e cache Redis nas leituras" in the session. The plan says that its approval is also the approval of this spec, of its amendments, and of decisions 0066 and 0067 | Claude Code for Eduardo Almeida |
 | 2026-12-28 | Joined with 032: the language is in the address, so each page is one file for each language, the search has one index for each language, and nginx answers the first page. An old address without a language still asks the site, which knows its English name. Added AC-001.3 | Claude Code for Eduardo Almeida |
+
+## Amendment approved 2026-12-28 (XNU-522)
+
+The owner approved the exception for filters without JavaScript. AC-005.2: Given scripts are disabled, when the visitor applies the native food or peptide filter form, then the same public address shows the filtered result, preserves search and other filters, and answers with Cache-Control no-store. A normal visit still uses its generated file. Decision 0078 records this narrow exception.

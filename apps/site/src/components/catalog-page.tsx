@@ -5,7 +5,9 @@ import { harmCatalog } from '../lib/harm-control';
 import { CatalogList } from './catalog-list';
 
 /** Reads one public catalog list; the browser selects from it (005/FR-019, 039/FR-005). */
-export async function CatalogPage({ type }: { type: ProductType }) {
+export async function CatalogPage({ type, selection = {} }: {
+  type: ProductType; selection?: Record<string, string>;
+}) {
   const harm = type === 'supply';
   const [domain, products, categories, stacks] = await Promise.all([
     harm ? harmCatalog() : null,
@@ -22,7 +24,7 @@ export async function CatalogPage({ type }: { type: ProductType }) {
       .map(async ({ slug }) => [slug, await suggestedPairs(slug)] as const),
   ));
   return (
-    <CatalogList
+    <CatalogList selection={selection}
       type={type}
       domain={domain && { ...domain, items: forBrowser(domain.items) }}
       products={forBrowser(products)}

@@ -1,24 +1,34 @@
 import type { FoodMacros, PublicFoodSummary } from '@x-nurse/contracts';
+import type { PlateShape, Vessel } from '@x-nurse/ui/plate';
 import type { Prop } from '@x-nurse/ui/scene-layout';
 import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from './site-say';
 import { foodTitle } from './food-list';
 import SiteLocale from './site-locale';
+import { macroNames, type Macro } from './food-reading';
 
 /** A food that can go on the plate: every macronutrient of it is published. */
 export type PlateFood = {
   id: string; name: string; category: string; href: string; macros: FoodMacros;
 };
 
-export function plateFoods(foods: readonly PublicFoodSummary[], locale?: Locale): PlateFood[] {
-  return foods.flatMap((food) => (food.macros ? [{
+export type BoardFood = Omit<PlateFood, 'macros'> & { macros: FoodMacros | null };
+
+/** Every food remains available to the public opening, including an incomplete composition. */
+export function boardFoods(foods: readonly PublicFoodSummary[], locale?: Locale): BoardFood[] {
+  return foods.map((food) => ({
     id: food.id,
-    name: foodTitle(food),
+    name: foodTitle(food, locale),
     category: food.category,
     href: locale
       ? SiteLocale.publicPath(locale, `/alimentos/${encodeURIComponent(food.id)}`)
       : `/alimentos/${encodeURIComponent(food.id)}`,
     macros: food.macros,
-  }] : []));
+  }));
+}
+
+export function plateFoods(foods: readonly PublicFoodSummary[], locale?: Locale): PlateFood[] {
+  return boardFoods(foods, locale).filter((food): food is PlateFood => food.macros !== null);
 }
 
 /** What is on the plate, with 100 g of each food. */
@@ -32,7 +42,12 @@ export function plateTotal(foods: readonly Pick<PlateFood, 'macros'>[]): FoodMac
 }
 
 /** A plate whose columns are full at `full` grams. */
-export function plateProp(macros: FoodMacros, color: string, full = 100): Prop {
+export function plateProp(
+  macros: FoodMacros,
+  color: string,
+  full = 100,
+  food?: PlateShape | Vessel,
+): Prop {
   const share = (grams: number) => Math.min(1, Math.max(0, grams / full));
   return {
     kind: 'plate',
@@ -40,6 +55,19 @@ export function plateProp(macros: FoodMacros, color: string, full = 100): Prop {
     protein: share(macros.protein),
     carbohydrate: share(macros.carbohydrate),
     fat: share(macros.fat),
+    ...(food === undefined ? {} : { food }),
+  };
+}
+
+/** Writes the name and the grams of each macronutrient over its column. */
+export function labelled(plate: Prop, macros: FoodMacros, locale: Locale = 'pt'): Prop {
+  if (plate.kind !== 'plate') return plate;
+  const label = (key: Macro, name = macroNames[key]) => (
+    [siteSay(locale, name), `${macros[key].toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 })} g`] as const
+  );
+  return {
+    ...plate,
+    labels: { protein: label('protein'), carbohydrate: label('carbohydrate'), fat: label('fat') },
   };
 }
 
@@ -48,6 +76,14 @@ export const plateFull = (macros: FoodMacros, step = 60): number => {
   const most = Math.max(macros.protein, macros.carbohydrate, macros.fat);
   return Math.max(step, Math.ceil(most / step) * step);
 };
+
+/**
+ * The three macronutrients together. As the full scale of one food, it makes each column the part
+ * of its macronutrient, so the columns of two foods compare.
+ */
+export const macroTotal = ({ protein, carbohydrate, fat }: FoodMacros): number => (
+  protein + carbohydrate + fat || 1
+);
 
 export type Stall = { category: string; count: number };
 

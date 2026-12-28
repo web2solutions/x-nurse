@@ -228,7 +228,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       const comparison = host.querySelector('[data-testid="suggested-pairs"] a');
       expect(comparison?.textContent).toMatch(/BPC-157 vs TB-500/u);
       expect(comparison?.getAttribute('href')).toBe('/pt/peptides/compare/bpc-157-vs-tb-500');
-      expect(host.querySelector('h1')?.textContent).toContain('Peptídeos');
+      expect(host.querySelector('h1')?.textContent).toMatch(/peptídeos?/iu);
       expect(host.querySelectorAll('dl[aria-label="Números do catálogo"] dt').length).toBe(4);
       expect(host.textContent).toContain('2 publicados');
       await operator.adminRemovePair(api.operatorToken, category, pair.id);

@@ -100,6 +100,11 @@ export const inBand = (
   domain?: HarmDomain,
 ): Product[] => keepBand(rulesOf(products, domain), key, result);
 
+/** What a band of the list is called; empty for a key it does not have. */
+export const bandLabel = (products: readonly Product[], key: string): string => (
+  rulesOf(products).find((one) => one.key === key)?.label ?? ''
+);
+
 const weeks = (from: number, to: number) => (stack: StackSummary): boolean => {
   const length = stack.compounds === 0 ? null : weeksOf(stack);
   return length !== null && length > from && length <= to;

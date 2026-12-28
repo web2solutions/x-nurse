@@ -96,6 +96,18 @@ describe('server setup (035/FR-002)', () => {
       .forEach((uri) => expect(fileOf(decodeURI(uri)), uri).toBe(`/${PageStore.fileOf(uri)}`));
   });
 
+  it('039/AC-005.2 forwards native list submissions while normal visits keep generated files', () => {
+    const config = read('files/nginx/x-coach.app.conf');
+    const start = config.indexOf('location ~ ^/(?:en|pt)/(?:foods|peptides)$');
+    expect(start).toBeGreaterThan(0);
+    const native = config.slice(start, config.indexOf('\n  location / {', start));
+    expect(native).toContain('if ($arg_sem_scripts = 1) { return 418; }');
+    expect(native).toContain('if ($request_method = POST) { return 418; }');
+    expect(native).toContain('error_page 418 = @site;');
+    expect(native).toContain('try_files /pages$page_file @site;');
+    expect(config).toContain('proxy_pass http://xnurse_site;');
+  });
+
   it('035/AC-003.2 accepts a key only', () => {
     expect(read('files/sshd.conf')).toMatch(/^PasswordAuthentication no$/mu);
     expect(read('files/sshd.conf')).toMatch(/^KbdInteractiveAuthentication no$/mu);

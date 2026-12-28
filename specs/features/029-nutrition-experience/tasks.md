@@ -35,7 +35,7 @@ test passes through the real screen, the API, and Postgres.
 | T-028 | The diet text as a game | FR-046 / AC-046.1 | T-025 | Seed test: one statement for each paragraph. e2e by keyboard |
 | T-029 | The dish in 3D, over its drawing | FR-004, NFR-001, decision 0050 | T-030 | Scene test for every food, and e2e with and without reduced motion |
 | **D4** | **Agora and Semana (XNU-343, after XNU-330)** | | | |
-| T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1 | T-001 | Unit for size and fallback, and e2e for the text |
+| T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1, AC-004.2 | T-001 | Unit for size and fallback, and e2e for the text and the fig |
 | T-031 | Size control that keeps its drag | FR-007, NFR-002 / AC-007.1 | T-030 | e2e: mouse from end to end, keyboard, and 2 seconds of network delay |
 | T-032 | Migration, store, export, and deletion of the planned dish | FR-021, FR-022 | T-001 | Isolation, export, and deletion tests |
 | T-033 | `NextMeal` rule and endpoint | FR-010 / AC-010.1, AC-010.2, AC-010.3 | T-032 | Unit and e2e |
@@ -206,7 +206,7 @@ The first catalog, its script, and the plain-list format are gone.
 | The food catalog does not say whether a weight is of raw or cooked food | Default: the step says it where it changes the energy. Recipe 84 still does not, and is in the list to read again |
 | The food catalog has no salt and no dry spice, so the sodium shown leaves cooking salt out | No recipe names a food that is not in its list. `recipes.md` says it |
 | The category `Carnes` also holds tuna, sardine, and cod, which a limit by category alone refuses | The limits of each diet name their exceptions, and the seed test runs the rules on the seeded values |
-| The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data |
+| The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data. On 2026-12-26 the review of every food corrected them (023, plan) |
 | The importer now retires a recipe that is not in its file, so a browser suite that writes its own recipe lost it to a parallel import | `holdRecipeCatalog` keeps the recipe catalog to one suite at a time. `session-021.spec.ts` and `nutrition-diets.spec.ts` hold it |
 
 ## Menus of D3 (T-025)

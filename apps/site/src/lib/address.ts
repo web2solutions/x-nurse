@@ -21,8 +21,12 @@ const subscribe = (listener: () => void) => {
 };
 
 /** The parameters of the address; the first value of a name that comes twice. */
-export function useAddress(): Record<string, string> {
-  const search = useSyncExternalStore(subscribe, () => window.location.search, () => '');
+export function useAddress(initial: Record<string, string> = {}): Record<string, string> {
+  const search = useSyncExternalStore(
+    subscribe,
+    () => window.location.search,
+    () => new URLSearchParams(initial).toString(),
+  );
   return useMemo(() => Object.fromEntries(
     [...new URLSearchParams(search)].reverse(),
   ), [search]);

@@ -8,7 +8,7 @@ export type LookUniforms = ReturnType<typeof lookUniforms>;
 
 /** The uniform that each look moves; hair that grows is a part of the body and not a shade. */
 export const looksOf: Record<Look, keyof LookUniforms | null> = {
-  hairline: 'uFront', crown: 'uTop', spots: 'uSpots', hair: null,
+  hairline: 'uFront', crown: 'uTop', spots: 'uSpots', hair: null, skin: null,
 };
 
 const cells = `
@@ -30,12 +30,26 @@ vec3 personBump(vec3 view, vec3 normal, float height) {
   return normalize(abs(det) * normal - sign(det) * (dFdx(height) * rx + dFdy(height) * ry));
 }`;
 
+type SkinMaps = { normal: THREE.Texture; rough: THREE.Texture };
+
 /** Skin with its clothes: the photograph, the pores, and the spots of acne. */
-function skinMaterial(photo: THREE.Texture, look: LookUniforms): THREE.MeshPhysicalMaterial {
+function skinMaterial(
+  photo: THREE.Texture,
+  look: LookUniforms,
+  maps?: SkinMaps,
+): THREE.MeshPhysicalMaterial {
   const material = new THREE.MeshPhysicalMaterial({
-    map: photo, bumpMap: photo, bumpScale: 1.4, vertexColors: true,
-    roughness: 0.52, sheen: 0.35, sheenColor: new THREE.Color('#ff9f84'), sheenRoughness: 0.45,
-    clearcoat: 0.12, clearcoatRoughness: 0.5,
+    map: photo,
+    vertexColors: true,
+    roughness: 0.62,
+    sheen: 0.18,
+    sheenColor: new THREE.Color('#e8b39a'),
+    sheenRoughness: 0.62,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.5,
+    ...(maps
+      ? { normalMap: maps.normal, roughnessMap: maps.rough }
+      : { bumpMap: photo, bumpScale: 0.28 }),
   });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, look);
@@ -49,7 +63,7 @@ function skinMaterial(photo: THREE.Texture, look: LookUniforms): THREE.MeshPhysi
 float cloth = smoothstep(0.485, 0.515, vColor.a);
 float weave = 0.9 + 0.1 * sin(vOwn.x * 900.0) * sin(vOwn.y * 900.0);
 // Red light goes deeper into skin than blue, so its folds turn warm and not gray.
-vec3 lit = pow(diffuseColor.rgb, vec3(1.28, 1.36, 1.42)) * vec3(0.86, 0.80, 0.77);
+vec3 lit = pow(diffuseColor.rgb, vec3(1.06, 1.08, 1.10)) * vec3(0.98, 0.96, 0.94);
 float raised = 0.0; float wet = 0.0;
 float share = uSpots * vColor.g * (1.0 - cloth);
 if (share > 0.02) {
@@ -69,14 +83,22 @@ diffuseColor.a = 1.0;`)
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.sheenColor *= 1.0 - cloth; material.clearcoat *= 1.0 - cloth;'),
     });
   };
-  material.customProgramCacheKey = () => 'atlas-person-skin';
+  material.customProgramCacheKey = () => (
+    maps ? 'atlas-person-skin-maps' : 'atlas-person-skin'
+  );
   return material;
 }
 
 /** Hair that recedes at the forehead and thins at the crown, strand by strand. */
 function hairMaterial(photo: THREE.Texture, look: LookUniforms): THREE.MeshPhysicalMaterial {
   const material = new THREE.MeshPhysicalMaterial({
-    map: photo, color: '#8a7361', roughness: 0.6, alphaTest: 0.3, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true,
+    map: photo,
+    color: '#ffffff',
+    roughness: 0.72,
+    alphaTest: 0.3,
+    alphaToCoverage: true,
+    side: THREE.DoubleSide,
+    vertexColors: true,
   });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, look);
@@ -99,7 +121,7 @@ if (uSpots > 0.02 && vHigh < 0.93 + strand * 0.05) discard;`),
 }
 
 const pieces: Record<string, THREE.MeshPhysicalMaterialParameters> = {
-  eyes: { color: '#c9cdbd', roughness: 0.12, clearcoat: 1, alphaTest: 0.4 },
+  eyes: { color: '#ffffff', roughness: 0.18, clearcoat: 0.6, alphaTest: 0.4 },
   brow: { roughness: 0.8, transparent: true, depthWrite: false, alphaTest: 0.02 },
   lash: { roughness: 0.8, transparent: true, depthWrite: false, alphaTest: 0.02, side: THREE.DoubleSide },
 };
@@ -108,11 +130,15 @@ const grown = ['beard', 'belly'];
 
 const textures = new Map<string, Promise<THREE.Texture>>();
 /** Each photograph is read once a visit; every figure shares it. */
-const photoOf = (name: string): Promise<THREE.Texture> => {
+const photoOf = (name: string, color = true): Promise<THREE.Texture> => {
   const known = textures.get(name);
   if (known) return known;
   const loading = new THREE.TextureLoader().loadAsync(atlasFile(`${name}.webp`)).then((texture) => (
-    Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, flipY: false, anisotropy: 8 })));
+    Object.assign(texture, {
+      colorSpace: color ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+      flipY: false,
+      anisotropy: 8,
+    })));
   textures.set(name, loading);
   loading.catch(() => textures.delete(name));
   return loading;
@@ -134,7 +160,13 @@ export async function dressPerson(
       Object.assign(mesh, { visible: false });
     } else {
       const photo = await photoOf(`${start}-${tone}`);
-      if (tone === 'skin') material = skinMaterial(photo, look);
+      if (tone === 'skin' && start === 'person') {
+        const [normal, rough] = await Promise.all([
+          photoOf('person-skin-normal', false),
+          photoOf('person-skin-rough', false),
+        ]);
+        material = skinMaterial(photo, look, { normal, rough });
+      } else if (tone === 'skin') material = skinMaterial(photo, look);
       else if (tone === 'hair') material = hairMaterial(photo, look);
       else material = new THREE.MeshPhysicalMaterial({ map: photo, ...pieces[tone] });
     }

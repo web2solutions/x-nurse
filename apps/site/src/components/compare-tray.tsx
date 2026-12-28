@@ -59,6 +59,7 @@ export function CompareToggle({
   scope: string; slug: string; name: string; className?: string;
 }) {
   const picked = usePicked(scope);
+  const say = useSiteSay();
   const on = picked.some((item) => item.slug === slug);
   const full = !on && picked.length >= COMPARE_MAX;
   return (
@@ -73,7 +74,7 @@ export function CompareToggle({
       className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition-colors disabled:opacity-50', on ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-background/80 text-muted hover:text-foreground', className)}
     >
       <GitCompare className="size-3" aria-hidden />
-      {on ? 'Comparando' : 'Comparar'}
+      {say(on ? 'Comparando' : 'Comparar')}
       <span className="sr-only">{name}</span>
     </button>
   );

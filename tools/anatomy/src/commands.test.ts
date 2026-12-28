@@ -124,6 +124,10 @@ describe('the commands of the atlas, on a small body (decision 0051)', () => {
             drawImage: (_: unknown, _x: number, _y: number, wide: number, tall: number) => {
               sizes.push(wide, tall);
             },
+            getImageData: (_x: number, _y: number, wide: number, tall: number) => ({
+              data: new Uint8ClampedArray(wide * tall * 4),
+            }),
+            putImageData: () => undefined,
           }),
           toDataURL: () => `data:image/webp;base64,${btoa('webp')}`,
         }),

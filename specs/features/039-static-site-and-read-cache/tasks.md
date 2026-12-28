@@ -28,3 +28,17 @@
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+- [x] T-008 — Deliver the owner-approved no-script filter exception (FR-001, FR-005, AC-005.2; 023/AC-002.11, 005/AC-029.8). Verify shared selection rendering, narrow nginx bypass, no-store headers, and Playwright native forms.
+
+- [x] T-009 — Register the public diets read in the shared nutrition group, with API
+  cache/invalidation and site-tag regression tests (FR-006, FR-007, AC-008.1; XNU-445).
+
+PR 351 verification (2026-12-28): 121 focused tests across 14 files passed;
+production Playwright passed all 28 food, peptide and language cases against the
+real API and isolated PostgreSQL. After the final locale ordering correction,
+the rebuilt production English food browser case passed again. Real nginx
+syntax and generated-file/native-POST routing checks passed. A fresh PostgreSQL
+database applied the final migration sequence and passed the 28-case suite in
+49.9 seconds. The latest-head
+independent review and CI remain the merge gates.

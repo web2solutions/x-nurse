@@ -1,5 +1,20 @@
 # Tasks 005: Public website
 
+## PR 351 completion (XNU-522, XNU-448)
+
+- [x] T-061 — Integrate the purpose opening with the static site's browser list,
+  preserving locale, query, history and complete published facts (FR-019,
+  FR-029; AC-029.7 to AC-029.11). Verify with unit, component and real
+  screen/API/PostgreSQL tests in `e2e/peptide-hero.spec.ts`.
+- [x] T-062 — Keep the reading retryable and current after publication; omit
+  unpublished package forms and retain full atlas credits and system framing
+  (FR-019, FR-029, FR-036). Verify the reading route and the browser flow.
+
+Verification on 2026-12-28: 121 focused tests, all 28 production food/peptide/locale
+cases, and all 14 production domain-guide/list-tool cases passed. Existing browser
+baseline titles and IDs are preserved. Scene fixtures explicitly publish their
+package instead of depending on an inferred vial.
+
 ## XNU-52 optional guide read-contract slice
 
 - [ ] 005/T-010: First write contract and real-browser/API/Postgres checks for optional guide
@@ -239,3 +254,6 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-059 — Models of a man and of a woman, and the body with skin for outer effects (FR-036,
   AC-036.4, AC-036.5, 023/FR-023, decision 0051, XNU-329). Verified by
   `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.
+- [ ] T-060 — Opening of the peptide list (XNU-448, FR-029, AC-029.4, AC-029.7 to AC-029.11). Verified by
+  `peptide-list.test.ts`, `peptide-words.test.ts`, `peptide-hero.test.ts`, `pack-pieces.test.tsx`, and
+  `e2e/peptide-hero.spec.ts`.

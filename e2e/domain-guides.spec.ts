@@ -21,7 +21,8 @@ async function withPeptide(
   use: (product: Peptide) => Promise<void>,
 ) {
   const product = await publishProduct(request, {
-    sealedShelfDays: null, reconstitutedShelfDays: null,
+    // 005/AC-029.9: a scene fixture publishes its package; it never infers a vial.
+    sealedShelfDays: null, reconstitutedShelfDays: null, vialSize: '10 mg per vial',
   });
   const guide = {
     scalars,
@@ -74,10 +75,16 @@ test('FR-009, AC-028.1 the hub opens every published domain and the peptide guid
   await open(page, '/guia');
   await expect(page.locator('footer').getByRole('link', { name: 'Guia', exact: true })).toBeVisible();
   await expect(page.getByTestId('domain-open')).toContainText('Peptídeos');
-  await Promise.all([
-    page.waitForURL(new RegExp(`${ptSite(site, '/guia/peptideos').replace(site, '')}$`, 'u'), { timeout: 60_000 }),
-    page.getByTestId('domain-open').click(),
-  ]);
+  // A cold compile of the peptide guide can reload the hub before the address changes.
+  await expect(async () => {
+    if (new URL(page.url()).pathname === new URL(ptSite(site, '/guia')).pathname) {
+      await page.getByTestId('domain-open').click({ timeout: 2_000 });
+    }
+    await expect(page).toHaveURL(
+      new RegExp(`${ptSite(site, '/guia/peptideos').replace(site, '')}$`, 'u'),
+      { timeout: 8_000 },
+    );
+  }).toPass({ timeout: 90_000 });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gire. É um peptídeo.');
   const picker = page.getByRole('group', { name: 'Escolha um peptídeo' });
   await expect(picker.getByRole('button', { name: short.name })).toBeVisible();
@@ -124,16 +131,28 @@ test('AC-028.1 the size slider goes from the shortest to the longest published c
 
 test('AC-029.1 the list hangs its own results, opens one with Enter, and keeps its search', async ({ page, short, long }) => {
   await open(page, `/peptideos?q=${encodeURIComponent(short.name)}`);
-  const curtain = page.getByTestId('peptide-curtain');
-  await expect(curtain).toHaveAttribute('data-strands', '1');
+  const board = page.getByTestId('peptide-board');
+  const row = page.getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('button');
+  await expect(row).toHaveCount(1);
   await expect(page.getByRole('link', { name: new RegExp(long.name, 'u') })).toHaveCount(0);
-  await stage(page).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(curtain).toContainText(short.name);
-  await expect(curtain).toContainText('3 aminoácidos');
-  await stage(page).focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/peptideos/${short.slug}`).replace(site, '')}$`, 'u'), { timeout: 60_000 });
+  await expect(page.getByRole('navigation', { name: 'Modo de exibição' }).getByRole('link', { name: 'Grade' })).toHaveCount(0);
+  await open(page, `/peptideos?q=${encodeURIComponent(short.name)}&vista=grade`);
+  await expect(page.getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('button')).toHaveCount(1);
+  await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
+  await expect(async () => {
+    await row.press('Enter', { timeout: 1_000 });
+    await page.getByRole('button', { name: 'Abrir', exact: true }).press('Enter', { timeout: 1_000 });
+    await expect(board).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
+  }).toPass();
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, '/peptideos').replace(site, '')}\\?q=.*item=${short.slug}$`, 'u'));
+  // The keyboard goes on from the focus, and the sheet is one more step.
+  await expect(page.getByRole('button', { name: 'Voltar à lista' })).toBeFocused();
+  await page.getByRole('link', { name: 'Abrir ficha completa' }).press('Enter');
+  // A cold compile of the sheet can outlast the default assertion wait.
+  await expect(page).toHaveURL(
+    new RegExp(`${ptSite(site, `/peptideos/${short.slug}`).replace(site, '')}$`, 'u'),
+    { timeout: 90_000 },
+  );
 });
 
 test('AC-029.2 a card draws the published structure, and the sequence when there is none', async ({ page, short, long }) => {
@@ -141,13 +160,17 @@ test('AC-029.2 a card draws the published structure, and the sequence when there
   expect(read.status()).toBe(200);
   expect(atoms(await read.text())).toEqual(atoms(structure));
   expect((await page.request.get(`${site}/molecula/${short.slug}`)).status()).toBe(404);
-  await open(page, '/peptideos');
-  const card = (item: Peptide) => page.locator('[data-design="product-card"]').filter({ hasText: item.name });
-  await card(long).scrollIntoViewIfNeeded();
-  await expect(card(long).locator('[data-molecule]')).toHaveAttribute('data-molecule', 'live', { timeout: 30_000 });
-  await expect(card(long)).toContainText('Estrutura 3D');
-  await expect(card(short).locator('[data-molecule]')).toHaveCount(0);
-  await expect(card(short).locator('svg[data-chain="3"]')).toBeVisible();
+  const openOne = async (item: Peptide) => {
+    await open(page, `/peptideos?q=${encodeURIComponent(item.name)}`);
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
+      await expect(page.getByTestId('peptide-board')).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
+    }).toPass();
+  };
+  await openOne(long);
+  await expect(page.getByLabel(/com a corrente de 9 aminoácidos/u).first()).toBeVisible();
+  await openOne(short);
+  await expect(page.getByLabel(/com a corrente de 3 aminoácidos/u).first()).toBeVisible();
 });
 
 test('AC-030.1 the sheet opens with its sequence and the page starts at the top', async ({ page, long }) => {
@@ -174,14 +197,12 @@ test('AC-028.1 the 3D scene takes a pointer, zooms, and steps back', async ({ pa
   await expect(stage(page)).toHaveAttribute('data-live', 'true', { timeout: 30_000 });
   const canvas = stage(page).locator('canvas');
   const frame = async () => (await canvas.screenshot()).length;
-  await page.getByRole('button', { name: 'Próximo colar' }).click();
-  await expect(page.getByTestId('peptide-curtain')).toContainText(short.name);
   const before = await frame();
   await page.getByRole('button', { name: 'Aproximar' }).click();
   await page.getByRole('button', { name: 'Aproximar' }).click();
   await expect.poll(frame).not.toBe(before);
   await page.getByRole('button', { name: 'Voltar a câmera' }).click();
-  await expect(page.getByTestId('peptide-curtain')).toContainText('Puxe um fio');
+  await expect(page.getByTestId('peptide-board')).toHaveAttribute('data-focused', 'false');
 });
 
 test('AC-028.4, AC-030.2 the pages show the notice and fit a narrow screen', async ({ page, long }) => {

@@ -54,6 +54,20 @@ const specs: SceneSpec[] = [
     kind: 'signals', color: '#2dd4bf', places: [place('waist')], alone: true,
   },
   { kind: 'pour', pills: [{ color: '#22d3ee', size: 1 }, { color: '#f59e0b', size: 1.2 }] },
+  {
+    kind: 'effects',
+    color: '#2dd4bf',
+    places: [place('rosto'), null],
+    labels: ['Pele', 'Sono'],
+  },
+  {
+    kind: 'timeline',
+    color: '#f59e0b',
+    stations: [
+      { label: 'poucos dias', text: 'O apetite baixa.' },
+      { label: '2–4 semanas', text: 'O peso começa a cair.' },
+    ],
+  },
 ];
 
 function hostBox(): HTMLDivElement {
@@ -131,11 +145,55 @@ describe('024/FR-006 stage scene', () => {
       await FrontEndCoverage.pause(40);
       scene.dispose();
       expect(host.querySelector('canvas')).toBeNull();
-      expect(picks.length).toBeGreaterThan(before);
+      // A tap on the effects body chooses an effect only when it hits a mark.
+      if (spec.kind !== 'effects') expect(picks.length).toBeGreaterThan(before);
       host.remove();
     }, Promise.resolve());
     expect(lost).toEqual(specs.map((spec) => spec.kind));
     expect(opens).toEqual([]);
+  });
+
+  test('the effects stage and the timeline stage mount and accept a choice', async () => {
+    FrontEndCoverage.ensureDom();
+    const host = hostBox();
+    const picks: (number | null)[] = [];
+    const effects = new StageScene(host, {
+      kind: 'effects',
+      color: '#2dd4bf',
+      places: [place('rosto'), null],
+      labels: ['Pele', 'Sono'],
+    }, 0, {
+      onPick: (index) => { picks.push(index); },
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+    });
+    effects.select(1);
+    effects.focus(null, false, 'men', ['hair']);
+    effects.focus('cardiovascular', true, 'men', []);
+    expect(host.querySelector('canvas')).not.toBeNull();
+    effects.dispose();
+    const line = new StageScene(host, {
+      kind: 'timeline',
+      color: '#f59e0b',
+      stations: [
+        { label: 'poucos dias', text: 'O apetite baixa.', span: null },
+        {
+          label: '2–4 semanas',
+          text: 'O peso começa a cair.',
+          span: { from: 2, to: 4, unit: 'semana' },
+        },
+      ],
+    }, 0, {
+      onPick: (index) => { picks.push(index); },
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+    });
+    line.select(1);
+    expect(host.querySelector('canvas')).not.toBeNull();
+    line.dispose();
+    host.remove();
   });
 
   test('the body opens on the side of the chosen place, and turns to the next one (023/AC-022.3)', async () => {

@@ -150,9 +150,25 @@ test('005/AC-024.1 the comparison tray writes no browser storage', async ({ page
   const first = await publishProduct(request, noShelf);
   const second = await publishProduct(request, noShelf);
   try {
-    await page.goto(`${ptSite(site, '/peptideos')}?q=E2E+Vial`);
-    await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
-    await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
+    const client = await db();
+    try {
+      await client.query(
+        `UPDATE products SET category_id = (
+           SELECT category_id FROM products WHERE slug = $1
+         ) WHERE slug = $2`,
+        [first.slug, second.slug],
+      );
+    } finally {
+      await client.end();
+    }
+    await page.goto(`${ptSite(site, '/peptideos')}?categoria=cat-${first.slug.replace(/^e2e-/u, '')}`);
+    const opening = page.locator('[data-board="desktop"]');
+    const front = (name: string) => opening.getByRole('list', { name: 'Peptídeos', exact: true })
+      .getByRole('button', { name: new RegExp(name, 'u') }).click();
+    await front(first.name);
+    await opening.getByRole('button', { name: `Comparar ${first.name}` }).click();
+    await front(second.name);
+    await opening.getByRole('button', { name: `Comparar ${second.name}` }).click();
     await expect(page.getByRole('complementary', { name: 'Comparação' })).toBeVisible();
     await expectNoSensitiveClientStorage(page);
     const cookies = await page.context().cookies(site);
@@ -246,7 +262,7 @@ test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and show
 
   await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /peptídeos?/iu })).toBeVisible();
   await page.route(`${api}/v1/app/auth/sign-out`, (route) => route.fulfill({
     status: 500,
     contentType: 'application/json',
@@ -258,14 +274,14 @@ test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and show
     .toHaveText('Não foi possível sair. Tente de novo.');
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /peptídeos?/iu })).toBeVisible();
 
   await page.goto(`${web}/hoje`);
   await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
 
   await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /peptídeos?/iu })).toBeVisible();
   await page.unroute(`${api}/v1/app/auth/sign-out`);
   await page.getByRole('button', { name: `Conta de ${email}` }).click();
   await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();

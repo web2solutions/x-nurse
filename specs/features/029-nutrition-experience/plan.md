@@ -76,7 +76,7 @@ food has its own drawing or the drawing of its category. The categories are the 
 | FR-032 | `recipe-dialog.tsx`, used by every tab; `/nutricao/receitas/:id` opens it | e2e |
 | FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files. Since 037 a person reviews each recipe in the backoffice, in the area Receitas (FR-033) | Unit, seed test, e2e of 037 |
 | FR-035 | Tag mutation with rollback and message | e2e with a refused write |
-| FR-040 | Stored `limits` of each diet; `GET /nutrition/diets/:slug/day`; diet shell strip | e2e, with an empty diary too |
+| FR-040 | Stored `foods.diets` reviewed membership (null without review), and `limits` of each diet; `GET /nutrition/diets/:slug/day`; diet shell strip | e2e, with an empty diary too |
 | FR-041, FR-043 | `DietDay` in `packages/domain/src/diet-day.ts`: one factor, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
 | FR-046 | Entenda a dieta: illustrated plate, foods in and out, catalog charts, paragraph cards, quiz | Unit for the chart means; e2e AC-046.1, AC-046.3, AC-046.4 |
 | FR-047 | Plate and twelve foods in one view; eat, plan with a name, save | Unit for the goals; e2e AC-047.1 to AC-047.8 |

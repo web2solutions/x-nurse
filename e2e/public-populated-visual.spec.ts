@@ -178,14 +178,29 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     const category = page.locator('main details').getByRole('link').filter({ hasText: scenario.categoryName });
     await expect(category).toBeVisible();
     await expect(category).toContainText('2 itens');
-    await category.click();
+    await expect(async () => {
+      await category.click({ timeout: 1_000 });
+      await expect(page).toHaveURL(new RegExp(`categoria=${scenario.categorySlug}`, 'u'), { timeout: 1_000 });
+    }).toPass();
     await expect(page).toHaveURL(new RegExp(`categoria=${scenario.categorySlug}`, 'u'));
-    const results = page.getByRole('region', { name: 'Resultados' });
-    await expect(results.locator('a[href^="/pt/peptides/"]')).toHaveCount(2);
-    await expect(results.locator(`a[href="/pt/peptides/${scenario.otherSlug}"]`)).toHaveCount(0);
+    const opening = page.locator('[data-board="desktop"]');
+    const rows = opening.getByRole('list', { name: 'Peptídeos', exact: true });
+    await expect(rows.getByRole('listitem')).toHaveCount(2);
+    await expect(rows.getByRole('button', { name: new RegExp(scenario.primaryName, 'u') })).toBeVisible();
+    await expect(rows.getByRole('button', { name: new RegExp(`Relacionado ${scenario.suffix}`, 'u') })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`Outra categoria ${scenario.suffix}`, 'u') })).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: test.info().outputPath('catalog-published-desktop.png'), fullPage: true });
-    await results.locator(`a[href="/pt/peptides/${scenario.primarySlug}"]`).click();
+    await expect(async () => {
+      await rows.getByRole('button', { name: new RegExp(scenario.primaryName, 'u') }).click({ timeout: 1_000 });
+      await opening.getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
+      await expect(page.getByTestId('peptide-board')).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
+    }).toPass();
+    await expect(async () => {
+      const sheet = opening.getByRole('link', { name: 'Abrir ficha completa' });
+      if (await sheet.isVisible().catch(() => false)) await sheet.click({ timeout: 2_000 });
+      await expect(page).toHaveURL(`${ptSite(site, `/peptideos/${scenario.primarySlug}`)}`, { timeout: 8_000 });
+    }).toPass({ timeout: 90_000 });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.primaryName);
     await expect(page.getByTestId('product-summary')).toHaveText(`Resumo ${scenario.primaryName}`);
     await expect(page.getByText('777 mcg', { exact: true })).toBeVisible();

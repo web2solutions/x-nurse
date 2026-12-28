@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import confirmOfficeWrite from './office-write';
 import {
-  api, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
+  api, chooseFood, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
   seedFood, signInCatalogEditorUi, site, ptSite, withFoodCatalogWrite,
 } from './nutrition-support';
 import { ptPublicPath } from './origins';
@@ -116,7 +116,7 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     await expect(page.getByTestId('food-glycemic')).toHaveText('Índice glicêmico 51');
 
     await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Banana')}`);
-    await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: /^Índice glicêmico/u })).toBeVisible();
     await expect(page.getByTestId('food-glycemic').first()).toContainText('51');
   });
 });
@@ -136,8 +136,8 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
       try {
         await page.goto(`${ptSite(site, '/alimentos')}`);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Alto índice glicêmico' })).toHaveCount(0);
+        await expect(page.getByRole('combobox', { name: /^Ordenar por/u })).toBeVisible();
+        await expect(page.getByRole('combobox', { name: /^Índice glicêmico/u })).toHaveCount(0);
       } finally {
         await current.rows.reduce(async (chain, row) => {
           await chain;
@@ -251,7 +251,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
           expect(body).not.toContain('glycemicOptions');
           keys.forEach((key) => expect(body).not.toContain(key));
         });
-        await page.getByRole('link', { name: 'Baixo índice glicêmico' }).click();
+        await chooseFood(page, 'Índice glicêmico', /^Baixo/u, /glicemia=baixo/u);
         await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
       } finally {
         await client.query('DELETE FROM foods WHERE id = $1', [id]);
@@ -295,10 +295,10 @@ test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirm
         await expect(cards).toHaveCount(6);
         await expect(cards.getByTestId('food-glycemic')).toHaveCount(3);
         await expect(cards.getByText('Comunidade', { exact: true })).toHaveCount(1);
-        await page.getByRole('link', { name: 'Baixo índice glicêmico' }).click();
+        await chooseFood(page, 'Índice glicêmico', /^Baixo/u, /glicemia=baixo/u);
         await expect(cards).toHaveCount(2);
         await expect(cards.filter({ hasText: 'pendente' })).toHaveCount(0);
-        await page.getByRole('link', { name: 'Alto índice glicêmico' }).click();
+        await chooseFood(page, 'Índice glicêmico', /^Alto/u, /glicemia=alto/u);
         await expect(cards).toHaveCount(1);
         await expect(cards.first()).toContainText('table aceito');
         const response = await request.get(`${api}/v1/public/alimentos?q=${query}`);

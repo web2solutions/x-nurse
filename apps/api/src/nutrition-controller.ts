@@ -539,6 +539,11 @@ export default class NutritionController {
     return ok({ foods });
   }
 
+  /** The published sentence of each diet; it carries no member data. */
+  async publicDiets(): Promise<ApiResponse> {
+    return ok({ diets: await this.#deps.services.diets.listPublic() });
+  }
+
   async publicFood(request: ApiRequest): Promise<ApiResponse> {
     const show = new ShowPublicFood(this.#deps.services.foods.publicReader(), {
       isLaunched: async () => (await this.#launch().read())?.launched ?? false,

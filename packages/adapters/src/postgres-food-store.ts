@@ -32,6 +32,7 @@ type FoodRow = {
   scientific_name: string | null;
   glycemic_index: string | number | null;
   glycemic_rank: string | null;
+  diets: string[] | string | null;
 };
 
 type NutrientRow = {
@@ -61,7 +62,8 @@ type ConfirmationRow = {
 
 const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_unit,
   serving_size_grams, serving_marked_default, snapshot_serving_unit,
-  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index, glycemic_rank`;
+  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index, glycemic_rank,
+  diets`;
 
 /** Lower case with the Portuguese accents removed, on either side of a comparison. */
 const plain = (expression: string): string => (
@@ -302,7 +304,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     glycemicCommunity: boolean;
     duplicateName: boolean;
     aliases: string[];
-    diets: string[];
+    /** Null without a review of the food (023/FR-004). */
+    diets: string[] | null;
   }[]> {
     const text = query.trim().replaceAll('%', '').replaceAll('_', '');
     const needle = `%${text}%`;
@@ -319,7 +322,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         `SELECT id, name_pt, name_en, category, scientific_name, m.macros,
            CASE WHEN :launched = false OR gi.food_id IS NOT NULL THEN glycemic_index END AS glycemic_index,
            glycemic_rank, 'duplicate-name' = ANY(f.flags) AS duplicate_name,
-                COALESCE(d.diets, '{}') AS diets,
+                diets,
                 (SELECT array_agg(a.name ORDER BY a.name) FROM food_aliases a
                   WHERE a.food_id = f.id) AS aliases
          FROM foods f
@@ -335,13 +338,6 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
              ) ELSE n.snapshot IS NULL OR n.snapshot = n.working END
            HAVING count(*) = 4
          ) m ON TRUE
-         LEFT JOIN (
-           SELECT i.food_id, array_agg(DISTINCT rd.diet_slug ORDER BY rd.diet_slug) AS diets
-           FROM catalog_recipe_items i
-           JOIN catalog_recipes r ON r.id = i.recipe_id AND r.retired = false
-           JOIN catalog_recipe_diets rd ON rd.recipe_id = i.recipe_id
-           GROUP BY i.food_id
-         ) d ON d.food_id = f.id
          WHERE TRUE ${named}
            AND ${leftoverFoodSql('f')}
            AND (
@@ -381,7 +377,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         glycemicCommunity: row.glycemic_index !== null && row.glycemic_rank === 'community',
         duplicateName: row.duplicate_name,
         aliases: row.aliases === null ? [] : TextArray.read(row.aliases),
-        diets: row.diets === null ? [] : TextArray.read(row.diets),
+        diets: row.diets === null ? null : TextArray.read(row.diets),
       }));
     });
   }
@@ -690,6 +686,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
       glycemicCommunity: row.glycemic_rank === 'community',
       ingredientScientificNames,
+      diets: row.diets === null ? null : TextArray.read(row.diets),
       leftoverPharmacopoeia: supplement || LeftoverPharmacopoeiaFood.matches(sourceIds),
     });
   }

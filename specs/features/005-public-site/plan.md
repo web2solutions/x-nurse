@@ -1,5 +1,25 @@
 # Plan 005: Public website
 
+## PR 351 completion (XNU-522, XNU-448)
+
+The approved 005/FR-019, FR-029 and FR-036 remain the behavior contract. The
+integration keeps 039's server readers and generated pages: `CatalogList` selects
+the published collection in the browser, and `PeptideOpening` consumes that
+selection. Navigation retains the locale and the existing history entry.
+
+Published amount, half-life, storage and regulatory sentences remain complete.
+Purpose membership comes from published categories, never an item slug. A form is
+drawn only when the published presentation names it; a missing form leaves the
+facts and reading available without an invented package. The on-demand reading
+uses no browser cache and propagates failed collateral reads to the retry state.
+The atlas frames every supported system for either sex, and its credits wrap.
+
+Verification extends `peptide-list.test.ts`, `peptide-hero.test.ts`, scene-layout
+tests and `e2e/peptide-hero.spec.ts`. The browser proof reads real published API
+records and PostgreSQL, including a republished item, locale-preserving history,
+complete facts and a refused reading that can be retried. The 99% coverage gate
+and all CI gates remain required; no content is dropped to fit the viewport.
+
 ## XNU-52 read-contract restoration
 
 The browser harness always appends a fictitious public-copy deny-list marker to its existing
@@ -257,6 +277,7 @@ list on a 390 px screen with a real high-protein food row, independent of previo
 - **Scenes.** `packages/ui/src/components/UI/scenes/` holds one `StageScene` (renderer, light, drag, pause, disposal) and the figures of the nine domains. The React `DomainStage` shows the server-drawn SVG first and loads Three.js after it (decision 0026). `@x-nurse/ui/scenes` is its own entry, so other pages do not compile it.
 - **Domains.** `apps/site/src/lib/domain-guides.ts` is the one registry of slug, color, sentence, and list address. The guide hub, the routes, the sitemap, the lists, and the item pages read it.
 - **Data.** Only public reads. `sequenceTokens` and `readableChain` in `packages/ui` read a published sequence; a blend or a sequence with a note that changes the chain is not drawn as a chain.
+- **Peptide opening.** `peptide-goals.ts` joins the categories of the catalog into the purposes of the public. `peptide-list.ts` counts every option from the other filters and turns each product into the short row that the browser gets. `peptide-words.ts` writes the published half-life, amount, storage, and status in Portuguese. `peptide-board.tsx` holds the address. `peptide-desktop-hero.tsx` and `peptide-phone-hero.tsx` are the two heroes. `peptide-desktop-controls.tsx` and `peptide-phone-controls.tsx` are the two sets of choices. On the list, the board draws the published form of the peptide in front, without its chain, smaller than the reading, and shows two tabs beside it: the published expected effects, with the body and one station for each effect, and the published expectation timeline, as a Gantt of the published spans. The open tab shows its stage, with its own camera. An external effect shows the person with skin, whole and large. On a window of at least 1280×800, the list opening stays inside that window, and the effects stage takes the height the window leaves. On that wide screen the body stands as a portrait, and the sentence of the view, the icons, and the credit sit beside it. An internal effect opens the system of its place. A drag turns the body. The full published sentences of the effects, and the labels of the timeline, stay in HTML beside the stage, and none of them is cut. The pointer on the effects body names no muscle and no organ. The camera controls sit under the stage. The Gantt keeps every bar and the axis in view, and the floor of the body does not cross it. On a phone, the Gantt stays above the list of spans. The effects camera keeps the head and the feet, and a reset returns the body to the front. The same `pack` object, with the chain when the sequence is published, is drawn when one peptide is open. The board asks for the published effects and the timeline of the peptide in front, and for the summary when that peptide is in focus. `name-strip.tsx` and `list-search.tsx` are shared with the food opening. The address holds the filters, the page of the list, the open stage, and the peptide in focus.
 - **Reserved addresses.** `EditorialDesk` refuses a guide article with a reserved slug as `slug_taken`.
 - **Waves.** 1: hub and peptides. 2: steroids, SARMs, supplements, supplies. 3: stacks, foods, exercises, programs. Until a domain's wave lands, the hub opens its list.
 
@@ -269,7 +290,7 @@ list on a 390 px screen with a real high-protein food row, independent of previo
 
 ## 11. One-glance openings (XNU-211, FR-032)
 
-The item hero is one grid aligned to the start. The left column holds the name and the published opening facts in two columns. The right column holds the scene, capped at 12 rem so the preparation card and the stock action stay inside the first screen, and the preparation card with the stock action when the page has them. The preparation card uses the short row diagram. The second full-width band and its divider go away. Sheet scenes of food, exercise, program, and stack use the same cap. Domain-guide stages use `min(calc(100dvh - 26rem), 22rem)` so the title, the scene controls, and the list button stay with the scene. The home hero drops the large vertical padding and the wide gap. List openings keep the title over the empty top of the scene. Pages that open with a page header stay as they are.
+The item hero is one grid aligned to the start. The left column holds the name and the published opening facts in two columns. The right column holds the scene, capped at 12 rem so the preparation card and the stock action stay inside the first screen, and the preparation card with the stock action when the page has them. The preparation card uses the short row diagram. The second full-width band and its divider go away. Sheet scenes of food, exercise, program, and stack use the same cap. Domain-guide stages use `min(calc(100dvh - 26rem), 22rem)` so the title, the scene controls, and the list button stay with the scene. The home hero drops the large vertical padding and the wide gap. List openings keep the title over the empty top of the scene. The peptide list opening, with the peptide in front and its open stage, ends inside 1280×800. The peptide list keeps the purpose list and draws no grade cards, also when the address names that view. Pages that open with a page header stay as they are.
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |

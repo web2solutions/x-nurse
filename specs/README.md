@@ -94,7 +94,7 @@ Only `Approved` (or later) specs may be implemented.
 | 020 | Diet recipes and menus | Done (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348; XNU-445 and XNU-396, approved 2026-12-26) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326, XNU-355) | Eduardo Almeida |
@@ -199,3 +199,5 @@ new image-approval round and instructed implementation of the approved public ex
 | Document | Purpose | Status |
 | --- | --- | --- |
 | [asvs-l2.md](security/asvs-l2.md) | OWASP ASVS 4.0.3 Level 2 mapping; gaps G-01 to G-11 closed into specs and tasks | Approved |
+
+Decision 0078: [No-script public list selections](decisions/0078-no-script-list-selections.md), Accepted, owner approval 2026-12-28 (XNU-522).

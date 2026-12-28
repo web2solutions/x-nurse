@@ -67,6 +67,9 @@ describe('diet store (020)', () => {
   });
 
   it('reads the catalog, copies a recipe, and keeps the choice on the account', async () => {
+    expect(await store.listPublic()).toEqual([{
+      slug: 'vegana', name: 'Vegana', summary: 'Sem animal.',
+    }]);
     expect((await store.listPages(memberA)).map((page) => page.slug)).toEqual(['vegana']);
     expect(await store.readPage(memberA, 'vegana')).toMatchObject({ name: 'Vegana' });
     expect(await store.readPage(memberA, 'dash')).toBeNull();

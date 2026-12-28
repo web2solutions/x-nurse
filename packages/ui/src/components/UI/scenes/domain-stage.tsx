@@ -24,6 +24,8 @@ const itemCount = (spec: SceneSpec): number => {
   if (spec.kind === 'curtain') return spec.strands.length;
   if (spec.kind === 'body') return spec.muscles.length;
   if (spec.kind === 'signals') return spec.places.length;
+  if (spec.kind === 'effects') return spec.labels.length;
+  if (spec.kind === 'timeline') return spec.stations.length;
   return spec.kind === 'pour' ? spec.pills.length : spec.figures.length;
 };
 
@@ -38,6 +40,7 @@ const itemCount = (spec: SceneSpec): number => {
  */
 export function DomainStage({
   spec, label, selected = null, shown = null, system = null, framed = false,
+  close = false, fade = true, controls = 'overlay',
   sex = 'men', looks = plain, onPick, onOpen, onPlaces, nameOf, poster, className,
 }: {
   spec: SceneSpec;
@@ -49,6 +52,12 @@ export function DomainStage({
   /** The system of a body in focus; `framed` when the visitor chose it, and not a signal. */
   system?: BodySystem | null;
   framed?: boolean;
+  /** The camera goes close to a figure that stands alone. */
+  close?: boolean;
+  /** The edges of the picture fade into the page. A stage whose names sit at the edge keeps them. */
+  fade?: boolean;
+  /** Overlay keeps the camera on the drawing. Below puts it under the stage. */
+  controls?: 'overlay' | 'below';
   /** Whose body it is, and what its skin shows; empty for the anatomical model. Keep `looks`. */
   sex?: Sex;
   looks?: readonly Look[];
@@ -67,10 +76,10 @@ export function DomainStage({
   const tag = useRef<HTMLSpanElement>(null);
   const scene = useRef<StageScene | null>(null);
   const latest = useRef({
-    spec, selected, onPick, onOpen, onPlaces, nameOf,
+    spec, selected, onPick, onOpen, onPlaces, nameOf, system, framed, sex, looks,
   });
   latest.current = {
-    spec, selected, onPick, onOpen, onPlaces, nameOf,
+    spec, selected, onPick, onOpen, onPlaces, nameOf, system, framed, sex, looks,
   };
   const [live, setLive] = useState(false);
 
@@ -105,6 +114,12 @@ export function DomainStage({
           onLost: stop,
           onPlaces: (places) => latest.current.onPlaces?.(places),
         });
+        scene.current.focus(
+          latest.current.system,
+          latest.current.framed,
+          latest.current.sex,
+          latest.current.looks,
+        );
         // A body waits for its files; the drawing stays until they are here, or for good.
         await scene.current.ready;
         if (active && scene.current) setLive(true);
@@ -134,6 +149,7 @@ export function DomainStage({
 
   useEffect(() => { scene.current?.show(spec); }, [spec]);
   useEffect(() => { scene.current?.select(selected); }, [selected, spec, live]);
+  useEffect(() => { scene.current?.approach(close); }, [close, spec, live]);
   useEffect(() => { scene.current?.mark(shown); }, [shown, spec, live]);
   useEffect(() => { scene.current?.focus(system, framed, sex, looks); }, [system, framed, sex, looks, live]);
 
@@ -180,20 +196,64 @@ export function DomainStage({
       tabIndex={0}
       aria-label={`${label}. Setas escolhem e aproximam${onOpen ? say(", Enter abre") : ''}, Esc volta.`}
       onKeyDown={press}
-      className={cn('relative isolate overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--domain)]', className)}
+      className={cn(
+        'relative isolate overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--domain)]',
+        controls === 'below' && 'flex flex-col',
+        className,
+      )}
       data-stage={spec.kind}
       data-live={live}
     >
-      <div className={cn('grid size-full place-items-center transition-opacity duration-500 motion-reduce:transition-none', live && 'opacity-0')}>
-        {poster}
+      <div className={cn('relative min-h-0', controls === 'below' ? 'flex-1' : 'size-full')}>
+        <div className={cn('grid size-full place-items-center transition-opacity duration-500 motion-reduce:transition-none', live && 'opacity-0')}>
+          {poster}
+        </div>
+        <div
+          ref={host}
+          className={cn(
+            'absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none',
+            '[&>canvas]:block',
+            fade && [
+              '[mask-composite:intersect]',
+              '[mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]',
+            ],
+            !live && 'pointer-events-none opacity-0',
+          )}
+        />
+        <span ref={tag} hidden aria-hidden className="pointer-events-none absolute left-0 top-0 max-w-80 rounded-full border border-[var(--domain)] bg-background/90 px-3 py-1 text-sm font-semibold text-foreground" />
+        {controls === 'overlay' ? (
+          <div className="absolute bottom-3 right-3 flex gap-2 max-md:right-16" role="group" aria-label={say('Câmera')}>
+            <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say('Afastar')} onClick={() => scene.current?.zoom(1 / 1.35)}><Minus className="size-4" aria-hidden /></button>
+            <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say('Aproximar')} onClick={() => scene.current?.zoom(1.35)}><Plus className="size-4" aria-hidden /></button>
+            <button
+              type="button"
+              className={control}
+              aria-label={say('Voltar a câmera')}
+              onClick={() => {
+                scene.current?.reset();
+                if (spec.kind !== 'domains') onPick?.(null);
+              }}
+            >
+              <RotateCcw className="size-4" aria-hidden />
+            </button>
+          </div>
+        ) : null}
       </div>
-      <div ref={host} className={cn('absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none [mask-composite:intersect] [mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] [&>canvas]:block', !live && 'pointer-events-none opacity-0')} />
-      <span ref={tag} hidden aria-hidden className="pointer-events-none absolute left-0 top-0 max-w-60 truncate rounded-full border border-[var(--domain)] bg-background/90 px-3 py-1 text-sm font-semibold text-foreground" />
-      {live ? (
-        <div className="absolute bottom-3 right-3 flex gap-2 max-md:right-16" role="group" aria-label={say("Câmera")}>
-          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say("Afastar")} onClick={() => scene.current?.zoom(1 / 1.35)}><Minus className="size-4" aria-hidden /></button>
-          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say("Aproximar")} onClick={() => scene.current?.zoom(1.35)}><Plus className="size-4" aria-hidden /></button>
-          <button type="button" className={control} aria-label={say("Voltar a câmera")} onClick={() => { scene.current?.reset(); if (spec.kind !== 'domains') onPick?.(null); }}><RotateCcw className="size-4" aria-hidden /></button>
+      {controls === 'below' ? (
+        <div className="flex justify-end gap-2 px-2 py-2" role="group" aria-label={say('Câmera')}>
+          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say('Afastar')} onClick={() => scene.current?.zoom(1 / 1.35)}><Minus className="size-4" aria-hidden /></button>
+          <button type="button" className={cn(control, 'max-[23rem]:hidden')} aria-label={say('Aproximar')} onClick={() => scene.current?.zoom(1.35)}><Plus className="size-4" aria-hidden /></button>
+          <button
+            type="button"
+            className={control}
+            aria-label={say('Voltar a câmera')}
+            onClick={() => {
+              scene.current?.reset();
+              if (spec.kind !== 'domains') onPick?.(null);
+            }}
+          >
+            <RotateCcw className="size-4" aria-hidden />
+          </button>
         </div>
       ) : null}
     </div>

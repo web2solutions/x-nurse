@@ -14,16 +14,14 @@ export function MacroBars({ macros, shares, locale = 'pt' }: {
     <>
       <dl className="mt-4 space-y-2.5">
         {names.map(([key, label]) => (
-          <div key={key}>
-            <div className="flex items-baseline justify-between gap-2 text-sm">
+          <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
               <dt>{siteSay(locale, label)}</dt>
               <dd className="flex items-baseline gap-2">
-                <span className="font-semibold" style={{ color: macroColors[key] }} data-macro={key}>{siteNumber(locale, macros[key], 1)} g</span>
+                <span className="font-semibold text-foreground" data-macro={key}>{siteNumber(locale, macros[key], 1)} g</span>
                 {shares ? <span className="w-24 text-right text-xs text-muted">{shares[key]}{siteSay(locale, '% da energia')}</span> : null}
               </dd>
-            </div>
             {shares ? (
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden>
+              <dd className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border" aria-hidden>
                 <span
                   className="block h-full rounded-full"
                   style={{
@@ -31,7 +29,7 @@ export function MacroBars({ macros, shares, locale = 'pt' }: {
                     backgroundColor: macroColors[key],
                   }}
                 />
-              </div>
+              </dd>
             ) : null}
           </div>
         ))}
