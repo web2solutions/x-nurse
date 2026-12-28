@@ -74,12 +74,16 @@ const waitText = (host: HTMLElement, pattern: RegExp) => (
   FrontEndCoverage.waitUntilText(host, act, pattern)
 );
 
-async function clickTab(host: HTMLElement, label: string) {
-  await FrontEndCoverage.waitUntilSelector(host, act, '[role="tab"]');
+async function clickTab(host: HTMLElement, label: string, started = Date.now()): Promise<void> {
   const tab = [...host.querySelectorAll('[role="tab"]')]
     .find((node) => node.textContent?.trim() === label
       || node.textContent?.trim().startsWith(`${label} `));
-  if (!(tab instanceof HTMLElement)) throw new Error(`Missing tab ${label}`);
+  if (!(tab instanceof HTMLElement)) {
+    if (Date.now() - started >= 20_000) throw new Error(`Missing tab ${label}`);
+    await act(async () => FrontEndCoverage.pause(50));
+    await clickTab(host, label, started);
+    return;
+  }
   await act(async () => tab.click());
 }
 

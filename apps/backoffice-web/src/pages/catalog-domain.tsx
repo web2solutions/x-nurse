@@ -54,19 +54,25 @@ function factCell(
   gap: boolean,
   onState: () => void,
   t: Translate,
+  canOpen: boolean,
 ): ReactNode {
+  const state = (
+    <Badge variant={gap ? 'warning' : 'info'}>
+      {gap ? t('sem dado', 'no data') : t('valor em uso', 'value in use')}
+    </Badge>
+  );
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <span>{value}</span>
-      <button
-        type="button"
-        className="rounded focus-visible:outline-2 focus-visible:outline-focus"
-        onClick={onState}
-      >
-        <Badge variant={gap ? 'warning' : 'info'}>
-          {gap ? t('sem dado', 'no data') : t('valor em uso', 'value in use')}
-        </Badge>
-      </button>
+      {canOpen ? (
+        <button
+          type="button"
+          className="rounded focus-visible:outline-2 focus-visible:outline-focus"
+          onClick={onState}
+        >
+          {state}
+        </button>
+      ) : state}
     </span>
   );
 }
@@ -122,12 +128,13 @@ function productInput(product: Product, form: HTMLFormElement): ProductInput {
 }
 
 function ProductDetail({
-  product, domain, categories, domainProducts, writer, onSaved,
+  product, domain, categories, domainProducts, allProducts, writer, onSaved,
 }: {
   product: Product;
   domain: CatalogDomain;
   categories: Category[];
   domainProducts: Product[];
+  allProducts: Product[] | null;
   writer: boolean;
   onSaved: () => void;
 }) {
@@ -141,7 +148,13 @@ function ProductDetail({
   const [syringe, setSyringe] = useState<SyringeFields>(syringeOf(product));
   const [syringeDirty, setSyringeDirty] = useState(false);
   const category = categories.find((item) => item.id === product.categoryId);
-  const cycle = cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks);
+  const categoryChoices = categoriesForDomain(
+    categories,
+    domainProducts,
+    product.categoryId,
+    allProducts,
+  );
+  const cycle = cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t);
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -261,7 +274,7 @@ function ProductDetail({
           <Field label={t('Categoria', 'Category')}>{(id) => (
             <Select id={id} name="categoryId" required defaultValue={product.categoryId ?? ''}>
               <option value="" disabled>{t('Escolha', 'Choose')}</option>
-              {categoriesForDomain(categories, domainProducts, product.categoryId).map((item) => (
+              {categoryChoices.map((item) => (
                 <option key={item.id} value={item.id}>{t(item.namePt, item.nameEn)}</option>
               ))}
             </Select>
@@ -424,6 +437,7 @@ export function CatalogDomainPage() {
   const { t } = useLanguage();
   const writer = canWriteCatalog(session?.roles ?? []);
   const [products, setProducts] = useState<Product[] | null>(null);
+  const [allProducts, setAllProducts] = useState<Product[] | null>(null);
   const [reading, setReading] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const [stockIds, setStockIds] = useState<Set<string> | null>(null);
@@ -441,6 +455,13 @@ export function CatalogDomainPage() {
       ]);
       setProducts(list);
       setCategories(known);
+      // Domain ownership is not a category field. Existing usage excludes only categories
+      // already assigned exclusively to another domain; a failed read keeps the saved choice.
+      try {
+        setAllProducts(await api.adminProducts(session.token));
+      } catch {
+        setAllProducts(null);
+      }
       if (domain.type === 'supply') {
         const bi = await api.adminBiHarm(session.token);
         setStockIds(new Set(bi.stock.map((row) => row.productId)));
@@ -522,6 +543,7 @@ export function CatalogDomainPage() {
             !present(product.facts.vialSize),
             () => openProvenance(product, 'vialSize'),
             t,
+            writer,
           ),
         },
         {
@@ -535,6 +557,7 @@ export function CatalogDomainPage() {
             !present(product.facts.primaryRoute),
             () => openProvenance(product, 'primaryRoute'),
             t,
+            writer,
           ),
         },
         {
@@ -546,6 +569,7 @@ export function CatalogDomainPage() {
             !present(product.facts.halfLife) && domain.type !== 'supplement',
             () => openProvenance(product, 'halfLife'),
             t,
+            writer,
           ),
         },
         {
@@ -557,6 +581,7 @@ export function CatalogDomainPage() {
             (product.guide?.reconstitution ?? []).length === 0,
             () => openProvenance(product, 'reconstitution'),
             t,
+            writer,
           ),
         },
         status,
@@ -576,6 +601,7 @@ export function CatalogDomainPage() {
             !present(product.profile.productClass),
             () => openProvenance(product, 'productClass'),
             t,
+            writer,
           ),
         },
         {
@@ -587,6 +613,7 @@ export function CatalogDomainPage() {
             !present(product.facts.halfLife) && domain.type !== 'supplement',
             () => openProvenance(product, 'halfLife'),
             t,
+            writer,
           ),
         },
         {
@@ -600,6 +627,7 @@ export function CatalogDomainPage() {
             !present(product.facts.primaryRoute),
             () => openProvenance(product, 'primaryRoute'),
             t,
+            writer,
           ),
         },
         {
@@ -614,6 +642,7 @@ export function CatalogDomainPage() {
             !present(product.profile.doseFrequency),
             () => openProvenance(product, 'doseFrequency'),
             t,
+            writer,
           ),
         },
         {
@@ -628,12 +657,13 @@ export function CatalogDomainPage() {
             listCell(
               domain,
               'cycle',
-              cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks),
+              cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t),
               t,
             ),
-            cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks) === null,
+            cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t) === null,
             () => openProvenance(product, 'cycle'),
             t,
+            writer,
           ),
         },
         status,
@@ -651,6 +681,7 @@ export function CatalogDomainPage() {
             !present(product.scientificName),
             () => openProvenance(product, 'scientificName'),
             t,
+            writer,
           ),
         },
         {
@@ -664,6 +695,7 @@ export function CatalogDomainPage() {
             !present(product.profile.productClass),
             () => openProvenance(product, 'productClass'),
             t,
+            writer,
           ),
         },
         {
@@ -675,6 +707,7 @@ export function CatalogDomainPage() {
             !present(product.facts.halfLife) && !monograph(product),
             () => openProvenance(product, 'halfLife'),
             t,
+            writer,
           ),
         },
         {
@@ -688,6 +721,7 @@ export function CatalogDomainPage() {
             !present(product.facts.primaryRoute),
             () => openProvenance(product, 'primaryRoute'),
             t,
+            writer,
           ),
         },
         {
@@ -714,6 +748,7 @@ export function CatalogDomainPage() {
             !present(product.profile.productClass),
             () => openProvenance(product, 'productClass'),
             t,
+            writer,
           ),
         },
         {
@@ -725,6 +760,7 @@ export function CatalogDomainPage() {
             !present(product.facts.halfLife) && !monograph(product),
             () => openProvenance(product, 'halfLife'),
             t,
+            writer,
           ),
         },
         {
@@ -738,6 +774,7 @@ export function CatalogDomainPage() {
             !present(product.facts.primaryRoute),
             () => openProvenance(product, 'primaryRoute'),
             t,
+            writer,
           ),
         },
         ...(stored ? [{
@@ -750,6 +787,7 @@ export function CatalogDomainPage() {
             !present(product.facts.storageTemperature),
             () => openProvenance(product, 'storageTemperature'),
             t,
+            writer,
           ),
         }] : []),
         status,
@@ -766,11 +804,12 @@ export function CatalogDomainPage() {
           formulaOf(product) === null,
           () => openProvenance(product, 'formula'),
           t,
+          writer,
         ),
       },
       status,
     ];
-  }, [categoryName, domain, params, products, setParams, t]);
+  }, [categoryName, domain, params, products, setParams, t, writer]);
 
   useOfficeTrailLabel(domain
     ? [t(domain.group[0], domain.group[1]), t(domain.title[0], domain.title[1])]
@@ -860,6 +899,7 @@ export function CatalogDomainPage() {
                 categories={categories}
                 domainProducts={products ?? []}
                 writer={writer}
+                allProducts={allProducts}
                 onSaved={() => { void load(); }}
               />
             )}

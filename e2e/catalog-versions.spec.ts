@@ -176,22 +176,24 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
   const suffix = randomUUID().slice(0, 8);
   await signIn(page, createOperator('catalog editor'));
   const category = `Teste ${suffix}`;
-  await page.getByRole('link', { name: 'Categorias', exact: true }).click();
-  await page.getByRole('button', { name: 'Nova categoria' }).click();
-  await page.getByLabel('Nome em português').fill(category);
-  await page.getByLabel('Nome em inglês').fill(`Test ${suffix}`);
-  await page.getByLabel('Identificador').fill(`test-${suffix}`);
-  await page.getByRole('button', { name: 'Salvar categoria' }).click();
-  await confirmOfficeWrite(page);
-  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
   const types = ['peptide', 'steroid', 'SARM', 'supplement', 'supply', 'blend'];
+  await types.reduce(async (previous, type) => {
+    await previous;
+    await page.getByRole('link', { name: 'Categorias', exact: true }).click();
+    await page.getByRole('button', { name: 'Nova categoria' }).click();
+    await page.getByLabel('Nome em português').fill(`${category} ${type}`);
+    await page.getByLabel('Nome em inglês').fill(`Test ${suffix} ${type}`);
+    await page.getByLabel('Identificador').fill(`test-${suffix}-${type.toLowerCase()}`);
+    await page.getByRole('button', { name: 'Salvar categoria' }).click();
+    await confirmOfficeWrite(page);
+    await expect(page.getByRole('button', { name: 'Nova categoria' })).toBeVisible();
+  }, Promise.resolve());
   await types.reduce(async (previous, type) => {
     await previous;
     await page.goto(`${backoffice}/catalogo/novo`);
     const name = `Product ${type} ${suffix}`;
     await page.getByLabel('Nome', { exact: true }).fill(name);
     await page.getByLabel('Slug', { exact: true }).fill(`product-${type.toLowerCase()}-${suffix}`);
-    await page.getByLabel('Categoria').selectOption({ label: category });
     const field = page.getByLabel('Tipo', { exact: true });
     const save = page.getByRole('button', { name: 'Salvar rascunho' });
     if (type === 'peptide') {
@@ -201,6 +203,13 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
       await expect(page.getByRole('button', { name: /Publicar/u })).toHaveCount(0);
     }
     await field.selectOption(type);
+    // 009/AC-019.13: a valid unused category can be assigned, while a category
+    // used only by the earlier peptide remains outside the other domain forms.
+    const categoryField = page.getByLabel('Categoria', { exact: true });
+    await categoryField.selectOption({ label: `${category} ${type}` });
+    if (type !== 'peptide') {
+      await expect(categoryField.getByRole('option', { name: `${category} peptide`, exact: true })).toHaveCount(0);
+    }
     const creation = page.waitForRequest((request) => (
       new URL(request.url()).pathname === '/v1/admin/catalog/products' && request.method() === 'POST'
     ));
@@ -223,7 +232,7 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
       steroid: 'Esteroide',
       SARM: 'SARM',
       supplement: 'Suplemento',
-      supply: 'Insumo',
+      supply: 'Fármaco',
       blend: 'Blend',
     }[type];
     await expect(page.locator('p').filter({ hasText: 'Tipo' }).filter({ hasText: typeLabel })).toBeVisible();

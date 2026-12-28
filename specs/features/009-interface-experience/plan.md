@@ -213,3 +213,5 @@ Extend the existing desk and session Playwright suites with stored records and p
 write/reload assertions. Error-boundary unit tests cover rendering throws; browser
 acceptance covers real API refusals and recovery, without substituting mocked routes
 for the required UI/API/Postgres path. Keep the 99% gate and real-Postgres CI merge gate.
+
+Current-head review follow-up (T-029): category choices use the existing all-product read as negative usage evidence, never invented category ownership. Offer current-domain categories, the saved category, and categories unused by every domain. If usage cannot be read, preserve only the saved category. Keep catalog readers outside writer-only provenance: their states remain visible without a dead action. Preserve monograph dash behavior required by FR-025, and the stored empty class identity.

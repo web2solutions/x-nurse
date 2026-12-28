@@ -112,7 +112,8 @@ test('every header and footer destination answers without the old 404 copy', asy
   }
 });
 
-test('terms and privacy show the published version or the marked preliminary draft', async ({ page, request }) => {
+// 005/FR-015: keep the baseline identity; a published version supersedes the draft.
+test('terms and privacy exist as marked preliminary drafts', async ({ page, request }) => {
   const documents = await currentLegal(request);
   await expectLegalPage(
     page,

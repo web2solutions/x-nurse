@@ -272,7 +272,7 @@ export function ProductEditorPage() {
   const [provenanceReady, setProvenanceReady] = useState(false);
   const [provenanceReading, setProvenanceReading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [domainProducts, setDomainProducts] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[] | null>(null);
   const [chosenType, setChosenType] = useState<ProductType | ''>('');
   const [prepRows, setPrepRows] = useState<PrepRow[]>(prepRowsOf(null));
   const prepChanged = useRef(false);
@@ -432,8 +432,9 @@ export function ProductEditorPage() {
     const type = product?.type ?? (chosenType || presetType || null);
     if (!session || !type) return undefined;
     let live = true;
-    void api.adminProducts(session.token, { type }).then((rows) => {
-      if (live) setDomainProducts(rows);
+    setAllProducts(null);
+    void api.adminProducts(session.token).then((rows) => {
+      if (live) setAllProducts(rows);
     }, (failure: unknown) => {
       if (live) setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
     });
@@ -752,14 +753,12 @@ export function ProductEditorPage() {
   const hiddenFacts = factFields(t, sheetType).filter(([name]) => (
     !showFact(name) && present(product?.facts[name])
   ));
-  const currentCategory = categories.filter((category) => category.id === product?.categoryId);
-  let categoryChoices = categories;
-  // A new product must be able to use a category that has no product yet.
-  if (product && sheetType && domainProducts.length > 0) {
-    categoryChoices = categoriesForDomain(categories, domainProducts, product.categoryId);
-  } else if (product) {
-    categoryChoices = currentCategory;
-  }
+  const categoryChoices = categoriesForDomain(
+    categories,
+    allProducts?.filter((item) => item.type === sheetType) ?? [],
+    product?.categoryId ?? null,
+    allProducts,
+  );
   const primaryShelves = shelfFields(t).filter(([name]) => {
     if (sheetType === 'peptide') return true;
     return product !== null && product.facts[name] !== null;
@@ -1119,7 +1118,7 @@ export function ProductEditorPage() {
               {product ? (
                 <>
               <p><span className="block text-xs text-muted">{t('Classe', 'Class')}</span>{product.profile.productClass || t('Sem classe gravada', 'No stored class')}</p>
-              <p><span className="block text-xs text-muted">{t('Ciclo gravado', 'Stored cycle')}</span>{cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks) || missingFact('cycle', t)}</p>
+              <p><span className="block text-xs text-muted">{t('Ciclo gravado', 'Stored cycle')}</span>{cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t) || missingFact('cycle', t)}</p>
               <p><span className="block text-xs text-muted">{t('Pós-ciclo', 'Post-cycle')}</span>{product.profile.pctRequired ? t('Marcado', 'Marked') : t('Não marcado', 'Not marked')}</p>
               <p><span className="block text-xs text-muted">{t('Auxiliar', 'Ancillary')}</span>{product.profile.ancillaryRequired ? t('Marcado', 'Marked') : t('Não marcado', 'Not marked')}</p>
               <p className="sm:col-span-2"><span className="block text-xs text-muted">{t('Notas da fonte', 'Source notes')}</span>{product.profile.sourceNotes || t('Sem notas da fonte', 'No source notes')}</p>
@@ -1404,7 +1403,7 @@ export function ProductEditorPage() {
                   productName={product.name}
                   field={search.get('fato') ?? firstOpenFact(provenance) ?? 'name'}
                   provenance={provenance}
-                  stored={storedFact(product, search.get('fato') ?? firstOpenFact(provenance) ?? 'name')}
+                  stored={storedFact(product, search.get('fato') ?? firstOpenFact(provenance) ?? 'name', t)}
                   language={language}
                   t={t}
                   canConfirm={canWriteCatalog(session?.roles ?? [])}

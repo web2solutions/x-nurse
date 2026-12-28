@@ -400,7 +400,8 @@ test('FR-031 the catalog lists an open identity pair and a distinct half-life is
     .toContainText(uncertainPair(slug, `other-${suffix}`));
 });
 
-test('009/AC-022.3 AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async ({ page }) => {
+// 009/AC-022.3: preserve this existing browser identity while proving the import-run tab.
+test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async ({ page }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   applySnapshot({

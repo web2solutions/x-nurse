@@ -171,3 +171,5 @@ the real API and the isolated Postgres database. The local focused runner starts
 the API and backoffice; the committed CI configuration and its full browser lanes stay
 unchanged. T-028 remains open until the final same-provider CI gates and independent
 review confirm this commit. Spec 009 stays Implementing pending owner acceptance.
+
+- [x] T-029 (FR-019, FR-020, FR-025, FR-028, FR-030): close current-head review regressions with stored serving units, domain-valid unused categories in new/edit forms, localized cycle units, monograph stock cells, type-specific outside-stock detail, and noninteractive read-only states; verify real API/Postgres browser acceptance.

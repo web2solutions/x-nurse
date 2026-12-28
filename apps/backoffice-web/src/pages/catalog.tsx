@@ -380,7 +380,7 @@ export function CatalogFollowUp({
             productName={selected.name}
             field={selectedFact}
             provenance={selectedProvenance}
-            stored={storedFact(selected, selectedFact)}
+            stored={storedFact(selected, selectedFact, t)}
             language={language}
             t={t}
             canConfirm

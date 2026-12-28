@@ -249,6 +249,14 @@ test('009/AC-030.9 stored editorial, account, and feedback text stay whole', asy
   }
   await expect(page).toHaveURL(/\/painel$/u);
 
+  // 009/FR-022: support reads facts and their state, without a writer-only provenance action.
+  await page.goto(`${backoffice}/farmacologia/peptideos?q=BPC-157`);
+  const supportRow = page.getByTestId('catalog-table').getByRole('row').filter({ hasText: 'BPC-157' });
+  const supportRoute = supportRow.getByRole('cell').filter({ hasText: 'Subcutânea' });
+  await expect(supportRoute).toContainText('valor em uso');
+  await expect(supportRoute.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Proveniência', exact: true })).toHaveCount(0);
+
   await page.goto(`${backoffice}/contas`);
   // Contas shows the 25 most recent accounts. The seed account is found by search.
   await page.getByLabel('Buscar contas').fill('cliente@x-nurse.test');
@@ -386,4 +394,109 @@ test('009/AC-020.15, 009/AC-020.17 outside-use dashboards list stored blends and
   await page.goto(`${backoffice}/medicina-esportiva?aba=fora`);
   expect(programTitle).not.toBe('');
   await expect(page.getByRole('table', { name: 'Programas da biblioteca' }).getByRole('row').filter({ hasText: programTitle })).toBeVisible();
+});
+
+test('009/FR-019, 009/AC-019.13 an edit can assign an unused category and excludes peptide-only categories', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const id = randomUUID();
+  const peptideId = randomUUID();
+  const unused = randomUUID();
+  const peptideCategory = randomUUID();
+  const name = `Categoria revisada ${suffix}`;
+  const owner = await db();
+  try {
+    await owner.query(
+      `INSERT INTO product_categories (id, slug, name_pt, name_en)
+       VALUES ($1, $2, $3, $3), ($4, $5, $6, $6)`,
+      [unused, `unused-${suffix}`, `Sem produto ${suffix}`,
+        peptideCategory, `peptide-only-${suffix}`, `Só peptídeo ${suffix}`],
+    );
+    await ([
+      [id, 'steroid', null], [peptideId, 'peptide', peptideCategory],
+    ] as const).reduce(async (previous, [productId, type, categoryId]) => {
+      await previous;
+      const created = await owner.query(
+        `INSERT INTO products
+         SELECT (jsonb_populate_record(NULL::products,
+           to_jsonb(p) || jsonb_build_object('id', $1::text, 'slug', $2::text,
+             'name', $3::text, 'lifecycle', 'draft',
+             'category_id', COALESCE($4::text, p.category_id::text)))).*
+         FROM products p WHERE p.type = $5 LIMIT 1 RETURNING id`,
+        [productId, `category-${type}-${suffix}`, name, categoryId, type],
+      );
+      expect(created.rows).toHaveLength(1);
+    }, Promise.resolve());
+    await signInEditor(page);
+    await page.goto(`${backoffice}/farmacologia/esteroides?q=${encodeURIComponent(name)}`);
+    await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Abrir linha' }).click();
+    await page.getByRole('tab', { name: 'Edição', exact: true }).click();
+    const category = page.getByLabel('Categoria', { exact: true });
+    await expect(category.getByRole('option', { name: `Só peptídeo ${suffix}`, exact: true })).toHaveCount(0);
+    await category.selectOption({ label: `Sem produto ${suffix}` });
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await confirmOfficeWrite(page);
+    await expect.poll(async () => (await owner.query<{ category_id: string }>('SELECT category_id FROM products WHERE id = $1', [id])).rows[0]?.category_id).toBe(unused);
+    await page.goto(`${backoffice}/catalogo/${id}`);
+    await expect(page.getByLabel('Categoria', { exact: true })).toHaveValue(unused);
+    await expect(page.getByLabel('Categoria', { exact: true }).getByRole('option', {
+      name: `Só peptídeo ${suffix}`, exact: true,
+    })).toHaveCount(0);
+  } finally {
+    await owner.query('DELETE FROM products WHERE id = ANY($1::uuid[])', [[id, peptideId]]);
+    await owner.query('DELETE FROM product_categories WHERE id = ANY($1::uuid[])', [[unused, peptideCategory]]);
+    await owner.end();
+  }
+});
+
+test('009/AC-020.3, 009/AC-020.7, 003/FR-023 current dashboard facts retain units and monographs', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const foodId = randomUUID();
+  const supplementId = randomUUID();
+  const inventoryId = randomUUID();
+  const foodName = `000 Porção revisada ${suffix}`;
+  const supplementName = `000 Monografia ${suffix}`;
+  const owner = await db();
+  try {
+    await owner.query(`INSERT INTO foods (id, name_pt, name_en, category, serving_unit, serving_size_grams)
+       VALUES ($1, $2, $2, 'Bebidas', 'unit', 120)`, [foodId, foodName]);
+    const created = await owner.query(
+      `INSERT INTO products
+       SELECT (jsonb_populate_record(NULL::products, to_jsonb(p) || jsonb_build_object(
+         'id', $1::text, 'slug', $2::text, 'name', $3::text,
+         'scientific_name', 'Planta de revisão', 'half_life', NULL,
+         'lifecycle', 'published', 'published_at', now()))).*
+       FROM products p WHERE p.type = 'supplement' LIMIT 1 RETURNING id`,
+      [supplementId, `monograph-review-${suffix}`, supplementName],
+    );
+    expect(created.rows).toHaveLength(1);
+    await signInEditor(page);
+    await page.goto(`${backoffice}/nutricao?aba=fora`);
+    await expect(page.getByRole('table', { name: 'Alimento fora do diário', exact: true })
+      .getByRole('row').filter({ hasText: foodName })).toContainText('120 unit');
+    await page.goto(`${backoffice}/farmacologia?aba=fora&tipo=suplementos`);
+    const outside = page.getByRole('table', { name: 'Catálogo fora do estoque', exact: true })
+      .getByRole('row').filter({ hasText: supplementName });
+    await outside.getByRole('button', { name: 'Abrir linha' }).click();
+    await expect(page.getByRole('cell', { name: /Planta de revisão.*Oral/u }).last()).not.toContainText('reconstituição');
+    await owner.query(
+      `INSERT INTO inventory_items (id, group_id, product_id, product_name, total_mg, state)
+       SELECT $1, id, $2, $3, 10, 'sealed' FROM groups LIMIT 1`,
+      [inventoryId, supplementId, supplementName],
+    );
+    await page.goto(`${backoffice}/farmacologia`);
+    const stock = page.getByTestId('stock-supplement').getByRole('row').filter({ hasText: supplementName });
+    await expect(stock).toBeVisible();
+    await expect(stock).not.toContainText('Sem meia-vida');
+    await expect(stock).toContainText('—');
+    await page.getByTestId('language-switch').click();
+    await page.goto(`${backoffice}/farmacologia/esteroides?q=Oxandrolone`);
+    const steroid = page.getByTestId('catalog-table').getByRole('row').filter({ hasText: 'Oxandrolone' });
+    await expect(steroid).toContainText('weeks');
+    await expect(steroid).not.toContainText('semanas');
+  } finally {
+    await owner.query('DELETE FROM inventory_items WHERE id = $1', [inventoryId]);
+    await owner.query('DELETE FROM products WHERE id = $1', [supplementId]);
+    await owner.query('DELETE FROM foods WHERE id = $1', [foodId]);
+    await owner.end();
+  }
 });

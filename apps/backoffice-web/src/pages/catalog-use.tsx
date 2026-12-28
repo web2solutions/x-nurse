@@ -26,7 +26,7 @@ export function CatalogUse({ product, t }: { product: Product; t: Translate }) {
       'It does not enter stock yet. The member only picks a published product.',
     );
   const sequence = sequenceOf(product);
-  const cycle = cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks);
+  const cycle = cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t);
   const { halfLife } = product.facts;
   const absentHalfLife = monograph(product) ? t('Monografia', 'Monograph') : missingFact('halfLife', t);
   return (

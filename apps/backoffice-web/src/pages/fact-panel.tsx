@@ -216,7 +216,7 @@ export function ProductFactList({
   );
 }
 
-export function storedFact(product: Product, field: string): string | null {
+export function storedFact(product: Product, field: string, t?: Translate): string | null {
   if (field === 'name') return product.name;
   if (field === 'halfLife') return product.facts.halfLife;
   if (field === 'primaryRoute') return product.facts.primaryRoute;
@@ -225,7 +225,7 @@ export function storedFact(product: Product, field: string): string | null {
   if (field === 'productClass') return product.profile.productClass;
   if (field === 'doseFrequency') return product.profile.doseFrequency;
   if (field === 'storageTemperature') return product.facts.storageTemperature;
-  if (field === 'cycle') return cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks);
+  if (field === 'cycle') return cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t);
   if (field === 'formula') return formulaOf(product);
   if (field === 'reconstitution') {
     const rows = product.guide?.reconstitution ?? [];

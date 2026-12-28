@@ -138,9 +138,14 @@ export function reconstitutionLabel(
   return t(`${steps.length} passos`, `${steps.length} steps`);
 }
 
-export function cycleLabel(min: number | null, max: number | null): string | null {
+export function cycleLabel(
+  min: number | null,
+  max: number | null,
+  t: (pt: string, en: string) => string = (pt) => pt,
+): string | null {
   if (min === null || max === null || max < min) return null;
-  return min === max ? `${min} semanas` : `${min}–${max} semanas`;
+  const span = min === max ? `${min}` : `${min}–${max}`;
+  return t(`${span} semanas`, `${span} weeks`);
 }
 
 export function sequenceOf(product: Product): string | null {
@@ -155,13 +160,18 @@ export function formulaOf(product: Product): string | null {
   return product.components.map((part) => `${part.name} ${part.quantity} ${part.unit}`).join(' · ');
 }
 
-/** Categories already used by this domain, plus the category the open product already has. */
+/** Current-domain and unused categories; a failed usage read preserves only the stored choice. */
 export function categoriesForDomain(
   categories: readonly Category[],
-  products: readonly Product[],
+  products: readonly Pick<Product, 'categoryId'>[],
   currentId: string | null,
+  allProducts: readonly Pick<Product, 'categoryId'>[] | null,
 ): Category[] {
+  if (allProducts === null) return categories.filter((category) => category.id === currentId);
   const used = new Set(products.map((product) => product.categoryId).filter((id) => id !== null));
+  const assigned = new Set(
+    allProducts.map((product) => product.categoryId).filter((id) => id !== null),
+  );
   if (currentId) used.add(currentId);
-  return categories.filter((category) => used.has(category.id));
+  return categories.filter((category) => used.has(category.id) || !assigned.has(category.id));
 }

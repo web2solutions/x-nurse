@@ -421,7 +421,7 @@ function NutritionDashboard() {
                   if (grams === null || grams === undefined) {
                     return listGap('serving', t);
                   }
-                  return `${row.food.servingSizeGrams} g`;
+                  return `${row.food.servingSizeGrams} ${row.food.servingUnit ?? 'g'}`;
                 },
               },
               {
@@ -538,7 +538,7 @@ function NutritionDashboard() {
                   sortValue: (food) => food.servingSizeGrams,
                   cell: (food) => (food.servingSizeGrams === null
                     ? listGap('serving', t)
-                    : `${food.servingSizeGrams} g`),
+                    : `${food.servingSizeGrams} ${food.servingUnit ?? 'g'}`),
                 },
                 {
                   key: 'calories',
@@ -627,7 +627,7 @@ function outsideSide(product: Product, selected: OutsideType, t: Translate): str
 
 function outsideUse(product: Product, selected: OutsideType, t: Translate): string {
   if (selected === 'esteroides' || selected === 'sarms') {
-    return cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks) || listGap('cycle', t);
+    return cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t) || listGap('cycle', t);
   }
   if (selected === 'peptideos') return reconstitutionLabel(product, t);
   return t('Sem reconstituição gravada', 'No reconstitution stored');
@@ -734,8 +734,7 @@ function OutsidePharmacology({
             {outsideFact(product, selected, t)}
             {' · '}
             {outsideSide(product, selected, t)}
-            {' · '}
-            {outsideUse(product, selected, t)}
+            {selected === 'suplementos' || selected === 'blends' ? null : <> · {outsideUse(product, selected, t)}</>}
           </p>
         )}
         empty={t('Nenhum produto fora do estoque.', 'No product outside stock.')}
@@ -746,7 +745,7 @@ function OutsidePharmacology({
 
 function missingHalfLife(named: boolean, t: Translate): string {
   if (named) return listGap('halfLife', t);
-  return listGap('halfLife', t);
+  return '—';
 }
 
 function listHalfLife(product: Product | undefined, t: Translate, named = true): ReactNode {
@@ -774,7 +773,7 @@ function stockHalfLife(product: Product | undefined, t: Translate, named = true)
 
 function stockCycle(product: Product | undefined, t: Translate): string {
   if (!product) return t('Produto não encontrado', 'Product not found');
-  return cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks)
+  return cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t)
     ?? listGap('cycle', t);
 }
 
