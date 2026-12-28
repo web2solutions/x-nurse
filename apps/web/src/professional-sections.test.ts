@@ -1,8 +1,12 @@
 import { createElement } from 'react';
 import { describe, expect, test } from 'bun:test';
-import { ApiFailure, type GrantedSectionResponse } from '@x-nurse/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  ApiFailure, type GrantedSectionResponse, type ProfessionalMe,
+} from '@x-nurse/contracts';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import { api } from './api';
+import { ProfessionalRequestCard } from './pages/professional/request';
 import { GrantedContent } from './pages/professional/sections';
 
 type Content = GrantedSectionResponse['content'];
@@ -322,6 +326,138 @@ describe('024/FR-006 professional granted sections', () => {
       api.writeGrantedBody = originals.body;
       api.writeGrantedRecord = originals.record;
       api.writeGrantedAssessment = originals.assessment;
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
+  });
+});
+
+const meOf = (status: ProfessionalMe['status'], extra: Partial<ProfessionalMe> = {}): ProfessionalMe => ({
+  name: 'Clara Lima',
+  council: 'CRN',
+  region: 'BR',
+  registration: '12345',
+  email: 'clara@example.com',
+  status,
+  reason: extra.reason ?? null,
+  ...extra,
+});
+
+describe('033 professional registration request', () => {
+  test('033/AC-009.1 shows every status and maps request failures', async () => {
+    FrontEndCoverage.ensureDom();
+    (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+    const { default: FormatLocale } = await import('./format');
+    FormatLocale.set('pt');
+    const { act } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const originals = {
+      me: api.professionalMe.bind(api),
+      request: api.requestProfessional.bind(api),
+      correct: api.correctRegistration.bind(api),
+    };
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const paint = async () => {
+      await act(async () => {
+        root.render(createElement(
+          QueryClientProvider,
+          { client },
+          createElement(ProfessionalRequestCard, { token: 'token' }),
+        ));
+      });
+      await FrontEndCoverage.waitUntilSettled(host, act);
+    };
+    const show = async (next: ProfessionalMe) => {
+      api.professionalMe = async () => next;
+      client.setQueryData(['professional', 'me', 'token'], next);
+      await paint();
+    };
+    const fill = async () => {
+      const name = host.querySelector('input[name="name"]');
+      const council = host.querySelector('input[name="council"]');
+      const region = host.querySelector('input[name="region"]');
+      const registration = host.querySelector('input[name="registration"]');
+      const kind = host.querySelector('select[name="kind"]');
+      if (!(name instanceof HTMLInputElement) || !(council instanceof HTMLInputElement)
+        || !(region instanceof HTMLInputElement) || !(registration instanceof HTMLInputElement)
+        || !(kind instanceof HTMLSelectElement)) {
+        throw new Error('Missing registration fields');
+      }
+      await act(async () => {
+        FrontEndCoverage.writeField(name, 'Clara Lima');
+        FrontEndCoverage.writeField(council, 'CRN');
+        FrontEndCoverage.writeField(region, 'BR');
+        FrontEndCoverage.writeField(registration, '12345');
+        kind.value = 'nutritionist';
+        kind.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+    const submit = async () => {
+      const button = [...host.querySelectorAll('button')].find((node) => (
+        node.getAttribute('type') === 'submit'
+      ));
+      if (!(button instanceof HTMLButtonElement)) throw new Error('Missing request submit');
+      await act(async () => { button.click(); });
+      await FrontEndCoverage.waitUntilSettled(host, act);
+    };
+    try {
+      api.professionalMe = async () => {
+        throw new ApiFailure(404, 'not_found', []);
+      };
+      api.requestProfessional = async () => {
+        throw new ApiFailure(409, 'already_requested', []);
+      };
+      await paint();
+      await fill();
+      await submit();
+      expect(host.textContent).toMatch(/já tem um cadastro profissional|already has a professional registration/u);
+      api.requestProfessional = async () => {
+        throw new ApiFailure(400, 'validation_failed', []);
+      };
+      await submit();
+      expect(host.textContent).toMatch(/nome, o tipo, o país|name, kind, country/u);
+      api.requestProfessional = async () => {
+        throw new Error('network');
+      };
+      await submit();
+      expect(host.textContent).toMatch(/Não foi possível enviar|Could not send the request/u);
+      api.requestProfessional = async () => meOf('pending', {
+        kind: 'nutritionist', country: 'BR', authority: 'CRN',
+      });
+      await submit();
+      await FrontEndCoverage.waitUntilSettled(host, act);
+
+      await show(meOf('pending', {
+        kind: 'nutritionist', country: 'BR', authority: 'CRN',
+      }));
+      expect(host.querySelector('[data-testid="professional-status"]')?.textContent)
+        .toMatch(/Em análise|Em revisão|Under review/u);
+
+      await show(meOf('approved'));
+      expect(host.querySelector('[data-testid="professional-status"]')?.textContent)
+        .toMatch(/Aprovado|Approved/u);
+
+      await show(meOf('suspended', { reason: 'Cadastro incompleto' }));
+      expect(host.textContent).toMatch(/Suspenso|Suspended/u);
+      expect(host.textContent).toMatch(/Cadastro incompleto/u);
+
+      api.correctRegistration = async () => meOf('pending');
+      await show(meOf('refused', { reason: 'Número inválido' }));
+      expect(host.textContent).toMatch(/Recusado|Refused/u);
+      await fill();
+      await submit();
+      await FrontEndCoverage.waitUntilSettled(host, act);
+    } finally {
+      api.professionalMe = originals.me;
+      api.requestProfessional = originals.request;
+      api.correctRegistration = originals.correct;
       await act(async () => {
         root.unmount();
       });
