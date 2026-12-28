@@ -238,11 +238,10 @@ describe('009 coverage of the domain desks', () => {
       const boundary = createMemoryRouter([
         {
           path: '/',
-          element: createElement(
-            OfficeErrorBoundary,
-            { resetKey: 'a' },
-            createElement(Boom),
-          ),
+          element: createElement(OfficeErrorBoundary, {
+            resetKey: 'a',
+            children: createElement(Boom),
+          }),
         },
       ], { initialEntries: ['/'] });
       await act(async () => {
@@ -261,11 +260,10 @@ describe('009 coverage of the domain desks', () => {
       const reset = createMemoryRouter([
         {
           path: '/',
-          element: createElement(
-            OfficeErrorBoundary,
-            { resetKey: 'b' },
-            createElement('p', null, 'tela de volta'),
-          ),
+          element: createElement(OfficeErrorBoundary, {
+            resetKey: 'b',
+            children: createElement('p', null, 'tela de volta'),
+          }),
         },
       ], { initialEntries: ['/'] });
       await act(async () => {
