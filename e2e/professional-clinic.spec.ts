@@ -830,9 +830,9 @@ test('NFR-003 clinic screens pass axe, keyboard, and 375 px', async ({ browser, 
   const proToken = await readyProfessional(request, proEmail, 'A11y Pro');
   const grantId = await confirmGrant(request, owner.token, proToken, ['diary', 'body']);
   const page = await (await browser.newContext()).newPage();
-  await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await signInProfessionalUi(page, proEmail);
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/profissional');
   await expect(page.getByRole('heading', { name: /Painel|Dashboard/u })).toBeVisible();
   await scan(page);
@@ -852,7 +852,7 @@ test('NFR-003 clinic screens pass axe, keyboard, and 375 px', async ({ browser, 
   await scan(page);
 });
 
-test('021/FR-021 a signed-in customer requests a professional registration', async ({ page, request }) => {
+test('a signed-in customer requests a professional registration', async ({ page, request }) => {
   const owner = await member(request, 'clinic-request');
   await signInMemberUi(page, owner.email);
   await page.goto('/configuracoes');

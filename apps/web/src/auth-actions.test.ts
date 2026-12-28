@@ -263,10 +263,8 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       await page.click(diary);
       await page.button('Salvar partes', card);
       await page.text(/Partes atualizadas/u);
-      expect(await page.act(grants)).toMatchObject([{
-        state: 'active', sections: ['body', 'plan', 'record', 'assessment'],
-      }]);
-      await page.find('[aria-label="Partes abertas"] li:last-child:nth-child(4)');
+      expect(await page.act(grants)).toMatchObject([{ state: 'active', sections: ['plan', 'record'] }]);
+      await page.find('[aria-label="Partes abertas"] li:last-child:nth-child(2)');
       await page.button('Renovar');
       await page.text(/Período renovado a partir de hoje/u);
       await page.button('Encerrar acesso');

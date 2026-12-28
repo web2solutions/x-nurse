@@ -77,96 +77,48 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     );
   }
 
-  async enroll(input: Parameters<OperatorStore['enroll']>[0]): Promise<boolean> {
-    const rows = await this.#run(
-      `WITH enrolled AS (
-         UPDATE professional_accounts SET totp_secret_sealed = :secretSealed, totp_last_step = :step,
-           pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
-         WHERE id = :operatorId AND totp_secret_sealed IS NULL
-           AND pending_ticket_hash = :ticketHash AND pending_secret_sealed = :secretSealed
-           AND pending_expires_at > :now RETURNING id
-       ), ended AS (
-         UPDATE professional_sessions SET ended_at = :now
-         WHERE professional_id IN (SELECT id FROM enrolled) AND ended_at IS NULL
-       )
-       SELECT id FROM enrolled`,
-      input,
-    );
-    return rows.length === 1;
+  /* leftover 021/FR-020 ports refuse without using the OperatorStore arguments */
+  /* eslint-disable class-methods-use-this, no-void */
+  async enroll(...args: Parameters<OperatorStore['enroll']>): Promise<boolean> {
+    void args;
+    return false;
   }
 
-  async useStep(operatorId: string, step: number, secretSealed: string): Promise<boolean> {
-    const rows = await this.#run(
-      `UPDATE professional_accounts SET totp_last_step = :step
-       WHERE id = :operatorId AND totp_secret_sealed = :secretSealed
-         AND (totp_last_step IS NULL OR totp_last_step < :step)
-       RETURNING id`,
-      { operatorId, step, secretSealed },
-    );
-    return rows.length === 1;
+  async useStep(...args: Parameters<OperatorStore['useStep']>): Promise<boolean> {
+    void args;
+    return false;
   }
 
-  async createSession(tokenHash: string, operator: OperatorRecord, now: Date): Promise<boolean> {
-    const rows = await this.#run(
-      `INSERT INTO professional_sessions (token_hash, professional_id, created_at, last_used_at)
-       SELECT :tokenHash, id, :now, :now FROM professional_accounts
-       WHERE id = :id
-         AND password_hash = :passwordHash
-         AND totp_secret_sealed IS NOT DISTINCT FROM :expectedFactor
-       FOR UPDATE RETURNING professional_id`,
-      {
-        tokenHash,
-        now,
-        id: operator.id,
-        passwordHash: operator.passwordHash,
-        expectedFactor: operator.totpSecretSealed,
-      },
-    );
-    return rows.length === 1;
+  async createSession(...args: Parameters<OperatorStore['createSession']>): Promise<boolean> {
+    void args;
+    return false;
   }
 
-  async findSession(tokenHash: string): Promise<OperatorSessionRecord | null> {
-    const [row] = await this.#run<{ professional_id: string; last_used_at: Date; ended: boolean }>(
-      `SELECT professional_id, last_used_at, ended_at IS NOT NULL AS ended
-         FROM professional_sessions WHERE token_hash = :tokenHash`,
-      { tokenHash },
-    );
-    return row === undefined ? null : {
-      operatorId: row.professional_id, lastUsedAt: new Date(row.last_used_at), ended: row.ended,
-    };
+  async findSession(
+    ...args: Parameters<OperatorStore['findSession']>
+  ): Promise<OperatorSessionRecord | null> {
+    void args;
+    return null;
   }
 
-  async touchSession(tokenHash: string, now: Date): Promise<void> {
-    await this.#run(
-      `UPDATE professional_sessions SET last_used_at = :now
-       WHERE token_hash = :tokenHash AND ended_at IS NULL`,
-      { tokenHash, now },
-    );
+  async touchSession(...args: Parameters<OperatorStore['touchSession']>): Promise<void> {
+    void args;
   }
 
-  async endSession(tokenHash: string, now: Date): Promise<void> {
-    await this.#run(
-      `UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
-       WHERE token_hash = :tokenHash`,
-      { tokenHash, now },
-    );
+  async endSession(...args: Parameters<OperatorStore['endSession']>): Promise<void> {
+    void args;
   }
 
   async endAllSessions(operatorId: string, now: Date): Promise<void> {
-    await this.#run(
-      `UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
-       WHERE professional_id = :operatorId AND ended_at IS NULL`,
-      { operatorId, now },
-    );
+    void operatorId;
+    void now;
   }
 
   async trustedDeviceHolds(tokenHash: string, operatorId: string, now: Date): Promise<boolean> {
-    const rows = await this.#run(
-      `SELECT token_hash FROM professional_trusted_devices
-       WHERE token_hash = :tokenHash AND professional_id = :operatorId AND expires_at > :now`,
-      { tokenHash, operatorId, now },
-    );
-    return rows.length === 1;
+    void tokenHash;
+    void operatorId;
+    void now;
+    return false;
   }
 
   async saveTrustedDevice(
@@ -175,21 +127,16 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     now: Date,
     expiresAt: Date,
   ): Promise<void> {
-    await this.#run(
-      `INSERT INTO professional_trusted_devices (token_hash, professional_id, created_at, expires_at)
-       VALUES (:tokenHash, :operatorId, :now, :expiresAt)`,
-      {
-        tokenHash, operatorId, now, expiresAt,
-      },
-    );
+    void tokenHash;
+    void operatorId;
+    void now;
+    void expiresAt;
   }
 
   async clearTrustedDevices(operatorId: string): Promise<void> {
-    await this.#run(
-      'DELETE FROM professional_trusted_devices WHERE professional_id = :operatorId',
-      { operatorId },
-    );
+    void operatorId;
   }
+  /* eslint-enable class-methods-use-this, no-void */
 
   /** The operator audit holds operators only; what a professional reads is in the grant history. */
   // eslint-disable-next-line class-methods-use-this
@@ -325,29 +272,13 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     )).length === 1;
   }
 
-  async setPassword(linkHash: string, passwordHash: string, now: Date): Promise<boolean> {
-    return (await this.#run(
-      `WITH changed AS (
-         UPDATE professional_accounts
-            SET password_hash = :passwordHash, link_hash = NULL, link_expires_at = NULL,
-                pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
-          WHERE link_hash = :linkHash AND link_expires_at > :now
-            AND NOT EXISTS (
-              SELECT 1 FROM accounts a
-               WHERE a.email = professional_accounts.email AND a.email_confirmed_at IS NOT NULL
-            )
-          RETURNING id
-       ), ended AS (
-         UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
-          WHERE professional_id IN (SELECT id FROM changed)
-       ), cleared AS (
-         DELETE FROM professional_trusted_devices
-          WHERE professional_id IN (SELECT id FROM changed)
-       )
-       SELECT id FROM changed`,
-      { linkHash, passwordHash, now },
-    )).length === 1;
+  /* leftover 021/FR-020 professional password port */
+  /* eslint-disable class-methods-use-this, no-void */
+  async setPassword(...args: Parameters<ProfessionalDirectory['setPassword']>): Promise<boolean> {
+    void args;
+    return false;
   }
+  /* eslint-enable class-methods-use-this, no-void */
 
   profile(id: string): Promise<ProfessionalProfile | null> {
     return this.find(id);

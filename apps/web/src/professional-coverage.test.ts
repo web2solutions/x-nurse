@@ -201,7 +201,7 @@ describe('024/FR-006 professional area against the live API', () => {
     host.remove();
   }, 360_000);
 
-  test('033 the signed-in professional sees the registration card on settings', async () => {
+  test('the signed-in professional sees the registration card on settings', async () => {
     const { act } = await import('react');
     const { createRoot } = await import('react-dom/client');
     const { App } = await import('./app');

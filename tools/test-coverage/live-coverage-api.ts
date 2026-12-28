@@ -1197,7 +1197,7 @@ export default class LiveCoverageApi {
     if (!body.accessToken) throw new Error('Coverage professional sign-in returned no access token.');
     this.professionalToken = body.accessToken;
     const grant = await this.call('POST', '/v1/app/nutrition/professionals', this.memberToken, {
-      sections: ['diary', 'plan', 'record', 'body', 'assessment'], periodDays: 90,
+      sections: ['diary', 'plan', 'record'], periodDays: 90,
     });
     const invitation = await grant.json() as { token?: string; grant?: { id?: string } };
     if ((grant.status !== 201 && grant.status !== 200)

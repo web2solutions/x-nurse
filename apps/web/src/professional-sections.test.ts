@@ -215,7 +215,11 @@ describe('024/FR-006 professional granted sections', () => {
       const button = host.querySelector(selector);
       if (!(button instanceof HTMLButtonElement)) throw new Error(`Missing save ${selector}`);
       await act(async () => { button.click(); });
-      await act(async () => { await FrontEndCoverage.pause(50); });
+      await FrontEndCoverage.waitUntilText(
+        host,
+        act,
+        /Could not|Não foi possível|access may have ended|acesso pode ter/u,
+      );
     };
     await contents.reduce(async (previous, content) => {
       await previous;

@@ -48,7 +48,7 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
     await database.close();
   });
 
-  it('finds, enrolls, and ends a leftover professional session', async () => {
+  it('finds a professional and refuses leftover session ports (021/FR-020)', async () => {
     expect(await store.findByEmail('missing@example.com')).toBeNull();
     expect(await store.findByPendingTicket(ticketHash)).toBeNull();
     const found = await store.findById(professionalId);
@@ -56,6 +56,9 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
       id: professionalId, email: 'nutri@example.com', passwordHash, roles: ['professional'],
     });
     expect(await store.findByEmail('nutri@example.com')).toMatchObject({ id: professionalId });
+    if (found === null) {
+      throw new Error('Missing professional.');
+    }
 
     await store.savePending(
       professionalId,
@@ -70,34 +73,13 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
       secretSealed,
       step: 1,
       now,
-    })).toBe(true);
-    expect(await store.enroll({
-      operatorId: professionalId,
-      ticketHash,
-      secretSealed,
-      step: 2,
-      now,
     })).toBe(false);
-    expect(await store.useStep(professionalId, 2, secretSealed)).toBe(true);
     expect(await store.useStep(professionalId, 2, secretSealed)).toBe(false);
-
-    const enrolled = await store.findById(professionalId);
-    if (enrolled === null) {
-      throw new Error('Missing professional after enroll.');
-    }
-    expect(await store.createSession(sessionHash, enrolled, now)).toBe(true);
-    expect(await store.createSession(`${sessionHash}b`, {
-      ...enrolled,
-      passwordHash: 'wrong',
-    }, now)).toBe(false);
-    expect(await store.findSession(sessionHash)).toMatchObject({
-      operatorId: professionalId, ended: false,
-    });
-    expect(await store.findSession('missing')).toBeNull();
-    await store.touchSession(sessionHash, new Date(now.getTime() + 1_000));
-    await store.endSession(sessionHash, new Date(now.getTime() + 2_000));
-    expect(await store.findSession(sessionHash)).toMatchObject({ ended: true });
-    await store.endAllSessions(professionalId, new Date(now.getTime() + 3_000));
+    expect(await store.createSession(sessionHash, found, now)).toBe(false);
+    expect(await store.findSession(sessionHash)).toBeNull();
+    await store.touchSession(sessionHash, now);
+    await store.endSession(sessionHash, now);
+    await store.endAllSessions(professionalId, now);
     await store.audit();
   });
 
@@ -130,7 +112,6 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
     expect(await store.list(null)).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: professionalId }),
     ]));
-    expect(await store.resetSecondFactor(professionalId, now)).toBe(true);
     expect(await store.resetSecondFactor(professionalId, now)).toBe(false);
     expect(await store.passwordHash(professionalId)).toBe(passwordHash);
     expect(await store.passwordHash(otherId)).toBeNull();
@@ -138,14 +119,15 @@ describe('professional directory leftover session ports (021/FR-020)', () => {
 
   it('refuses leftover professional password and trusted-device ports (021/FR-020)', async () => {
     const deviceHash = 'e'.repeat(64);
-    await expect(store.setPassword('missing-link', passwordHash, now)).rejects.toThrow();
-    await expect(store.trustedDeviceHolds(deviceHash, professionalId, now)).rejects.toThrow();
-    await expect(store.saveTrustedDevice(
+    expect(await store.setPassword('missing-link', passwordHash, now)).toBe(false);
+    expect(await store.trustedDeviceHolds(deviceHash, professionalId, now)).toBe(false);
+    await store.saveTrustedDevice(
       deviceHash,
       professionalId,
       now,
       new Date(now.getTime() + 86_400_000),
-    )).rejects.toThrow();
-    await expect(store.clearTrustedDevices(professionalId)).rejects.toThrow();
+    );
+    await store.clearTrustedDevices(professionalId);
+    expect(await store.trustedDeviceHolds(deviceHash, professionalId, now)).toBe(false);
   });
 });

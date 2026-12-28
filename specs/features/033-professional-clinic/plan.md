@@ -16,7 +16,7 @@
 | V. Explicit uncertainty | Pass | Section 11 is empty |
 | VI. Health data is sensitive | Pass | Writes stay inside the grant; suggestion is not acceptance |
 | VII. Simplicity | Pass | Reuse member nutrition instruments; no second chart model |
-| VIII. Decisions are recorded | Pass | 0040 and 0061; grant write is stated in the spec |
+| VIII. Decisions are recorded | Pass | 0061; grant write is stated in the spec |
 | IX. Public artifacts stay neutral | Pass | No external product is named |
 
 ## 2. Approach
@@ -73,7 +73,6 @@ Authorization is the customer access credential plus approved registration plus 
 
 ## 8. Decisions
 
-- [0040](../../decisions/0040-prescription-acceptance-and-sealing.md)
 - [0061](../../decisions/0061-bilingual-site-and-customer-area.md)
 
 ## 9. Rollout
