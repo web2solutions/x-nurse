@@ -1,0 +1,25 @@
+{
+  "name": "@x-nurse/lake-console",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite --host 127.0.0.1 --port 5179",
+    "build": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun tsc -p tsconfig.json && bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite build"
+  },
+  "dependencies": {
+    "@x-nurse/ui": "workspace:*",
+    "lucide-react": "1.88.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  }
+}

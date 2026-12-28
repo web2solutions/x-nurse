@@ -40,6 +40,7 @@ module.exports = {
         'apps/model/vite.config.ts',
         'apps/web/vite.config.ts',
         'apps/backoffice-web/vite.config.ts',
+        'apps/lake-console/vite.config.ts',
         '**/*.test.ts',
         '**/*.test.tsx',
         'infra/server/test/**',

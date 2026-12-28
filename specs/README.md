@@ -106,6 +106,12 @@ Only `Approved` (or later) specs may be implemented.
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
+| 038 | Agent session compact at half the limit | Implementing (other worktree; XNU-441) | Eduardo Almeida |
+| 039 | Lake gap crawlers, finding judgment, and the lake console | Done (XNU-469, XNU-486, XNU-490, XNU-491, XNU-492) | Eduardo Almeida |
+| 041 | Lake translation ingestor | Implementing (XNU-476) | Eduardo Almeida |
+| 042 | Glycemic-index source quality, row binding, and finished workers | Done (XNU-507) | Eduardo Almeida |
+| 043 | Lake console menu on the owner Mac | Approved | Eduardo Almeida |
+| 044 | Complete source rows, product-export confrontation, and later fill | Done (XNU-508) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -179,7 +185,20 @@ new image-approval round and instructed implementation of the approved public ex
 | 0058 | Server protection without a company in front | Accepted (spec 035) |
 | 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
+| 0061 | Agent session compact at half the limit | Accepted (other worktree; spec 038) |
 | 0062 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
+| 0063 | Lake console in Go HTML on the local loopback | Superseded by 0065 |
+| 0064 | Lake console and crawlers are separate processes | Superseded by 0066 |
+| 0065 | Lake console is a local SPA with a websocket | Superseded by 0068 |
+| 0068 | Lake console UI is React and the shared shadcn kit | Accepted (spec 039) |
+| 0066 | Lake console is the control plane; workers stay separate processes | Accepted (spec 039) |
+| 0067 | Lake Manager uses local SQLite; the lake store stays files | Accepted (spec 039) |
+| 0069 | Lake Manager talks to workers through loopback gRPC | Accepted (spec 039) |
+| 0070 | Lake console is Portuguese and shows the object each action changes | Accepted (spec 039) |
+| 0071 | Catalog data enhancement uses local Qwen | Accepted (spec 041) |
+| 0072 | Glycemic-index source class, table PDF, and encyclopedia refusal | Accepted (spec 042) |
+| 0073 | Lake console menu controls the process and opens the browser | Accepted (spec 043) |
+| 0074 | Complete source rows stay in the lake; the product export is confronted, not written | Accepted (spec 044) |
 
 ## Security
 

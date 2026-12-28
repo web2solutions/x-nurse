@@ -15,6 +15,7 @@
     "apps/model/vite.config.ts",
     "apps/web/vite.config.ts",
     "apps/backoffice-web/vite.config.ts",
+    "apps/lake-console/vite.config.ts",
     "playwright.config.ts",
     "playwright.public-review.config.ts",
     "playwright.empty-catalog.config.ts",

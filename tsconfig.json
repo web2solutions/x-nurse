@@ -10,6 +10,7 @@
     "apps/site",
     "apps/web",
     "apps/backoffice-web",
+    "apps/lake-console",
     "tools/test-coverage/src/front-end-coverage.test.ts",
     "tools/test-coverage/src/live-coverage-api.test.ts"
   ],
