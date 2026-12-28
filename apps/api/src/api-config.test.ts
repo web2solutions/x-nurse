@@ -254,3 +254,22 @@ it('002/T-114 rejects unsupported characters in health key identifiers', () => {
     ...auth, DATABASE_URL: 'postgres://x', HEALTH_FIELD_KEYS: auth.HEALTH_FIELD_KEYS.replace('k1:', 'bad.id:'),
   })).toThrow('HEALTH_FIELD_KEYS ids are alphanumeric');
 });
+
+it('039/FR-006 keeps the read cache on this host, and off without an address', () => {
+  const read = (more: Record<string, string>) => new ApiConfig({
+    ...auth, DATABASE_URL: 'postgres://x', ...more,
+  }).readCache;
+  expect(read({})).toBeNull();
+  expect(read({ REDIS_URL: ' redis+unix:///run/redis/redis-server.sock ' })).toEqual({
+    url: 'redis+unix:///run/redis/redis-server.sock', seconds: 300, namespace: 'local',
+  });
+  expect(read({ REDIS_URL: 'redis://127.0.0.1:6379', READ_CACHE_SECONDS: '60', RELEASE_ID: 'abc' }))
+    .toEqual({ url: 'redis://127.0.0.1:6379', seconds: 60, namespace: 'abc' });
+  ['redis://cache.example.test:6379', 'rediss://127.0.0.1', 'not an address'].forEach((url) => {
+    expect(() => read({ REDIS_URL: url })).toThrow('REDIS_URL must be a Redis of this host');
+  });
+  ['0', '1.5', '86401', 'soon'].forEach((seconds) => {
+    expect(() => read({ REDIS_URL: 'redis://localhost', READ_CACHE_SECONDS: seconds }))
+      .toThrow('READ_CACHE_SECONDS');
+  });
+});

@@ -1,0 +1,127 @@
+import {
+  afterAll, beforeAll, describe, expect, spyOn, test,
+} from 'bun:test';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
+import { GET as addresses } from './app/internal/addresses/route';
+import { GET as searchIndex } from './app/busca.json/route';
+import { register } from './instrumentation';
+import { catalog } from './lib/catalog';
+import type { PageList } from './lib/pages/static-pages';
+import { sitePages, startSitePages } from './lib/pages/site-pages';
+
+const api = new LiveCoverageApi();
+const signals = ['SIGINT', 'SIGTERM'] as const;
+
+async function until(done: () => boolean, tries = 400): Promise<void> {
+  if (done()) return;
+  if (tries === 0) throw new Error('The pages were not made in time.');
+  await Bun.sleep(25);
+  await until(done, tries - 1);
+}
+
+describe('039/FR-001 the pages of the site, from the live API to the files', () => {
+  beforeAll(async () => {
+    process.env.SITE_PUBLIC_READS_CACHE = 'off';
+    await api.start('catalog');
+    await api.seedSiteDetails();
+    await api.seedFoodComparisons();
+    api.connectBrowser();
+  }, 300_000);
+
+  afterAll(async () => {
+    await api.stop();
+  });
+
+  test('lists one address for each published item, with what it shows', async () => {
+    const answer = await addresses();
+    expect(answer.status).toBe(200);
+    const { pages, frame } = await answer.json() as PageList;
+    const byPath = new Map(pages.map((page) => [page.path, page]));
+    expect(byPath.size).toBe(pages.length);
+    expect(byPath.get('/')).toEqual({ path: '/', groups: ['*'], version: null });
+    expect(byPath.get('/peptideos')?.version).toBeNull();
+    expect(byPath.get('/peptideos/bpc-157')?.groups).toContain('catalog');
+    expect(byPath.get('/stacks/sequencia-publicada')?.groups).toEqual(['stacks', 'catalog']);
+    expect(byPath.get('/alimentos/00000000-0000-4000-8000-000000000830')?.groups)
+      .toEqual(['nutrition', 'catalog']);
+    expect(byPath.get('/programas/00000000-0000-4000-8000-000000000809')?.groups).toEqual(['training']);
+    expect(pages.filter(({ version }) => version !== null).length).toBeGreaterThan(5);
+    expect(JSON.parse(frame)).toMatchObject({ catalogs: expect.any(Array) });
+    // The same content has the same version, so a change elsewhere makes no page again.
+    expect(((await (await addresses()).json()) as PageList).pages).toEqual(pages);
+  }, 60_000);
+
+  test('AC-004.1 — gives no list when a read of the API fails', async () => {
+    const read = spyOn(catalog, 'publicStacks').mockRejectedValueOnce(new Error('no answer'));
+    try {
+      const answer = await addresses();
+      expect(answer.status).toBe(503);
+      expect(await answer.json()).toEqual({ code: 'unavailable' });
+    } finally {
+      read.mockRestore();
+    }
+  }, 60_000);
+
+  test('FR-005 — gives the search one index of every published item', async () => {
+    const answer = await searchIndex();
+    expect(answer.headers.get('cache-control')).toBe('no-cache');
+    const found = (await answer.json() as { href: string }[]).map(({ href }) => href);
+    expect(found).toContain('/peptideos/bpc-157');
+  }, 60_000);
+
+  test('makes the files at the start of the server, once for each process', async () => {
+    const folder = await mkdtemp(path.join(os.tmpdir(), 'site-pages-'));
+    const saved = { ...process.env };
+    const listeners = signals.map((signal) => process.listeners(signal));
+    const connected = globalThis.fetch;
+    let ready = false;
+    const server = Bun.serve({
+      hostname: '127.0.0.1',
+      port: 0,
+      fetch: async (request) => {
+        const { pathname } = new URL(request.url);
+        // Next answers only after the start of the server ended.
+        if (!ready) {
+          ready = pathname === '/robots.txt';
+          return new Response(null, { status: 503 });
+        }
+        return pathname === '/internal/addresses' ? addresses() : new Response(`page ${pathname}`);
+      },
+    });
+    // The site asks itself for its pages; every other request goes to the API.
+    globalThis.fetch = Object.assign((
+      input: Parameters<typeof fetch>[0],
+      init?: RequestInit,
+    ) => (String(input).startsWith(server.url.origin)
+      ? Bun.fetch(input, init) : connected(input, init)), { preconnect: connected.preconnect });
+    try {
+      delete process.env.NEXT_RUNTIME;
+      process.env.SITE_PAGES_DIR = folder;
+      process.env.PORT = String(server.port);
+      await register();
+      expect(sitePages()).toBeNull();
+      process.env.NEXT_RUNTIME = 'nodejs';
+      await register();
+      await until(() => sitePages()?.state().complete === true);
+      const made = sitePages()!;
+      expect(made.state()).toMatchObject({ failures: [], last: { reason: 'start' } });
+      expect(await readFile(path.join(folder, 'peptideos/bpc-157.html'), 'utf8'))
+        .toBe('page /peptideos/bpc-157');
+      await startSitePages(folder, String(server.port));
+      expect(sitePages()).toBe(made);
+      made.stop();
+    } finally {
+      globalThis.fetch = connected;
+      process.env = saved;
+      signals.forEach((signal, index) => process.listeners(signal)
+        .filter((listener) => !listeners[index]!.includes(listener))
+        .forEach((listener) => process.removeListener(signal, listener)));
+      delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('x-coach.static-pages')];
+      await server.stop(true);
+      await rm(folder, { recursive: true, force: true });
+    }
+  }, 60_000);
+});

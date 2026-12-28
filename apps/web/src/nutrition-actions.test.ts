@@ -8,6 +8,8 @@ import { MemoryRouter } from 'react-router';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { shiftDay } from './pages/nutrition/amounts';
+import { dropOwnFood, keepOwnFood } from './pages/nutrition/shelf-writes';
+import type { Saved } from './pages/nutrition/use-nutrition';
 
 const live = new LiveCoverageApi();
 const api = new ApiClient('', (input, init) => fetch(input, init));
@@ -419,6 +421,25 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     expect((await api.nutritionDay(live.memberToken, today)).water.totalMl).toBe(water.totalMl);
   });
 
+  test('029/FR-020 a week that is over is only read, and a free space ahead opens', async () => {
+    const { today } = await dayView();
+    const [past, ahead] = [shiftDay(today, -7), shiftDay(today, 7)];
+    await visit(`/nutricao/plano?dia=${past}`, async (host) => {
+      await click(host, id(`plan-cell-${past}-lunch`));
+      await FrontEndCoverage.waitUntilText(host, act, /Dia que passou/u);
+      expect(host.querySelector(id('plan-meal-save'))).toBeNull();
+      await click(host, id(`plan-day-${past}`));
+      await waitFor(host, `${id('plan-day')}[data-day="${past}"]`);
+    });
+    await visit(`/nutricao/plano?dia=${ahead}`, async (host) => {
+      const cell = await waitFor(host, id(`plan-cell-${ahead}-breakfast`));
+      expect(cell.dataset.state).toBe('free');
+      await click(host, id(`plan-cell-${ahead}-breakfast`));
+      await waitFor(host, dialog);
+      expect(control(host, dialog).textContent).toContain('Café da manhã');
+    });
+  });
+
   test('014/AC-041.2 copies two days, warns on replacement, and can clear one', async () => {
     const { today } = await dayView();
     const source = shiftDay(today, 2);
@@ -800,6 +821,55 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       await waitFor(host, row);
     });
     expect(await stored()).toEqual({ food: own, measures: [], avoided: true });
+  });
+
+  test('021/FR-003 the way back of an own food returns its label and the code to their owner', async () => {
+    const barcode = '4006381333931';
+    const values = {
+      calories: 160,
+      protein: 12,
+      carbohydrate: 16,
+      fat: 6,
+      sodium: null,
+      fiber: null,
+      calcium: null,
+    };
+    const token = live.memberToken;
+    const wayBack = (saved: Saved) => {
+      if (typeof saved === 'string' || !('undo' in saved) || saved.undo === null) {
+        throw new Error('The write has no way back.');
+      }
+      return saved.undo;
+    };
+    const mine = async () => (await api.foodShelf(token)).ownFoods
+      .filter(({ name }) => name.startsWith('Código da casa'));
+    const first = await api.saveOwnFood(token, {
+      name: 'Código da casa', brand: null, portionGrams: 40, values, barcode,
+    });
+    const before = await mine();
+    const input = {
+      name: 'Código da casa 2', brand: null, portionGrams: 60, values, barcode, moveBarcode: true,
+    };
+    const created = await keepOwnFood(token, input, null, first);
+    expect(created.saved).toMatchObject({ text: 'Código da casa 2 salvo em Meus alimentos' });
+    expect(new Map((await mine()).map(({ name, label }) => [name, label?.barcode ?? null])))
+      .toEqual(new Map([['Código da casa', null], ['Código da casa 2', barcode]]));
+    await wayBack(created.saved)(token);
+    expect(await mine()).toEqual(before);
+
+    const changed = await keepOwnFood(token, {
+      ...input, name: 'Código da casa', portionGrams: 80, moveBarcode: false,
+    }, first, undefined);
+    expect(await mine()).not.toEqual(before);
+    await wayBack(changed.saved)(token);
+    expect(await mine()).toEqual(before);
+
+    // A food that is already gone counts as deleted.
+    const drop = dropOwnFood(first);
+    if (typeof drop === 'string' || !('later' in drop)) throw new Error('The deletion does not wait for the undo.');
+    await drop.later.write(token, false);
+    await drop.later.write(token, true);
+    expect(await mine()).toEqual([]);
   });
 
   test('029/FR-030 a food at home is marked and taken back in the kitchen', async () => {
