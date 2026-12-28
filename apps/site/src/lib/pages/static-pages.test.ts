@@ -67,6 +67,13 @@ async function idle(pages: StaticPages): Promise<void> {
   await written(100);
 }
 
+async function until(done: () => boolean, tries = 1000): Promise<void> {
+  if (done()) return;
+  if (tries === 0) throw new Error('It did not happen in time.');
+  await Bun.sleep(5);
+  await until(done, tries - 1);
+}
+
 function generator(options: Partial<ConstructorParameters<typeof StaticPages>[0]> = {}) {
   const pages = new StaticPages({
     store: new PageStore(folder), ask: site.ask, retryMs: 3_600_000, ...options,
@@ -264,12 +271,12 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     const pages = await started({ retryMs: 5, clock: { now: () => now } });
     site.listStatus = 503;
     now = new Date('2026-12-29T00:00:01Z');
-    await Bun.sleep(30);
+    await until(() => pages.state().failures.length > 0);
     expect(pages.state().failures).toEqual([{
       path: '/sitemap.xml', reason: 'the run did not begin: the list of pages answered 503',
     }]);
     site.listStatus = 200;
-    await Bun.sleep(30);
+    await until(() => pages.state().lastFullAt === now.toISOString());
     await idle(pages);
     expect(pages.state().failures).toEqual([]);
     expect(pages.state().lastFullAt).toBe(now.toISOString());

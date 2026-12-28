@@ -118,6 +118,9 @@ export default class StaticPages {
 
   #run: Run | null = null;
 
+  /** True while a run over every page is asked for and has no page in line yet. */
+  #beginning = false;
+
   #active = 0;
 
   #savedAt = 0;
@@ -219,9 +222,10 @@ export default class StaticPages {
 
   /** Makes every page again. It answers when the run began; false when one is already going. */
   async all(reason = 'all'): Promise<boolean> {
-    if (this.#run?.full) return false;
+    if (this.#run?.full || this.#beginning) return false;
+    // At once, because a second request may come while the first one waits for the disk.
+    this.#beginning = true;
     return this.#announced(reason, async () => {
-      if (this.#run?.full) return false;
       await this.#read();
       // The comparisons of a day ago leave their place to the ones that are asked now.
       const chosen = new Set(this.#known.keys());
@@ -232,7 +236,7 @@ export default class StaticPages {
       this.#begin(reason, true);
       this.#put(this.#later, [...chosen]);
       return true;
-    });
+    }).finally(() => { this.#beginning = false; });
   }
 
   /** Makes one page, and says why when it could not. */
