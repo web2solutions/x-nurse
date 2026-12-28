@@ -41,7 +41,7 @@ export function openPage(href: string): void {
     return;
   }
   if (target.search !== window.location.search) {
-    window.history.pushState(null, '', `${target.pathname}${target.search}`);
+    window.history.pushState(window.history.state, '', `${target.pathname}${target.search}`);
   }
   window.dispatchEvent(new Event(changed));
 }

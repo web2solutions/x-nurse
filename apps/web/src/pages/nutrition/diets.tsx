@@ -1,7 +1,7 @@
 import {
   useEffect, useMemo, useRef, useState,
 } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import {
   recipePageSize, type DietChoiceInput, type DietDayView, type DietListView, type DietPageView,
   type RecipeSummaryView,
@@ -30,7 +30,7 @@ import { macrosOf, mealOfRecipe } from './meal-data';
 import { DishFacts } from './meal-profile';
 import { PlateGame } from './plate-game';
 import { Notice } from './notice';
-import { partOf, Shell } from './shell';
+import { partOf, Shell, useAddress } from './shell';
 import { useRun, type Run } from './use-nutrition';
 
 /** On a training day, Hoje points at the active diet's pre and post recipes (020/FR-012). */
@@ -367,7 +367,7 @@ type DietPart = (typeof dietParts)[number];
 export function NutritionDietPage() {
   const token = useToken();
   const { slug = '' } = useParams();
-  const [params, setParams] = useSearchParams();
+  const { params, live, setParams } = useAddress();
   const toasts = useMemo(() => new Toasts(), []);
   const { run, busy } = useRun(toasts);
   const [page, setPage] = useState<DietPageView | null>(null);
@@ -434,7 +434,7 @@ export function NutritionDietPage() {
     'dia',
   );
   const openPart = (id: string) => {
-    const next = new URLSearchParams(params);
+    const next = live();
     if (id === 'dia') {
       next.delete('parte');
     } else {
@@ -614,7 +614,7 @@ export function NutritionDietPage() {
                 tray={page.tray}
                 jogo={params.get('jogo')}
                 onJogo={(jogo) => {
-                  const next = new URLSearchParams(params);
+                  const next = live();
                   next.set('parte', 'prato');
                   if (jogo === 'prato') {
                     next.delete('jogo');

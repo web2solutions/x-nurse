@@ -189,7 +189,8 @@ test('029/FR-005 an own food that was created, changed, or deleted goes back wit
   await expect(page.getByText('Segunda salvo em Meus alimentos')).toBeVisible();
   expect(await ownFoods(request, a)).toHaveLength(2);
   await undo();
-  expect(await ownFoods(request, a)).toEqual(before);
+  // The word of the first undo can still be on the screen, so the server has the last one.
+  await expect.poll(() => ownFoods(request, a)).toEqual(before);
 
   // A changed label returns with its values and its day.
   await page.getByRole('tab', { name: 'Meus' }).click();
@@ -204,7 +205,8 @@ test('029/FR-005 an own food that was created, changed, or deleted goes back wit
   await expect(page.getByText('Primeira salvo em Meus alimentos')).toBeVisible();
   expect(await ownFoods(request, a)).not.toEqual(before);
   await undo();
-  expect(await ownFoods(request, a)).toEqual(before);
+  // The word of the first undo can still be on the screen, so the server has the last one.
+  await expect.poll(() => ownFoods(request, a)).toEqual(before);
 
   // A deleted food leaves the screen at once and the server only when the time is over.
   const remove = async () => {

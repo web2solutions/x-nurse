@@ -12,13 +12,30 @@ const listeners = new Set<() => void>();
 const NONE: Picked[] = [];
 const memory = new Map<string, Picked[]>();
 
-/** The picked items live only on this page: the site stores nothing on the device (AC-024.1). */
+const isReload = () => performance.getEntriesByType('navigation')
+  .some((entry) => (entry as PerformanceNavigationTiming).type === 'reload');
+
+/** What this entry of the history holds, when the visitor came back to it. */
+function left(scope: string): Picked[] {
+  const state = window.history.state as { compare?: Record<string, Picked[]> } | null;
+  return (!isReload() && state?.compare?.[scope]) || NONE;
+}
+
+/**
+ * The picked items live only on this page and on its entry of the history, so the Back button finds
+ * them. The site stores nothing on the device, and a reload forgets them (005/AC-024.1).
+ */
 function read(scope: string): Picked[] {
-  return memory.get(scope) ?? NONE;
+  const known = memory.get(scope);
+  if (known) return known;
+  const found = left(scope);
+  memory.set(scope, found);
+  return found;
 }
 
 function write(scope: string, value: Picked[]) {
   memory.set(scope, value.slice(0, COMPARE_MAX));
+  window.history.replaceState({ ...window.history.state, compare: Object.fromEntries(memory) }, '');
   listeners.forEach((listener) => listener());
 }
 

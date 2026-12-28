@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import {
   ChevronLeft, ChevronRight, CopyPlus, SlidersHorizontal, WandSparkles,
 } from 'lucide-react';
@@ -24,7 +23,7 @@ import { PlanMealEditor } from './plan-meal';
 import { Shopping } from './plan-shopping';
 import { PlanWeek } from './plan-week';
 import { placeMeal } from './plan-write';
-import { partOf, Shell } from './shell';
+import { partOf, Shell, useAddress } from './shell';
 import { useFoodShelf, usePlan, useRun } from './use-nutrition';
 import { Notice } from './notice';
 
@@ -49,7 +48,7 @@ const short = (day: string) => dayText(day, { day: 'numeric', month: 'short' });
 
 /** The week to come: meals, totals against the target, shopping, and adherence (014/FR-041). */
 export function NutritionPlanPage() {
-  const [params, setParams] = useSearchParams();
+  const { params, live, setParams } = useAddress();
   const asked = params.get('dia');
   const wanted = asked !== null && dayPattern.test(asked) ? asked : undefined;
   const query = usePlan(wanted);
@@ -74,15 +73,17 @@ export function NutritionPlanPage() {
     if (view === undefined || day !== view.today) {
       address.dia = day;
     }
-    if (part !== 'semana') {
-      address.parte = part;
+    const current = partOf(live().get('parte'), weekParts, 'semana');
+    if (current !== 'semana') {
+      address.parte = current;
     }
     setParams(address, { replace: true });
   };
   const openPart = (id: string) => {
     const address: Record<string, string> = {};
-    if (wanted !== undefined) {
-      address.dia = wanted;
+    const dia = live().get('dia');
+    if (dia !== null) {
+      address.dia = dia;
     }
     if (id !== 'semana') {
       address.parte = id;

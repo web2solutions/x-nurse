@@ -212,6 +212,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         .getByTestId('food-glycemic'),
     ).toHaveCount(0);
     await page.goto(`${site}/alimentos?q=${encodeURIComponent(grainName)}`);
+    await expect(page.locator('[data-design="food-card"]')).toHaveCount(1);
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
     await page.goto(`${site}/alimentos?dieta=cetogenica`);
     await expect(

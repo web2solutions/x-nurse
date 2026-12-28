@@ -242,8 +242,14 @@ test('029/AC-014.1 a past day opened from Agora is logged, edited, and deleted',
   const past = shiftDay(today, -1);
   expect(await logInto(request, a.token, today, 'breakfast', [{ foodId: oat!, grams: 10 }])).toBe(201);
   await enter(page, a.email);
-  await page.getByTestId('day-previous').click();
-  await page.getByRole('tab', { name: 'Dia' }).click();
+  // Two quick taps: the second comes before the screen shows the first, and both count.
+  await page.getByTestId('day-previous').evaluate(async (previous) => {
+    const tab = [...document.querySelectorAll<HTMLElement>('[role="tab"]')]
+      .find((one) => one.textContent?.trim() === 'Dia');
+    (previous as HTMLElement).click();
+    await new Promise((resolve) => { setTimeout(resolve); });
+    tab?.click();
+  });
   await expect(page.getByTestId(`week-${past}`)).toHaveAttribute('aria-current', 'date');
   await page.getByRole('tab', { name: 'Prato' }).click();
   // No dish is suggested for a day that is over.
@@ -415,7 +421,7 @@ test('029/AC-005.4 the undo of a copy keeps what another device changed, and sur
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByText('Desfeito')).toBeVisible();
   expect(failed).toBe(true);
-  expect(await now()).toEqual(before);
+  await expect.poll(now).toEqual(before);
   await page.unroute('**/plan/copies');
 
   // Another device changes the copied lunch before the answer of the copy arrives.

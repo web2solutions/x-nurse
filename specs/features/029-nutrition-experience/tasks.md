@@ -292,6 +292,7 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | Resultado | The CSV was closed for a member who logged only today | It opens with any logged day |
 | Qualidade | A member without sex or birth date in the record read that the chosen day had no food | Every nutrient of the day is shown, with no comparison when there is no reference |
 | Semana | A tap on a meal right after a tap on a day was lost while the address changed | A day of the week on the screen no longer blocks its meals |
+| Two quick taps in Agora or Semana lost the first one: the second was built from the address on the screen (found by CI speed, 029/AC-014.1) | `useAddress` keeps the last address asked for; the e2e of AC-014.1 taps twice in a row |
 
 ## Open after the close
 

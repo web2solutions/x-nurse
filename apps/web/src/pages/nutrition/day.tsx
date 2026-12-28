@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import {
   Check, ChevronLeft, ChevronRight, CopyPlus, MoonStar, Plus,
 } from 'lucide-react';
@@ -33,7 +33,7 @@ import {
 } from './use-nutrition';
 import { DietShortcut } from './diets';
 import { Notice } from './notice';
-import { partOf, Shell } from './shell';
+import { partOf, Shell, useAddress } from './shell';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -94,7 +94,7 @@ const formatDayConsumed = (day: Pick<NutritionDayView, 'consumed' | 'target' | '
 
 /** The nutrition day: plate and balance, meals, week, water, weight, and nutrients (spec 014). */
 export function NutritionDayPage() {
-  const [params, setParams] = useSearchParams();
+  const { params, live, setParams } = useAddress();
   const asked = params.get('dia');
   const wanted = asked !== null && dayPattern.test(asked) ? asked : undefined;
   const query = useNutritionDay(wanted);
@@ -120,14 +120,15 @@ export function NutritionDayPage() {
     if (day === undefined || next !== day.today) {
       address.dia = next;
     }
-    if (part !== 'prato') {
-      address.parte = part;
+    const current = partOf(live().get('parte'), agoraParts, 'prato');
+    if (current !== 'prato') {
+      address.parte = current;
     }
     setParams(address);
   };
   const openPart = (id: string) => {
     const address: Record<string, string> = {};
-    const dia = params.get('dia');
+    const dia = live().get('dia');
     if (dia !== null) {
       address.dia = dia;
     }
