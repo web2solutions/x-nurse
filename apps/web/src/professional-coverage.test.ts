@@ -62,6 +62,14 @@ describe('024/FR-006 professional area against the live API', () => {
     await act(async () => FrontEndCoverage.pause(400));
     await FrontEndCoverage.waitUntilSettled(host, act);
     await FrontEndCoverage.waitUntilText(host, act, /Painel/u, 20000);
+    const dashboard = host.querySelector('a[href="/profissional"]');
+    if (dashboard instanceof HTMLAnchorElement) {
+      await act(async () => { dashboard.click(); });
+    }
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="dashboard-registration"]', 20000);
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    expect(host.querySelector('[data-testid="dashboard-status"]')?.textContent)
+      .toMatch(/Aprovado|Approved/u);
     const patients = host.querySelector('a[href="/pacientes"]');
     if (!(patients instanceof HTMLAnchorElement)) {
       throw new Error('Missing patients link on the professional dashboard.');
@@ -100,6 +108,46 @@ describe('024/FR-006 professional area against the live API', () => {
     expect(host.querySelector('[data-testid="confidential"]')?.textContent).toMatch(
       /Confidential records|Registros confidenciais/u,
     );
+    const catalogFood = '00000000-0000-4000-8000-000000000803';
+    const openTab = async (index: number) => {
+      const tabs = [...host.querySelectorAll('[role="tab"]')];
+      const tab = tabs[index];
+      if (!(tab instanceof HTMLButtonElement)) {
+        throw new Error(`Missing professional section tab ${index}.`);
+      }
+      await act(async () => { tab.click(); });
+      await FrontEndCoverage.waitUntilSettled(host, act);
+    };
+    const fill = async (testId: string, value: string) => {
+      const field = host.querySelector(`[data-testid="${testId}"]`);
+      if (!(field instanceof HTMLInputElement) && !(field instanceof HTMLTextAreaElement)) {
+        throw new Error(`Missing ${testId}`);
+      }
+      await act(async () => { FrontEndCoverage.writeField(field, value); });
+    };
+    const save = async (testId: string) => {
+      const button = host.querySelector(`[data-testid="${testId}"]`);
+      if (!(button instanceof HTMLButtonElement)) throw new Error(`Missing ${testId}`);
+      await act(async () => { button.click(); });
+      await FrontEndCoverage.waitUntilSettled(host, act);
+    };
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="granted-diary-write"]', 20000);
+    await save('professional-diary-save');
+    await FrontEndCoverage.waitUntilText(host, act, /Choose a food|Escolha um alimento/u);
+    await fill('professional-diary-food-id', catalogFood);
+    await fill('professional-diary-grams', '100');
+    await save('professional-diary-save');
+    await openTab(1);
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="granted-plan-write"]', 20000);
+    await fill('professional-plan-food-id', catalogFood);
+    await fill('professional-plan-grams', '120');
+    await save('professional-plan-save');
+    await openTab(2);
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="granted-record-write"]', 20000);
+    await fill('professional-record-hunger', '3');
+    await fill('professional-record-note', 'Cobertura.');
+    await save('professional-record-save');
+    await openTab(0);
     const section = host.querySelector('[data-testid="professional-suggest"]');
     const fields = section?.querySelectorAll('input');
     const send = section?.querySelector('button');

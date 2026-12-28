@@ -830,9 +830,9 @@ test('NFR-003 clinic screens pass axe, keyboard, and 375 px', async ({ browser, 
   const proToken = await readyProfessional(request, proEmail, 'A11y Pro');
   const grantId = await confirmGrant(request, owner.token, proToken, ['diary', 'body']);
   const page = await (await browser.newContext()).newPage();
+  await signInProfessionalUi(page, proEmail);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await signInProfessionalUi(page, proEmail);
   await page.goto('/profissional');
   await expect(page.getByRole('heading', { name: /Painel|Dashboard/u })).toBeVisible();
   await scan(page);
@@ -842,14 +842,12 @@ test('NFR-003 clinic screens pass axe, keyboard, and 375 px', async ({ browser, 
   await page.getByTestId('patient-search').focus();
   await expect(page.getByTestId('patient-search')).toBeFocused();
   await scan(page);
-  await page.getByTestId(`person-${grantId}`).focus();
-  await page.keyboard.press('Enter');
+  await page.getByTestId(`person-${grantId}`).press('Enter');
   await expect(page).toHaveURL(new RegExp(`/pacientes/${grantId}`, 'u'));
   await expect(page.getByTestId('confidential')).toBeVisible();
   await scan(page);
 
-  await page.getByRole('button', { name: /Start attendance|Iniciar atendimento/u }).focus();
-  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /Start attendance|Iniciar atendimento/u }).press('Enter');
   await expect(page.getByRole('heading', { name: /Attendance|Atendimento/u })).toBeVisible();
   await scan(page);
 });
