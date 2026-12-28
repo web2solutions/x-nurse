@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { api, confirmationLink } from './support';
+import { api, confirmationLink, expectNoSensitiveClientStorage } from './support';
 import { ports } from './origins';
 
 // S1 (XNU-79): a customer signs up, confirms from the real e-mail in Mailpit, signs in, keeps
@@ -81,7 +81,7 @@ test('a customer signs up, confirms by e-mail, signs in, stays signed in, and si
   const renewal = cookies.find((cookie) => cookie.name === '__Host-xn_renew');
   expect(renewal).toMatchObject({ httpOnly: true, secure: true, sameSite: 'None' });
   expect(await page.evaluate(() => document.cookie)).not.toContain('xn_renew');
-  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
+  await expectNoSensitiveClientStorage(page);
 
   await page.reload();
   await expect(page.getByTestId('signed-in-email')).toHaveText(email);
@@ -163,6 +163,8 @@ test('FR-029 a Google-only session ends the other sessions after a fresh Google 
   await otherPage.goto('/entrar');
   await otherPage.getByRole('button', { name: 'Continuar com Google' }).click();
   await expect(otherPage).toHaveURL(/\/hoje$/u);
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'End all sessions' }).click();
   const dialog = page.getByRole('dialog', { name: 'Confirm password' });

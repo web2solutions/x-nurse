@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '../cn';
 import InterfaceCopy from '../interface-copy';
+import { useUiSay } from '../ui-locale';
 import { Button } from './primitives';
 import type { LinkComponent } from './layout';
 import useFocusTrap from './UI/use-focus-trap';
@@ -24,12 +25,13 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const say = useUiSay();
   const language = typeof document === 'undefined' ? 'pt' : document.documentElement.lang;
   const locale = InterfaceCopy.locale(language);
   const panelRef = useFocusTrap<HTMLElement>(open, () => setOpen(false));
   const isActive = (href: string) => current === href || (href !== '/' && current.startsWith(`${href}/`));
   const sidebar = (
-    <nav aria-label="Principal" className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
+    <nav aria-label={say("Principal")} className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
       {nav.map((group) => (
         <div key={group.title ?? 'main'} className="flex flex-col gap-0.5">
           {group.title ? <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-subtle">{group.title}</p> : null}
@@ -81,7 +83,7 @@ export function AppShell({
           >
             <div className="flex h-16 items-center justify-between border-b border-border px-5">
               {brand}
-              <Button variant="ghost" size="icon" aria-label={InterfaceCopy.text(locale, 'closeMenu')} onClick={() => setOpen(false)}><X /></Button>
+              <Button variant="ghost" size="icon" data-autofocus="" aria-label={InterfaceCopy.text(locale, 'closeMenu')} onClick={() => setOpen(false)}><X /></Button>
             </div>
             {sidebar}
             {footer ? <div className="border-t border-border p-3">{footer}</div> : null}
@@ -96,7 +98,7 @@ export function AppShell({
         <main className={cn('flex-1 px-4 py-6 lg:px-8 lg:py-8', mobileNav ? 'pb-24 lg:pb-8' : '')}>{children}</main>
       </div>
       {mobileNav ? (
-        <nav aria-label="Atalhos" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 backdrop-blur lg:hidden print:hidden">
+        <nav aria-label={say("Atalhos")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 backdrop-blur lg:hidden print:hidden">
           {mobileNav.map((item) => (
             <Link
               key={item.href}

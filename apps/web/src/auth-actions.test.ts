@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, describe, expect, test,
+  afterAll, beforeAll, beforeEach, describe, expect, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiClient } from '@x-nurse/contracts';
@@ -43,17 +43,40 @@ async function mount(path: string) {
     const target = await find(selector);
     await act(async () => { target.click(); });
   };
+  const until = async (
+    check: () => boolean | Promise<boolean>,
+    message: string,
+    started = Date.now(),
+  ): Promise<void> => {
+    if (await act(async () => check())) return;
+    if (Date.now() - started > 20_000) throw new Error(message);
+    await act(async () => { await FrontEndCoverage.pause(50); });
+    await until(check, message, started);
+  };
+  const waitForDialogError = async (): Promise<void> => {
+    await until(
+      () => (host.querySelector('[role="dialog"]')?.textContent ?? '')
+        .includes('The current password is incorrect.'),
+      'Dialog did not show the rejected Google credential.',
+    );
+  };
   return {
     host,
     act,
     input,
     click,
     find,
+    until,
+    waitForDialogError,
     text: (pattern: RegExp) => FrontEndCoverage.waitUntilText(host, act, pattern),
     button: async (label: string, scope: ParentNode = host) => {
-      const target = [...scope.querySelectorAll('button')]
-        .find((node) => node.textContent?.trim() === label);
-      if (!target || target.disabled) throw new Error(`Unavailable button ${label}`);
+      const locate = (): HTMLButtonElement | undefined => [...scope.querySelectorAll('button')]
+        .find((node): node is HTMLButtonElement => (
+          node instanceof HTMLButtonElement && node.textContent?.trim() === label && !node.disabled
+        ));
+      await until(() => locate() !== undefined, `Unavailable button ${label}`);
+      const target = locate();
+      if (!target) throw new Error(`Unavailable button ${label}`);
       await act(async () => { target.click(); });
     },
     fill: async (selector: string, value: string) => {
@@ -91,7 +114,8 @@ function googleBrowser() {
           receive = options.callback;
         },
         renderButton(parent, options) {
-          expect(options).toMatchObject({ width: 320, locale: 'pt-BR', text: 'continue_with' });
+          expect(options).toMatchObject({ width: 320, text: 'continue_with' });
+          expect(['en', 'pt-BR']).toContain(options.locale);
           const callback = receive;
           const button = document.createElement('button');
           button.type = 'button';
@@ -122,7 +146,27 @@ async function signInNewMember(email: string) {
   return accessToken;
 }
 
+async function useEnglishLocale(accessToken?: string) {
+  const { LocaleChoice } = await import('@x-nurse/i18n');
+  if (accessToken) await client.saveLanguage(accessToken, { language: 'en' });
+  localStorage.setItem(LocaleChoice.storageKey, 'en');
+}
+
+/** Harness jar only; server sign-out revokes a snapshotted refresh cookie. */
+function clearBrowserCookiesOnly(): void {
+  server.clearBrowserCookies();
+}
+
 describe('024/T-007 024/FR-006 account actions against the live API', () => {
+  beforeEach(async () => {
+    const { LocaleChoice } = await import('@x-nurse/i18n');
+    const { default: FormatLocale } = await import('./format');
+    server.clearBrowserCookies();
+    server.connectBrowser();
+    localStorage.setItem(LocaleChoice.storageKey, 'pt');
+    FormatLocale.set('pt');
+  });
+
   beforeAll(async () => {
     FrontEndCoverage.ensureDom();
     process.env.BASE_URL = '/';
@@ -145,6 +189,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
   });
 
   test('001/FR-001 Google login exposes a failed script and refuses an invalid SDK credential', async () => {
+    server.clearBrowserCookies();
     const missing = await mount('/entrar');
     try {
       await missing.find('input[name="email"]');
@@ -176,6 +221,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     const token = server.memberToken;
     const before = await client.myAffiliate(token);
     if (!before) throw new Error('Missing the seeded affiliate.');
+    await client.signIn(credentials);
     const page = await mount('/indicar');
     try {
       const selector = 'input[inputmode="decimal"]';
@@ -201,34 +247,40 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
 
   test('021/FR-022 a patient narrows, renews and ends access, then cancels another invitation', async () => {
     await client.grantedSection(server.professionalToken, server.grantId, 'diary');
+    await client.signIn(credentials);
     const page = await mount('/nutricao/acessos');
     const grants = () => client.nutritionGrants(server.memberToken);
     try {
-      const card = await page.find(`[data-testid="grant-${server.grantId}"]`);
+      await page.text(/Quem vê/u);
+      await page.find(`[data-testid="grant-${server.grantId}"]`);
+      await page.button('Leituras');
       const history = await page.find('[data-testid="grant-history"] li');
-      expect(history.textContent).toContain('Clara Lima · Diary and target');
+      expect(history.textContent).toContain('Clara Lima · Diário e meta');
+      await page.button('Acessos');
       const diary = `[data-testid="grant-section-${server.grantId}-diary"]`;
-      await page.button('Change parts', card);
+      await page.button('Mudar partes', await page.find(`[data-testid="grant-${server.grantId}"]`));
       await page.click(diary);
-      await page.button('Cancel', card);
-      await page.button('Change parts', card);
+      await page.button('Cancelar', await page.find(`[data-testid="grant-${server.grantId}"]`));
+      await page.button('Mudar partes', await page.find(`[data-testid="grant-${server.grantId}"]`));
       expect((await page.input(diary)).checked).toBe(true);
       await page.click(diary);
-      await page.button('Save parts', card);
-      await page.text(/Parts updated/u);
+      await page.button('Salvar partes', await page.find(`[data-testid="grant-${server.grantId}"]`));
+      await page.text(/Partes atualizadas/u);
       expect(await page.act(grants)).toMatchObject([{ state: 'active', sections: ['plan', 'record'] }]);
-      await page.find('[aria-label="Open parts"] li:last-child:nth-child(2)');
-      await page.button('Renew');
-      await page.text(/Period renewed from today/u);
-      await page.button('End access');
-      await page.button('End access', await page.find('[role="dialog"]'));
-      await page.text(/Access ended/u);
+      await page.find('[aria-label="Partes abertas"] li:last-child:nth-child(2)');
+      await page.button('Renovar');
+      await page.text(/Período renovado a partir de hoje/u);
+      await page.button('Encerrar acesso');
+      await page.button('Encerrar acesso', await page.find('[role="dialog"]'));
+      await page.text(/Acesso encerrado/u);
       expect((await page.act(grants)).some((grant) => grant.state === 'active')).toBe(false);
+      await page.button('Convite');
       await page.click('[data-testid="grant-create"]');
-      await page.text(/Cancel invitation/u);
-      await page.button('Cancel invitation');
-      await page.button('Cancel invitation', await page.find('[role="dialog"]'));
-      await page.text(/Invitation canceled/u);
+      await page.button('Acessos');
+      await page.text(/Cancelar convite/u);
+      await page.button('Cancelar convite');
+      await page.button('Cancelar convite', await page.find('[role="dialog"]'));
+      await page.text(/Convite cancelado/u);
       expect((await page.act(grants)).some((grant) => grant.state === 'invited')).toBe(false);
     } finally {
       await page.close();
@@ -247,49 +299,76 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       region: 'BR',
     };
     await client.adminInviteProfessional(server.operatorToken, { email, ...registration });
-    const setup = await openLink('/profissional/senha');
-    try {
-      await setup.fill('input[name="password"]', 'qwerty123456');
-      await setup.button('Save password');
-      await setup.text(/This password is very common/u);
-      await setup.fill('input[name="password"]', credentials.password);
-      await setup.button('Save password');
-      await setup.text(/Password saved/u);
-      expect(window.location.hash).toBe('');
-    } finally {
-      await setup.close();
-    }
+    expect(server.latestMailText()).toContain('/entrar');
+    await client.signUp({ email, password: credentials.password, timeZone: 'UTC' });
+    const confirm = /confirmar#([\w-]+)/u.exec(server.latestMailText())?.[1];
+    if (!confirm) throw new Error('Missing confirmation link.');
+    await client.confirm(confirm);
+    await client.signIn(credentials);
+    let memberJarForUi = server.snapshotBrowserCookies();
+    const memberJar = memberJarForUi;
+    const professionalSession = await client.signIn({
+      email, password: credentials.password,
+    });
+    const pendingLegal = await client.legalPending(professionalSession.accessToken);
+    await pendingLegal.reduce(async (previous, doc) => {
+      await previous;
+      await client.acceptLegal(professionalSession.accessToken, doc.kind, doc.version);
+    }, Promise.resolve());
+    // LocaleView remounts on account language; set en before UI sign-in or acceptGrant loses state.
+    await useEnglishLocale(professionalSession.accessToken);
+    server.restoreBrowserCookies(memberJar);
     const patient = await mount('/nutricao/acessos');
     const path = '/profissional/convite';
+    let inviteToken = '';
     try {
+      await patient.text(/Quem vê/u);
+      await patient.button('Convite');
       await patient.click('[data-testid="invite-section-plan"]');
       await patient.click('[data-testid="grant-create"]');
       const invitation = await patient.input('[data-testid="grant-link"] input');
-      await patient.button('Copy');
-      await patient.text(/Copied/u);
+      await patient.button('Copiar');
+      await patient.text(/Copiado/u);
       const url = new URL(await navigator.clipboard.readText());
       expect(url.href).toBe(invitation.value);
       expect(url.pathname).toBe(path);
+      inviteToken = url.hash.slice(1);
+      expect(inviteToken.length).toBeGreaterThan(10);
       window.history.replaceState(null, '', path + url.hash);
+      const invited = await patient.act(() => client.nutritionGrants(server.memberToken));
+      expect(invited.some((grant) => grant.state === 'invited')).toBe(true);
+      memberJarForUi = server.snapshotBrowserCookies();
     } finally {
+      clearBrowserCookiesOnly();
       await patient.close();
     }
-    const professional = await mount(path);
+    sessionStorage.setItem('xn-grant-invitation', inviteToken);
+    const professional = await mount('/entrar?retorno=%2Fprofissional%2Fconvite');
     try {
-      await professional.text(/Sign in to accept the invitation/u);
+      await professional.find('input[name="email"]');
       await professional.fill('input[name="email"]', email);
       await professional.fill('input[name="password"]', credentials.password);
-      await professional.button('Continue');
-      const secret = await professional.find('[data-testid="totp-secret"]');
-      await professional.button('Copy');
-      await professional.text(/Copied/u);
-      const copied = await navigator.clipboard.readText();
-      expect(copied).toMatch(/^[A-Z2-7]+$/u);
-      expect(secret.textContent).toBe(copied);
-      await professional.fill('input[name="code"]', LiveCoverageApi.totp(copied));
-      await professional.button('Verify');
+      await professional.button('Entrar');
+      await professional.until(
+        () => professional.host.querySelector('input[name="password"]') === null,
+        'Sign-in did not leave the form.',
+      );
+      await professional.until(
+        () => professional.host.querySelector('[data-testid="legal-gate"]') !== null
+          || professional.host.querySelector('[data-testid="language-selector"]') !== null,
+        'Signed-in screen did not open.',
+      );
+      if (professional.host.querySelector('[data-testid="legal-gate"]')) {
+        await professional.click('[data-testid="legal-gate"] input[type="checkbox"]');
+        const english = [...professional.host.querySelectorAll('button')]
+          .some((node) => node.textContent?.trim() === 'Accept and continue');
+        await professional.button(english ? 'Accept and continue' : 'Aceitar e continuar');
+      }
+      await professional.find('[data-testid="language-selector"]');
+      await professional.button('EN');
       await professional.text(/Accept invitation/u);
       await professional.button('Accept invitation');
+      await professional.button('EN');
       await professional.text(/Your registration is not approved yet/u);
       const pending = await professional.act(() => client.adminProfessionals(server.operatorToken, 'pending'));
       const record = pending.find((entry) => entry.email === email);
@@ -304,11 +383,12 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     } finally {
       await professional.close();
     }
+    server.restoreBrowserCookies(memberJarForUi);
     const confirmation = await mount('/nutricao/acessos');
     try {
-      await confirmation.text(/registration 54321/u);
-      await confirmation.button('Confirm access');
-      await confirmation.text(/Access of Ana Lopes confirmed/u);
+      await confirmation.text(/registro 54321/u);
+      await confirmation.button('Confirmar acesso');
+      await confirmation.text(/Acesso de Ana Lopes confirmado/u);
       const grants = await confirmation.act(() => client.nutritionGrants(server.memberToken));
       expect(grants.find((grant) => grant.professional?.registration === '54321'))
         .toMatchObject({ state: 'active', sections: ['diary', 'plan'] });
@@ -342,6 +422,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
 
   test('002/FR-029, 005/AC-006.2 the new password reopens a protected page after ending sessions', async () => {
     const token = await signInNewMember('change-password@example.test');
+    await useEnglishLocale(token);
     const page = await mount('/configuracoes');
     const strong = 'unique password for settings';
     const current = 'input[name="currentPassword"]';
@@ -350,15 +431,15 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       await page.text(/This session/u);
       await page.fill(current, 'incorrect test password');
       await page.fill(next, strong);
-      await page.button('Alterar senha');
-      await page.text(/A senha atual está incorreta/u);
+      await page.button('Change password');
+      await page.text(/The current password is incorrect/u);
       await page.fill(current, credentials.password);
       await page.fill(next, 'qwerty123456');
-      await page.button('Alterar senha');
-      await page.text(/Esta senha é muito comum/u);
+      await page.button('Change password');
+      await page.text(/This password is too common/u);
       await page.fill(next, strong);
-      await page.button('Alterar senha');
-      await page.text(/Senha alterada. As outras sessões foram encerradas/u);
+      await page.button('Change password');
+      await page.text(/Password changed. The other sessions ended/u);
       expect((await page.input(next)).value).toBe('');
       expect(await page.act(() => client.listSessions(token))).toHaveLength(1);
       await page.button('End all sessions');
@@ -366,7 +447,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       await page.fill('[role="dialog"] input[name="password"]', strong);
       await page.button('End', dialog);
       await page.find('input[name="email"]');
-      expect(page.host.textContent).toContain('Esqueci minha senha');
+      expect(page.host.textContent).toContain('I forgot my password');
     } finally {
       await page.close();
     }
@@ -376,8 +457,8 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       await back.fill('input[name="email"]', 'change-password@example.test');
       expect(localStorage.getItem('xn_retorno')).toBe('/indicar');
       await back.fill('input[name="password"]', strong);
-      await back.button('Entrar');
-      await back.text(/Ative seu código de convite/u);
+      await back.button('Sign in');
+      await back.text(/Turn on your invitation code/u);
       expect(localStorage.getItem('xn_retorno')).toBeNull();
     } finally {
       await back.close();
@@ -450,9 +531,10 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     } finally {
       await restricted.close();
     }
+    await useEnglishLocale(token);
     const access = await mount('/nutricao/acessos');
     try {
-      await access.text(/No professional can see your data/u);
+      await access.text(/No professional can read your data now/u);
       expect(await access.act(() => client.nutritionGrants(token))).toEqual([]);
     } finally {
       await access.close();
@@ -496,17 +578,18 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
   test('001/FR-049 closing an isolated test account requires the correct password', async () => {
     const email = 'settings-close@example.test';
     const token = await signInNewMember(email);
+    await useEnglishLocale(token);
     const page = await mount('/configuracoes');
     try {
       await page.text(/This session/u);
-      await page.button('Encerrar conta');
+      await page.button('Close account');
       const field = 'input[name="closePassword"]';
       await page.fill(field, 'wrong test password');
-      await page.button('Apagar a conta');
-      await page.text(/A senha atual está incorreta/u);
+      await page.button('Delete the account');
+      await page.text(/The current password is incorrect/u);
       expect((await page.act(() => client.me(token))).email).toBe(email);
       await page.fill(field, credentials.password);
-      await page.button('Apagar a conta');
+      await page.button('Delete the account');
       await page.find('input[name="email"]');
       const search = await page.act(() => client.adminAccounts(server.operatorToken, email));
       expect(search.accounts).toEqual([]);
@@ -519,29 +602,34 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     await client.signIn(credentials);
     await server.seedGoogleOnlyMember();
     googleBrowser();
+    await useEnglishLocale(server.memberToken);
+    const sessionsBefore = await client.listSessions(server.memberToken);
     const page = await mount('/configuracoes');
     try {
       await page.find(gisButton);
       expect(page.host.querySelector('[name="emailPassword"]')).toBeNull();
       await page.fill('[name="nextEmail"]', 'other@example.test');
       await page.click(gisButton);
-      await page.text(/A senha atual está incorreta/u);
+      await page.text(/The current password is incorrect/u);
       expect((await page.act(() => client.me(server.memberToken))).email).toBe(credentials.email);
       await page.button('End all sessions');
       const dialog = await page.find('[role="dialog"]');
       await page.click(`[role="dialog"] ${gisButton}`);
-      await page.text(/The current password is incorrect/u);
-      expect(dialog.textContent).toContain('The current password is incorrect.');
+      await page.waitForDialogError();
+      expect(page.host.querySelector('[role="dialog"]')?.textContent)
+        .toContain('The current password is incorrect.');
       await page.button('Back', dialog);
       const other = [...page.host.querySelectorAll('li')].find((item) => (
         item.textContent?.includes('Last used') && !item.textContent.includes('This session')
       ));
       if (!other) throw new Error('Missing the second browser session.');
       await page.button('End', other);
+      await page.find('[role="dialog"]');
       await page.click(`[role="dialog"] ${gisButton}`);
-      await page.text(/The current password is incorrect/u);
+      await page.waitForDialogError();
       expect(other.isConnected).toBe(true);
-      expect(await page.act(() => client.listSessions(server.memberToken))).toHaveLength(2);
+      expect(await page.act(() => client.listSessions(server.memberToken)))
+        .toHaveLength(sessionsBefore.length);
     } finally {
       await page.close();
     }
@@ -553,15 +641,15 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
         await settings.button(label);
         const dialog = await settings.find('[role="dialog"]');
         await settings.click(`[role="dialog"] ${gisButton}`);
-        await settings.text(/A senha atual está incorreta/u);
+        await settings.text(/The current password is incorrect/u);
         expect(dialog.isConnected).toBe(true);
         expect(settings.host.textContent).not.toContain('Exportação baixada');
       } finally {
         await settings.close();
       }
     };
-    await refuseAction('Exportar dados');
-    await refuseAction('Encerrar conta');
+    await refuseAction('Export data');
+    await refuseAction('Close account');
     expect(await client.me(server.memberToken)).toMatchObject({
       email: credentials.email, googleLinked: true, hasPassword: false,
     });

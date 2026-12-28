@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import { type ReactNode, useId } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../../cn';
@@ -22,6 +24,7 @@ export function Dialog({
   /** A full-height panel on the right, and the whole screen on a phone. */
   side?: boolean;
 }) {
+  const say = useUiSay();
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useFocusTrap(open, onClose);

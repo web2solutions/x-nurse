@@ -606,6 +606,12 @@ describe('nutrition routes (008/T-103)', () => {
         .toBe('0036000291452');
       expect((await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200)).label.barcode)
         .toBe('0036000291452');
+      // An undo brings the day of the label back, and no label is from a later day.
+      const { savedAt } = barra.label;
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, savedAt }, 200)).label.savedAt)
+        .toBe(savedAt);
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, savedAt: '2999-01-01T00:00:00.000Z' }, 200)).label.savedAt)
+        .not.toStartWith('2999');
       expect(await send('POST', 'own-foods', { ...label, barcode: code }, 409))
         .toMatchObject({ code: 'barcode_taken' });
       const recoded = await send('POST', 'own-foods', { ...label, barcode: code, moveBarcode: true }, 201);
@@ -742,7 +748,7 @@ describe('nutrition routes (008/T-103)', () => {
       }, Promise.resolve());
       expect((await read(`evolution?from=${back(364)}&to=${back(0)}`)).days).toHaveLength(365);
 
-      // Fourteen logged days over 20, with the weight going down one kilogram.
+      // Fourteen ended days with a record over 20, and today. The weight goes down a kilogram.
       await send('PUT', 'profile', {
         biologicalSex: 'male', birthDay: '1996-01-15', heightCm: 180, activity: 'sedentary',
       }, 200);
@@ -751,7 +757,7 @@ describe('nutrition routes (008/T-103)', () => {
       await weights.upsert(accountId(token), back(0), 80, new Date());
       const { target } = await read('day');
       await rig.database.query(`UPDATE recorded_targets SET effective_day = '${back(10)}'`);
-      const logged = [19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 0];
+      const logged = [19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 0];
       await logged.reduce(async (previous, days) => {
         await previous;
         await send('POST', 'diary/meals', {
@@ -772,11 +778,11 @@ describe('nutrition routes (008/T-103)', () => {
 
       const view = await read('evolution?days=30&compare=1');
       const energy = view.days.at(-1).intake.calories;
+      // Today is still open, so no mean counts it and it is not compared (029/AC-052.1).
       expect(view.summary.intake).toMatchObject({
         days: 14, mean: { calories: energy }, waterDays: 1, waterMl: 1000,
       });
-      // Today is still open, so it is not compared yet.
-      expect(view.summary.adherence.compared).toBe(4);
+      expect(view.summary.adherence.compared).toBe(5);
       // The catalog mixes two units of vitamin A, so the range does not add it up.
       expect(view.nutrients.some((one: { key: string }) => one.key === 'vitaminA')).toBe(false);
       expect(view.summary.weight).toMatchObject({ changeKg: -1, spanDays: 19 });
@@ -785,7 +791,7 @@ describe('nutrition routes (008/T-103)', () => {
       expect(view.days.at(-20).target).toBeNull();
       expect(view.days.at(-1).target.calories).toBe(target.calories);
       expect(view.expenditure.kcal).toBe(Math.round(energy + 7700 / 19));
-      expect(view.meals).toContainEqual({ mealSlot: 'lunch', days: 13, calories: energy });
+      expect(view.meals).toContainEqual({ mealSlot: 'lunch', days: 14, calories: energy });
       expect(view.weekdays).toHaveLength(7);
       expect(view.weights.map((one: { mean7: number }) => one.mean7)).toEqual([81, 80]);
       expect(view.variety).toEqual({
@@ -1163,6 +1169,99 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await read('export')).plan).toEqual({
         items: [], outcomes: [], shopping: [], dishes: [],
       });
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('029/FR-030 orders the dishes by what is missing at home, for the member alone', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    const root = '/v1/app/nutrition';
+    try {
+      const token = await member(call, rig.sent, 'cozinha@example.com');
+      const other = await member(call, rig.sent, 'vizinha@example.com');
+      const rice = await seedFood(rig.database);
+      const oil = '0a000000-0000-4000-8000-000000000001';
+      await rig.database.query(
+        `INSERT INTO foods (id, name_pt, category) VALUES ('${oil}', 'Azeite', 'Outros')`,
+      );
+      await rig.database.query(
+        `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+         VALUES ('${oil}', 'calories', 880, 880)`,
+      );
+      const [plain, dressed] = [
+        'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      ];
+      await rig.database.query(
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps) VALUES
+           ('${plain}', 'arroz', 'Arroz', 'meal', 1, '[{"text":"Cozinhe.","minutes":20}]'),
+           ('${dressed}', 'arroz-com-azeite', 'Arroz com azeite', 'meal', 2, '["Regue."]')`,
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams) VALUES
+           ('${plain}', 1, '${rice}', 'Arroz', 200),
+           ('${dressed}', 1, '${rice}', 'Arroz', 300), ('${dressed}', 2, '${oil}', 'Azeite', 20)`,
+      );
+      const ask = async (
+        method: string,
+        path: string,
+        status: number,
+        body?: unknown,
+        by = token,
+      ) => {
+        const answer = await call(method, `${root}/${path}`, by, body);
+        expect(answer.status, `${method} ${path}`).toBe(status);
+        return status === 204 ? {} : await answer.json() as Record<string, any>;
+      };
+      const ref = (foodId: string) => ({ foodId, ownFoodId: null });
+      const order = async (by = token) => (await ask('GET', 'kitchen?limit=24', 200, undefined, by))
+        .dishes.map((dish: { name: string; missing: number }) => [dish.name, dish.missing]);
+
+      expect((await call('GET', `${root}/home-foods`, '')).status).toBe(401);
+      expect(await ask('GET', 'home-foods', 200)).toMatchObject({
+        foods: [],
+        usual: [{ food: { foodId: rice }, dishes: 2 }, { food: { foodId: oil }, dishes: 1 }],
+      });
+      expect(await order()).toEqual([['Arroz', 1], ['Arroz com azeite', 2]]);
+      await ask('PUT', 'home-foods', 204, { foods: [ref(oil), ref(oil)] });
+      // One is missing in each, and the dish with a known time comes first.
+      expect(await order()).toEqual([['Arroz', 1], ['Arroz com azeite', 1]]);
+      await ask('PUT', 'home-foods', 204, { foods: [ref(rice), ref(oil)] });
+      const page = await ask('GET', 'kitchen?limit=1', 200);
+      expect(page).toMatchObject({
+        total: 2, ready: 2, next: plain, dishes: [{ recipeId: plain, minutes: 20, missing: 0 }],
+      });
+      expect(await ask('GET', `kitchen?limit=1&after=${plain}`, 200)).toMatchObject({
+        next: null,
+        dishes: [{
+          recipeId: dressed, minutes: null, foods: [{ grams: 150, atHome: true }, { grams: 10 }],
+        }],
+      });
+      expect(await ask('GET', 'kitchen?limit=24&diet=vegana', 200))
+        .toEqual({
+          dishes: [], total: 0, ready: 0, next: null,
+        });
+
+      // What is refused writes nothing.
+      expect((await ask('PUT', 'home-foods', 422, { foods: [ref(rice), ref(MISSING_ID)] })).fields)
+        .toEqual(['foods']);
+      await ask('PUT', 'home-foods', 400, { foods: [{ foodId: rice, ownFoodId: rice }] });
+      expect((await ask('GET', 'kitchen?limit=99&diet=sopa', 422)).fields).toEqual(['diet', 'limit']);
+      expect((await ask('GET', `kitchen?limit=24&after=${MISSING_ID}`, 422)).fields).toEqual(['after']);
+      expect((await ask('GET', 'home-foods', 200)).foods).toHaveLength(2);
+
+      // Another account has its own set, and the export and the deletion hold this one.
+      expect((await ask('GET', 'home-foods', 200, undefined, other)).foods).toEqual([]);
+      expect(await order(other)).toEqual([['Arroz', 1], ['Arroz com azeite', 2]]);
+      expect((await ask('GET', 'export', 200)).homeFoods).toHaveLength(2);
+      // An avoided food takes its dishes out, and a retired one leaves the shelf.
+      await ask('PUT', 'avoided', 204, { ...ref(oil), avoided: true });
+      expect(await order()).toEqual([['Arroz', 0]]);
+      await rig.database.query(`UPDATE foods SET retired = true WHERE id = '${rice}'`);
+      expect(await ask('GET', 'home-foods', 200)).toMatchObject({ foods: [{ foodId: oil }], usual: [] });
+      await ask('DELETE', 'data', 204);
+      expect((await ask('GET', 'export', 200)).homeFoods).toEqual([]);
     } finally {
       await stopRig(rig);
     }
@@ -1584,7 +1683,7 @@ describe('nutrition routes (008/T-103)', () => {
         foods: {
           id: string; namePt: string; nameEn: string; category: string; macros: object;
           scientificName: string | null; glycemicIndex: number | null; diets: string[];
-          glycemicCommunity: boolean; duplicateName: boolean;
+          glycemicCommunity: boolean; duplicateName: boolean; aliases: string[];
         }[];
       };
       expect(bankBody.foods).toEqual([{
@@ -1600,6 +1699,7 @@ describe('nutrition routes (008/T-103)', () => {
         glycemicCommunity: false,
         glycemicIndex: null,
         diets: [],
+        aliases: [],
       }]);
       expect(JSON.stringify(bankBody)).not.toContain('source');
       expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);
@@ -1831,6 +1931,21 @@ describe('nutrition routes (008/T-103)', () => {
       expect(fastingPage.status).toBe(200);
       const fastingBody = await fastingPage.json() as { menus: { serveAt: string | null }[] };
       expect(fastingBody.menus[0]?.serveAt).toBe('15:00');
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'jejum-intermitente', fastingWindow: '16/8', windowStart: 10,
+      })).status).toBe(200);
+      const moved = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
+      const movedBody = await moved.json() as { menus: { serveAt: string | null }[] };
+      expect(movedBody.menus[0]?.serveAt).toBe('13:00');
+      expect((await call('GET', '/v1/app/nutrition/diets/vegana/day', token)).status).toBe(200);
+      const dayView = await (await call('GET', '/v1/app/nutrition/diets/vegana/day', token)).json() as {
+        target: unknown; diaryEmpty: boolean; factor: number;
+      };
+      expect(dayView.target).toBeNull();
+      expect(dayView.diaryEmpty).toBe(true);
+      expect(dayView.factor).toBe(1);
+      expect((await call('GET', '/v1/app/nutrition/diets/nope/day', token)).status).toBe(404);
+      expect((await call('GET', '/v1/app/nutrition/diets/vegana/day?day=nope', token)).status).toBe(422);
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
         dietSlug: 'nope', fastingWindow: null,
       })).status).toBe(400);

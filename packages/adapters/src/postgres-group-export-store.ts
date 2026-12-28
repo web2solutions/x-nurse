@@ -302,6 +302,11 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         'SELECT * FROM avoided_foods WHERE account_id = :accountId ORDER BY created_at',
         { accountId },
       );
+      const homeFoods = await this.#rows(
+        transaction,
+        'SELECT * FROM home_foods WHERE account_id = :accountId ORDER BY created_at',
+        { accountId },
+      );
       const memberMeasures = await this.#rows(
         transaction,
         'SELECT * FROM member_measures WHERE account_id = :accountId ORDER BY created_at',
@@ -496,6 +501,7 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         ownFoods,
         favoriteFoods,
         avoidedFoods,
+        homeFoods,
         memberMeasures,
         savedMeals,
         savedMealItems,

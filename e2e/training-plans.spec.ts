@@ -410,15 +410,29 @@ test('AC-026.1 every Treinos screen of a trained member loads without a failed r
   await signInMemberUi(page, email);
   // Failures count from the signed-in screens on; the sign-in page probes the session first.
   const failures: string[] = [];
+  // 033: a customer who is not a professional gets 404 from GET /v1/professional/me.
+  // The shell probes that route on every signed-in screen; the browser logs the 404.
+  let professionalMisses = 0;
   page.on('response', (response) => {
-    if (response.url().startsWith(api) && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
+    if (!response.url().startsWith(api) || response.status() < 400) {
+      return;
     }
+    if (response.status() === 404 && response.url().endsWith('/v1/professional/me')) {
+      professionalMisses += 1;
+      return;
+    }
+    failures.push(`${response.status()} ${response.url()}`);
   });
   page.on('console', (message) => {
-    if (message.type() === 'error') {
-      failures.push(`console: ${message.text()}`);
+    if (message.type() !== 'error') {
+      return;
     }
+    const text = message.text();
+    if (professionalMisses > 0 && text.includes('status of 404')) {
+      professionalMisses -= 1;
+      return;
+    }
+    failures.push(`console: ${text}`);
   });
   const routes = [
     '/treinos', '/treinos/plano', '/treinos/planos', `/treinos/planos/${active!.id}`,

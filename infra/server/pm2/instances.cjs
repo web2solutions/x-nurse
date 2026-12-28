@@ -42,7 +42,17 @@ module.exports.configuration = (name) => {
       pmx: false,
       ...(name === 'api'
         ? { env: { API_HOST: '127.0.0.1', API_PORT: first, API_SHARED_PORT: trial ? 'off' : 'on' } }
-        : { increment_var: 'PORT', env: { PORT: first } }),
+        : {
+          increment_var: 'PORT',
+          env: {
+            PORT: first,
+            // The pages of a new version come from its own API, which is on trial beside it.
+            ...(trial ? {
+              API_ORIGIN: `http://127.0.0.1:${services.api.port + spareOffset}`,
+              SITE_PAGES_TRIAL: 'on',
+            } : {}),
+          },
+        }),
     }],
   };
 };

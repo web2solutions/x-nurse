@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { ptSite } from './origins';
 import {
   db, resetAttempts, seedExercise, seedProgram, site, withLaunchState,
 } from './training-support';
@@ -44,7 +45,7 @@ test('007/AC-015.1 the footer opens the real training catalogs without Em breve 
       await client.end();
     }
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     const footer = page.locator('footer');
     await expect(footer.getByRole('link', { name: 'Exercícios' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Programas' })).toBeVisible();
@@ -54,11 +55,11 @@ test('007/AC-015.1 the footer opens the real training catalogs without Em breve 
     await expect(footer.getByText('Em breve')).toHaveCount(1);
 
     await footer.getByRole('link', { name: 'Exercícios' }).click();
-    await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/pt\/exercises$/u, { timeout: 30_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Exercícios' })).toBeVisible();
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
-    await expect(page).toHaveURL(/\/programas$/u);
+    await expect(page).toHaveURL(/\/pt\/programs$/u);
     await expect(page.getByRole('heading', { level: 1, name: 'Programas' })).toBeVisible();
   });
 });
@@ -79,7 +80,7 @@ test('the exercise page renders its glyph, labeled values, and a single health n
     }
 
     const normalized = name.toLowerCase().replace(/-/gu, ' ').replace(/\s+/gu, ' ');
-    const response = await page.goto(`${site}/exercicios/${encodeURIComponent(normalized)}`);
+    const response = await page.goto(`${ptSite(site, '/exercicios')}/${encodeURIComponent(normalized)}`);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(page.getByText('em conflito')).toBeVisible();
@@ -126,12 +127,12 @@ test('the program page shows structure cards and a designed placeholder without 
       await client.end();
     }
 
-    await page.goto(`${site}/programas/${withDays}`);
+    await page.goto(`${ptSite(site, '/programas')}/${withDays}`);
     await expect(page.getByRole('heading', { name: 'Dia A' })).toBeVisible();
     await expect(page.getByText('3 séries de 6–8 repetições')).toBeVisible();
     await expect(page.getByTestId('estrutura-vazia')).toHaveCount(0);
 
-    await page.goto(`${site}/programas/${empty}`);
+    await page.goto(`${ptSite(site, '/programas')}/${empty}`);
     await expect(page.getByTestId('estrutura-vazia')).toBeVisible();
     await expect(page.getByText('Estrutura em preparação')).toBeVisible();
   });
@@ -149,7 +150,7 @@ test('the exercise page fits a 390px viewport without horizontal overflow', asyn
     }
     const normalized = name.toLowerCase().replace(/-/gu, ' ').replace(/\s+/gu, ' ');
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${site}/exercicios/${encodeURIComponent(normalized)}`);
+    await page.goto(`${ptSite(site, '/exercicios')}/${encodeURIComponent(normalized)}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,

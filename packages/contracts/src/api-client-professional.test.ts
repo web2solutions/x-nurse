@@ -54,10 +54,6 @@ const view = {
   to: '2026-12-19',
   content: { section: 'body' as const, weights: [], measurements: [] },
 };
-const session = {
-  status: 'signed_in', token: 's1', operatorId: 'p1', email: me.email, roles: [],
-};
-
 describe('api client calls of the professional access (021/FR-020 to FR-028)', () => {
   it('sends the member token to the grants', async () => {
     const read = {
@@ -93,8 +89,8 @@ describe('api client calls of the professional access (021/FR-020 to FR-028)', (
   it('opens the account without a token and then uses its own', async () => {
     const { api, calls } = client([
       [202, {}], [202, {}], [204, null],
-      [200, { status: 'code_required' }],
-      [200, session],
+      [403, { code: 'customer_sign_in', fields: [] }],
+      [403, { code: 'customer_sign_in', fields: [] }],
       [200, me], [200, me],
       [204, null],
       [200, { people: [person] }],
@@ -104,9 +100,10 @@ describe('api client calls of the professional access (021/FR-020 to FR-028)', (
     await api.professionalSignUp({ ...registration, email: me.email });
     await api.professionalPasswordLink(me.email);
     await api.professionalSetPassword('link', 'uma frase longa');
-    expect(await api.professionalSignIn({ email: me.email, password: 'uma frase longa' }))
-      .toEqual({ status: 'code_required' });
-    expect(await api.professionalEnroll('ticket', '123456')).toMatchObject({ token: 's1' });
+    await expect(api.professionalSignIn({ email: me.email, password: 'uma frase longa' }))
+      .rejects.toMatchObject({ name: 'ApiFailure', status: 403, code: 'customer_sign_in' });
+    await expect(api.professionalEnroll('ticket', '123456'))
+      .rejects.toMatchObject({ name: 'ApiFailure', status: 403, code: 'customer_sign_in' });
     expect(await api.professionalMe('s1')).toEqual(me);
     expect(await api.correctRegistration('s1', registration)).toEqual(me);
     await api.acceptGrant('s1', 'invite');
@@ -117,8 +114,9 @@ describe('api client calls of the professional access (021/FR-020 to FR-028)', (
     await api.professionalSignOut('s1');
     expect(calls.map(({ method, url }) => `${method} ${url.replace('/v1/professional/', '')}`))
       .toEqual([
-        'POST sign-up', 'POST password-link', 'POST password', 'POST auth/sign-in',
-        'POST auth/enroll', 'GET me', 'PUT registration', 'POST invitations', 'GET people',
+        'POST sign-up', 'POST password-link', 'POST password',
+        'POST auth/sign-in', 'POST auth/enroll', 'GET me', 'PUT registration', 'POST invitations',
+        'GET people',
         'GET people/g1/body', 'GET people/g1/diary?from=2026-12-07', 'POST account/removal',
         'POST auth/sign-out',
       ]);

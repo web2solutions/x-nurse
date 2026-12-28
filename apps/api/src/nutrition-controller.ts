@@ -334,6 +334,7 @@ export default class NutritionController {
         })),
         favorites: await services.shelfStore.favorites(memberId),
         avoided: await services.shelfStore.avoided(memberId),
+        homeFoods: await services.shelfStore.homeFoods(memberId),
         measures: (await services.shelfStore.measures(memberId)).filter(({ id }) => id !== null),
         savedMeals: await services.shelfStore.savedMeals(memberId),
         water,
@@ -354,6 +355,7 @@ export default class NutritionController {
           dietSlug: choice.dietSlug,
           fastingWindow: choice.fastingWindow,
           fastingLowDays: choice.fastingLowDays,
+          windowStart: choice.windowStart,
         })),
         recipeDiets: await services.diets.tags(memberId),
       });
@@ -655,7 +657,7 @@ export default class NutritionController {
   /** Drops absent keys so the optional zod fields fit the exact settings patch. */
   static #settingsPatch(input: SettingsPatchInput): NutritionSettingsPatch {
     const patch: {
-      factor?: number;
+      factor?: number | null;
       goal?: NutritionGoal;
       adjustmentKcal?: number;
       proteinRatePerKg?: number;

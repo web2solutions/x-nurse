@@ -106,7 +106,8 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
   const development = isolatedJob.steps.find((step) => step.run?.name === 'Bun-hosted development browser smoke')?.run;
   expect(development?.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'bun', E2E_SITE_PRODUCTION: '0' });
   const services = readFileSync('.circleci/services.sh', 'utf8');
-  ['postgres:5432', 'postgres-empty:5433', 'postgres-guide:5434', '127.0.0.1:8025:8025']
+  ['postgres:5432', 'postgres-empty:5433', 'postgres-guide:5434', '127.0.0.1:8025:8025',
+    '127.0.0.1:6399:6379']
     .forEach((service) => expect(services).toContain(service));
   const mainServices = readFileSync('.circleci/services-main.sh', 'utf8');
   ['127.0.0.1:5432:5432', '127.0.0.1:8025:8025'].forEach((service) => expect(mainServices).toContain(service));
@@ -194,8 +195,8 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'continue', 'decide-provider', 'provider', 'services', 'services-main', 'sync-dev', 'zap-baseline',
-    'hosted-catalog-seed', 'keep-e2e-status', 'test-suite'].forEach((name) => {
+  ['bootstrap', 'continue', 'decide-provider', 'docker-run-retry', 'provider', 'services', 'services-main',
+    'sync-dev', 'zap-baseline', 'hosted-catalog-seed', 'keep-e2e-status', 'test-suite'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });

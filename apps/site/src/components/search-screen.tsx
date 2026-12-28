@@ -1,13 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import type { Locale } from '@x-nurse/i18n';
+import { useAddress } from '../lib/address';
+import Link from './page-link';
+import { useSiteSay } from './site-locale-provider';
 import {
-  matchSearch, searchHref, searchKindGroup, searchKindLabel, searchKinds,
-  type SearchKind, type SearchRecord,
+  matchSearch, searchHref, searchKind, searchKindGroup, searchKindLabel, searchKinds,
+  type SearchKind,
 } from '../lib/search';
+import { useSearchIndex } from './use-search-index';
+import SiteLocale from '../lib/site-locale';
 
 function KindChip({
   label, count, pressed, onClick,
@@ -44,17 +49,17 @@ const catalogHref: Partial<Record<SearchKind, string>> = {
 };
 
 /** The search page: the field filters the list on each key, and the address keeps the query. */
-export function SearchScreen({
-  records,
-  initialQuery,
-  initialKind,
-}: {
-  records: SearchRecord[];
-  initialQuery: string;
-  initialKind: SearchKind | '';
-}) {
-  const [query, setQuery] = useState(initialQuery);
-  const [kind, setKind] = useState<SearchKind | ''>(initialKind);
+export function SearchScreen({ locale }: { locale?: Locale }) {
+  const say = useSiteSay();
+  const address = useAddress();
+  const { records, status } = useSearchIndex(true);
+  // What the visitor typed; until then, the address answers (039/AC-005.1).
+  const [typed, setTyped] = useState<{ query: string; kind: SearchKind | '' } | null>(null);
+  const { query, kind } = typed ?? {
+    query: (address.q ?? '').slice(0, 120), kind: searchKind(address.tipo),
+  };
+  const setQuery = (next: string) => setTyped({ query: next, kind });
+  const setKind = (next: SearchKind | '') => setTyped({ query, kind: next });
   const present = searchKinds.filter((item) => records.some((record) => record.kind === item));
   const found = useMemo(() => matchSearch(records, query, kind), [records, query, kind]);
   const shown = found.slice(0, 40);
@@ -69,41 +74,41 @@ export function SearchScreen({
     : records.length;
 
   useEffect(() => {
+    if (!typed) return undefined;
     const handle = window.setTimeout(() => {
-      const next = searchHref(query, kind);
+      const next = searchHref(query, kind, locale);
       if (`${window.location.pathname}${window.location.search}` !== next) {
         window.history.replaceState(null, '', next);
       }
     }, 180);
     return () => window.clearTimeout(handle);
-  }, [query, kind]);
+  }, [typed, query, kind, locale]);
 
   return (
     <div>
-      <p className="public-kicker">Busca</p>
+      <p className="public-kicker">{say('Busca')}</p>
       <h1 className="public-display mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-        Buscar no catálogo
+        {say('Buscar no catálogo')}
       </h1>
       <p className="mt-3 max-w-2xl text-muted">
-        Nome, sinônimo, número CAS, categoria, via ou um trecho da ficha.
-        O resultado muda a cada letra.
+        {say('Nome, sinônimo, número CAS, categoria, via ou um trecho da ficha.\n        O resultado muda a cada letra.')}
       </p>
       <form role="search" className="relative mt-6" onSubmit={(event) => event.preventDefault()}>
-        <label htmlFor="busca-q" className="sr-only">Buscar no catálogo</label>
+        <label htmlFor="busca-q" className="sr-only">{say('Buscar no catálogo')}</label>
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input
           id="busca-q"
           type="search"
           autoComplete="off"
           value={query}
-          placeholder="Buscar BPC-157, semaglutida, creatina…"
+          placeholder={say('Buscar BPC-157, semaglutida, creatina…')}
           className="h-14 w-full rounded-2xl border border-input bg-surface pl-12 pr-4 text-base placeholder:text-muted"
           onChange={(event) => setQuery(event.target.value)}
         />
       </form>
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Tipo de resultado">
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={say('Tipo de resultado')}>
         <KindChip
-          label="Tudo"
+          label={say('Tudo')}
           count={allCount}
           pressed={kind === ''}
           onClick={() => setKind('')}
@@ -114,7 +119,7 @@ export function SearchScreen({
           return (
             <KindChip
               key={item}
-              label={searchKindGroup[item]}
+              label={say(searchKindGroup[item])}
               count={count}
               pressed={kind === item}
               onClick={() => setKind(item)}
@@ -122,14 +127,19 @@ export function SearchScreen({
           );
         })}
       </div>
+      {status === 'failed' ? (
+        <p role="alert" className="mt-5 text-sm text-danger">
+          {say('A busca não respondeu. Recarregue a página para tentar de novo.')}
+        </p>
+      ) : null}
       <p className="mt-5 text-sm text-muted" aria-live="polite">
-        {query.trim()
-          ? `${found.length} ${found.length === 1 ? 'resultado' : 'resultados'}`
-          : 'Digite para ver fichas, stacks, termos e páginas.'}
+        {query.trim() && status === 'ready'
+          ? `${found.length} ${found.length === 1 ? say('resultado') : say('resultados')}`
+          : say('Digite para ver fichas, stacks, termos e páginas.')}
       </p>
-      {query.trim() && found.length === 0 ? (
+      {status === 'ready' && query.trim() && found.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-border bg-background/40 p-6 text-sm text-muted">
-          Nada publicado contém esse texto. Tente o nome comercial, o CAS ou uma palavra do resumo.
+          {say('Nada publicado contém esse texto. Tente o nome comercial, o CAS ou uma palavra do resumo.')}
         </p>
       ) : null}
       {shown.length ? (
@@ -137,7 +147,7 @@ export function SearchScreen({
           {shown.map((hit) => (
             <li key={hit.id}>
               <Link href={hit.href} className="block px-4 py-3 hover:bg-elevated/50">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{searchKindLabel[hit.kind]}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{say(searchKindLabel[hit.kind])}</span>
                 <span className="mt-0.5 block font-semibold">{hit.title}</span>
                 <span className="mt-0.5 block text-xs text-muted">{hit.hint}</span>
                 {hit.snippet ? <span className="mt-1 block text-sm leading-6 text-muted">{hit.snippet}</span> : null}
@@ -148,12 +158,12 @@ export function SearchScreen({
       ) : null}
       {found.length > shown.length ? (
         <p className="mt-3 text-sm text-muted">
-          {`Mostrando ${shown.length} de ${found.length}. Acrescente uma palavra para afunilar.`}
+          {`${say('Mostrando')} ${shown.length} ${say('de')} ${found.length}. ${say('Acrescente uma palavra para afunilar.')}`}
         </p>
       ) : null}
       {!query.trim() && kind && catalogHref[kind] ? (
         <p className="mt-4 text-sm">
-          <Link href={catalogHref[kind]} className="text-primary hover:underline">Abrir a lista completa</Link>
+          <Link href={locale ? SiteLocale.publicPath(locale, catalogHref[kind]!) : catalogHref[kind]} className="text-primary hover:underline">{say('Abrir a lista completa')}</Link>
         </p>
       ) : null}
     </div>

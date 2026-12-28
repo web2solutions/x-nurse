@@ -69,6 +69,7 @@ export const groupExportPayloadSchema = z.object({
     ownFoods: exportRows,
     favoriteFoods: exportRows,
     avoidedFoods: exportRows,
+    homeFoods: exportRows.default([]),
     memberMeasures: exportRows,
     savedMeals: exportRows,
     savedMealItems: exportRows,

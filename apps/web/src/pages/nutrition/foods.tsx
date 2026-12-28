@@ -4,6 +4,7 @@ import {
 import {
   ChevronLeft, ChevronRight, Plus, ScanBarcode, Scale, Search,
 } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import type { ShelfFood } from '@x-nurse/contracts';
 import {
   Button, Dialog, Input, Tabs, ToastViewport, Toasts,
@@ -16,6 +17,7 @@ import { CodeReader } from './code-reader';
 import { foodsCopy, noFood } from './copy';
 import { FoodCompare } from './food-compare';
 import { FoodSheet } from './food-sheet';
+import { Kitchen, KitchenLine } from './kitchen';
 import { Notice } from './notice';
 import { OwnFoodForm } from './own-food-form';
 import { CategoryGrid, FoodRow } from './picker';
@@ -24,16 +26,21 @@ import {
 } from './recipes';
 import { useFoodSearch, useFoodShelf, useRun } from './use-nutrition';
 import { markFavorite } from './saved-meals';
+import { partOf } from './shell';
+import { say, spokenTree } from '../../say';
 
-type Part = 'catalog' | 'favorites' | 'avoided' | 'own' | 'recipes';
+const parts = spokenTree([
+  { id: 'casa', label: 'Em casa' },
+  { id: 'catalogo', label: 'Catálogo' },
+  { id: 'receitas', label: 'Receitas' },
+  { id: 'meus', label: 'Meus' },
+  { id: 'favoritos', label: 'Favoritos' },
+  { id: 'evitar', label: 'Evitar' },
+] as const);
 
-const parts: { id: Part; label: string }[] = [
-  { id: 'catalog', label: 'Catálogo' },
-  { id: 'recipes', label: 'Receitas' },
-  { id: 'own', label: 'Meus' },
-  { id: 'favorites', label: 'Favoritos' },
-  { id: 'avoided', label: 'Evitar' },
-];
+type Part = (typeof parts)[number]['id'];
+
+const partIds = parts.map(({ id }) => id);
 
 const maximumCompared = 4;
 
@@ -56,7 +63,10 @@ export function NutritionFoodsPage() {
   }, [token]);
   const toasts = useMemo(() => new Toasts(), []);
   const { run, busy } = useRun(toasts);
-  const [part, setPart] = useState<Part>('catalog');
+  const [params, setParams] = useSearchParams();
+  const part = partOf<Part>(params.get('parte'), partIds, 'casa');
+  const setPart = (id: string) => setParams(id === 'casa' ? {} : { parte: id }, { replace: true });
+  const [recipePart, setRecipePart] = useState<'suas' | 'catalogo'>('suas');
   const [text, setText] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [compared, setCompared] = useState<readonly ShelfFood[]>([]);
@@ -93,7 +103,7 @@ export function NutritionFoodsPage() {
               variant={inCompare.has(key) ? 'secondary' : 'ghost'}
               size="icon"
               aria-pressed={inCompare.has(key)}
-              aria-label={`Comparar ${food.name}`}
+              aria-label={`${say('Comparar ')}${food.name}`}
               data-testid={`food-compare-${key}`}
               disabled={!inCompare.has(key) && compared.length === maximumCompared}
               onClick={() => toggle(food)}
@@ -114,7 +124,7 @@ export function NutritionFoodsPage() {
     <div className="space-y-4">
       <div className="relative max-w-xl">
         <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted" aria-hidden />
-        <Input type="search" className="pl-9" aria-label="Buscar alimento" placeholder="Buscar alimento" autoComplete="off" data-testid="foods-search" value={text} onChange={(event) => setText(event.target.value)} />
+        <Input type="search" className="pl-9" aria-label={say('Buscar alimento')} placeholder={say('Buscar alimento')} autoComplete="off" data-testid="foods-search" value={text} onChange={(event) => setText(event.target.value)} />
       </div>
       {category === null ? null : (
         <Button variant="secondary" size="sm" onClick={() => setCategory(null)}>
@@ -122,12 +132,13 @@ export function NutritionFoodsPage() {
           {category}
         </Button>
       )}
+      {searching ? null : <KitchenLine activeDiet={activeDiet} onOpen={() => setPart('casa')} />}
       {searching ? null : <CategoryGrid wide onChoose={setCategory} />}
-      {searching && search.isPending ? <p role="status" className="text-sm text-muted">Buscando alimentos…</p> : null}
+      {searching && search.isPending ? <p role="status" className="text-sm text-muted">{say('Buscando alimentos…')}</p> : null}
       {search.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-          <p>Não foi possível buscar alimentos.</p>
-          <Button size="sm" variant="outline" onClick={() => { search.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+          <p>{say('Não foi possível buscar alimentos.')}</p>
+          <Button size="sm" variant="outline" onClick={() => { search.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
         </div>
       ) : null}
       {search.isSuccess && searching && results.length === 0
@@ -162,14 +173,14 @@ export function NutritionFoodsPage() {
       }
       case 'own':
         return (
-          <Dialog key="own" side open onClose={close} title={open.food === null ? 'Criar meu alimento' : 'Editar meu alimento'} description="Copie os valores do rótulo. Só você vê este alimento.">
+          <Dialog key="own" side open onClose={close} title={open.food === null ? say('Criar meu alimento') : say('Editar meu alimento')} description={say('Copie os valores do rótulo. Só você vê este alimento.')}>
             <OwnFoodForm food={open.food} code={open.code} run={run} busy={busy} onDone={close} />
           </Dialog>
         );
       case 'scan':
         return (
           <CodeReader
-            action="Ver alimento"
+            action={say('Ver alimento')}
             onFood={(food) => setOpen({ view: 'sheet', food })}
             onEdit={(food) => setOpen({ view: 'own', food })}
             onNew={(code) => setOpen({ view: 'own', food: null, code })}
@@ -178,7 +189,7 @@ export function NutritionFoodsPage() {
         );
       case 'recipe':
         return (
-          <Dialog key="recipe" side open onClose={close} title={open.meal === null ? 'Criar receita' : `Editar ${open.meal.name}`}>
+          <Dialog key="recipe" side open onClose={close} title={open.meal === null ? say('Criar receita') : `${say('Editar ')}${open.meal.name}`}>
             <RecipeEditor
               meal={open.meal}
               shelf={shelf.data}
@@ -190,7 +201,7 @@ export function NutritionFoodsPage() {
         );
       default:
         return (
-          <Dialog key="compare" side open onClose={close} title="Comparar alimentos">
+          <Dialog key="compare" side open onClose={close} title={say('Comparar alimentos')}>
             <FoodCompare
               foods={compared}
               shelf={shelf.data}
@@ -210,65 +221,87 @@ export function NutritionFoodsPage() {
     <div className="space-y-6 pb-20">
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-2 max-sm:[&_button]:px-2.5 sm:gap-3">
-        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:flex-1 sm:text-3xl">Alimentos</h1>
+        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:flex-1 sm:text-3xl">{say('Cozinha')}</h1>
         <Button variant="outline" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
           <ScanBarcode className="max-sm:hidden" />
-          Ler código
+          {say('Ler código')}
         </Button>
         <Button variant="outline" data-testid="own-food-new" onClick={() => setOpen({ view: 'own', food: null })}>
           <Plus />
-          Meu alimento
+          {say('Meu alimento')}
         </Button>
         <Button data-testid="recipe-new" onClick={() => setOpen({ view: 'recipe', meal: null })}>
           <Plus />
-          Receita
+          {say('Receita')}
         </Button>
       </header>
-      <Tabs tabs={parts} value={part} onChange={setPart} label="Alimentos" />
+      <Tabs tabs={[...parts]} value={part} onChange={setPart} label={say('Cozinha')} />
       {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
       {shelf.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-          <p>Não foi possível abrir o que você guardou.</p>
-          <Button size="sm" variant="outline" onClick={() => { shelf.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+          <p>{say('Não foi possível abrir o que você guardou.')}</p>
+          <Button size="sm" variant="outline" onClick={() => { shelf.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
         </div>
       ) : null}
-      {part === 'catalog' ? catalog : null}
-      {part === 'favorites' ? kept(shelf.data?.favorites, 'Toque na estrela de um alimento para guardá-lo aqui.') : null}
-      {part === 'own' ? kept(shelf.data?.ownFoods, 'Cadastre pelo rótulo o que você usa sempre.') : null}
-      {part === 'avoided' ? (
+      {part === 'casa' ? (
+        <Kitchen
+          activeDiet={activeDiet}
+          shelf={shelf.data}
+          toasts={toasts}
+          onFailure={setFailure}
+          onOpenMeal={(id) => setOpen({
+            view: 'recipe', meal: shelf.data?.savedMeals.find((meal) => meal.id === id) ?? null,
+          })}
+        />
+      ) : null}
+      {part === 'catalogo' ? catalog : null}
+      {part === 'favoritos' ? kept(shelf.data?.favorites, say('Toque na estrela de um alimento para guardá-lo aqui.')) : null}
+      {part === 'meus' ? kept(shelf.data?.ownFoods, say('Cadastre pelo rótulo o que você usa sempre.')) : null}
+      {part === 'evitar' ? (
         <>
           <p className="text-sm text-muted" data-testid="allergen-notice">{foodsCopy.allergens}</p>
-          {kept(shelf.data?.avoided, 'Abra um alimento e toque em Evitar. Ele aparece sinalizado quando você for registrar.')}
+          {kept(shelf.data?.avoided, say('Abra um alimento e toque em Evitar. Ele aparece sinalizado quando você for registrar.'))}
         </>
       ) : null}
-      {part === 'recipes' && !shelf.data?.savedMeals.length
-        ? <NoRecipes onNew={() => setOpen({ view: 'recipe', meal: null })} /> : null}
-      {part === 'recipes' ? (
+      {part === 'receitas' ? (
         <>
-          {shelf.data?.savedMeals.length ? <h2 className="text-xl font-semibold">Suas receitas</h2> : null}
-          <RecipeList
-            meals={shelf.data?.savedMeals ?? []}
-            run={run}
-            busy={busy}
-            onEdit={(meal) => setOpen({ view: 'recipe', meal })}
-            onFailure={setFailure}
+          <Tabs
+            tabs={[{ id: 'suas', label: say('Suas') }, { id: 'catalogo', label: say('Catálogo') }]}
+            value={recipePart}
+            onChange={(id) => setRecipePart(partOf(id, ['suas', 'catalogo'] as const, 'suas'))}
+            label={say('Receitas')}
           />
-          <OwnRecipeTags
-            meals={shelf.data?.savedMeals ?? []}
-            run={run}
-            onFailure={setFailure}
-          />
-          <CatalogRecipes activeDiet={activeDiet} />
+          {recipePart === 'suas' && !shelf.data?.savedMeals.length
+            ? <NoRecipes onNew={() => setOpen({ view: 'recipe', meal: null })} /> : null}
+          {recipePart === 'suas' ? (
+            <>
+              {shelf.data?.savedMeals.length ? <h2 className="text-xl font-semibold">{say('Suas receitas')}</h2> : null}
+              <RecipeList
+                meals={shelf.data?.savedMeals ?? []}
+                run={run}
+                busy={busy}
+                onEdit={(meal) => setOpen({ view: 'recipe', meal })}
+                onFailure={setFailure}
+              />
+              <OwnRecipeTags
+                meals={shelf.data?.savedMeals ?? []}
+                run={run}
+                onFailure={setFailure}
+              />
+            </>
+          ) : (
+            <CatalogRecipes activeDiet={activeDiet} />
+          )}
         </>
       ) : null}
       {compared.length === 0 ? null : (
         <div className="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-2xl lg:bottom-6" data-testid="compare-tray">
           <p className="min-w-0 flex-1 truncate text-sm" aria-live="polite">{compared.map(({ name }) => name).join(' · ')}</p>
-          <Button variant="ghost" size="sm" onClick={() => setCompared([])}>Limpar</Button>
-          <Button size="sm" data-testid="compare-open" disabled={compared.length < 2} onClick={() => setOpen({ view: 'compare' })}>{compared.length < 2 ? 'Escolha mais um' : `Comparar ${compared.length}`}</Button>
+          <Button variant="ghost" size="sm" onClick={() => setCompared([])}>{say('Limpar')}</Button>
+          <Button size="sm" data-testid="compare-open" disabled={compared.length < 2} onClick={() => setOpen({ view: 'compare' })}>{compared.length < 2 ? say('Escolha mais um') : `${say('Comparar ')}${compared.length}`}</Button>
         </div>
       )}
-      <Notice of="foods" />
+      <Notice of={'foods'} />
       {dialog()}
       <ToastViewport toasts={toasts} />
     </div>

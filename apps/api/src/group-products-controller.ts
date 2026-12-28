@@ -27,7 +27,8 @@ export default class GroupProductsController {
     return this.#gate.run(request, async (customer) => ({
       status: 200,
       body: {
-        products: (await this.#products.household(customer)).map(GroupProductsController.#json),
+        products: (await this.#products.household(customer))
+          .map((product) => GroupProductsController.#json(product, customer.groupId)),
       },
     }));
   }
@@ -40,13 +41,13 @@ export default class GroupProductsController {
     return this.#gate.run(request, async (customer) => {
       const result = await this.#products.create(customer, input.data);
       if (result.status === 'ok') {
-        return { status: 201, body: GroupProductsController.#json(result.value) };
+        return { status: 201, body: GroupProductsController.#json(result.value, customer.groupId) };
       }
       return fail(result.code === 'slug_taken' ? 409 : 422, result.code);
     });
   }
 
-  static #json(product: ProductRecord): Record<string, unknown> {
+  static #json(product: ProductRecord, groupId: string): Record<string, unknown> {
     return {
       id: product.id,
       slug: product.slug,
@@ -63,7 +64,8 @@ export default class GroupProductsController {
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
       compounded: product.compounded,
       visibility: product.visibility,
-      creatorGroupId: product.creatorGroupId,
+      // A published formula of another group is public, and who made it is not.
+      creatorGroupId: product.creatorGroupId === groupId ? groupId : null,
       reviewedBy: product.reviewedBy,
       reviewedAt: product.reviewedAt ? product.reviewedAt.toISOString() : null,
       components: product.components,

@@ -38,6 +38,9 @@ start_server() {
     --tmpfs /run --tmpfs /tmp --tmpfs /run/lock "$@" \
     -v "$root/infra:/repo/infra:ro" -v "$root/.bun-version:/repo/.bun-version:ro" \
     -v "$root/packages/domain/src/totp.ts:/repo/packages/domain/src/totp.ts:ro" "$image" >/dev/null
+  # systemd shares the mounts of a real server, and not those of a container. Without it, a service
+  # that loads credentials starts with none.
+  server mount --make-rshared /
 }
 
 # build_package COMMIT: the package of a release (T-017), built from the working tree, in the volume of
@@ -81,6 +84,7 @@ APP_ORIGIN=https://example.test
 BACKOFFICE_ORIGIN=https://office.example.test
 ALLOWED_ORIGINS=https://example.test,https://office.example.test
 CLIENT_ADDRESS_HEADER=x-real-ip
+REDIS_URL=redis+unix:///run/redis/redis-server.sock
 SMTP_HOST=127.0.0.1
 MAIL_FROM=no-reply@example.test
 SECURITY_MAIL_TO=owner@example.test"

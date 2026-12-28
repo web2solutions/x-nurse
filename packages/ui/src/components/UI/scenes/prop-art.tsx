@@ -1,3 +1,7 @@
+'use client';
+
+import { useUiSay } from '../../../ui-locale';
+
 import { atlasFile } from '../../../atlas-files';
 import { atlasOutline } from '../../../atlas-men';
 import {
@@ -6,13 +10,13 @@ import {
 import { cn } from '../../../cn';
 
 const muscleLabel: Record<Muscle, string> = {
-  chest: 'Peito',
-  back: 'Costas',
-  shoulders: 'Ombros',
-  arms: 'Braços',
-  core: 'Abdômen',
-  glutes: 'Glúteos',
-  legs: 'Pernas',
+  chest: "Peito",
+  back: "Costas",
+  shoulders: "Ombros",
+  arms: "Braços",
+  core: "Abdômen",
+  glutes: "Glúteos",
+  legs: "Pernas",
 };
 
 const glass = { fill: '#dbeafe', fillOpacity: 0.08, stroke: '#9fb4d8', strokeOpacity: 0.7, strokeWidth: 1.6 };
@@ -137,6 +141,7 @@ function Body({
   side?: 'front' | 'back';
   onPickMuscle?: (muscle: Muscle) => void;
 }) {
+  const say = useUiSay();
   const behind = side === undefined ? lit !== null && isBehind(lit) : side === 'back';
   const paths = atlasOutline[behind ? 'back' : 'front'];
   return (
@@ -157,12 +162,12 @@ function Body({
             key={muscle}
             role="button"
             tabIndex={0}
-            aria-label={muscleLabel[muscle]}
+            aria-label={say(muscleLabel[muscle])}
             data-testid={`body-muscle-${muscle}`}
             className="cursor-pointer"
             onClick={pick}
             onKeyDown={(event) => {
-              if (event.key !== 'Enter' && event.key !== ' ') return;
+              if (event.key !== "Enter" && event.key !== ' ') return;
               event.preventDefault();
               pick();
             }}

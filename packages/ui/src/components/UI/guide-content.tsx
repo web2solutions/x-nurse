@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
@@ -12,14 +14,14 @@ import {
 } from 'lucide-react';
 
 const labels: Record<string, string> = {
-  objective: 'Contexto', dose: 'Quantidade descrita', frequency: 'Frequência descrita',
-  duration: 'Duração descrita', route: 'Via descrita', level: 'Faixa', note: 'Observação',
-  notes: 'Observações', cards: 'Resumo', title: 'Título', description: 'Descrição',
-  name: 'Nome', value: 'Valor', label: 'Informação', sourceType: 'Tipo de registro',
-  step: 'Etapa', text: 'Descrição', q: 'Pergunta', a: 'Resposta',
-  concentration: 'Concentração', ml: 'Diluente (mL)', vial: 'Apresentação',
-  targetMcg: 'Quantidade do exemplo (mcg)', units: 'Volume na escala U-100',
-  dosesPerVial: 'Porções do exemplo', benefits: 'O que foi descrito', risks: 'Limites e riscos',
+  objective: "Contexto", dose: "Quantidade descrita", frequency: "Frequência descrita",
+  duration: "Duração descrita", route: "Via descrita", level: "Faixa", note: "Observação",
+  notes: "Observações", cards: "Resumo", title: "Título", description: "Descrição",
+  name: "Nome", value: "Valor", label: "Informação", sourceType: "Tipo de registro",
+  step: "Etapa", text: "Descrição", q: "Pergunta", a: "Resposta",
+  concentration: "Concentração", ml: "Diluente (mL)", vial: "Apresentação",
+  targetMcg: "Quantidade do exemplo (mcg)", units: "Volume na escala U-100",
+  dosesPerVial: "Porções do exemplo", benefits: "O que foi descrito", risks: "Limites e riscos",
 };
 
 /** Decode structured editorial fields without allowing imported HTML or executable markup. */
@@ -56,6 +58,7 @@ export class GuideDocument {
 }
 
 function ContentValue({ value }: { value: unknown }) {
+  const say = useUiSay();
   if (value === null || value === undefined) return null;
   if (typeof value === 'string') return <ReactMarkdown
     rehypePlugins={[rehypeRaw, rehypeSanitize]}
@@ -68,7 +71,7 @@ function ContentValue({ value }: { value: unknown }) {
   const record = value as Record<string, unknown>;
   if (typeof record.label === 'string' && typeof record.value === 'string') return <div><p className="text-xs text-muted">{record.label}</p><p className="mt-1 font-semibold text-foreground">{record.value}</p></div>;
   return <dl className="space-y-3">{Object.entries(record).map(([key, item]) => <div key={key}>
-    <dt className="mb-1 text-xs font-medium text-accent">{labels[key] ?? 'Detalhe'}</dt><dd><ContentValue value={item} /></dd>
+    <dt className="mb-1 text-xs font-medium text-accent">{say(labels[key] ?? "Detalhe")}</dt><dd><ContentValue value={item} /></dd>
   </div>)}</dl>;
 }
 
@@ -89,6 +92,7 @@ export function GuideDisclosure({ title, content, open = false }: { title: strin
  * Every topic stays in the document, so nothing is removed.
  */
 export function FullText({ topics, title }: { topics: { title: string; content: string }[]; title: string }) {
+  const say = useUiSay();
   const [open, setOpen] = useState<number | null>(null);
   const panelRef = useFocusTrap<HTMLDivElement>(open !== null, () => setOpen(null));
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -118,14 +122,14 @@ export function FullText({ topics, title }: { topics: { title: string; content: 
       </li>)}
     </ul>
     <div className={open === null ? 'hidden' : 'fixed inset-0 z-50 flex items-end justify-end md:items-stretch'}>
-      <button type="button" tabIndex={-1} aria-label="Fechar texto completo" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(null)} />
+      <button type="button" tabIndex={-1} aria-label={say("Fechar texto completo")} className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(null)} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className="relative flex max-h-[88vh] w-full flex-col rounded-t-2xl border border-border bg-card shadow-2xl outline-none md:max-h-none md:w-[min(680px,92vw)] md:rounded-none md:rounded-l-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-border p-5">
-          <div className="min-w-0"><p className="public-kicker">Texto completo</p><h3 id={titleId} className="mt-1 text-lg font-semibold">{title}</h3></div>
-          <button type="button" aria-label="Fechar texto completo" className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border hover:border-accent" onClick={() => setOpen(null)}><X className="size-4" aria-hidden /></button>
+          <div className="min-w-0"><p className="public-kicker">{say("Texto completo")}</p><h3 id={titleId} className="mt-1 text-lg font-semibold">{title}</h3></div>
+          <button type="button" aria-label={say("Fechar texto completo")} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border hover:border-accent" onClick={() => setOpen(null)}><X className="size-4" aria-hidden /></button>
         </header>
-        {cards.length > 1 ? <nav aria-label="Tópicos" className="flex flex-wrap gap-2 border-b border-border px-5 py-3">
+        {cards.length > 1 ? <nav aria-label={say("Tópicos")} className="flex flex-wrap gap-2 border-b border-border px-5 py-3">
           {cards.map((card, index) => <button type="button" key={card.title} onClick={() => jump(index)} className="min-h-9 rounded-full border border-border px-3 text-xs hover:border-accent">{card.title}</button>)}
         </nav> : null}
         <div ref={bodyRef} className="min-h-0 flex-1 space-y-8 overflow-y-auto overscroll-contain p-5 [scrollbar-width:thin]">
@@ -143,6 +147,7 @@ export function FullText({ topics, title }: { topics: { title: string; content: 
 export function GuideStepper({ content, label, illustration }: {
   content: string; label: string; illustration?: React.ReactNode;
 }) {
+  const say = useUiSay();
   const steps = useMemo(() => GuideDocument.steps(content), [content]);
   const [selected, setSelected] = useState(0);
   const id = useId();
@@ -160,8 +165,8 @@ export function GuideStepper({ content, label, illustration }: {
       <p className="mb-3 text-xs font-medium uppercase tracking-widest text-accent">{label} · {selected + 1} de {steps.length}</p>
       <div aria-live="polite" aria-atomic="true"><GuideText content={current.content} /></div>
       <div className="mt-6 flex flex-wrap justify-between gap-3">
-        <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 text-xs disabled:opacity-30" disabled={selected === 0} onClick={() => setSelected((value) => value - 1)}><ArrowLeft className="size-4" aria-hidden />Anterior</button>
-        <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 text-xs disabled:opacity-30" disabled={selected === steps.length - 1} onClick={() => setSelected((value) => value + 1)}>Próxima<ArrowRight className="size-4" aria-hidden /></button>
+        <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 text-xs disabled:opacity-30" disabled={selected === 0} onClick={() => setSelected((value) => value - 1)}><ArrowLeft className="size-4" aria-hidden />{say("Anterior")}</button>
+        <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 text-xs disabled:opacity-30" disabled={selected === steps.length - 1} onClick={() => setSelected((value) => value + 1)}>{say("Próxima")}<ArrowRight className="size-4" aria-hidden /></button>
       </div>
     </div>
   </div>;
@@ -170,6 +175,7 @@ export function GuideStepper({ content, label, illustration }: {
 const FAQ_PREVIEW = 6;
 
 export function GuideQuestions({ content }: { content: string }) {
+  const say = useUiSay();
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('todos');
   const [showAll, setShowAll] = useState(false);
@@ -209,24 +215,24 @@ export function GuideQuestions({ content }: { content: string }) {
   const visible = limited ? matches.slice(0, FAQ_PREVIEW) : matches;
   const chip = 'min-h-10 rounded-full border border-border px-4 text-xs aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent';
   return <div>
-    <label htmlFor={id} className="mb-2 block text-sm font-medium">Qual é sua dúvida?</label>
-    <div className="relative"><Search className="absolute left-4 top-3.5 size-4 text-muted" aria-hidden /><input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nas perguntas" className="min-h-12 w-full rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm" /></div>
-    {topics.length > 1 ? <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Temas das perguntas">
-      <button type="button" className={chip} aria-pressed={topic === 'todos'} onClick={() => setTopic('todos')}>Todos ({questions.length})</button>
-      {topics.map((item) => <button key={item.id} type="button" className={chip} aria-pressed={topic === item.id} onClick={() => setTopic(item.id)}>{item.label} ({item.count})</button>)}
+    <label htmlFor={id} className="mb-2 block text-sm font-medium">{say("Qual é sua dúvida?")}</label>
+    <div className="relative"><Search className="absolute left-4 top-3.5 size-4 text-muted" aria-hidden /><input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={say("Buscar nas perguntas")} className="min-h-12 w-full rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm" /></div>
+    {topics.length > 1 ? <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={say("Temas das perguntas")}>
+      <button type="button" className={chip} aria-pressed={topic === 'todos'} onClick={() => setTopic('todos')}>{say("Todos (")}{questions.length})</button>
+      {topics.map((item) => <button key={item.id} type="button" className={chip} aria-pressed={topic === item.id} onClick={() => setTopic(item.id)}>{say(item.label)} ({item.count})</button>)}
     </div> : null}
-    <p className="my-4 text-xs text-muted" role="status">{matches.length} {matches.length === 1 ? 'pergunta' : 'perguntas'}</p>
+    <p className="my-4 text-xs text-muted" role="status">{matches.length} {matches.length === 1 ? say("pergunta") : say("perguntas")}</p>
     <div className="space-y-3">{visible.map((question) => <details key={question.index} id={`pergunta-${question.index + 1}`} className="group scroll-mt-28 rounded-xl border border-border bg-background/40">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 p-4 text-sm font-medium">{question.q}<ChevronDown className="size-4 shrink-0 text-muted group-open:rotate-180" aria-hidden /></summary>
-      <div className="border-t border-border p-4"><GuideText content={question.a} /><div className="mt-4 flex flex-wrap gap-4"><a href={`#pergunta-${question.index + 1}`} className="inline-flex min-h-10 items-center gap-2 text-xs text-accent"><BookOpen className="size-3" aria-hidden />Link desta pergunta</a><button type="button" className="min-h-10 text-xs text-accent underline underline-offset-4" aria-label={`Copiar link da pergunta ${question.index + 1}`} onClick={async () => {
+      <div className="border-t border-border p-4"><GuideText content={question.a} /><div className="mt-4 flex flex-wrap gap-4"><a href={`#pergunta-${question.index + 1}`} className="inline-flex min-h-10 items-center gap-2 text-xs text-accent"><BookOpen className="size-3" aria-hidden />{say("Link desta pergunta")}</a><button type="button" className="min-h-10 text-xs text-accent underline underline-offset-4" aria-label={`${say("Copiar link da pergunta")} ${question.index + 1}`} onClick={async () => {
         try {
           await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#pergunta-${question.index + 1}`);
-          setCopyMessage('Link copiado.');
-        } catch { setCopyMessage('Não foi possível copiar. Use o link da pergunta.'); }
-      }}>Copiar link</button></div></div>
+          setCopyMessage(say('Link copiado.'));
+        } catch { setCopyMessage(say('Não foi possível copiar. Use o link da pergunta.')); }
+      }}>{say("Copiar link")}</button></div></div>
     </details>)}</div>
-    {limited ? <button type="button" className="mt-4 min-h-11 w-full rounded-xl border border-border text-sm text-accent" onClick={() => setShowAll(true)}>Mostrar todas as {matches.length} perguntas</button> : null}
-    {!matches.length ? <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted">Nenhuma pergunta encontrada. Tente outra palavra.</p> : null}
+    {limited ? <button type="button" className="mt-4 min-h-11 w-full rounded-xl border border-border text-sm text-accent" onClick={() => setShowAll(true)}>{say("Mostrar todas as")} {matches.length} {say("perguntas")}</button> : null}
+    {!matches.length ? <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted">{say("Nenhuma pergunta encontrada. Tente outra palavra.")}</p> : null}
     {copyMessage ? <p role="status" className="mt-4 text-xs text-accent">{copyMessage}</p> : null}
   </div>;
 }

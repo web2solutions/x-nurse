@@ -310,12 +310,30 @@ export type {
 } from './own-food';
 export { default as DayBalance, balanceKeys } from './day-balance';
 export { default as DietDayEnergy } from './diet-day-energy';
+export { default as DietDay } from './diet-day';
+export type {
+  DietDayDiaryFood, DietDayDish, DietDayFood, DietDayLeftOut, DietDayLimitState,
+  DietDayResult, DietDayScaledDish, DietDayTarget,
+} from './diet-day';
 export { default as DishFit } from './dish-fit';
 export type { FittedDish, FittingDish } from './dish-fit';
+export { default as HomeKitchen } from './home-kitchen';
+export type { KitchenDish, OrderedDish } from './home-kitchen';
 export { default as NextMeal } from './next-meal';
 export type { MealState } from './next-meal';
 export { default as WeekFill } from './week-fill';
 export type { FillDay, FilledMeal, WeekFillResult } from './week-fill';
+export { default as RecipeDifferences } from './recipe-content';
+export type { RecipeContent, RecipeDifference } from './recipe-content';
+export { default as RecipeReviewPolicy } from './recipe-review-policy';
+export type {
+  RecipeArrival, RecipeFileReview, RecipeReviewDecision, RecipeReviewStanding, RecipeReviewState,
+  TakenDecision,
+} from './recipe-review-policy';
+export { default as RecipeCheck, recipeNutrients } from './recipe-check';
+export type {
+  CheckedDish, CheckedDishItem, RecipeAmount, RecipeFindings, RecipeLimit, RecipeNutrient,
+} from './recipe-check';
 export { default as DietCatalogRules } from './diet-catalog-rules';
 export type {
   CatalogDish, CatalogDishItem, CatalogMenuRow, DietLimits, DishRefusal, MenuRefusal,
@@ -401,3 +419,9 @@ export { default as ProductCitation, citationClasses } from './product-citation'
 export type { CitationClass, CitationDraft, StoredCitation } from './product-citation';
 export { default as FieldConsistency, consistencyOutcomes } from './field-consistency';
 export type { ConsistencyOutcome, ContributingValue } from './field-consistency';
+export { default as BackendError, errorKinds } from './backend-error';
+export type { ErrorKind, ErrorMeta } from './backend-error';
+export { logVersion } from './log-line';
+export type {
+  LogBase, LogCause, LogError, LogLine, LogStep, LogTrace, LogWords,
+} from './log-line';

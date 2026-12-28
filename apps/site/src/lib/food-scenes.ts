@@ -1,18 +1,22 @@
 import type { FoodMacros, PublicFoodSummary } from '@x-nurse/contracts';
 import type { Prop } from '@x-nurse/ui/scene-layout';
+import type { Locale } from '@x-nurse/i18n';
 import { foodTitle } from './food-list';
+import SiteLocale from './site-locale';
 
 /** A food that can go on the plate: every macronutrient of it is published. */
 export type PlateFood = {
   id: string; name: string; category: string; href: string; macros: FoodMacros;
 };
 
-export function plateFoods(foods: readonly PublicFoodSummary[]): PlateFood[] {
+export function plateFoods(foods: readonly PublicFoodSummary[], locale?: Locale): PlateFood[] {
   return foods.flatMap((food) => (food.macros ? [{
     id: food.id,
     name: foodTitle(food),
     category: food.category,
-    href: `/alimentos/${encodeURIComponent(food.id)}`,
+    href: locale
+      ? SiteLocale.publicPath(locale, `/alimentos/${encodeURIComponent(food.id)}`)
+      : `/alimentos/${encodeURIComponent(food.id)}`,
     macros: food.macros,
   }] : []));
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import {
   useEffect, useId, useMemo, useRef, useState, type KeyboardEvent,
 } from 'react';
@@ -33,13 +35,14 @@ export function Combobox({
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
 }) {
+  const say = useUiSay();
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
   const [inner, setInner] = useState(defaultValue);
   const chosen = value ?? inner;
   const selected = options.find((option) => option.value === chosen);
   const blankChoice = chosen === ''
-    && (selected === undefined || selected.label === '' || selected.label === 'Escolha');
+    && (selected === undefined || selected.label === '' || selected.label === say("Escolha"));
   const shownLabel = blankChoice ? '' : (selected?.label ?? '');
   const [query, setQuery] = useState(shownLabel);
   const [open, setOpen] = useState(false);
@@ -79,20 +82,20 @@ export function Combobox({
   };
 
   const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
+    if (event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
       setActive((current) => Math.min(current + 1, Math.max(shown.length - 1, 0)));
-    } else if (event.key === 'ArrowUp') {
+    } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive((current) => Math.max(current - 1, 0));
-    } else if (event.key === 'Enter' && open) {
+    } else if (event.key === "Enter" && open) {
       event.preventDefault();
       const option = shown[active];
       if (option) {
         pick(option.value);
       }
-    } else if (event.key === 'Escape') {
+    } else if (event.key === "Escape") {
       setOpen(false);
       setQuery(shownLabel);
     }
@@ -137,7 +140,7 @@ export function Combobox({
           className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-border bg-surface py-1 shadow-md"
         >
           {shown.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-muted">Nenhuma opção</li>
+            <li className="px-3 py-2 text-sm text-muted">{say("Nenhuma opção")}</li>
           ) : shown.map((option, index) => (
             <li key={option.value || option.label} role="presentation">
               <button

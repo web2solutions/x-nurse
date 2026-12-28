@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { Product } from '@x-nurse/contracts';
 import { harmSignals } from './compound-scenes';
-import { harmOf, noHarm } from './harm-control';
+import { noHarm } from './harm-control';
+import { harmOf } from './harm-use';
 import {
   circumstances, harmCompounds, harmItems, substanceKind,
 } from './harm-items';

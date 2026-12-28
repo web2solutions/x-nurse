@@ -3,35 +3,45 @@
 import {
   useEffect, useId, useMemo, useRef, useState,
 } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
+import type { Locale } from '@x-nurse/i18n';
+import Link from './page-link';
+import { openPage } from '../lib/address';
+import { useSiteSay } from './site-locale-provider';
 import {
-  matchSearch, searchHref, searchKindLabel, type SearchRecord,
+  matchSearch, searchHref, searchKindLabel,
 } from '../lib/search';
+import { useSearchIndex } from './use-search-index';
 
 const limit = 8;
+
+const emptyText = {
+  waiting: 'Buscando…',
+  ready: 'Nada publicado com esse texto. Enter abre a busca.',
+  failed: 'A busca não respondeu. Digite de novo para tentar.',
+};
 
 /**
  * Header and hero field. Suggestions follow the keys immediately; Enter opens the
  * highlighted row or the full search page.
  */
 export function SiteSearch({
-  records,
   variant = 'header',
   initial = '',
   focusOnOpen = false,
   onNavigate,
+  locale,
 }: {
-  records: SearchRecord[];
   variant?: 'header' | 'hero';
   initial?: string;
   /** The field takes the focus when it mounts: it was just opened by a control. */
   focusOnOpen?: boolean;
   onNavigate?: () => void;
+  locale?: Locale;
 }) {
-  const router = useRouter();
+  const say = useSiteSay();
+  const { records, status, load } = useSearchIndex();
   const listId = useId();
   const [query, setQuery] = useState(initial);
   const [open, setOpen] = useState(false);
@@ -61,7 +71,7 @@ export function SiteSearch({
 
   const go = (href: string) => {
     leave();
-    router.push(href);
+    openPage(href);
   };
 
   return (
@@ -71,10 +81,10 @@ export function SiteSearch({
         className={cn(variant === 'hero' && 'flex gap-2')}
         onSubmit={(event) => {
           event.preventDefault();
-          go(chosen && visible ? chosen.href : searchHref(query));
+          go(chosen && visible ? chosen.href : searchHref(query, '', locale));
         }}
       >
-        <label className="sr-only" htmlFor={`${listId}-q`}>Buscar no catálogo</label>
+        <label className="sr-only" htmlFor={`${listId}-q`}>{say('Buscar no catálogo')}</label>
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input
@@ -87,7 +97,7 @@ export function SiteSearch({
             aria-expanded={visible}
             aria-controls={listId}
             aria-activedescendant={visible && chosen ? `${listId}-${active}` : undefined}
-            placeholder={variant === 'hero' ? 'Buscar BPC-157, semaglutida, creatina…' : 'Buscar no catálogo'}
+            placeholder={variant === 'hero' ? say('Buscar BPC-157, semaglutida, creatina…') : say('Buscar no catálogo')}
             className={cn(
               'w-full min-w-0 rounded-lg border border-input bg-surface pl-10 text-sm placeholder:text-muted',
               '[&::-webkit-search-cancel-button]:hidden',
@@ -96,11 +106,15 @@ export function SiteSearch({
             )}
             value={query}
             onChange={(event) => {
+              load();
               setQuery(event.target.value);
               setActive(0);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              load();
+              setOpen(true);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault();
@@ -121,7 +135,7 @@ export function SiteSearch({
             <button
               type="button"
               className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted hover:text-foreground"
-              aria-label="Limpar busca"
+              aria-label={say('Limpar busca')}
               onClick={() => {
                 setQuery('');
                 setOpen(false);
@@ -131,13 +145,13 @@ export function SiteSearch({
             </button>
           ) : null}
         </div>
-        {variant === 'hero' ? <button type="submit" className={buttonVariants({ size: 'lg' })}>Buscar</button> : null}
+        {variant === 'hero' ? <button type="submit" className={buttonVariants({ size: 'lg' })}>{say('Buscar')}</button> : null}
       </form>
       {visible ? (
         <ul
           id={listId}
           role="listbox"
-          aria-label="Sugestões"
+          aria-label={say('Sugestões')}
           className="absolute z-50 mt-2 max-h-80 w-full overflow-auto rounded-xl border border-border bg-background p-1 shadow-xl"
         >
           {shown.length ? shown.map((hit, index) => (
@@ -152,18 +166,18 @@ export function SiteSearch({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={leave}
               >
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{searchKindLabel[hit.kind]}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{say(searchKindLabel[hit.kind])}</span>
                 <span className="block truncate text-sm font-semibold">{hit.title}</span>
                 <span className="block truncate text-xs text-muted">{hit.hint}</span>
               </Link>
             </li>
           )) : (
-            <li className="px-3 py-3 text-sm text-muted">Nada publicado com esse texto. Enter abre a busca.</li>
+            <li className="px-3 py-3 text-sm text-muted">{say(emptyText[status])}</li>
           )}
           {shown.length ? (
             <li className="border-t border-border px-3 py-2 text-xs">
-              <Link href={searchHref(query)} className="text-primary hover:underline" onMouseDown={(event) => event.preventDefault()} onClick={leave}>
-                Ver todos os resultados
+              <Link href={searchHref(query, '', locale)} className="text-primary hover:underline" onMouseDown={(event) => event.preventDefault()} onClick={leave}>
+                {say('Ver todos os resultados')}
               </Link>
             </li>
           ) : null}

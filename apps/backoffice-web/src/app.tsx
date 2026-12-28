@@ -15,6 +15,7 @@ import { ProductEditorPage } from './pages/product-editor';
 import { AuditPage } from './pages/audit';
 import { TrainingAdminPage } from './pages/training';
 import { NutritionAdminPage } from './pages/nutrition';
+import { RecipesPage } from './pages/recipes';
 import { OutOfScope } from './pages/out-of-scope';
 import { OperatorsPage } from './pages/operators';
 import { FeedbackPage } from './pages/feedback';
@@ -24,6 +25,7 @@ import { EditorialPage } from './pages/editorial';
 import { LegalPage } from './pages/legal';
 import { AffiliatesPage } from './pages/affiliates';
 import { JobsPage, RatesPage } from './pages/operations';
+import { SitePagesPage } from './pages/site-pages';
 import { DeletionsPage } from './pages/deletions';
 import { AcceptInvitePage } from './pages/accept-invite';
 import { officeToasts } from './toasts';
@@ -52,6 +54,7 @@ const router = createBrowserRouter([
         { path: '/afiliados', element: <AffiliatesPage /> },
         { path: '/rotinas', element: <JobsPage /> },
         { path: '/cambio', element: <RatesPage /> },
+        { path: '/site', element: <SitePagesPage /> },
         { path: '/catalogo', element: <CatalogPage /> },
         { path: '/controle-de-danos', element: <HarmControlAdminPage /> },
         { path: '/catalogo/:id', element: <ProductEditorPage /> },
@@ -59,6 +62,7 @@ const router = createBrowserRouter([
         { path: '/operadores', element: <OperatorsPage /> },
         { path: '/treinos', element: <TrainingAdminPage /> },
         { path: '/alimentos', element: <NutritionAdminPage /> },
+        { path: '/receitas', element: <RecipesPage /> },
         { path: '*', element: <OutOfScope /> },
       ],
     }],

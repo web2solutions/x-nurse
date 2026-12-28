@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
-  db, foodSnapshotFile, importFoods, site,
+  db, foodSnapshotFile, importFoods, site, ptSite,
   withFoodCatalogWrite,
 } from './nutrition-support';
 import { publishProduct } from './support';
@@ -73,14 +73,14 @@ test('023/FR-011 the public banana sheet shows the sourced scientific name', asy
   expect(foodId).not.toBe('');
 
   await withLaunchState(true, async () => {
-    const response = await request.get(`${site}/alimentos/${foodId}`);
+    const response = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain('Musa acuminata Colla');
     expect(html).not.toContain(bananaName.source);
     expect(html).not.toContain('FDC 173944');
 
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Banana');
     await expect(page.getByText('Musa acuminata Colla')).toBeVisible();
   });
@@ -98,14 +98,14 @@ test('023/FR-011 the public rice sheet shows the sourced scientific name', async
   expect(foodId).not.toBe('');
 
   await withLaunchState(true, async () => {
-    const response = await request.get(`${site}/alimentos/${foodId}`);
+    const response = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain('Oryza sativa');
     expect(html).not.toContain(riceName.source);
     expect(html).not.toContain('FOODON_00005209');
 
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Arroz Branco');
     await expect(page.getByText('Oryza sativa')).toBeVisible();
   });
@@ -136,14 +136,14 @@ test('023/FR-011 the public supplement sheet shows the sourced chemical name', a
   }
 
   await withLaunchState(true, async () => {
-    const response = await request.get(`${site}/suplementos/${product.slug}`);
+    const response = await request.get(`${ptSite(site, '/suplementos')}/${product.slug}`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain('L-Ascorbic Acid');
     expect(html).not.toContain(vitaminC.source);
     expect(html).not.toContain('CID 54670067');
 
-    await page.goto(`${site}/suplementos/${product.slug}`);
+    await page.goto(`${ptSite(site, '/suplementos')}/${product.slug}`);
     await expect(page.getByText('L-Ascorbic Acid')).toBeVisible();
   });
   await product.archive();

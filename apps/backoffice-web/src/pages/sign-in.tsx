@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import {
   Check, Copy, KeyRound, ShieldAlert, ShieldCheck,
 } from 'lucide-react';
@@ -47,8 +47,14 @@ function BrandArt() {
   );
 }
 
+/** Where sign-in leads. Anything that is not a path of this application is refused. */
+export function officeAddress(asked: unknown): string {
+  return typeof asked === 'string' && /^\/(?![/\\])/u.test(asked) ? asked : '/painel';
+}
+
 export function OfficeSignIn() {
   const go = useNavigate();
+  const from = officeAddress((useLocation().state as { from?: unknown } | null)?.from);
   const { start } = useOfficeSession();
   const { t } = useLanguage();
   const [step, setStep] = useState<Step>({ kind: 'password' });
@@ -59,7 +65,7 @@ export function OfficeSignIn() {
   const follow = (result: AdminSignInResponse, email: string, password: string) => {
     if (result.status === 'signed_in') {
       start(result);
-      go('/painel', { replace: true });
+      go(from, { replace: true });
     } else if (result.status === 'code_required') {
       setStep({ kind: 'code', email, password });
     } else {
@@ -86,7 +92,7 @@ export function OfficeSignIn() {
       } else {
         const session = await api.adminEnroll(step.ticket, value(form, 'code'));
         start(session);
-        go('/painel', { replace: true });
+        go(from, { replace: true });
       }
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === 'rate_limited') {

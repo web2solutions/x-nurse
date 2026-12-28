@@ -6,12 +6,13 @@ import { shiftDay } from './amounts';
 import {
   axisDays, axisTicks, dayCount, pointAt, shortDay, type Point,
 } from './evolution-data';
+import { say, spokenTree } from '../../say';
 
 /** Categorical colors in fixed order, validated on the card surface for color vision. */
-export const seriesColors = [
+export const seriesColors = spokenTree([
   'var(--series-blue)', 'var(--series-orange)', 'var(--series-green)',
   'var(--series-gold)', 'var(--series-pink)',
-] as const;
+] as const);
 
 const patterns = [undefined, '8 3', '2 3', '9 3 2 3', '12 3 4 3'];
 
@@ -125,10 +126,10 @@ export function LineChart({
   };
   return (
     <div className="flex gap-2">
-      <div className={cn('relative w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-subtle', className)} aria-hidden>
+      <div className={cn('relative min-w-9 w-auto shrink-0 text-right font-mono text-xs tabular-nums text-subtle', className)} aria-hidden>
         {ticks.map((tick) => (
           <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${yOf(tick)}%` }}>
-            {tick.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}
+            {format(tick)}
           </span>
         ))}
       </div>
@@ -143,15 +144,15 @@ export function LineChart({
           onPointerLeave={() => setHover(null)}
           onPointerUp={(event) => onChoose(dayUnder(event))}
         >
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden>
+          <svg viewBox="0 0 100 100" preserveAspectRatio={'none'} className="absolute inset-0 size-full overflow-visible" aria-hidden>
             {ticks.map((tick) => (
-              <path key={tick} d={`M0 ${yOf(tick)}H100`} className="stroke-border" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <path key={tick} d={`${'M0 '}${yOf(tick)}${'H100'}`} className="stroke-border" strokeWidth="1" vectorEffect={'non-scaling-stroke'} />
             ))}
             {reference === undefined ? null : (
-              <path d={`M0 ${yOf(reference.value)}H100`} className="stroke-muted" strokeWidth="1.5" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
+              <path d={`${'M0 '}${yOf(reference.value)}${'H100'}`} className="stroke-muted" strokeWidth="1.5" strokeDasharray="6 4" vectorEffect={'non-scaling-stroke'} />
             )}
             {series.map((one, index) => (
-              <path key={one.name} strokeDasharray={patterns[index % patterns.length]} d={pathOf(one.points.map((point) => ({ x: xOf(point.day), y: yOf(point.value) })))} fill="none" stroke={one.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path key={one.name} strokeDasharray={patterns[index % patterns.length]} d={pathOf(one.points.map((point) => ({ x: xOf(point.day), y: yOf(point.value) })))} fill="none" stroke={one.color} strokeWidth="2" strokeLinejoin={'round'} strokeLinecap={'round'} vectorEffect={'non-scaling-stroke'} />
             ))}
           </svg>
           {marked.map((one) => one.points.map((point) => (
@@ -163,7 +164,7 @@ export function LineChart({
             />
           )))}
           {reference === undefined ? null : (
-            <span aria-hidden className="absolute right-0 -translate-y-full rounded bg-card/80 px-1 text-[11px] text-muted" style={{ top: `${yOf(reference.value)}%` }}>
+            <span aria-hidden className="absolute right-0 -translate-y-full rounded bg-card/80 px-1 text-xs text-muted" style={{ top: `${yOf(reference.value)}%` }}>
               {`${reference.name} ${format(reference.value)}`}
             </span>
           )}
@@ -194,7 +195,7 @@ export function LineChart({
           ) : null}
           {children}
         </div>
-        <div className="relative mt-2 h-4 font-mono text-[11px] tabular-nums text-subtle" aria-hidden>
+        <div className="relative mt-2 h-4 font-mono text-xs tabular-nums text-subtle" aria-hidden>
           {axisDays(from, to, 4).map((day, index, all) => (
             <span
               key={day}
@@ -240,7 +241,7 @@ export function ColumnChart({
     <div aria-hidden>
       <p className="mb-2 min-h-5 text-xs text-muted">{shown?.spoken ?? ''}</p>
       <div className="flex gap-2">
-        <div className="relative h-44 w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-subtle">
+        <div className="relative h-44 w-9 shrink-0 text-right font-mono text-xs tabular-nums text-subtle">
           {ticks.map((tick) => (
             <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${100 - (tick / top) * 100}%` }}>{format(tick)}</span>
           ))}
@@ -270,7 +271,7 @@ export function ColumnChart({
                     <span className="absolute inset-x-0 border-t-2 border-foreground/80" style={{ bottom: `${(column.target / top) * 100}%` }} />
                   )}
                 </div>
-                <span className="mt-1 block h-4 overflow-visible whitespace-nowrap text-center text-[11px] text-subtle">
+                <span className="mt-1 block h-4 overflow-visible whitespace-nowrap text-center text-xs text-subtle">
                   {index % every === 0 ? column.label : ''}
                 </span>
               </div>
@@ -284,7 +285,7 @@ export function ColumnChart({
 
 /** The numbers behind a chart, always reachable (014/NFR-002). */
 export function DataTable({
-  caption, head, rows, testId, label = 'Ver em tabela',
+  caption, head, rows, testId, label = say('Ver em tabela'),
 }: {
   caption: string;
   label?: string;

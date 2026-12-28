@@ -4,21 +4,23 @@ import {
 } from 'lucide-react';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import { Button, Card, cn } from '@x-nurse/ui';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { formatNumber } from '../../format';
 import { dayText } from './amounts';
 import { mealNames, planCopy, weekdayNames } from './copy';
 import { plateOf } from './dish-data';
-import { DishPlate } from './dish-plate';
 import type { TrayDish } from './dish-tray';
 import {
   amountsOf, canPlace, isOpenDay, loggedIn, mealCount, type PlanDay, type PlanMeal,
 } from './plan-data';
+import { say } from '../../say';
 
 type WeekProps = {
   days: readonly PlanDay[];
   today: string;
   chosen: string;
   onChoose: (day: string) => void;
+  onOpenDay: (day: string) => void;
   onClosed: (reason: string) => void;
 };
 
@@ -35,14 +37,14 @@ function Reach({ day }: { day: PlanDay }) {
 const dayLabel = (day: PlanDay, today: string): string => [
   dayText(day.localDay, { weekday: 'long', day: 'numeric', month: 'long' }),
   ...(day.logged === null || day.logged.meals.length === 0
-    ? [day.meals.length === 0 ? 'sem plano' : `${mealCount(day.meals.length)}, ${formatNumber(day.planned.calories, 0)} kcal`]
-    : [`${formatNumber(day.logged.consumed.calories, 0)} kcal no diário`, `${formatNumber(day.logged.ahead, 0)} kcal ainda no plano`]),
-  ...(day.target === null ? [] : [`meta ${formatNumber(day.target.calories, 0)} kcal`]),
+    ? [day.meals.length === 0 ? say('sem plano') : `${mealCount(day.meals.length)}, ${formatNumber(day.planned.calories, 0)} kcal`]
+    : [`${formatNumber(day.logged.consumed.calories, 0)}${say(' kcal no diário')}`, `${formatNumber(day.logged.ahead, 0)}${say(' kcal ainda no plano')}`]),
+  ...(day.target === null ? [] : [`${say('meta')} ${formatNumber(day.target.calories, 0)} kcal`]),
   ...(isOpenDay(day.localDay, today) ? [] : [planCopy.passed]),
 ].join(', ');
 
 function DayButton({
-  day, index, today, chosen, onChoose,
+  day, index, today, chosen, onOpenDay,
 }: Omit<WeekProps, 'days'> & { day: PlanDay; index: number }) {
   const open = day.localDay === chosen;
   const empty = day.meals.length === 0 && (day.logged?.meals.length ?? 0) === 0;
@@ -52,14 +54,14 @@ function DayButton({
       aria-pressed={open}
       aria-label={dayLabel(day, today)}
       data-testid={`plan-day-${day.localDay}`}
-      onClick={() => onChoose(day.localDay)}
+      onClick={() => onOpenDay(day.localDay)}
       className={cn(
         'w-full rounded-lg border px-1 py-2 text-center transition-colors hover:bg-elevated sm:px-2 lg:text-left',
         open ? 'border-primary bg-elevated' : 'border-transparent',
       )}
     >
       <span className={cn('block text-xs', day.localDay === today ? 'font-semibold text-primary-text' : 'text-muted')}>
-        {day.localDay === today ? 'hoje' : weekdayNames[index]}
+        {day.localDay === today ? say('hoje') : weekdayNames[index]}
       </span>
       <span className="block text-sm font-semibold tabular-nums">
         {Number(day.localDay.slice(8))}
@@ -110,14 +112,13 @@ function Cell({
     ? closedReason(day.localDay, today, meal?.outcome ?? null) : planCopy.logged;
   const put = () => {
     setOver(false);
-    onChoose(day.localDay);
     onPlace(day.localDay, slot);
   };
   if (eaten !== undefined) {
     return (
       <button
         type="button"
-        aria-label={`${mealNames[slot]}, ${when}, no diário: ${eaten.foods.map(({ foodName }) => foodName).join(', ')}, ${formatNumber(eaten.calories, 0)} kcal${meal?.outcome ? `, ${planCopy.outcomes[meal.outcome]}` : ''}`}
+        aria-label={`${mealNames[slot]}, ${when}${say(', no diário: ')}${eaten.foods.map(({ foodName }) => foodName).join(', ')}, ${formatNumber(eaten.calories, 0)} kcal${meal?.outcome ? `, ${planCopy.outcomes[meal.outcome]}` : ''}`}
         data-testid={`plan-cell-${day.localDay}-${slot}`}
         data-state="logged"
         onClick={() => { onChoose(day.localDay); onClosed(reason); }}
@@ -132,9 +133,9 @@ function Cell({
       </button>
     );
   }
-  const spokenPlace = `Pôr ${held?.name ?? ''} em ${mealNames[slot]}, ${when}${meal === undefined ? '' : `, no lugar de ${meal.dish?.name ?? foods.join(', ')}`}`;
+  const spokenPlace = `${say('Pôr ')}${held?.name ?? ''} ${say('em')} ${mealNames[slot]}, ${when}${meal === undefined ? '' : `${say(', no lugar de ')}${meal.dish?.name ?? foods.join(', ')}`}`;
   const spokenMeal = meal === undefined
-    ? `${open ? 'Planejar' : 'Ver'} ${mealNames[slot]}, ${when}${open ? '' : `, ${reason}`}`
+    ? `${open ? say('Planejar') : say('Ver')} ${mealNames[slot]}, ${when}${open ? '' : `, ${reason}`}`
     : `${mealNames[slot]}, ${when}: ${meal.dish === null ? '' : `${meal.dish.name}, `}${foods.join(', ')}, ${formatNumber(meal.calories, 0)} kcal${
       meal.outcome === null ? '' : `, ${planCopy.outcomes[meal.outcome]}`}${open ? '' : `, ${reason}`}`;
   return (
@@ -213,7 +214,7 @@ export function PlanWeek({
   onPlace: (day: string, slot: MealSlot) => void;
 }) {
   const {
-    days, today, chosen, onChoose, onClosed,
+    days, today, chosen, onChoose, onOpenDay, onClosed,
   } = week;
   const [before, setBefore] = useState(false);
   const gone = days.filter(({ localDay }) => !isOpenDay(localDay, today)).length;
@@ -229,14 +230,22 @@ export function PlanWeek({
       {folded ? (
         <Button variant="ghost" size="sm" className="mb-1 lg:hidden" data-testid="plan-days-before" onClick={() => setBefore(true)}>
           <History />
-          {gone === 1 ? 'Ver o dia que passou' : `Ver os ${gone} dias que passaram`}
+          {gone === 1 ? say('Ver o dia que passou') : `${say('Ver os ')}${gone}${say(' dias que passaram')}`}
         </Button>
       ) : null}
-      <section aria-label="Semana" className="grid grid-flow-col auto-cols-fr gap-1 lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-(--week) lg:gap-1.5" style={{ '--week': `5.5rem ${columns}` } as CSSProperties}>
+      <section aria-label={say('Semana')} className="grid grid-flow-col auto-cols-fr gap-1 lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-(--week) lg:gap-1.5" style={{ '--week': `5.5rem ${columns}` } as CSSProperties}>
         <span className="hidden lg:block" />
         {days.map((day, index) => (
           <div key={day.localDay} className={cn(folded && !isOpenDay(day.localDay, today) && 'hidden lg:block')}>
-            <DayButton day={day} index={index} {...week} />
+            <DayButton
+              day={day}
+              index={index}
+              today={today}
+              chosen={chosen}
+              onOpenDay={onOpenDay}
+              onChoose={onChoose}
+              onClosed={onClosed}
+            />
           </div>
         ))}
         {mealSlots.map((slot) => (

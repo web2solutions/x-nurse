@@ -77,6 +77,7 @@ test('AC-002.1 NFR-005 a member saves the profile, reads it back, and out-of-ran
   await expect(page.getByTestId('settings-activity')).toHaveValue('Ativo');
   const saved = page.waitForResponse((response) => response.url().includes('/v1/app/nutrition/profile')
     && response.request().method() !== 'GET');
+  await page.getByTestId('data-others').locator('summary').click();
   await choose(page.getByTestId('settings-activity'), 'athlete');
   await page.getByTestId('data-save').click();
   expect((await saved).ok()).toBe(true);

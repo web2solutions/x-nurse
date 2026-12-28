@@ -49,6 +49,21 @@ const env = {
   // production default; e2e/site-cache/tagged-cache.spec.ts is the proof that owns it.
 } as Record<string, string>;
 
+// 039: the public reads go through a real Redis. Its answers live less than the 60 seconds after
+// which the site reads again by itself, so a write that nobody announced is found as soon.
+Object.assign(env, {
+  REDIS_URL: process.env.REDIS_URL ?? 'redis://127.0.0.1:6399',
+  READ_CACHE_SECONDS: '30',
+  RELEASE_ID: `site-cache-${ports.api}`,
+});
+// 039/FR-001: as on the server, one instance keeps the pages. The runner empties the directory.
+const siteEnv = (port: number) => ({
+  ...env,
+  ...(production ? { NODE_ENV: 'production' } : {}),
+  PORT: String(port),
+  SITE_PAGES_DIR: production && port === ports.site ? process.env.SITE_PAGES_DIR ?? '' : '',
+});
+
 const siteMode = production ? 'start' : 'dev --webpack';
 assertProductionSiteStamp(origins);
 
@@ -81,11 +96,12 @@ export default defineConfig({
       timeout: 60_000,
     },
     ...sites.map((port) => ({
-      ...tooling.site(production ? { ...env, NODE_ENV: 'production' } : env, siteMode, port),
-      url: `http://127.0.0.1:${port}/calculadoras`,
+      ...tooling.site(siteEnv(port), siteMode, port),
+      url: `http://127.0.0.1:${port}/v1/health`,
       reuseExistingServer: false,
-      // A cold Next compile on a busy machine can take more than two minutes.
-      timeout: 180_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 120_000,
     })),
   ],
 });

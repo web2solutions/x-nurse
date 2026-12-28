@@ -29,6 +29,7 @@ test('AC-001.2 an entry with no meal moves to Jantar', async ({ page, request })
   const entryId = await logMeal(request, a.token, foodId!, 100, 'g');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await expect(page.getByTestId('meal-none').getByTestId(`diary-entry-${entryId}`)).toBeVisible();
   await page.getByTestId(`diary-open-${entryId}`).click();
   await choose(page.getByTestId(`diary-slot-${entryId}`), 'dinner');
@@ -62,6 +63,7 @@ test('AC-004.1 a retired food keeps its name in the diary', async ({ page, reque
   }
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await expect(page.getByTestId(`diary-entry-${entryId}`)).toContainText('Nome guardado e2e');
 });
 
@@ -82,16 +84,18 @@ test('AC-005.1 and AC-005.2 the plate shows eaten, target, and left, and lists t
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('1.240');
   await expect(page.getByTestId('nutrition-totals')).toContainText(`de ${kcal(target)} kcal`);
   await expect(page.getByTestId('nutrition-left')).toHaveText(`faltam ${kcal(target - 1_240)} kcal`);
   // 029/FR-004: the plate holds the foods that were eaten, not a chart of macronutrients.
   // The plate opens on the meal that comes next, so the strip leads to the one that was eaten.
   await page.getByTestId('strip-lunch').click();
-  const table = page.getByTestId('meal-table');
-  await expect(table.getByTestId('dish-food')).toHaveCount(2);
-  await expect(table).toContainText('Almoço');
+  const meal = page.getByTestId('meal-lunch');
+  await expect(meal.getByTestId(/^diary-entry-/u)).toHaveCount(2);
+  await expect(meal).toContainText('Almoço');
   // 008/FR-017: the calculation notice stays beside the target.
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByText('Não é orientação médica')).toBeVisible();
 
   await page.getByTestId('nutrition-macro-protein').click();
@@ -122,13 +126,14 @@ test('AC-006.1 and AC-006.2 a new goal keeps yesterday, and an older day has no 
   await signInMemberUi(page, a.email);
   await page.goto('/nutricao/avaliacao');
   const saved = page.waitForResponse((response) => response.url().includes('/nutrition/settings') && response.request().method() === 'PUT');
-  await page.getByText('Perder gordura').click();
+  await page.getByTestId('settings-goal-lose-fat').click();
   await page.getByTestId('target-save').click();
   expect((await saved).ok()).toBe(true);
   const changed = (await readDay(request, a.token)).target!.calories;
   expect(changed).not.toBe(target!.calories);
 
   await page.getByTestId('nutrition-nav-hoje').click();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-totals')).toContainText(`de ${kcal(changed)} kcal`);
   await page.getByTestId('day-previous').click();
   await expect(page.getByTestId('nutrition-totals')).toContainText(`de ${kcal(target!.calories)} kcal`);
@@ -162,6 +167,7 @@ test('AC-007.1 a newer weight of Progresso feeds the target and is named', async
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-weight')).toContainText('78,0 kg');
   await expect(page.getByTestId('nutrition-weight')).toContainText('ontem, em Progresso');
 });
@@ -178,11 +184,13 @@ test('AC-008.1 and AC-008.2 each nutrient has its unit and collagen stays out', 
   const entryId = await logMeal(request, a.token, foodId!, 100, 'g');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await page.getByTestId(`diary-open-${entryId}`).click();
   const detail = page.getByTestId(`diary-detail-${entryId}`);
   await expect(detail).toContainText('Sódio 70,0 mg');
   await expect(detail).toContainText('Vitamina A 835,0 µg');
   await expect(detail).not.toContainText('Colágeno');
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-micros')).toContainText('70,0 mg');
 });
 
@@ -198,6 +206,7 @@ test('AC-009.1 and AC-009.2 a meal repeats with its grams and names what left th
   expect(await logInto(request, a.token, shiftDay(today, -1), 'breakfast', items)).toBe(201);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await page.getByTestId('meal-repeat-breakfast').click();
   const meal = page.getByTestId('meal-breakfast');
   await expect(meal).toContainText('Pão e2e repetir');
@@ -250,6 +259,7 @@ test('AC-013.1 and AC-013.2 water adds up, undoes the last, and suggests no goal
   const a = await member(request, 'water');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   const total = page.getByTestId('water-total');
   await page.getByTestId('water-add-200').click();
   await expect(total).toHaveText('200 ml');
@@ -275,19 +285,25 @@ test('AC-014.1 and AC-014.2 a deletion is undone in time and final after it', as
   const row = page.getByTestId(`diary-entry-${entryId}`);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await page.getByTestId(`diary-delete-${entryId}`).click();
   await expect(row).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('0');
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(row).toBeVisible();
   await page.reload();
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await expect(row).toBeVisible();
 
   const deleted = page.waitForResponse((response) => response.request().method() === 'DELETE');
   await page.getByTestId(`diary-delete-${entryId}`).click();
   expect((await deleted).ok()).toBe(true);
   await page.reload();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-totals')).toBeVisible();
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await expect(row).toHaveCount(0);
 });
 
@@ -298,6 +314,7 @@ test('FR-014 leaving the page during the six seconds keeps the deletion', async 
   const entryId = await logMeal(request, a.token, foodId!, 100, 'g');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await page.getByTestId(`diary-delete-${entryId}`).click();
   await page.getByTestId('nutrition-nav-alimentos').click();
   await expect.poll(async () => (await readDay(request, a.token)).entries.length).toBe(0);
@@ -391,9 +408,11 @@ test('029/AC-005.1 a logged plate undone in time leaves the diary', async ({ pag
   ]);
   expect(logged.entries).toHaveLength(2);
   await page.getByRole('button', { name: 'Desfazer' }).click();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('0');
   expect((await readDay(request, a.token)).entries).toEqual([]);
   await page.reload();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('0');
 });
 
@@ -413,6 +432,7 @@ test('029/AC-005.2 a refused write says so and shows what the server has', async
     data: { localDay: today, mealSlot: 'lunch', items: [{ foodId, ownFoodId: null, grams: 150 }] },
   })).status()).toBe(200);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await expect(page.getByTestId('meal-eat-lunch')).toBeVisible();
   await expect(page.getByTestId('meal-eat-lunch')).toBeEnabled();
   // Another device takes the meal out of the plan while this screen still shows it.

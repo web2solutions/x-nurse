@@ -141,7 +141,7 @@ describe('server backup (035/FR-007)', () => {
       writeFileSync(path.join(backups, `xnurse-${stamp}.meta.age`), '');
     });
     writeFileSync(path.join(backups, 'notes.txt'), 'keep');
-    expect(run(['backup']).status).toBe(0);
+    expect(run(['backup'], { KEEP_LOCAL: '2' }).status).toBe(0);
     expect(copies()).toHaveLength(4);
     expect(copies().join()).not.toContain('20200101');
     expect(existsSync(path.join(backups, 'notes.txt'))).toBe(true);

@@ -38,6 +38,7 @@ test('AC-001.1 and AC-002.1 three foods go into Almoço at 12:40 in one step', a
   const meal = page.getByTestId('meal-lunch');
   await expect(meal.getByTestId(/^diary-entry-/u)).toHaveCount(3);
   await expect(meal.getByTestId(/^diary-entry-/u).first()).toContainText('12:40');
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('600');
   expect((await readDay(request, a.token)).entries.map((entry) => entry.mealSlot)).toEqual(['lunch', 'lunch', 'lunch']);
 });
@@ -87,6 +88,7 @@ test('AC-003.1 a lunch logged with yesterday open belongs to yesterday', async (
   await expect(page.getByTestId('meal-lunch')).toContainText(name);
   await page.getByTestId('day-today').click();
   await expect(page.getByTestId('nutrition-day-title')).toHaveText('Hoje');
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('0');
   expect((await readDay(request, a.token, shiftDay(today, -1))).entries).toHaveLength(1);
 });
@@ -104,6 +106,7 @@ test('AC-010.1 a saved meal loads on another day with its grams', async ({ page,
   ]);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await page.getByTestId('meal-save-breakfast').click();
   await page.getByLabel('Nome da refeição').fill('Manhã corrida');
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
@@ -112,7 +115,7 @@ test('AC-010.1 a saved meal loads on another day with its grams', async ({ page,
   await page.getByTestId('day-previous').click();
   await expect(page.getByTestId('nutrition-day-title')).not.toHaveText('Hoje');
   await openLogger(page, 'breakfast');
-  await page.getByRole('tab', { name: 'Refeições' }).click();
+  await page.getByRole('dialog').getByRole('tab', { name: 'Refeições' }).click();
   await page.getByRole('listitem').filter({ hasText: 'Manhã corrida' }).getByRole('button', { name: 'Usar' }).click();
   await expect(page.getByTestId(`nutrition-item-${ids[0]}`).getByTestId('nutrition-quantity')).toHaveValue('170');
   await expect(page.getByTestId(`nutrition-item-${ids[1]}`).getByTestId('nutrition-quantity')).toHaveValue('35');
@@ -183,6 +186,7 @@ test('NFR-002 a meal is logged with the keyboard alone, and unsaved foods are no
   const a = await member(request, 'keyboard');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-totals')).toBeVisible();
   await page.keyboard.press('r');
   await expect(page.getByTestId('nutrition-food-search')).toBeFocused();
@@ -196,6 +200,7 @@ test('NFR-002 a meal is logged with the keyboard alone, and unsaved foods are no
   await expect(page.getByText('1 alimento sem salvar.')).toBeVisible();
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('300');
 });
 
@@ -213,6 +218,7 @@ test('NFR-002 at 375 px the member reviews the foods and saves without side scro
   await page.getByTestId('nutrition-review').click();
   await expect(page.getByTestId('nutrition-quantity')).toBeVisible();
   await page.getByTestId('nutrition-log').click();
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('200');
   const overflow = await page.evaluate(() => (
     document.documentElement.scrollWidth - document.documentElement.clientWidth

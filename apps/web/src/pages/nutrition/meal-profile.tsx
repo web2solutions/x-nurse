@@ -9,6 +9,7 @@ import { macroNames, missingNames } from './copy';
 import { ShareBar, macroFills } from './dish-numbers';
 import { mostOfDay, type GlycemicEstimate, type Meal } from './meal-data';
 import { useFoodShelf } from './use-nutrition';
+import { say } from '../../say';
 
 const noReference = { amounts: {}, missing: [] };
 
@@ -24,14 +25,14 @@ const list = (names: readonly string[]) => names.join(', ');
 
 function Glycemic({ of }: { of: GlycemicEstimate }) {
   const text = {
-    little: () => 'Quase sem carboidrato nesta refeição: o índice não se aplica.',
-    unknown: (missing: readonly string[]) => `Sem número: falta o índice ou a fibra de ${list(missing)}.`,
-    value: (missing: readonly string[], share: number) => `Média dos índices publicados, cobre ${percent(share)} do carboidrato.${missing.length === 0 ? '' : ` Sem índice ou fibra: ${list(missing)}.`}`,
+    little: () => say('Quase sem carboidrato nesta refeição: o índice não se aplica.'),
+    unknown: (missing: readonly string[]) => `${say('Sem número: falta o índice ou a fibra de ')}${list(missing)}.`,
+    value: (missing: readonly string[], share: number) => `${say('Média dos índices publicados, cobre ')}${percent(share)}${say(' do carboidrato.')}${missing.length === 0 ? '' : `${say(' Sem índice ou fibra: ')}${list(missing)}.`}`,
   };
   return (
     <div data-testid="meal-glycemic">
       <p className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="font-medium">Índice glicêmico estimado</span>
+        <span className="font-medium">{say('Índice glicêmico estimado')}</span>
         <span className="text-lg font-semibold tabular-nums">{of.kind === 'value' ? of.value : '—'}</span>
       </p>
       {of.kind === 'value' ? (
@@ -41,7 +42,7 @@ function Glycemic({ of }: { of: GlycemicEstimate }) {
           </div>
           <p className="mt-1.5 flex justify-between text-xs text-muted">
             <span>0</span>
-            <span>glicose = 100</span>
+            <span>{say('glicose = 100')}</span>
           </p>
         </div>
       ) : null}
@@ -69,14 +70,14 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
   const { fiber } = meal.nutrients;
   const day: Readonly<Record<string, number>> = amounts;
   const groups = nutrientSheet({}, false).slice(0, 2).map(({ title, lines }) => ({
-    title: title === 'Vitaminas' ? title : 'Minerais',
+    title: title === say('Vitaminas') ? title : say('Minerais'),
     lines: lines.filter(({ key }) => key !== 'fiber'),
   })).reverse();
   return (
-    <section aria-label="Perfil nutricional da refeição" className={cn('space-y-5', className)} data-testid="meal-profile">
+    <section aria-label={say('Perfil nutricional da refeição')} className={cn('space-y-5', className)} data-testid="meal-profile">
       <div className="@container space-y-3">
         <p className="flex items-baseline justify-between gap-3">
-          <span className="font-semibold">Refeição completa</span>
+          <span className="font-semibold">{say('Refeição completa')}</span>
           <span className="text-2xl font-bold tabular-nums" data-testid="meal-calories">{meal.calories === null ? '—' : `${formatNumber(meal.calories, 0)} kcal`}</span>
         </p>
         <ShareBar dish={meal} className="h-2.5" />
@@ -91,13 +92,13 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
                 </>
               )}
             >
-              <span data-testid={`meal-${macro}`}>{meal[macro] === null ? 'sem dado' : `${formatNumber(meal[macro])} g`}</span>
+              <span data-testid={`meal-${macro}`}>{meal[macro] === null ? say('sem dado') : `${formatNumber(meal[macro])} g`}</span>
             </Amount>
           ))}
-          <Amount label="Fibra">
-            <span data-testid="meal-fiber">{fiber === undefined ? 'sem dado' : `${formatNumber(fiber.amount)} g`}</span>
+          <Amount label={say('Fibra')}>
+            <span data-testid="meal-fiber">{fiber === undefined ? say('sem dado') : `${formatNumber(fiber.amount)} g`}</span>
             {fiber === undefined || fiber.known === meal.foods ? null : (
-              <span className="block text-xs font-normal text-muted" data-testid="meal-fiber-known">{`${fiber.known} de ${meal.foods} alimentos com o dado`}</span>
+              <span className="block text-xs font-normal text-muted" data-testid="meal-fiber-known">{`${fiber.known} de ${meal.foods}${say(' alimentos com o dado')}`}</span>
             )}
           </Amount>
         </dl>
@@ -108,7 +109,7 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
           <section key={title} aria-label={title}>
             <h4 className="flex justify-between text-sm font-semibold">
               {title}
-              {missing.length === 0 ? <span className="text-xs font-normal text-muted">do seu dia</span> : null}
+              {missing.length === 0 ? <span className="text-xs font-normal text-muted">{say('do seu dia')}</span> : null}
             </h4>
             <ul className="mt-2 space-y-2">
               {lines.map(({ key, label, unit }) => {
@@ -120,7 +121,7 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
                     <div className="flex items-baseline justify-between gap-2">
                       <span>{label}</span>
                       <span className="tabular-nums text-muted">
-                        {value === undefined ? 'sem dado' : `${readable(value.amount)} ${unit}`}
+                        {value === undefined ? say('sem dado') : `${readable(value.amount)} ${unit}`}
                         {share === null ? null : <span className="ml-1.5 inline-block min-w-9 text-right font-semibold text-foreground">{percent(share)}</span>}
                       </span>
                     </div>
@@ -130,7 +131,7 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
                       </span>
                     )}
                     {value === undefined || value.known === meal.foods ? null : (
-                      <span className="text-muted">{`${value.known} de ${meal.foods} alimentos com o dado`}</span>
+                      <span className="text-muted">{`${value.known} de ${meal.foods}${say(' alimentos com o dado')}`}</span>
                     )}
                   </li>
                 );
@@ -141,8 +142,8 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
       </div>
       {missing.length === 0 ? null : (
         <p className="text-xs text-muted">
-          {`Para ver quanto isto cobre do seu dia, falta: ${missing.map((key) => missingNames[key] ?? key).join(' e ')}. `}
-          <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">Completar ficha</Link>
+          {`${say('Para ver quanto isto cobre do seu dia, falta: ')}${missing.map((key) => missingNames[key] ?? key).join(say(' e '))}. `}
+          <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">{say('Completar ficha')}</Link>
         </p>
       )}
     </section>
@@ -153,27 +154,27 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
 export function DishFacts({ meal }: { meal: Meal }) {
   const { amounts } = useFoodShelf().data?.reference ?? noReference;
   const { glycemic } = meal;
-  const index = { little: 'quase sem carbo', unknown: 'sem dado', value: '' }[glycemic.kind];
+  const index = { little: say('quase sem carbo'), unknown: say('sem dado'), value: '' }[glycemic.kind];
   return (
     <div className="space-y-2.5" data-testid="dish-facts">
       <ShareBar dish={meal} />
       <dl className="grid grid-cols-3 gap-1 text-center">
         {macros.map((macro) => (
           <div key={macro} className="flex flex-col-reverse">
-            <dt className="text-[11px] text-muted">{macro === 'carbohydrate' ? 'Carbo' : macroNames[macro]}</dt>
+            <dt className="text-[11px] text-muted">{macro === 'carbohydrate' ? say('Carbo') : macroNames[macro]}</dt>
             <dd className="text-sm font-semibold tabular-nums">{meal[macro] === null ? '—' : `${formatNumber(meal[macro], 0)} g`}</dd>
           </div>
         ))}
       </dl>
       <dl className="space-y-1 border-t border-border pt-2 text-xs">
         <div className="flex flex-wrap justify-between gap-x-2">
-          <dt className="text-muted">Índice glicêmico</dt>
+          <dt className="text-muted">{say('Índice glicêmico')}</dt>
           <dd className="font-medium tabular-nums">{glycemic.kind === 'value' ? glycemic.value : index}</dd>
         </div>
         {mostOfDay(meal, amounts, 2).map(({ key, share }) => (
           <div key={key} className="flex flex-wrap justify-between gap-x-2">
             <dt className="text-muted">{nutrientName(key)}</dt>
-            <dd className="font-medium tabular-nums">{`${percent(share)} do dia`}</dd>
+            <dd className="font-medium tabular-nums">{`${percent(share)}${say(' do dia')}`}</dd>
           </div>
         ))}
       </dl>
@@ -188,7 +189,7 @@ export function ProfileToggle({ meal }: { meal: Meal }) {
     <div className="space-y-4">
       <Button variant="ghost" size="sm" className="-ml-3 text-primary-text" aria-expanded={open} data-testid="meal-profile-toggle" onClick={() => setOpen(!open)}>
         <ChevronDown className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
-        Vitaminas, minerais e índice glicêmico
+        {say('Vitaminas, minerais e índice glicêmico')}
       </Button>
       {open ? <MealProfile meal={meal} /> : null}
     </div>

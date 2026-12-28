@@ -1,6 +1,7 @@
 import { Pill } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import { FoodDrawing } from './dish-plate';
+import { FoodDrawing } from '@x-nurse/ui/dish';
+import { say } from '../../say';
 
 /**
  * The food itself, drawn from its name, beside the text that says it (029/FR-004). A photograph
@@ -11,7 +12,7 @@ export function FoodThumb({ name, category, className }: {
 }) {
   return (
     <span className={cn('grid size-10 shrink-0 place-items-center rounded-lg bg-elevated', className)} aria-hidden>
-      {category === 'Suplementos'
+      {category === say('Suplementos')
         ? <Pill className="size-1/2 text-muted" />
         : <FoodDrawing food={{ foodName: name, category }} className="size-full" />}
     </span>

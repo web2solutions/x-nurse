@@ -1,3 +1,5 @@
+import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from '../lib/site-say';
 import { citationLink } from '../lib/citation-link';
 
 type Recommendation = {
@@ -14,7 +16,7 @@ type Recommendation = {
 };
 
 /** Public recommendation with the stored publication fields (005/FR-026). */
-export function GuideRecommendations({ recommendations }: { recommendations: Recommendation[] }) {
+export function GuideRecommendations({ recommendations, locale = 'pt' }: { recommendations: Recommendation[]; locale?: Locale }) {
   if (recommendations.length === 0) {
     return null;
   }
@@ -25,9 +27,9 @@ export function GuideRecommendations({ recommendations }: { recommendations: Rec
       data-testid="guide-recommendations"
     >
       <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold">What the studies report</h2>
+        <h2 className="text-lg font-semibold">{siteSay(locale, 'What the studies report')}</h2>
         <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">
-          Recommendations
+          {siteSay(locale, 'Recommendations')}
         </p>
       </header>
       <ul className="divide-y divide-border border-y border-border">
@@ -53,7 +55,7 @@ export function GuideRecommendations({ recommendations }: { recommendations: Rec
                       rel="noopener noreferrer"
                       className="mt-2 inline-block font-normal text-accent hover:underline"
                     >
-                      Open publication
+                      {siteSay(locale, 'Open publication')}
                     </a>
                   ) : null}
                 </p>

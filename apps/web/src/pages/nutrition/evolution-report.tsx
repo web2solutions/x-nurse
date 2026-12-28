@@ -9,6 +9,7 @@ import type { LabSeries, Mark } from './evolution-data';
 import { adherenceText } from './plan-data';
 import { signed } from './evolution-parts';
 import { markText } from './evolution-rail';
+import { say } from '../../say';
 
 const date = (day: string) => dayText(day, { dateStyle: 'short' });
 const whole = (value: number | null | undefined) => (
@@ -46,27 +47,27 @@ export function EvolutionReport({ view, marks, labs }: {
   ));
   return (
     <article className="hidden print:block" data-testid="evolution-report">
-      <h1 className="text-xl font-semibold">Relatório de evolução nutricional</h1>
-      <p className="text-sm">{`${date(summary.from)} a ${date(summary.to)} (${summary.totalDays} dias)`}</p>
+      <h1 className="text-xl font-semibold">{say('Relatório de evolução nutricional')}</h1>
+      <p className="text-sm">{`${date(summary.from)} a ${date(summary.to)} (${summary.totalDays}${say(' dias)')}`}</p>
       <p className="mt-2 text-xs">{notices.own}</p>
       <Sheet
-        title="Resumo"
-        head={['Indicador', 'Valor']}
+        title={say('Resumo')}
+        head={[say('Indicador'), say('Valor')]}
         rows={[
-          ['Dias registrados', `${days} de ${summary.totalDays}`],
-          ['Média por dia', mean === null ? '—' : `${whole(mean.calories)} kcal, ${whole(mean.protein)} g de proteína, ${whole(mean.carbohydrate)} g de carboidrato, ${whole(mean.fat)} g de gordura`],
-          ['Dentro da faixa da meta', `${summary.adherence.inside} de ${summary.adherence.compared} dias com meta`],
-          ['Refeições comidas como planejado', adherenceText(summary.plan)],
-          ['Água', summary.intake.waterMl === null ? '—' : `${whole(summary.intake.waterMl)} ml em média, ${summary.intake.waterDays} dias`],
-          ['Peso', summary.weight === null ? '—' : `${formatKg(summary.weight.last.weightKg)} em ${date(summary.weight.last.localDay)} (${signed(summary.weight.changeKg)} kg)`],
-          ['Peso-alvo', view.weightGoal === null ? '—' : formatKg(view.weightGoal.weightKg)],
-          ['Gasto observado', view.expenditure.kcal === null ? '—' : `${whole(view.expenditure.kcal)} kcal por dia`],
+          [say('Dias registrados'), `${days} de ${summary.totalDays}`],
+          [say('Média por dia'), mean === null ? '—' : `${whole(mean.calories)}${say(' kcal, ')}${whole(mean.protein)}${say(' g de proteína, ')}${whole(mean.carbohydrate)}${say(' g de carboidrato, ')}${whole(mean.fat)}${say(' g de gordura')}`],
+          [say('Dentro da faixa da meta'), `${summary.adherence.inside} de ${summary.adherence.compared}${say(' dias com meta')}`],
+          [say('Refeições comidas como planejado'), adherenceText(summary.plan)],
+          [say('Água'), summary.intake.waterMl === null ? '—' : `${whole(summary.intake.waterMl)}${say(' ml em média, ')}${summary.intake.waterDays} dias`],
+          [say('Peso'), summary.weight === null ? '—' : `${formatKg(summary.weight.last.weightKg)} em ${date(summary.weight.last.localDay)} (${signed(summary.weight.changeKg)}${say(' kg)')}`],
+          [say('Peso-alvo'), view.weightGoal === null ? '—' : formatKg(view.weightGoal.weightKg)],
+          [say('Gasto observado'), view.expenditure.kcal === null ? '—' : `${whole(view.expenditure.kcal)}${say(' kcal por dia')}`],
         ]}
       />
       <p className="mt-2 text-xs">{`${evolutionCopy.rangeRule} ${evolutionCopy.gapRule}`}</p>
       <Sheet
-        title="Média por semana com registro"
-        head={['Semana', 'Dias', 'Energia (kcal)', 'Proteína (g)', 'Carboidrato (g)', 'Gordura (g)', 'Água (ml)']}
+        title={say('Média por semana com registro')}
+        head={[say('Semana'), say('Dias'), say('Energia (kcal)'), say('Proteína (g)'), say('Carboidrato (g)'), say('Gordura (g)'), say('Água (ml)')]}
         rows={view.weeks.filter((week) => week.days > 0).map((week) => [
           `${date(week.from)} a ${date(week.to)}`, String(week.days), whole(week.mean?.calories),
           whole(week.mean?.protein), whole(week.mean?.carbohydrate), whole(week.mean?.fat),
@@ -74,30 +75,30 @@ export function EvolutionReport({ view, marks, labs }: {
         ])}
       />
       <Sheet
-        title="Peso"
-        head={['Dia', 'Peso', 'Média de 7 dias']}
+        title={say('Peso')}
+        head={[say('Dia'), say('Peso'), say('Média de 7 dias')]}
         rows={view.weights.map((one) => [
           date(one.localDay), formatKg(one.weightKg), formatKg(one.mean7),
         ])}
       />
       <Sheet
-        title="Medidas"
-        head={['Dia', ...measures.map((key) => `${measureNames[key]} (${key.slice(-2).toLowerCase()})`)]}
+        title={say('Medidas')}
+        head={[say('Dia'), ...measures.map((key) => `${measureNames[key]} (${key.slice(-2).toLowerCase()})`)]}
         rows={measures.length === 0 ? [] : view.measurements.map(({ localDay, values }) => [
           date(localDay),
           ...measures.map((key) => (typeof values[key] === 'number' ? formatNumber(values[key]) : '—')),
         ])}
       />
       <Sheet
-        title="Gordura corporal"
-        head={['Dia', 'Fórmula', 'Gordura']}
+        title={say('Gordura corporal')}
+        head={[say('Dia'), say('Fórmula'), say('Gordura')]}
         rows={view.measurements.flatMap(({ localDay, bodyFat }) => bodyFat.map((one) => [
           date(localDay), formulaLabels[one.formula] ?? one.formula, `${formatNumber(one.percent)}%`,
         ]))}
       />
       <Sheet
-        title="Vitaminas e minerais, média por dia registrado"
-        head={['Nutriente', 'Média', 'Referência', 'Alimentos com o dado']}
+        title={say('Vitaminas e minerais, média por dia registrado')}
+        head={[say('Nutriente'), say('Média'), say('Referência'), say('Alimentos com o dado')]}
         rows={view.nutrients.filter(({ reference }) => reference !== null).map((one) => [
           nutrientName(one.key),
           one.mean === null ? '—' : `${formatNutrient(one.mean)} ${one.unit}`,
@@ -107,15 +108,15 @@ export function EvolutionReport({ view, marks, labs }: {
       />
       <p className="mt-2 text-xs">{evolutionCopy.reference}</p>
       <Sheet
-        title="Exames"
-        head={['Dia', 'Exame', 'Valor']}
+        title={say('Exames')}
+        head={[say('Dia'), say('Exame'), say('Valor')]}
         rows={labs.flatMap((one) => one.values.map(({ day, text }) => [
           date(day), one.analyte, `${text} ${one.unit}`,
         ]))}
       />
       <Sheet
-        title="Como foram os dias"
-        head={['Dia', 'Respostas', 'Observação']}
+        title={say('Como foram os dias')}
+        head={[say('Dia'), say('Respostas'), say('Observação')]}
         rows={view.checkIns.map((record) => [
           date(record.localDay),
           checkInFacts(record).map(({ name, value }) => `${name}: ${value}`).join('; ') || '—',
@@ -123,8 +124,8 @@ export function EvolutionReport({ view, marks, labs }: {
         ])}
       />
       <Sheet
-        title="Marcos"
-        head={['Dia', 'Marco']}
+        title={say('Marcos')}
+        head={[say('Dia'), say('Marco')]}
         rows={marks.map((mark) => [date(mark.localDay), markText(mark)])}
       />
     </article>

@@ -2,7 +2,8 @@ import type {
   Collateral, CollateralEffect, CollateralEvidence, CollateralPath,
 } from '@x-nurse/contracts';
 import type { BodyPlace, Prop } from '@x-nurse/ui/scene-layout';
-import { productHref, type Product } from './catalog';
+import type { Locale } from '@x-nurse/i18n';
+import { productHref, publicProductHref, type Product } from './catalog';
 import { frequencyLabel } from './catalog-query';
 import {
   halfLives, rangeLabel, remaining, type HalfLife,
@@ -17,13 +18,16 @@ import { slugOf } from './slug';
 export type TimedForm = HalfLife & { slug: string; name: string; href: string; range: string };
 
 /** The half-lives that can be drawn, from the shortest to the longest. */
-export function timedForms(products: readonly Product[]): TimedForm[] {
+export function timedForms(products: readonly Product[], locale?: Locale): TimedForm[] {
+  const hrefFor = (product: Product) => (
+    locale ? publicProductHref(locale, product) : productHref(product)
+  );
   return products.flatMap((product) => halfLives(product.facts.halfLife).map((one) => ({
     ...one,
     slug: product.slug,
     name: product.name,
-    href: productHref(product),
-    range: rangeLabel(one),
+    href: hrefFor(product),
+    range: rangeLabel(one, locale ?? 'pt'),
   }))).sort((a, b) => a.high - b.high || a.name.localeCompare(b.name, 'pt-BR'));
 }
 
@@ -136,15 +140,20 @@ type Tie = { product: Product; key: string; context: Context | null; via?: strin
 const OTHERS = 'Sem colateral gravado';
 
 /** The compounds tied to a collateral, the ones that a record or a source names first. */
-const causesOf = (key: string, { compounds, contexts, evidence }: HarmDomain): Cause[] => (
+const causesOf = (
+  key: string,
+  { compounds, contexts, evidence }: HarmDomain,
+  locale?: Locale,
+): Cause[] => (
   compounds.flatMap((compound): Cause[] => {
+    const href = locale ? publicProductHref(locale, compound) : productHref(compound);
     const said = evidence.filter(({ role, productSlug, collateralSlug }) => (
       role === 'cause' && productSlug === compound.slug && collateralSlug === key));
     const named = contexts.some((context) => (
       slugOf(context.collateral) === key && namesCompound(context, compound)));
     return said.length || named ? [{
       ...compound,
-      href: productHref(compound),
+      href,
       own: named || said.some(({ scope }) => scope === 'compound'),
     }] : [];
   }).sort((a, b) => Number(b.own) - Number(a.own))
@@ -188,6 +197,7 @@ function tiesOf(product: Product, { contexts, evidence }: HarmDomain): Tie[] {
 export function harmSignals(
   products: readonly Product[],
   known: Partial<HarmDomain> = {},
+  locale?: Locale,
 ): Signal[] {
   const domain: HarmDomain = {
     contexts: [],
@@ -223,20 +233,21 @@ export function harmSignals(
       .map(({ product }) => ({
         product, key, context: null, via: labelOf(causeSlug),
       })))];
-    const causes = causesOf(key, domain);
+    const causes = causesOf(key, domain, locale);
     if (!own.length && !causes.length) return [];
     const stored = collaterals.find(({ slug }) => slug === key);
     const items = [...new Set(own.map(({ product }) => product))].map((product) => {
       const records = own.flatMap((tie) => (
         tie.product === product && tie.context ? [tie.context] : []));
+      const href = locale ? publicProductHref(locale, product) : productHref(product);
       return {
         slug: product.slug,
         name: product.name,
-        href: productHref(product),
+        href,
         kind: substanceKind(product, classes),
         note: classLabel(product, classes),
         via: own.find((tie) => tie.product === product)?.via ?? '',
-        halfLife: timedForms([product])
+        halfLife: timedForms([product], locale)
           .map(({ form, range }) => (form ? `${range} (${form})` : range)).join(' · '),
         lines: circumstances(records),
         mitigations: [...new Set(records.flatMap(({ mitigation }) => mitigation ?? []))],

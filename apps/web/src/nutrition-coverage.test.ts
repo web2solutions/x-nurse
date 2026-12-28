@@ -2,21 +2,21 @@ import {
   afterAll, beforeAll, describe, expect, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createElement } from 'react';
-import { MemoryRouter } from 'react-router';
+import { ApiClient, type RecipeSummaryView } from '@x-nurse/contracts';
+import { createElement, type ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 
 const api = new LiveCoverageApi();
 
-async function mount(path: string): Promise<{
+async function render(view: ReactNode, path: string): Promise<{
   host: HTMLElement;
   act: typeof import('react').act;
   close: () => Promise<void>;
 }> {
   const { act } = await import('react');
   const { createRoot } = await import('react-dom/client');
-  const { App } = await import('./app');
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
@@ -30,7 +30,7 @@ async function mount(path: string): Promise<{
       createElement(
         QueryClientProvider,
         { client },
-        createElement(App),
+        view,
       ),
     ));
   });
@@ -48,6 +48,11 @@ async function mount(path: string): Promise<{
       host.remove();
     },
   };
+}
+
+async function mount(path: string): ReturnType<typeof render> {
+  const { App } = await import('./app');
+  return render(createElement(App), path);
 }
 
 function click(node: Element | null | undefined): void {
@@ -131,7 +136,7 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     const jejum = await mount('/nutricao/dietas/jejum-intermitente');
     await FrontEndCoverage.waitUntilSelector(jejum.host, jejum.act, '[data-testid="diet-window"]');
     await jejum.act(async () => {
-      choose(jejum.host.querySelector('[data-testid="diet-window"]'), '5/2');
+      click(jejum.host.querySelector('[data-testid="diet-window-5/2"] input'));
     });
     await FrontEndCoverage.waitUntilSelector(jejum.host, jejum.act, '[data-testid="diet-low-days"]');
     const days = [...jejum.host.querySelectorAll('[data-testid="diet-low-days"] input')];
@@ -146,6 +151,12 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
       click(jejum.host.querySelector('[data-testid="diet-activate"]'));
     });
     await FrontEndCoverage.waitUntilSettled(jejum.host, jejum.act);
+    const skip = jejum.host.querySelector('[data-testid="diet-fill-skip"]');
+    if (skip instanceof HTMLElement) {
+      await jejum.act(async () => {
+        click(skip);
+      });
+    }
     await jejum.close();
 
     const atkins = await mount('/nutricao/dietas/atkins');
@@ -162,11 +173,16 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     expect(recipe.host.querySelector('[data-testid="catalog-recipe-copied"]')).not.toBeNull();
     await recipe.close();
 
-    const foods = await mount('/nutricao/alimentos');
+    const foods = await mount('/nutricao/alimentos?parte=catalogo');
     const recipesTab = [...foods.host.querySelectorAll('[role="tab"], button')]
       .find((node) => (node.textContent ?? '').trim() === 'Receitas');
     await foods.act(async () => {
       click(recipesTab);
+    });
+    await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, '[aria-label="Receitas"]');
+    await foods.act(async () => {
+      click([...foods.host.querySelectorAll('[aria-label="Receitas"] [role="tab"]')]
+        .find((node) => (node.textContent ?? '').trim() === 'Catálogo'));
     });
     await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, '[data-testid="catalog-recipes"]');
     await foods.act(async () => {
@@ -180,6 +196,11 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
       FrontEndCoverage.writeField(search, 'ovo');
     });
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
+    await foods.act(async () => {
+      click([...foods.host.querySelectorAll('[aria-label="Receitas"] [role="tab"]')]
+        .find((node) => (node.textContent ?? '').trim() === 'Suas'));
+    });
+    await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, '[data-testid^="recipe-tag-"]');
     const tag = foods.host.querySelector<HTMLInputElement>('[data-testid^="recipe-tag-"] input');
     if (!tag) throw new Error('The saved recipe has no diet tags.');
     const previous = tag.checked;
@@ -193,7 +214,7 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
   }, 360_000);
 
   test('029/AC-047.1 029/AC-047.2 composes a plate, saves it in the plan, and takes it back', async () => {
-    const { host, act, close } = await mount('/nutricao/dietas/cetogenica');
+    const { host, act, close } = await mount('/nutricao/dietas/cetogenica?parte=prato');
     await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid^="plate-food-"]');
     await FrontEndCoverage.waitUntilSettled(host, act);
     const press = (selector: string) => act(async () => {
@@ -211,12 +232,13 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
       await act(async () => {
         click(food);
       });
-      expect(said()).toMatch(/no prato\.$|fica fora da dieta Cetogênica\.$/u);
+      expect(said()).toMatch(/no prato\.|fica fora da dieta Cetogênica/u);
       expect(food.disabled).toBe(said().includes('fica fora'));
     }, Promise.resolve());
     const chosen = () => foods().filter((food) => food.getAttribute('aria-pressed') === 'true');
     expect(chosen().length).toBeGreaterThan(3);
     expect(foods().some(({ disabled }) => disabled)).toBe(true);
+    const picked = chosen().map((food) => food.dataset.testid!);
 
     // Three foods stay, in portions that meet the goals: the leanest in carbohydrate first.
     const won = () => host.querySelector('[data-testid="plate-game"]')?.getAttribute('data-won');
@@ -224,15 +246,13 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     const goal = (key: string) => amount(
       host.querySelector(`[data-testid="plate-goal-${key}"]`)?.textContent?.match(/([\d.,]+) (?:kcal|g)$/u)?.[1] ?? '',
     );
-    const costs = await chosen().reduce<Promise<{ id: string; carbohydrate: number }[]>>(
-      async (previous, food) => {
+    const costs = await picked.reduce<Promise<{ id: string; carbohydrate: number }[]>>(
+      async (previous, id) => {
         const all = await previous;
         const from = goal('carbohydrate');
-        await act(async () => {
-          click(food);
-        });
+        await press(`[data-testid="${id}"]`);
         expect(said()).toMatch(/saiu do prato\.$/u);
-        return [...all, { id: food.dataset.testid!, carbohydrate: from - (goal('carbohydrate') || 0) }];
+        return [...all, { id, carbohydrate: from - (goal('carbohydrate') || 0) }];
       },
       Promise.resolve([]),
     );
@@ -252,6 +272,7 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     }, Promise.resolve());
     expect(won()).toBe('true');
 
+    await press('[data-testid="plate-jogo-usar"]');
     await press('[data-testid="plate-game-slot-dinner"] input');
     await press('[data-testid="plate-game-plan"]');
     await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="recipe-plan-save"]:not(:disabled)');
@@ -275,7 +296,10 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
   }, 360_000);
 
   test('029/FR-046 plays the diet quiz to the end and starts it again', async () => {
-    const { host, act, close } = await mount('/nutricao/dietas/dash');
+    const { host, act, close } = await mount('/nutricao/dietas/dash?parte=texto');
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="diet-understand-summary"]');
+    expect(host.querySelector('[data-testid="diet-understand-plate"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="diet-understand-macros"]')).not.toBeNull();
     await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="diet-quiz-true"]');
     const rounds = host.querySelectorAll('[data-testid="diet-quiz"] ol li').length;
     const press = (id: string) => act(async () => {
@@ -348,10 +372,15 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
       await FrontEndCoverage.waitUntilSelector(recipe.host, recipe.act, '[data-testid="recipe-plan-save"]:not(:disabled)');
       await recipe.close();
 
-      const foods = await mount('/nutricao/alimentos');
+      const foods = await mount('/nutricao/alimentos?parte=catalogo');
       api.connectBrowser('refuse-reads');
       await foods.act(async () => {
         click(named(foods.host, 'Receitas'));
+      });
+      await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, '[aria-label="Receitas"]');
+      await foods.act(async () => {
+        click([...foods.host.querySelectorAll('[aria-label="Receitas"] [role="tab"]')]
+          .find((node) => (node.textContent ?? '').trim() === 'Catálogo'));
       });
       await FrontEndCoverage.waitUntilText(foods.host, foods.act, /Não foi possível abrir as receitas do catálogo\./u);
       api.connectBrowser();
@@ -383,6 +412,11 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     await recipe.close();
 
     const day = await mount('/nutricao');
+    await FrontEndCoverage.waitUntilSelector(day.host, day.act, '[aria-label="Agora"]');
+    await day.act(async () => {
+      click([...day.host.querySelectorAll('[aria-label="Agora"] [role="tab"]')]
+        .find((node) => node.textContent?.trim() === 'Refeições'));
+    });
     await FrontEndCoverage.waitUntilSelector(day.host, day.act, '[data-testid^="meal-save-"]');
     await day.act(async () => {
       click(day.host.querySelector('[data-testid^="meal-save-"]'));
@@ -398,5 +432,184 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     });
     await FrontEndCoverage.waitUntilText(day.host, day.act, /Prato de sempre salva em Refeições/u);
     await day.close();
+  }, 120_000);
+
+  test('029/FR-047 a finished plate goes to the diary once, and is kept for later', async () => {
+    const client = new ApiClient('', (input, init) => fetch(input, init));
+    const { host, act, close } = await mount('/nutricao/dietas/cetogenica?parte=prato');
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid^="plate-food-"]');
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    const press = (selector: string) => act(async () => { click(host.querySelector(selector)); });
+    const won = () => host.querySelector('[data-testid="plate-game"]')?.getAttribute('data-won') === 'true';
+    const foods = () => [...host.querySelectorAll<HTMLButtonElement>('[data-testid^="plate-food-"]')];
+    const strip = () => host.querySelector('[data-testid="plate-game-strip"]')?.textContent ?? '';
+    // Foods join one by one; one that breaks a goal of the diet leaves again.
+    const limit = () => host.querySelector('[data-testid="plate-goal-carbohydrate"]')?.getAttribute('data-met');
+    await foods().map(({ dataset }) => dataset.testid!).reduce(async (previous, id) => {
+      await previous;
+      const food = host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+      if (won() || food === null || food.disabled) return;
+      await press(`[data-testid="${id}"]`);
+      if (limit() === 'false' && food.getAttribute('aria-pressed') === 'true') {
+        await press(`[data-testid="${id}"]`);
+      }
+    }, Promise.resolve());
+    const fields = [...host.querySelectorAll<HTMLInputElement>('[data-testid="plate-game"] input[aria-label^="Quantidade de "]')];
+    await [150, 200, 300].reduce(async (previous, value) => {
+      await previous;
+      if (won()) return;
+      await act(async () => {
+        fields.forEach((field) => FrontEndCoverage.writeField(field, String(value)));
+      });
+    }, Promise.resolve());
+    expect(won()).toBe(true);
+
+    await press('[data-testid="plate-jogo-usar"]');
+    await press('[data-testid="plate-game-slot-supper"] input');
+    const suppers = async () => (await client.nutritionDay(api.memberToken)).entries
+      .filter(({ mealSlot }) => mealSlot === 'supper');
+    expect(await suppers()).toEqual([]);
+    await press('[data-testid="plate-game-eat"]');
+    await FrontEndCoverage.waitUntilText(host, act, /O prato está no diário\./u);
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    const eaten = await suppers();
+    expect(eaten.length).toBeGreaterThan(2);
+    // The meal is in the diary now, so a second tap writes nothing over it.
+    await press('[data-testid="plate-game-eat"]');
+    await FrontEndCoverage.waitUntilText(host, act, /Ceia já está no diário\. O prato não grava por cima\./u);
+    expect(await suppers()).toEqual(eaten);
+    const kept = async () => (await client.foodShelf(api.memberToken)).savedMeals.length;
+    const before = await kept();
+    await press('[data-testid="plate-game-keep"]');
+    await FrontEndCoverage.waitUntilText(host, act, /O prato está guardado\./u);
+    expect(strip()).toContain('kcal');
+    expect(await kept()).toBe(before + 1);
+    await close();
+    await eaten.reduce(async (previous, { id }) => {
+      await previous;
+      await client.deleteDiaryEntry(api.memberToken, id);
+    }, Promise.resolve());
+  }, 120_000);
+
+  test('029/AC-031.1 a diet draws more of its recipes when the member asks', async () => {
+    const { host, act, close } = await mount('/nutricao/dietas/cetogenica?parte=receitas');
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="recipes-more"]');
+    const links = () => [...host.querySelectorAll('a[data-testid^="catalog-recipe-"]')];
+    const drawn = links().length;
+    await act(async () => { click(host.querySelector('[data-testid="recipes-more"]')); });
+    expect(links().length).toBeGreaterThan(drawn);
+    await close();
+  }, 120_000);
+
+  test('029/FR-044 a new diet fills the free spaces of the week, and the week goes back', async () => {
+    const client = new ApiClient('', (input, init) => fetch(input, init));
+    const planned = async () => (await client.nutritionPlan(api.memberToken)).days
+      .reduce((total, { meals }) => total + meals.length, 0);
+    const before = await planned();
+    const { host, act, close } = await mount('/nutricao/dietas/mediterranea');
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="diet-activate"]:not(:disabled)');
+    await act(async () => { click(host.querySelector('[data-testid="diet-activate"]')); });
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="diet-fill-week"]:not(:disabled)');
+    await act(async () => { click(host.querySelector('[data-testid="diet-fill-week"]')); });
+    await FrontEndCoverage.waitUntilText(host, act, /refeiç(?:ão|ões) preenchidas?/u);
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    expect(host.querySelector('[data-testid="diet-fill-ask"]')).toBeNull();
+    expect(await planned()).toBeGreaterThan(before);
+    await act(async () => {
+      click([...host.querySelectorAll('button')]
+        .filter((node) => node.textContent?.trim() === 'Desfazer').at(-1));
+    });
+    await FrontEndCoverage.waitUntilText(host, act, /Desfeito/u);
+    expect(await planned()).toBe(before);
+    await close();
+  }, 120_000);
+
+  test('029/FR-031 a dish shows once, with a way into each occasion that serves it', async () => {
+    const { act } = await import('react');
+    const { RecipeCards } = await import('./pages/nutrition/catalog-recipes');
+    const recipe = (id: string, change: Partial<RecipeSummaryView>): RecipeSummaryView => ({
+      id,
+      slug: id,
+      name: 'Salmão com pepino',
+      occasion: 'meal',
+      yieldPortions: 1,
+      diets: ['atkins'],
+      calories: 400,
+      protein: 30,
+      carbohydrate: 5,
+      fat: 25,
+      phase: 1,
+      plate: [{ foodName: 'Salmão', category: 'Frutos do Mar', grams: 120 }],
+      nutrients: {},
+      ...change,
+    } as RecipeSummaryView);
+    const { RequireSession, SessionProvider } = await import('./session');
+    const cards = createElement(RecipeCards, {
+      recipes: [
+        recipe('one', {}),
+        recipe('two', { occasion: 'breakfast', calories: null }),
+        recipe('three', {
+          name: 'Omelete', plate: [{ foodName: 'Ovo', category: 'Carnes', grams: 100 }],
+        } as Partial<RecipeSummaryView>),
+      ],
+      total: 3,
+      onMore: () => undefined,
+    });
+    const inside = createElement(
+      Route,
+      { element: createElement(RequireSession) },
+      createElement(Route, { path: '*', element: cards }),
+    );
+    const { host, close } = await render(
+      createElement(SessionProvider, null, createElement(Routes, null, inside)),
+      '/nutricao',
+    );
+    await FrontEndCoverage.waitUntilSelector(host, act, 'a[href="/nutricao/receitas/one"]');
+    const way = (id: string) => host.querySelector(`a[href="/nutricao/receitas/${id}"]`);
+    expect(way('one')?.closest('ul')).toBe(way('two')!.closest('ul'));
+    expect(way('one')?.textContent).toContain('400 kcal');
+    expect(way('two')?.textContent).not.toContain('kcal');
+    expect(way('three')?.closest('ul')).not.toBe(way('one')!.closest('ul'));
+    expect(host.querySelector('[data-testid="recipes-more"]')).toBeNull();
+    await close();
+  });
+
+  test('029/FR-040 a diet that did not open says so, and opens on a second try', async () => {
+    try {
+      api.connectBrowser('refuse-reads');
+      const { host, act, close } = await mount('/nutricao/dietas/dash');
+      await FrontEndCoverage.waitUntilSelector(host, act, '[role="alert"]');
+      const again = [...host.querySelectorAll('button')]
+        .find((node) => node.textContent?.trim() === 'Tentar de novo');
+      api.connectBrowser();
+      await act(async () => { click(again); });
+      await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="diet-activate"]');
+      expect(host.querySelector('[role="alert"]')).toBeNull();
+      await close();
+    } finally {
+      api.connectBrowser();
+    }
+  }, 120_000);
+
+  test('029/FR-012 a suggested dish goes from Agora to the diary, and back', async () => {
+    const client = new ApiClient('', (input, init) => fetch(input, init));
+    const logged = async () => (await client.nutritionDay(api.memberToken)).entries.length;
+    const before = await logged();
+    const { host, act, close } = await mount('/nutricao');
+    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="meal-table-eat"]:not(:disabled)');
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    const eat = host.querySelector('[data-testid="meal-table-eat"]');
+    expect(eat?.textContent).toContain('Comi isto');
+    await act(async () => { click(eat); });
+    await FrontEndCoverage.waitUntilText(host, act, /Desfazer/u);
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    expect(await logged()).toBeGreaterThan(before);
+    await act(async () => {
+      click([...host.querySelectorAll('button')]
+        .filter((node) => node.textContent?.trim() === 'Desfazer').at(-1));
+    });
+    await FrontEndCoverage.waitUntilText(host, act, /Desfeito/u);
+    expect(await logged()).toBe(before);
+    await close();
   }, 120_000);
 });

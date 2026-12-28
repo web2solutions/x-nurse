@@ -968,6 +968,7 @@ describe('training api client (007)', () => {
         nutritionAssessments: emptyRows,
         planItems: emptyRows,
         plannedDishes: emptyRows,
+        homeFoods: emptyRows,
         planOutcomes: emptyRows,
         shoppingTicks: emptyRows,
         dayCheckIns: emptyRows,

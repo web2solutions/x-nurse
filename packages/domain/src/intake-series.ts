@@ -53,6 +53,11 @@ export default class IntakeSeries {
     return share >= lowest && share <= highest;
   }
 
+  /** The days that ended. The open one enters no mean (029/FR-052). */
+  finished(today: string): IntakeSeries {
+    return new IntakeSeries(this.#days.filter(({ localDay }) => localDay < today));
+  }
+
   mean(): IntakeMean {
     return IntakeSeries.#mean(this.#days);
   }

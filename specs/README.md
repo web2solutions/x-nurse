@@ -99,13 +99,18 @@ Only `Approved` (or later) specs may be implemented.
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326, XNU-355) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Implementing (XNU-328, XNU-362) | Eduardo Almeida |
-| 029 | Nutrition experience | Implementing (XNU-332) | Eduardo Almeida |
+| 029 | Nutrition experience | Implementing (XNU-332, XNU-464) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Done (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |
-| 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
+| 032 | Language EN and PT on the site and customer area | Done | Eduardo Almeida |
+| 033 | Professional clinic visuals and granted writes | Done | Eduardo Almeida |
+| 034 | Catalog data lake | Implementing (XNU-352, XNU-443) | Eduardo Almeida |
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
-| 037 | Recipe review in the backoffice | Approved (XNU-405) | Eduardo Almeida |
+| 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
+| 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
+| 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
+| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -179,7 +184,15 @@ new image-approval round and instructed implementation of the approved public ex
 | 0058 | Server protection without a company in front | Accepted (spec 035) |
 | 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
+| 0061 | Site and customer area speak English and Portuguese (supersedes 0027 for those surfaces; spec 032) | Accepted |
 | 0062 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
+| 0063 | Errors use the jumentix classes and the journal of the server | Accepted (spec 038) |
+| 0064 | The panel explores the database, as a visitor of the product | Accepted (spec 035) |
+| 0065 | The CI orders the stress test, and the load is born inside the server | Accepted (spec 035) |
+| 0066 | The public pages are files, and Next only makes them | Accepted (spec 039) |
+| 0067 | The public reads of the API are cached on Redis | Accepted (spec 039) |
+| 0068 | pg-view is the data screen of the panel, isolated | Accepted (spec 040) |
+| 0069 | The panel is a React page over one live connection, with a history in SQLite | Accepted (spec 040) |
 
 ## Security
 

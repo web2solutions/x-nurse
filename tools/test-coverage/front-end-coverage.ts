@@ -60,6 +60,11 @@ export default class FrontEndCoverage {
     FrontEndCoverage.stubBrowser();
   }
 
+  /** Puts the browser at an address: a public page reads its selection from it (039/FR-005). */
+  static visit(address: string): void {
+    window.history.replaceState(null, '', address);
+  }
+
   static stubBrowser(): void {
     const host = globalThis as Record<string, unknown>;
     if (typeof host.print !== 'function') {
@@ -458,6 +463,8 @@ export default class FrontEndCoverage {
     'Record',
     'Apagar gravação',
     'Delete recording',
+    'EN',
+    'PT',
     'Sair',
     'Sign out',
     'Sair sem salvar',

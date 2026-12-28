@@ -1,14 +1,15 @@
 'use client';
 
 import { useMemo, useState, type DragEvent } from 'react';
-import Link from 'next/link';
 import { Plus, Search, X } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
+import { useSiteSay } from '../site-locale-provider';
 import {
   plateFull, plateProp, plateTotal, type PlateFood,
 } from '../../lib/food-scenes';
-import { guideStage } from './guide-frame';
+import { guideStage } from './guide-stage';
 import { MacroFacts } from './macro-facts';
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -21,6 +22,8 @@ export function PlateStage({ foods, starters, color }: {
   starters: string[];
   color: string;
 }) {
+  const say = useSiteSay();
+
   const [ids, setIds] = useState<string[]>(() => starters.slice(0, 3));
   const [term, setTerm] = useState('');
   const [over, setOver] = useState(false);
@@ -53,7 +56,7 @@ export function PlateStage({ foods, starters, color }: {
       >
         <DomainStage
           spec={spec}
-          label={`Prato com ${onPlate.length} alimentos em 3D`}
+          label={`${say('Prato com')} ${onPlate.length} ${say('alimentos em 3D')}`}
           selected={0}
           onPick={() => {}}
           className={guideStage}
@@ -63,11 +66,11 @@ export function PlateStage({ foods, starters, color }: {
       </div>
       <div>
         <label className="relative block">
-          <span className="sr-only">Buscar alimento</span>
+          <span className="sr-only">{say('Buscar alimento')}</span>
           <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
-          <input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder={`Buscar em ${foods.length} alimentos`} className="h-12 w-full rounded-full border border-input bg-surface pl-12 pr-4 placeholder:text-muted" />
+          <input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder={`${say('Buscar em')} ${foods.length} ${say('alimentos')}`} className="h-12 w-full rounded-full border border-input bg-surface pl-12 pr-4 placeholder:text-muted" />
         </label>
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Alimentos">
+        <ul className="mt-4 flex flex-wrap gap-2" aria-label={say('Alimentos')}>
           {shelf.map((food) => (
             <li key={food.id}>
               <button
@@ -82,17 +85,17 @@ export function PlateStage({ foods, starters, color }: {
               </button>
             </li>
           ))}
-          {shelf.length === 0 ? <li className="py-3 text-muted">Tente outro nome.</li> : null}
+          {shelf.length === 0 ? <li className="py-3 text-muted">{say('Tente outro nome.')}</li> : null}
         </ul>
-        <p className="mt-6 text-xs uppercase tracking-wider text-muted">No prato, 100 g de cada</p>
-        <ul className="mt-2 divide-y divide-border border-y border-border" aria-label="No prato">
+        <p className="mt-6 text-xs uppercase tracking-wider text-muted">{say('No prato, 100 g de cada')}</p>
+        <ul className="mt-2 divide-y divide-border border-y border-border" aria-label={say('No prato')}>
           {onPlate.map((food) => (
             <li key={food.id} className="flex min-h-12 items-center justify-between gap-3">
               <Link href={food.href} className="min-w-0 truncate font-semibold hover:text-[var(--domain)]">{food.name}</Link>
-              <button type="button" aria-label={`Tirar ${food.name}`} onClick={() => setIds((own) => own.filter((id) => id !== food.id))} className="grid size-11 shrink-0 place-items-center text-muted hover:text-foreground"><X className="size-4" aria-hidden /></button>
+              <button type="button" aria-label={`${say('Tirar')} ${food.name}`} onClick={() => setIds((own) => own.filter((id) => id !== food.id))} className="grid size-11 shrink-0 place-items-center text-muted hover:text-foreground"><X className="size-4" aria-hidden /></button>
             </li>
           ))}
-          {onPlate.length === 0 ? <li className="flex min-h-12 items-center text-muted">Toque ou arraste um alimento.</li> : null}
+          {onPlate.length === 0 ? <li className="flex min-h-12 items-center text-muted">{say('Toque ou arraste um alimento.')}</li> : null}
         </ul>
       </div>
     </div>

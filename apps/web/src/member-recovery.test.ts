@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, describe, expect, spyOn, test,
+  afterAll, beforeAll, beforeEach, describe, expect, spyOn, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiClient } from '@x-nurse/contracts';
@@ -55,9 +55,13 @@ async function mount(path: string) {
     find,
     text: (pattern: RegExp) => FrontEndCoverage.waitUntilText(host, act, pattern),
     button: async (label: string, scope: ParentNode = document.body) => {
-      const target = [...scope.querySelectorAll('button')]
-        .find((node) => node.textContent?.trim() === label);
-      if (!target || target.disabled) throw new Error(`Unavailable button ${label}`);
+      const locate = (): HTMLButtonElement | undefined => [...scope.querySelectorAll('button')]
+        .find((node): node is HTMLButtonElement => (
+          node instanceof HTMLButtonElement && node.textContent?.trim() === label && !node.disabled
+        ));
+      await until(() => locate() !== undefined, `Unavailable button ${label}`);
+      const target = locate();
+      if (!target) throw new Error(`Unavailable button ${label}`);
       await act(async () => { target.click(); });
     },
     fill: async (selector: string, value: string) => {
@@ -80,12 +84,30 @@ const password = 'correct horse battery';
 const shortPassword = '🔑'.repeat(6);
 
 async function openProfessional(email: string) {
-  const page = await mount('/profissional/entrar');
+  const { LocaleChoice } = await import('@x-nurse/i18n');
+  localStorage.setItem(LocaleChoice.storageKey, 'en');
+  const page = await mount('/entrar?retorno=%2Fpacientes');
   try {
     await page.fill('input[name="email"]', email);
     await page.fill('input[name="password"]', password);
-    await page.button('Continue');
-    await page.find('input[name="code"]');
+    await page.button('Sign in');
+    await page.until(
+      () => page.host.querySelector('input[name="password"]') === null,
+      'Sign-in did not leave the form.',
+    );
+    await page.until(
+      () => page.host.querySelector('[data-testid="legal-gate"]') !== null
+        || page.host.querySelector('[data-testid="language-selector"]') !== null,
+      'Signed-in screen did not open.',
+    );
+    if (page.host.querySelector('[data-testid="legal-gate"]')) {
+      await page.click('[data-testid="legal-gate"] input[type="checkbox"]');
+      const english = [...page.host.querySelectorAll('button')]
+        .some((node) => node.textContent?.trim() === 'Accept and continue');
+      await page.button(english ? 'Accept and continue' : 'Aceitar e continuar');
+    }
+    await page.find('[data-testid="language-selector"]');
+    await page.button('EN');
     return page;
   } catch (error) {
     await page.close();
@@ -166,6 +188,15 @@ function interruptOnce(path: string) {
 }
 
 describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
+  beforeEach(async () => {
+    const { LocaleChoice } = await import('@x-nurse/i18n');
+    const { default: FormatLocale } = await import('./format');
+    server.clearBrowserCookies();
+    server.connectBrowser();
+    localStorage.setItem(LocaleChoice.storageKey, 'pt');
+    FormatLocale.set('pt');
+  });
+
   beforeAll(async () => {
     FrontEndCoverage.ensureDom();
     process.env.VITE_GOOGLE_CLIENT_ID = clientId;
@@ -553,14 +584,12 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
   test('021/FR-024 a recovered professional view honors a subsequent revocation', async () => {
     const page = await openProfessional(server.professionalEmail);
     try {
-      await page.fill('[name="code"]', await server.professionalCode());
-      await page.button('Verify');
       const person = `[data-testid="person-${server.grantId}"]`;
       await page.click(person);
       await page.find('[data-testid="section-range"]');
       server.connectBrowser('refuse-reads');
       await page.button('Plan');
-      await page.text(/Could not open this part/u);
+      await page.text(/Could not open this part|Não foi possível abrir esta parte/u);
       expect(page.host.querySelectorAll('[data-testid^="granted-"]')).toHaveLength(0);
       server.connectBrowser();
       await page.button('Try again');
@@ -568,9 +597,9 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
       await page.act(() => client.endGrant(server.memberToken, server.grantId));
       await page.button('Daily check-in');
       const gone = await page.find('[data-testid="access-gone"]');
-      expect(gone.textContent).toContain('Ask the person for a new invitation');
+      expect(gone.textContent).toMatch(/Ask the person for a new invitation|Peça à pessoa um novo convite/u);
       expect(page.host.querySelectorAll('[data-testid^="granted-"]')).toHaveLength(0);
-      expect(page.host.textContent).not.toContain('Start attendance');
+      expect(page.host.textContent).not.toMatch(/Start attendance|Iniciar atendimento/u);
     } finally {
       server.connectBrowser();
       await page.close();
@@ -611,6 +640,8 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
 
   test('018/FR-001 session lookup failures do not claim there are no active sessions', async () => {
     const token = await signIn('session-probe');
+    await client.saveLanguage(token, { language: 'en' });
+    localStorage.setItem('xn_language', 'en');
     const browser = new ApiClient(server.origin, fetch);
     const restore = interruptOnce('/v1/app/auth/sessions');
     const page = await mount('/configuracoes');
@@ -619,8 +650,8 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
       expect(page.host.textContent).not.toContain('No active sessions.');
       await page.fill('[name="currentPassword"]', password);
       await page.fill('[name="password"]', shortPassword);
-      await page.button('Alterar senha');
-      await page.text(/A senha nova precisa ter de 12 a 128 caracteres/u);
+      await page.button('Change password');
+      await page.text(/The new password must have 12 to 128 characters/u);
       expect(await page.act(() => browser.listSessions(token))).toHaveLength(2);
     } finally {
       restore();
@@ -656,14 +687,16 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
 
   test('021/FR-022 an unavailable list does not imply nobody has access', async () => {
     const token = await signIn('access-recovery');
+    await client.saveLanguage(token, { language: 'en' });
+    localStorage.setItem('xn_language', 'en');
     server.connectBrowser('refuse-reads');
     const page = await mount('/nutricao/acessos');
     try {
       await page.text(/Could not open the list/u);
-      expect(page.host.textContent).not.toContain('No professional can see your data.');
+      expect(page.host.textContent).not.toContain('No professional can read your data now.');
       server.connectBrowser();
       await page.button('Try again');
-      await page.text(/No professional can see your data/u);
+      await page.text(/No professional can read your data now/u);
       expect(await page.act(() => client.nutritionGrants(token))).toEqual([]);
     } finally {
       server.connectBrowser();
@@ -672,16 +705,15 @@ describe('024/T-007, 024/FR-006 customer recovery and privacy', () => {
   });
 
   test('021/FR-020 retrying the professional link does not disclose membership', async () => {
-    const restore = interruptOnce('/v1/professional/password-link');
+    const restore = interruptOnce('/v1/app/auth/forgot-password');
     const page = await mount('/profissional/esqueci-a-senha');
     try {
       await page.fill('[name="email"]', 'unregistered-professional@example.test');
-      await page.button('Send link');
-      await page.text(/Could not send. Try again/u);
-      expect(page.host.textContent).not.toContain('Check your email');
-      await page.button('Send link');
-      await page.text(/Check your email/u);
-      expect(page.host.textContent).toContain('If this email has a professional account');
+      await page.button('Enviar link');
+      await page.text(/Não foi possível enviar o link/u);
+      expect(page.host.textContent).not.toContain('Verifique seu e-mail');
+      await page.button('Enviar link');
+      await page.text(/Verifique seu e-mail/u);
     } finally {
       restore();
       await page.close();

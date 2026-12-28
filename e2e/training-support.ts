@@ -8,12 +8,14 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 // Shared helpers of the 007 end-to-end specs: real screens, real API, real Postgres.
 
 const { api, backoffice, site } = origins;
-export { api, backoffice, site };
+export {
+  api, backoffice, site, ptSite,
+};
 export const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
 export const memberPassword = 'uma frase longa e segura';
 export const operatorPassword = 'operator long password';
@@ -122,9 +124,9 @@ export function bearer(token: string): Record<string, string> {
 /** Signs the member in on the real screen so the app holds the session in memory. */
 export async function signInMemberUi(page: Page, email: string): Promise<void> {
   await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(memberPassword);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
+  await page.getByLabel(/^(Senha|Password)$/u, { exact: true }).fill(memberPassword);
+  await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
 }
 

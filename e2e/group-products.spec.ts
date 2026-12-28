@@ -3,7 +3,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { createOperator, operatorPassword, signUpCustomer } from './support';
 import { api, jobSecret } from './training-support';
 
@@ -111,16 +111,17 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     const listed = await publicEntries(request);
     expect(listed.map((product) => product.name)).toContain(formula);
     const slug = listed.find((product) => product.name === formula)?.slug ?? '';
-    await page.goto(`${site}/suplementos`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${ptSite(site, '/suplementos')}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(formula).first()).toBeVisible();
-    await page.goto(`${site}/suplementos/${slug}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${ptSite(site, '/suplementos')}/${slug}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(formula).first()).toBeVisible();
 
     await other.reload();
-    await expect(other.getByTestId('formula-row').filter({ hasText: formula })).toHaveCount(0);
     await other.getByRole('button', { name: 'Adicionar item' }).click();
     await other.getByLabel('Produto').click();
     await expect(other.getByRole('option', { name: formula, exact: true })).toHaveCount(1);
+    // The catalog is on the screen now, so an absent row is a fact and not a page that still loads.
+    await expect(other.getByTestId('formula-row').filter({ hasText: formula })).toHaveCount(0);
   } finally {
     await otherContext.close();
   }

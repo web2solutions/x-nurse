@@ -13,6 +13,7 @@ import { kg, useToken } from './training-hooks';
 import {
   Chips, Figure, Picker, Stepper, TrainerNav, clock, useCatalog,
 } from './training/kit';
+import { say, spokenTree } from '../say';
 
 type LineDraft = {
   key: number;
@@ -26,7 +27,7 @@ type LineDraft = {
 /** A day being edited; a day read from the plan keeps its own label. */
 type DayDraft = { key: number; label?: string; lines: LineDraft[] };
 
-const titles = ['Minha rotina', 'Rotina de força', 'Rotina de hipertrofia', 'Rotina em casa', 'Rotina rápida'];
+const titles = spokenTree(['Minha rotina', 'Rotina de força', 'Rotina de hipertrofia', 'Rotina em casa', 'Rotina rápida']);
 const letters = 'ABCDEFGHIJKLMN';
 let nextKey = 0;
 const key = () => { nextKey += 1; return nextKey; };
@@ -83,7 +84,7 @@ export function TrainingRoutinePage() {
     ? {
       title,
       days: days.map((day, at) => ({
-        label: day.label ?? `Dia ${letters[at]}`,
+        label: day.label ?? `${say('Dia ')}${letters[at]}`,
         lines: day.lines.map((line) => ({
           exerciseName: line.exerciseName,
           setCount: line.setCount,
@@ -115,26 +116,26 @@ export function TrainingRoutinePage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <TrainerNav />
       <PageHeader
-        title={isNew ? 'Nova rotina' : 'Editar rotina'}
+        title={isNew ? say('Nova rotina') : say('Editar rotina')}
         actions={(
           <Button data-testid="save-routine" disabled={input === null || save.isPending} onClick={() => { if (input) save.mutate(input); }}>
-            Salvar rotina
+            {say('Salvar rotina')}
           </Button>
         )}
       />
-      {!isNew && existing.isPending ? <p role="status" className="text-sm text-subtle">Carregando…</p> : null}
-      {save.isError ? <p role="alert" className="text-sm text-danger">Não foi possível salvar. Tente de novo.</p> : null}
+      {!isNew && existing.isPending ? <p role="status" className="text-sm text-subtle">{say('Carregando…')}</p> : null}
+      {save.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível salvar. Tente de novo.')}</p> : null}
       <Card className="space-y-2 p-4">
-        <p className="text-sm font-medium">Nome da rotina</p>
-        <Chips label="Nome da rotina" testId="routine-title" options={chosenTitles.map((name) => ({ id: name, name }))} value={title} onChange={setTitle} />
+        <p className="text-sm font-medium">{say('Nome da rotina')}</p>
+        <Chips label={say('Nome da rotina')} testId="routine-title" options={chosenTitles.map((name) => ({ id: name, name }))} value={title} onChange={setTitle} />
       </Card>
       {days.map((day, dayIndex) => (
         <Card key={day.key} className="space-y-3 p-4" data-testid={`day-${dayIndex}`}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold" data-testid={`day-${dayIndex}-label`}>{day.label ?? `Dia ${letters[dayIndex]}`}</h2>
-            <Button variant="ghost" size="icon" aria-label={`Remover o dia ${letters[dayIndex]}`} disabled={days.length === 1} onClick={() => setDays((current) => current.filter((one) => one.key !== day.key))}><Trash2 /></Button>
+            <h2 className="text-lg font-semibold" data-testid={`day-${dayIndex}-label`}>{day.label ?? `${say('Dia ')}${letters[dayIndex]}`}</h2>
+            <Button variant="ghost" size="icon" aria-label={`${say('Remover o dia ')}${letters[dayIndex]}`} disabled={days.length === 1} onClick={() => setDays((current) => current.filter((one) => one.key !== day.key))}><Trash2 /></Button>
           </div>
-          {day.lines.length === 0 ? <p className="text-sm text-muted">Escolha os exercícios deste dia no catálogo.</p> : null}
+          {day.lines.length === 0 ? <p className="text-sm text-muted">{say('Escolha os exercícios deste dia no catálogo.')}</p> : null}
           <ul className="divide-y divide-border">
             {day.lines.map((line, lineIndex) => (
               <li key={line.key} className="grid gap-3 py-3 sm:grid-cols-[5rem_1fr]" data-testid={`day-${dayIndex}-line-${lineIndex}`}>
@@ -143,30 +144,30 @@ export function TrainingRoutinePage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm text-primary">{lineIndex + 1}</span>
                     <h3 className="font-semibold">{line.exerciseName}</h3>
-                    {line.targetLoadKg !== null ? <Badge variant="info">alvo {kg(line.targetLoadKg)}</Badge> : null}
+                    {line.targetLoadKg !== null ? <Badge variant="info">{'alvo'} {kg(line.targetLoadKg)}</Badge> : null}
                     <span className="ml-auto flex gap-1">
-                      <Button variant="ghost" size="icon" aria-label={`Subir ${line.exerciseName}`} disabled={lineIndex === 0} onClick={() => moveLine(day.key, lineIndex, lineIndex - 1)}><ArrowUp /></Button>
-                      <Button variant="ghost" size="icon" aria-label={`Descer ${line.exerciseName}`} disabled={lineIndex === day.lines.length - 1} onClick={() => moveLine(day.key, lineIndex, lineIndex + 1)}><ArrowDown /></Button>
-                      <Button variant="ghost" size="icon" aria-label={`Remover ${line.exerciseName}`} onClick={() => setDays((current) => current.map((one) => (one.key === day.key ? { ...one, lines: one.lines.filter((other) => other.key !== line.key) } : one)))}><Trash2 /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`${say('Subir ')}${line.exerciseName}`} disabled={lineIndex === 0} onClick={() => moveLine(day.key, lineIndex, lineIndex - 1)}><ArrowUp /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`${say('Descer ')}${line.exerciseName}`} disabled={lineIndex === day.lines.length - 1} onClick={() => moveLine(day.key, lineIndex, lineIndex + 1)}><ArrowDown /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`${say('Remover ')}${line.exerciseName}`} onClick={() => setDays((current) => current.map((one) => (one.key === day.key ? { ...one, lines: one.lines.filter((other) => other.key !== line.key) } : one)))}><Trash2 /></Button>
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-4">
-                    <Stepper label="Séries" value={line.setCount} min={1} max={10} onChange={(value) => patchLine(day.key, line.key, { setCount: value })} testId={`line-${dayIndex}-${lineIndex}-sets`} />
-                    <Stepper label="Repetições mínimas" value={line.repLow} min={1} max={50} onChange={(value) => patchLine(day.key, line.key, { repLow: value, repHigh: Math.max(value, line.repHigh) })} testId={`line-${dayIndex}-${lineIndex}-rep-low`} />
-                    <Stepper label="Repetições máximas" value={line.repHigh} min={line.repLow} max={50} onChange={(value) => patchLine(day.key, line.key, { repHigh: value })} testId={`line-${dayIndex}-${lineIndex}-rep-high`} />
-                    <Stepper label="Descanso" value={line.restSeconds} step={15} min={0} max={600} format={clock} onChange={(value) => patchLine(day.key, line.key, { restSeconds: value })} testId={`line-${dayIndex}-${lineIndex}-rest`} />
+                    <Stepper label={say('Séries')} value={line.setCount} min={1} max={10} onChange={(value) => patchLine(day.key, line.key, { setCount: value })} testId={`line-${dayIndex}-${lineIndex}-sets`} />
+                    <Stepper label={say('Repetições mínimas')} value={line.repLow} min={1} max={50} onChange={(value) => patchLine(day.key, line.key, { repLow: value, repHigh: Math.max(value, line.repHigh) })} testId={`line-${dayIndex}-${lineIndex}-rep-low`} />
+                    <Stepper label={say('Repetições máximas')} value={line.repHigh} min={line.repLow} max={50} onChange={(value) => patchLine(day.key, line.key, { repHigh: value })} testId={`line-${dayIndex}-${lineIndex}-rep-high`} />
+                    <Stepper label={say('Descanso')} value={line.restSeconds} step={15} min={0} max={600} format={clock} onChange={(value) => patchLine(day.key, line.key, { restSeconds: value })} testId={`line-${dayIndex}-${lineIndex}-rest`} />
                   </div>
                 </div>
               </li>
             ))}
           </ul>
           <Button variant="outline" size="sm" data-testid={`day-${dayIndex}-add-line`} onClick={() => setPicking(day.key)}>
-            <Plus /> Adicionar exercício
+            <Plus /> {say('Adicionar exercício')}
           </Button>
         </Card>
       ))}
       <Button variant="outline" data-testid="add-day" disabled={days.length >= 14} onClick={() => setDays((current) => [...current, { key: key(), lines: [] }])}>
-        <Plus /> Adicionar dia
+        <Plus /> {say('Adicionar dia')}
       </Button>
       <Picker
         open={picking !== null}

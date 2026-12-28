@@ -493,7 +493,7 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         if (!sql.includes('FROM products')) {
           return [[]];
         }
-        if (sql.includes('AS guide')) {
+        if (sql.includes('sheet.guide AS guide')) {
           return [rows];
         }
         return [rows.map((row) => ({ ...row, guide: undefined }))];

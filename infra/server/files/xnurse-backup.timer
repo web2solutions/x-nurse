@@ -1,0 +1,10 @@
+# 035/FR-007 (plan 2.9), written by infra/server/setup.sh.
+[Unit]
+Description=X-Nurse daily database copy, at 06:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

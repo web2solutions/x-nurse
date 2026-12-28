@@ -1,8 +1,9 @@
 import type { OfferedDish } from '@x-nurse/contracts';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { formatNumber } from '../../format';
 import { dishName, plateOf } from './dish-data';
-import { DishPlate } from './dish-plate';
 import { offeredEnergy, offeredKey } from './table-data';
+import { say } from '../../say';
 
 /** The dish of the plan, when there is one, and the others that fit in its place (029/FR-013). */
 export function NextDishes({
@@ -16,7 +17,7 @@ export function NextDishes({
 }) {
   const options = [
     ...(planned === null ? [] : [{
-      key: 'plan', name: planned, detail: 'no plano', foods: null,
+      key: 'plan', name: planned, detail: say('no plano'), foods: null,
     }]),
     ...dishes.map((dish) => ({
       key: offeredKey(dish),
@@ -29,7 +30,7 @@ export function NextDishes({
   ];
   return options.length < 2 ? null : (
     <fieldset className="min-w-0" data-testid="next-dishes">
-      <legend className="mb-2 text-sm font-medium">Troque o prato</legend>
+      <legend className="mb-2 text-sm font-medium">{say('Troque o prato')}</legend>
       <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2">
         {options.map(({
           key, name, detail, foods,

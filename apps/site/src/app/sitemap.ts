@@ -6,6 +6,7 @@ import {
 import { publishedDomains } from '../lib/domain-guides';
 import { publishedArticles, publishedNews } from '../lib/editorial';
 import { SITE_URL } from '../lib/seo';
+import SiteLocale from '../lib/site-locale';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,23 +50,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Every published product a public catalog page lists, dated by its last change.
   const products = (await catalog.publicProducts().catch(() => [] as Product[]))
     .filter((p) => sectionOf(p.type))
-    .map((p) => ({ url: `${SITE_URL}${productHref(p)}`, lastModified: new Date(p.updatedAt) }));
+    .map((p) => ({ path: productHref(p), lastModified: new Date(p.updatedAt) }));
   const stackUrls = stacks.map((stack) => ({
-    url: `${SITE_URL}/stacks/${stack.slug}`,
+    path: `/stacks/${stack.slug}`,
     lastModified: new Date(),
   }));
   // Every published guide article, dated by its publication date (005/FR-009).
   const articleUrls = articles.map((article) => ({
-    url: `${SITE_URL}/guia/${article.slug}`,
+    path: `/guia/${article.slug}`,
     lastModified: new Date(`${article.date}T00:00:00Z`),
   }));
-  return [
+  const pages = [
     ...[...fixed, ...training, ...nutrition].map((path) => ({
-      url: `${SITE_URL}${path}`,
+      path: path.startsWith('/') ? path : `/${path}`,
       lastModified: new Date(),
     })),
     ...products,
     ...stackUrls,
     ...articleUrls,
   ];
+  return pages.flatMap((entry) => (['en', 'pt'] as const).map((locale) => ({
+    url: `${SITE_URL}${SiteLocale.publicPath(locale, entry.path)}`,
+    lastModified: entry.lastModified,
+    alternates: {
+      languages: {
+        en: `${SITE_URL}${SiteLocale.publicPath('en', entry.path)}`,
+        pt: `${SITE_URL}${SiteLocale.publicPath('pt', entry.path)}`,
+      },
+    },
+  })));
 }

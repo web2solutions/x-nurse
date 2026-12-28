@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { barcodeCopy } from './copy';
 import { SteadyCode } from './barcode';
+import { say } from '../../say';
 
 const pauseMs = 120;
 
@@ -75,10 +76,10 @@ export function CodeCamera({ onCode }: { onCode: (code: string) => void }) {
   return (
     <div className="space-y-2">
       <div className="relative overflow-hidden rounded-xl border border-border bg-black">
-        <video ref={video} muted playsInline aria-label="Imagem da câmera" className="aspect-video w-full object-cover" />
+        <video ref={video} muted playsInline aria-label={say('Imagem da câmera')} className="aspect-video w-full object-cover" />
         <span className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 bg-primary" aria-hidden />
       </div>
-      <p role="status" className="text-sm text-muted">{state === 'opening' ? 'Abrindo a câmera…' : barcodeCopy.aim}</p>
+      <p role="status" className="text-sm text-muted">{state === 'opening' ? say('Abrindo a câmera…') : barcodeCopy.aim}</p>
     </div>
   );
 }

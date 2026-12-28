@@ -1,6 +1,7 @@
 import { type InputHTMLAttributes, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Input, Progress } from '@x-nurse/ui';
+import { spokenTree } from './say';
 
 export type PasswordLabels = {
   show: string;
@@ -9,12 +10,12 @@ export type PasswordLabels = {
   levels: Record<'danger' | 'accent' | 'success', string>;
 };
 
-const portuguese: PasswordLabels = {
+const portuguese: PasswordLabels = spokenTree({
   show: 'Mostrar senha',
   hide: 'Ocultar senha',
   strength: 'Força da senha',
   levels: { danger: 'Fraca', accent: 'Boa', success: 'Forte' },
-};
+});
 
 /** Password field with a show/hide toggle, shared by the auth screens and the settings
  *  password form. */

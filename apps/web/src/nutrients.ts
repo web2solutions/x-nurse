@@ -1,4 +1,5 @@
 import { nutrientLabels } from './nutrient-labels';
+import { say } from './say';
 
 /**
  * How a stored nutrient is shown to the member (011/FR-001, 014/FR-008). The units follow the
@@ -19,15 +20,22 @@ function readableFallback(key: string): string {
 }
 
 export function nutrientName(key: string): string {
-  return key === 'fiber' ? 'Fibra' : nutrientLabels[key] ?? readableFallback(key);
+  return key === 'fiber' ? say('Fibra') : nutrientLabels[key] ?? readableFallback(key);
 }
 
 function unitOf(key: string): string {
   if (micrograms.has(key)) {
-    return 'µg';
+    return say('µg');
   }
   return minerals.has(key) || key.startsWith('vitamin') ? 'mg' : 'g';
 }
+
+/**
+ * The nutrients that the evolution sums. Vitamin A is absent there, because the catalog holds it
+ * in two units (XNU-187), so a chosen day leaves it out too.
+ */
+export const isSummed = (key: string): boolean => key === 'fiber' || minerals.has(key)
+  || key === 'selenium' || (key.startsWith('vitamin') && key !== 'vitaminA');
 
 export type SheetGroup = {
   title: string;
@@ -59,9 +67,9 @@ export function nutrientSheet(
   const vitamin = (key: string) => key.startsWith('vitamin');
   const mineral = (key: string) => minerals.has(key) || key === 'selenium';
   return [
-    group('Fibra e minerais', (key) => key === 'fiber' || mineral(key)),
-    group('Vitaminas', vitamin),
-    group('Aminoácidos', (key) => key !== 'fiber' && !vitamin(key) && !mineral(key)),
+    group(say('Fibra e minerais'), (key) => key === 'fiber' || mineral(key)),
+    group(say('Vitaminas'), vitamin),
+    group(say('Aminoácidos'), (key) => key !== 'fiber' && !vitamin(key) && !mineral(key)),
   ];
 }
 

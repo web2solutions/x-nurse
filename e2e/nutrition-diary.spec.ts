@@ -177,6 +177,7 @@ test('AC-003.1 a saved meal keeps its stored nutrients when the food changes lat
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await expect(page.getByTestId(`diary-entry-${entryId}`)).toContainText('100 kcal');
   const diary = await request.get(`${api}/v1/app/nutrition/diary`, {
     headers: bearer(a.token),
@@ -203,8 +204,10 @@ test('AC-004.1 protein totals exclude leucine, which shows as detail', async ({ 
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  await page.getByRole('tab', { name: 'Dia' }).click();
   await expect(page.getByTestId('nutrition-totals')).toContainText('Proteína 20,0 g');
   // 011/FR-001: secondary nutrients live behind the entry's disclosure.
+  await page.getByRole('tab', { name: 'Refeições' }).click();
   await page.getByTestId(`diary-open-${entryId}`).click();
   await expect(page.getByTestId(`diary-detail-${entryId}`)).toContainText('Leucina 2,0 g');
 });

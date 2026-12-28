@@ -5,6 +5,7 @@ import { plateOf } from './dish-data';
 import { DishStage } from './dish-stage';
 import { mealOf } from './meal-data';
 import { DishFacts } from './meal-profile';
+import { say } from '../../say';
 
 /** The chosen foods with their grams, for the sums of the whole meal. */
 export const portionsOf = (items: readonly BasketItem[]) => (
@@ -34,12 +35,12 @@ export function MealPanel({ items }: { items: readonly BasketItem[] }) {
       <div className="min-w-0 flex-1 space-y-2">
         {portions.length === 0 ? null : <DishFacts meal={mealOf(portions)} />}
         <p className="text-xs text-muted" aria-live="polite">
-          {portions.length === 0 ? 'O prato mostra o que você escolher.' : null}
-          {portions.length > 0 && up.length === 0 ? 'Toque em um alimento do prato.' : null}
+          {portions.length === 0 ? say('O prato mostra o que você escolher.') : null}
+          {portions.length > 0 && up.length === 0 ? say('Toque em um alimento do prato.') : null}
           {up.length === 0 ? null : (
             <>
               <span className="block text-sm font-semibold text-foreground">{chosen}</span>
-              {`${sum('calories', 0)} kcal · P ${sum('protein', 1)} g · C ${sum('carbohydrate', 1)} g · G ${sum('fat', 1)} g`}
+              {`${sum('calories', 0)}${say(' kcal · P ')}${sum('protein', 1)}${say(' g · C ')}${sum('carbohydrate', 1)}${say(' g · G ')}${sum('fat', 1)} g`}
             </>
           )}
         </p>

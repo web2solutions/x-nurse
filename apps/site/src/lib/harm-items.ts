@@ -88,6 +88,9 @@ export type HarmDomain = {
   only?: string[];
 };
 
+/** The domain with its items of every type, as the server reads it. */
+export type HarmCatalog = HarmDomain & { items: Product[] };
+
 /** Whether a record is about the use of this compound: its cycle carries the published name. */
 export const namesCompound = (
   { cycle }: Partial<Context>,

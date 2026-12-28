@@ -1,12 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import {
   DomainStage, PropArt, type Prop, type SceneSpec,
 } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
+import { useSiteSay } from '../site-locale-provider';
 import { isIn, type StackPlan } from '../../lib/stack-scenes';
 import { StageStep } from './stage-step';
 
@@ -19,6 +20,8 @@ export function TowerStage({
   linked?: boolean;
   className: string;
 }) {
+  const say = useSiteSay();
+
   const [at, setAt] = useState(0);
   const [time, setTime] = useState(1);
   const plan = plans[at];
@@ -30,7 +33,7 @@ export function TowerStage({
   }), [plan, time, color]);
   const spec = useMemo<SceneSpec>(() => ({ kind: 'domains', figures: [tower] }), [tower]);
   if (!plan) return null;
-  const unit = plan.span === 'week' ? 'Semana' : 'Dia';
+  const unit = plan.span === 'week' ? say('Semana') : say('Dia');
   const inside = plan.blocks.filter((block) => isIn(block, time));
   const title = (
     <Link href={plan.href} className="public-display flex items-center justify-center gap-3 text-center text-2xl leading-tight hover:text-[var(--domain)] sm:text-3xl">{plan.name}<ArrowRight className="size-6 shrink-0 text-[var(--domain)]" aria-hidden /></Link>
@@ -42,7 +45,7 @@ export function TowerStage({
           <p className="public-display pointer-events-none absolute inset-x-0 top-1/2 -z-10 -translate-y-1/2 select-none text-center text-[min(48vw,20rem)] leading-none text-[color-mix(in_srgb,var(--domain)_22%,transparent)]" aria-hidden>{time}</p>
           <DomainStage
             spec={spec}
-            label={`Torre de ${plan.name} com ${inside.length} blocos em 3D`}
+            label={`${say('Torre de')} ${plan.name} ${say('com')} ${inside.length} ${say('blocos em 3D')}`}
             selected={0}
             onPick={() => {}}
             className={className}
@@ -52,11 +55,11 @@ export function TowerStage({
         <div>
           {linked && plans.length === 1 ? title : null}
           {plans.length > 1 ? (
-            <StageStep at={at} count={plans.length} previous="Stack anterior" next="Próximo stack" onStep={(index) => { setAt(index); setTime(1); }}>
+            <StageStep at={at} count={plans.length} previous={say('Stack anterior')} next={say('Próximo stack')} onStep={(index) => { setAt(index); setTime(1); }}>
               {title}
             </StageStep>
           ) : null}
-          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Compostos">
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label={say('Compostos')}>
             {plan.blocks.map((block) => {
               const on = isIn(block, time);
               const label = (

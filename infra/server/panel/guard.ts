@@ -1,0 +1,93 @@
+import { isIP } from 'node:net';
+
+const table = 'xnurse_guard';
+export const guardFile = '/usr/local/lib/xnurse/guard.nft';
+/** Each time that an attacker returns it stays outside for longer (040/FR-011). */
+export const closedHours: readonly number[] = [1, 24, 168];
+
+export type Closed = {
+  network: string;
+  until: number | null;
+  /** The rule of this panel, or the name of the rule of fail2ban. */
+  by: string;
+};
+
+type Run = (command: readonly string[]) => Promise<{ code: number; text: string }>;
+
+/** An address or a /64, and nothing else: it goes into a rule of the firewall. */
+export const isNetwork = (value: unknown): value is string => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const [address = '', size, more] = value.split('/');
+  return more === undefined && ((size === undefined && isIP(address) === 4)
+    || (size === '64' && isIP(address) === 6));
+};
+
+/** `fail2ban-client banned`: a list of one rule and its addresses, in the form of Python. */
+export function readBanned(text: string): Closed[] {
+  return [...text.matchAll(/'([\w-]+)':\s*\[([^\]]*)\]/gu)].flatMap(([, by, list]) => (
+    [...list!.matchAll(/'([\da-f.:/]+)'/giu)].map(([, network]) => (
+      { network: network!, until: null, by: by! }))));
+}
+
+/**
+ * The firewall of the server (035/FR-003) has one more table, with the addresses that the rules of
+ * `origins.ts` close. nftables opens each again by itself when its time ends.
+ */
+export default class Guard {
+  readonly #run: Run;
+
+  constructor(run: Run) {
+    this.#run = run;
+  }
+
+  /** Makes the table when it is not there, and closes again who was closed. */
+  async prepare(closed: readonly Closed[], now: number): Promise<boolean> {
+    const found = await this.#run(['/usr/sbin/nft', 'list', 'table', 'inet', table]);
+    if (found.code === 0) {
+      return true;
+    }
+    const made = await this.#run(['/usr/sbin/nft', '-f', guardFile]);
+    await closed.reduce(async (former, { network, until }) => {
+      await former;
+      if (until !== null && until > now) {
+        await this.close(network, (until - now) / 1000);
+      }
+    }, Promise.resolve());
+    return made.code === 0;
+  }
+
+  /** Whether the rules of the server are in use. The unit of nftables only loads them once. */
+  async standing(): Promise<boolean> {
+    const { code } = await this.#run(['/usr/sbin/nft', 'list', 'chain', 'inet', 'xnurse', 'input']);
+    return code === 0;
+  }
+
+  async close(network: string, seconds: number): Promise<boolean> {
+    if (!isNetwork(network)) {
+      return false;
+    }
+    await this.#element('delete', network);
+    return this.#element('add', network, ` timeout ${Math.max(1, Math.round(seconds))}s`);
+  }
+
+  async open(network: string): Promise<void> {
+    if (isNetwork(network)) {
+      await this.#element('delete', network);
+      await this.#run(['/usr/bin/fail2ban-client', 'unban', network]);
+    }
+  }
+
+  async banned(): Promise<Closed[]> {
+    return readBanned((await this.#run(['/usr/bin/fail2ban-client', 'banned'])).text);
+  }
+
+  async #element(what: 'add' | 'delete', network: string, more = ''): Promise<boolean> {
+    const set = network.includes(':') ? 'closed6' : 'closed4';
+    const { code } = await this.#run([
+      '/usr/sbin/nft', what, 'element', 'inet', table, set, `{ ${network}${more} }`,
+    ]);
+    return code === 0;
+  }
+}

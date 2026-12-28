@@ -31,7 +31,7 @@ test('AC-060.1 AC-060.3 a day is recorded, kept sealed, and emptied', async ({ p
   test.setTimeout(120_000);
   const a = await member(request, 'checkin');
   await signInMemberUi(page, a.email);
-  await page.goto('/nutricao');
+  await page.goto('/nutricao?parte=dia');
   await page.getByTestId('check-in-open').click();
   await answer(page, 'hunger', 'Bastante');
   await answer(page, 'energy', 'Baixa');
@@ -79,7 +79,7 @@ test('AC-060.2 AC-060.4 a past day is recorded alone and shown in Evolução', a
   test.setTimeout(120_000);
   const a = await member(request, 'checkin-past');
   await signInMemberUi(page, a.email);
-  await page.goto('/nutricao');
+  await page.goto('/nutricao?parte=dia');
   const today = await page.getByTestId('day-pick').getAttribute('max') ?? '';
   const yesterday = shift(today, -1);
   await page.getByTestId('day-previous').click();
@@ -115,7 +115,7 @@ test('AC-061.1 AC-062.1 reminders start off, are kept, exported, and deleted', a
   test.setTimeout(120_000);
   const a = await member(request, 'reminders-ui');
   await signInMemberUi(page, a.email);
-  await page.goto('/nutricao');
+  await page.goto('/nutricao?parte=dia');
   await page.getByTestId('reminders-link').click();
   await expect(page).toHaveURL(/\/alertas#refeicoes-e-agua$/u);
   await expect(page.getByTestId('reminders-meals')).not.toBeChecked();

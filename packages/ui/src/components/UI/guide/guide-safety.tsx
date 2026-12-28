@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../../ui-locale';
+
 import { useId, useState, type ReactNode } from 'react';
 import { AlertTriangle, Ban, ShieldAlert } from 'lucide-react';
 
@@ -152,11 +154,12 @@ function FaceDeck({ title, items, tone, icon: Icon, testId, previous, next, art 
 }
 
 function Risks({ items }: { items: string[] }) {
+  const say = useUiSay();
   if (!items.length) return null;
   if (items.some((item) => item.length > 72)) {
-    return <FaceDeck title="Riscos descritos" items={items} tone="warning" icon={AlertTriangle} testId="risk-deck" previous="Risco anterior" next="Risco seguinte" art={(text) => <RiskArt text={text} />} />;
+    return <FaceDeck title={say("Riscos descritos")} items={items} tone="warning" icon={AlertTriangle} testId="risk-deck" previous={say("Risco anterior")} next={say("Risco seguinte")} art={(text) => <RiskArt text={text} />} />;
   }
-  return <Column title="Riscos descritos" items={items} tone="warning" icon={AlertTriangle} />;
+  return <Column title={say("Riscos descritos")} items={items} tone="warning" icon={AlertTriangle} />;
 }
 
 /**
@@ -164,6 +167,7 @@ function Risks({ items }: { items: string[] }) {
  * across lists are shown once, in the strictest list.
  */
 export function SafetyBoard({ contraindications, risks, interactions }: { contraindications: string[]; risks: string[]; interactions: string[] }) {
+  const say = useUiSay();
   const seen = new Set<string>();
   const keep = (list: string[]) => list.filter((item) => {
     const key = item.trim().toLowerCase();
@@ -175,9 +179,9 @@ export function SafetyBoard({ contraindications, risks, interactions }: { contra
   if (!lists.contraindications.length && !lists.risks.length && !lists.interactions.length) return null;
   return <div className="guide-fill-3 items-start" data-testid="safety-board">
     {lists.contraindications.some((item) => item.length > 72)
-      ? <FaceDeck title="Não usar quando" items={lists.contraindications} tone="danger" icon={Ban} testId="stop-deck" previous="Condição anterior" next="Condição seguinte" art={(text) => <StopArt text={text} />} />
-      : <Column title="Não usar quando" items={lists.contraindications} tone="danger" icon={Ban} />}
+      ? <FaceDeck title={say("Não usar quando")} items={lists.contraindications} tone="danger" icon={Ban} testId="stop-deck" previous={say("Condição anterior")} next={say("Condição seguinte")} art={(text) => <StopArt text={text} />} />
+      : <Column title={say("Não usar quando")} items={lists.contraindications} tone="danger" icon={Ban} />}
     <Risks items={lists.risks} />
-    <Column title="Não combinar sem orientação" items={lists.interactions} tone="info" icon={ShieldAlert} />
+    <Column title={say("Não combinar sem orientação")} items={lists.interactions} tone="info" icon={ShieldAlert} />
   </div>;
 }

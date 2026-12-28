@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import type { PlateFood } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import { PlateStage, type PlateItem } from '@x-nurse/ui/plate';
+import { DishPlate, EnergyRing, type Ring } from '@x-nurse/ui/dish';
 import { arrange } from './dish-data';
-import { DishPlate, EnergyRing, type Ring } from './dish-plate';
+import { say } from '../../say';
 
 /**
  * The dish in 3D: it turns with the finger, and a food that is touched rises (decision 0050).
@@ -39,7 +40,7 @@ export function DishStage({
       {ring === undefined ? null : <EnergyRing ring={ring} />}
       <PlateStage
         items={items}
-        label={foods.length === 0 ? 'Prato vazio' : `Prato com ${foods.map(({ foodName }) => foodName).join(', ')}`}
+        label={foods.length === 0 ? say('Prato vazio') : `${say('Prato com ')}${foods.map(({ foodName }) => foodName).join(', ')}`}
         selected={at < 0 ? null : at}
         {...(onChoose === undefined ? {} : {
           onPick: (index: number | null) => onChoose(index === null ? null : items[index]!.key),

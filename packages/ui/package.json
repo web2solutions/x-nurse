@@ -10,6 +10,7 @@
     "./appearance-native": "./src/components/UI/appearance.tsx",
     "./appearance.css": "./src/components/UI/appearance/styles.css",
     "./appearance": "./src/components/UI/appearance-control.tsx",
+    "./dish": "./src/dish.tsx",
     "./exercise-figure": "./src/components/UI/exercise-figure.tsx",
     "./guide": "./src/guide.tsx",
     "./plate": "./src/plate.tsx",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@x-nurse/contracts": "workspace:*",
+    "@x-nurse/i18n": "workspace:*",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "d3-scale": "^4.0.3",

@@ -55,6 +55,33 @@ test('024/AC-012.1 discovery is independent from actual browser execution', () =
   expect(existsSync(path.join(root, 'tools/e2e/.e2e-receipts/flow/main-2.json'))).toBe(false);
   expect(BrowserReporter.lane({ ...env, XNU_CI_JOB: 'e2e' })).toBe('legal');
   expect(BrowserReporter.lane({ ...env, XNU_CI_JOB: 'e2e-isolated', E2E_SUITE: 'guide-seed' })).toBe('guide-seed');
+  expect(BrowserReporter.lane({ ...env, XNU_CI_JOB: 'e2e-main (3)' })).toBe('main-2');
+});
+
+test('027/FR-004 an empty slice fails without masking diagnostics as rejected', async () => {
+  const { root } = fixture();
+  const reporter = new BrowserReporter();
+  reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [] });
+  const savedEnv = { ...process.env };
+  const savedWrite = process.stderr.write.bind(process.stderr);
+  let message = '';
+  process.stderr.write = ((chunk: string | Uint8Array) => {
+    message += String(chunk);
+    return true;
+  }) as typeof process.stderr.write;
+  try {
+    Object.assign(process.env, env, { XNU_BROWSER_EVIDENCE: '1', XNU_BROWSER_JUNIT: '1' });
+    const result = await reporter.onEnd({ startTime: new Date(), duration: 12, status: 'passed' });
+    expect(result.status).toBe('failed');
+    expect(message).toContain('No browser tests ran');
+    expect(message).not.toContain('diagnostics or evidence rejected');
+  } finally {
+    process.stderr.write = savedWrite;
+    ['XNU_BROWSER_EVIDENCE', 'XNU_BROWSER_JUNIT'].forEach((key) => {
+      if (savedEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedEnv[key];
+    });
+  }
 });
 
 test('024/AC-004.1 reporter preserves an interrupted run and rejects any write error', async () => {

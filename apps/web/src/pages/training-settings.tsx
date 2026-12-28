@@ -7,8 +7,9 @@ import {
 import { api } from '../api';
 import { kg, useToken } from './training-hooks';
 import { Chips, Stepper, TrainerNav } from './training/kit';
+import { say } from '../say';
 
-const barOptions = [0, 10, 15, 20].map((id) => ({ id, name: id === 0 ? 'Sem barra' : kg(id) }));
+const barOptions = [0, 10, 15, 20].map((id) => ({ id, name: id === 0 ? say('Sem barra') : kg(id) }));
 const stepOptions = [1, 1.25, 2.5, 5].map((id) => ({ id, name: kg(id) }));
 
 /** Training settings (007): bar and step, body-weight log, owner share, export, and erasure. */
@@ -83,21 +84,21 @@ export function TrainingSettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <TrainerNav />
       <PageHeader
-        title="Ajustes de treino"
-        description="Barra, incremento, peso corporal e privacidade dos seus dados de treino."
+        title={say('Ajustes de treino')}
+        description={say('Barra, incremento, peso corporal e privacidade dos seus dados de treino.')}
       />
 
       <Card>
-        <CardHeader><CardTitle>Barra e incremento</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Barra e incremento')}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-3">
             <div className="space-y-1">
-              <p className="text-sm font-medium">Peso da barra</p>
-              <Chips label="Peso da barra" testId="bar-kg" options={barOptions} value={barKg} onChange={setBarKg} />
+              <p className="text-sm font-medium">{say('Peso da barra')}</p>
+              <Chips label={say('Peso da barra')} testId="bar-kg" options={barOptions} value={barKg} onChange={setBarKg} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium">Incremento de carga</p>
-              <Chips label="Incremento de carga" testId="load-step" options={stepOptions} value={loadStepKg} onChange={setLoadStepKg} />
+              <p className="text-sm font-medium">{say('Incremento de carga')}</p>
+              <Chips label={say('Incremento de carga')} testId="load-step" options={stepOptions} value={loadStepKg} onChange={setLoadStepKg} />
             </div>
           </div>
           <Button
@@ -105,18 +106,18 @@ export function TrainingSettingsPage() {
             disabled={savePreferences.isPending}
             onClick={() => savePreferences.mutate()}
           >
-            Salvar ajustes
+            {say('Salvar ajustes')}
           </Button>
-          {savePreferences.isSuccess ? <p role="status" className="text-sm text-success">Ajustes salvos.</p> : null}
+          {savePreferences.isSuccess ? <p role="status" className="text-sm text-success">{say('Ajustes salvos.')}</p> : null}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Peso corporal</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Peso corporal')}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-end gap-2">
             <Button variant="ghost" size="sm" data-testid="weight-kg-minus1" onClick={() => setWeightKg(Math.max(20, Math.round(((weightKg ?? lastWeight) - 1) * 10) / 10))}>−1</Button>
-            <Stepper label="Peso de hoje" value={weightKg ?? lastWeight} step={0.1} min={20} max={300} format={kg} onChange={setWeightKg} testId="weight-kg" big />
+            <Stepper label={say('Peso de hoje')} value={weightKg ?? lastWeight} step={0.1} min={20} max={300} format={kg} onChange={setWeightKg} testId="weight-kg" big />
             <Button variant="ghost" size="sm" data-testid="weight-kg-plus1" onClick={() => setWeightKg(Math.min(300, Math.round(((weightKg ?? lastWeight) + 1) * 10) / 10))}>+1</Button>
           </div>
           <Button
@@ -124,17 +125,17 @@ export function TrainingSettingsPage() {
             disabled={saveWeight.isPending}
             onClick={() => saveWeight.mutate()}
           >
-            Registrar peso
+            {say('Registrar peso')}
           </Button>
-          {saveWeight.isSuccess ? <p role="status" className="text-sm text-success">Peso registrado.</p> : null}
+          {saveWeight.isSuccess ? <p role="status" className="text-sm text-success">{say('Peso registrado.')}</p> : null}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Compartilhamento com o grupo</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Compartilhamento com o grupo')}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-subtle">
-            Quando ativo, o responsável pelo grupo pode ver suas sessões de treino.
+            {say('Quando ativo, o responsável pelo grupo pode ver suas sessões de treino.')}
           </p>
           <Button
             variant="outline"
@@ -143,25 +144,25 @@ export function TrainingSettingsPage() {
             onClick={() => saveShare.mutate(!share.data?.shareWithOwner)}
           >
             {share.data?.shareWithOwner
-              ? 'Deixar de compartilhar'
-              : 'Compartilhar sessões'}
+              ? say('Deixar de compartilhar')
+              : say('Compartilhar sessões')}
           </Button>
           <p className="text-sm" data-testid="share-state">
-            Estado atual: {share.data?.shareWithOwner ? 'ativo' : 'desativado'}
+            {say('Estado atual:')} {share.data?.shareWithOwner ? 'ativo' : 'desativado'}
           </p>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Seus dados</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Seus dados')}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <Button variant="outline" data-testid="export-training" onClick={() => { void download(); }}>
-            <Download /> Exportar treinos (JSON)
+            <Download /> {say('Exportar treinos (JSON)')}
           </Button>
           {confirmDelete ? (
             <div className="space-y-2 rounded-lg border border-danger/40 p-3">
               <p className="text-sm">
-                Apagar rotinas, sessões, publicações e registros de peso? Esta ação não tem volta.
+                {say('Apagar rotinas, sessões, publicações e registros de peso? Esta ação não tem volta.')}
               </p>
               <div className="flex gap-2">
                 <Button
@@ -170,23 +171,23 @@ export function TrainingSettingsPage() {
                   disabled={erase.isPending}
                   onClick={() => erase.mutate()}
                 >
-                  <Trash2 /> Apagar tudo
+                  <Trash2 /> {say('Apagar tudo')}
                 </Button>
-                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancelar</Button>
+                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>{say('Cancelar')}</Button>
               </div>
             </div>
           ) : (
             <Button variant="ghost" data-testid="delete-training" onClick={() => setConfirmDelete(true)}>
-              <Trash2 /> Apagar meus dados de treino
+              <Trash2 /> {say('Apagar meus dados de treino')}
             </Button>
           )}
-          {erase.isSuccess ? <p role="status" className="text-sm text-success">Dados de treino apagados.</p> : null}
+          {erase.isSuccess ? <p role="status" className="text-sm text-success">{say('Dados de treino apagados.')}</p> : null}
         </CardContent>
       </Card>
 
       {preferences.data ? (
         <p className="text-xs text-subtle">
-          Barra atual {kg(preferences.data.barKg)} · incremento {kg(preferences.data.loadStepKg)}
+          {say('Barra atual')} {kg(preferences.data.barKg)} {say('· incremento')} {kg(preferences.data.loadStepKg)}
         </p>
       ) : null}
     </div>

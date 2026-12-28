@@ -1,5 +1,6 @@
 import { cn } from '@x-nurse/ui';
 import type { MeasureField } from './assessment-data';
+import { say } from '../../say';
 
 type Spot = { view: 'front' | 'back'; x: number; y: number; band?: number };
 
@@ -30,8 +31,11 @@ const half = 'M99 52 L111 54 L112 72 C122 80 140 80 147 94 C153 110 154 148 160 
  * The sites of the chosen method on a body, numbered like the fields beside it. The fields carry
  * the same numbers and the words, so the drawing is hidden from assistive technology.
  */
-export function BodyFigure({ fields, active }: {
-  fields: readonly MeasureField[]; active: MeasureField | null;
+export function BodyFigure({ fields, active, onPick }: {
+  fields: readonly MeasureField[];
+  active: MeasureField | null;
+  /** The pointer chooses a site here; the keyboard does it in the list beside the figure. */
+  onPick?: (field: MeasureField) => void;
 }) {
   const views = (['front', 'back'] as const)
     .filter((view) => view === 'front' || fields.some((field) => spots[field].view === view));
@@ -43,7 +47,7 @@ export function BodyFigure({ fields, active }: {
             <g className="fill-input">
               <ellipse cx="100" cy="32" rx="19" ry="24" />
               <path d={half} />
-              <path d={half} transform="matrix(-1 0 0 1 200 0)" />
+              <path d={half} transform={'matrix(-1 0 0 1 200 0)'} />
             </g>
             {fields.map((field, index) => {
               const spot = spots[field];
@@ -52,17 +56,17 @@ export function BodyFigure({ fields, active }: {
               }
               const lit = active === field;
               return (
-                <g key={field}>
+                <g key={field} className={cn(onPick && 'cursor-pointer')} onPointerUp={() => onPick?.(field)} data-testid={`figure-${field}`}>
                   {spot.band === undefined ? null : (
                     <ellipse cx={spot.x} cy={spot.y} rx={spot.band} ry={spot.band / 5} className={cn('fill-none', lit ? 'stroke-accent' : 'stroke-primary')} strokeWidth={lit ? 4 : 2.5} />
                   )}
                   <circle cx={spot.x + (spot.band === undefined ? 0 : spot.band + 12)} cy={spot.y} r="12" className={cn('stroke-background', lit ? 'fill-accent' : 'fill-primary')} strokeWidth="2" />
-                  <text x={spot.x + (spot.band === undefined ? 0 : spot.band + 12)} y={spot.y + 5} textAnchor="middle" className={cn('text-[15px] font-bold', lit ? 'fill-accent-foreground' : 'fill-primary-foreground')}>{index + 1}</text>
+                  <text x={spot.x + (spot.band === undefined ? 0 : spot.band + 12)} y={spot.y + 5} textAnchor={'middle'} className={cn('text-[15px] font-bold', lit ? 'fill-accent-foreground' : 'fill-primary-foreground')}>{index + 1}</text>
                 </g>
               );
             })}
           </svg>
-          <figcaption className="text-xs text-muted">{view === 'front' ? 'Frente' : 'Costas'}</figcaption>
+          <figcaption className="text-xs text-muted">{view === 'front' ? say('Frente') : say('Costas')}</figcaption>
         </figure>
       ))}
     </div>

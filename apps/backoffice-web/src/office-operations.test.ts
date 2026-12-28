@@ -4,9 +4,14 @@ import {
 import {
   act, createElement, useEffect, type ReactElement, type ReactNode,
 } from 'react';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import { join } from 'node:path';
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router';
 import { ApiClient } from '@x-nurse/contracts';
 import acceptWrite from '../../../tools/test-coverage/office-write';
+import PageStore from '../../site/src/lib/pages/page-store';
+import StaticPages from '../../site/src/lib/pages/static-pages';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -17,6 +22,7 @@ import { HealthRevealPanel } from './pages/health-reveal';
 import { NutritionAdminPage } from './pages/nutrition';
 import { JobsPage, RatesPage } from './pages/operations';
 import { ProfessionalsPage } from './pages/professionals';
+import { SitePagesPage } from './pages/site-pages';
 
 const api = new LiveCoverageApi();
 const client = new ApiClient('', (input, init) => fetch(input, init));
@@ -303,10 +309,17 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
 
   test('025/FR-015 invitation resend replaces the old professional link and revocation invalidates both', async () => {
     const email = 'invite-resend@example.test';
-    const link = () => {
-      const token = /senha#([\w-]+)/u.exec(api.latestMailText())?.[1];
-      if (!token) throw new Error('Invitation had no password link.');
-      return token;
+    const invitePassword = 'correct horse battery';
+    const entrarMail = () => {
+      const text = api.latestMailText();
+      if (!text.includes('/entrar')) throw new Error('Invitation had no customer sign-in link.');
+      return text;
+    };
+    const signUpInvited = async () => {
+      await client.signUp({ email, password: invitePassword, timeZone: 'UTC' });
+      const confirm = /confirmar#([\w-]+)/u.exec(api.latestMailText())?.[1];
+      if (!confirm) throw new Error('Invitation sign-up had no confirmation link.');
+      await client.confirm(confirm);
     };
     await visit('/profissionais', createElement(ProfessionalsPage), async (host) => {
       const form = control(host, id('professional-invite'));
@@ -316,24 +329,32 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await acceptWrite();
       await untilRemoved(form, 'button[type="submit"]:disabled');
       expect(field(form, 'input').value).toBe('');
-      const first = link();
+      const first = entrarMail();
       await enter(form, 'input', email);
       await press(form, 'Reenviar convite');
       await acceptWrite();
       await untilRemoved(form, 'button[type="submit"]:disabled');
-      const replacement = link();
-      expect(replacement).not.toBe(first);
-      const enroll = (token: string) => client.professionalSetPassword(token, 'correct horse battery');
-      await expect(enroll(first)).rejects.toMatchObject({ status: 400, code: 'invalid_token' });
+      const replacement = entrarMail();
+      expect(replacement).toContain('/entrar');
+      expect(replacement).not.toContain('/profissional/senha');
+      expect(first).toContain('/entrar');
+      await enter(form, 'input', email);
       await press(form, 'Revogar convite');
       await acceptWrite(true);
       await untilRemoved(form, 'button[type="submit"]:disabled');
-      await expect(enroll(replacement)).rejects.toMatchObject({ status: 400, code: 'invalid_token' });
+      await FrontEndCoverage.waitUntilSettled(host, act);
+      expect(host.querySelector('[role="alert"]')).toBeNull();
+      await signUpInvited();
+      const confirmation = api.latestMailText();
+      expect(confirmation).toContain('confirmar#');
+      const signed = await client.signIn({ email, password: invitePassword });
+      await expect(client.professionalMe(signed.accessToken))
+        .rejects.toMatchObject({ status: 404 });
       await enter(form, 'input', 'unregistered@example.test');
       await press(form, 'Reenviar convite');
       await acceptWrite();
       await waitText(host, /Esta conta não existe mais/u);
-      expect(link()).toBe(replacement);
+      expect(api.latestMailText()).toBe(confirmation);
     });
   });
 
@@ -343,9 +364,13 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       email, name: 'Elisa Prado', kind: 'nutritionist', country: 'BR', authority: 'CRN', registration: '99661',
     };
     await client.adminInviteProfessional(api.operatorToken, registration);
-    const setup = /senha#([\w-]+)/u.exec(api.latestMailText())?.[1];
-    if (!setup) throw new Error('Missing invitation.');
-    await client.professionalSetPassword(setup, 'correct horse battery');
+    expect(api.latestMailText()).toContain('/entrar');
+    await client.signUp({
+      email, password: 'correct horse battery', timeZone: 'UTC',
+    });
+    const setup = /confirmar#([\w-]+)/u.exec(api.latestMailText())?.[1];
+    if (!setup) throw new Error('Missing confirmation.');
+    await client.confirm(setup);
     const pending = await client.adminProfessionals(api.operatorToken, 'pending');
     const target = pending.find((one) => one.email === email);
     if (!target) throw new Error('Missing pending account.');
@@ -377,7 +402,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     });
   });
 
-  test('021/FR-021 clearing a second factor requires a reason and revokes the active session', async () => {
+  test('021/FR-020 professional review has no professional second factor', async () => {
     await visit('/profissionais', createElement(ProfessionalsPage), async (host) => {
       await choose(control(host, 'select:has(option[value="approved"])'), 'approved');
       await waitText(host, /nutri@example.test/u);
@@ -385,18 +410,12 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       if (!row) throw new Error('Missing approved registration.');
       await act(async () => row.click());
       const drawer = control(document.body, id('professional-detail'));
-      const label = 'Zerar segundo fator';
-      const reset = [...drawer.querySelectorAll('button')].find((item) => item.textContent === label);
-      expect(reset?.disabled).toBe(true);
-      await enter(drawer, 'textarea', 'Troca de aparelho confirmada pelo profissional.');
-      await press(drawer, label);
-      await acceptWrite(true);
-      await waitText(drawer, /Segundo fator zerado/u);
-      expect(drawer.textContent).not.toContain(label);
+      expect(drawer.textContent).not.toContain('Zerar segundo fator');
+      expect(drawer.textContent).not.toContain('Segundo fator');
       const rows = await client.adminProfessionals(api.operatorToken, 'approved');
       expect(rows.find((one) => one.email === api.professionalEmail)?.secondFactor).toBe(false);
-      await expect(client.professionalMe(api.professionalToken))
-        .rejects.toMatchObject({ status: 401 });
+      expect((await client.professionalMe(api.professionalToken)).email)
+        .toBe(api.professionalEmail);
     });
   });
 
@@ -757,6 +776,69 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     } finally {
       resume();
       globalThis.fetch = send;
+    }
+  });
+
+  test('039/AC-003.1 makes the pages of the site by hand and clears the cache', async () => {
+    const folder = await mkdtemp(join(os.tmpdir(), 'office-pages-'));
+    let broken = true;
+    const pages = new StaticPages({
+      store: new PageStore(folder),
+      retryMs: 3_600_000,
+      ask: async (address) => {
+        if (address === '/internal/addresses') {
+          const list = ['/', '/peptideos'].map((one) => ({ path: one, groups: ['catalog'], version: null }));
+          return Response.json({ pages: list, frame: 'one' });
+        }
+        return new Response(`page ${address}`, { status: broken && address === '/peptideos' ? 500 : 200 });
+      },
+    });
+    const audits = () => client.adminAudit(api.operatorToken, { action: 'catalog:write' });
+    const page = createElement(SitePagesPage);
+    try {
+      await visit('/site', page, async (host) => {
+        await waitText(host, /O site não respondeu/u);
+      });
+      await api.withSiteRefresh(async (tags) => {
+        await visit('/site', page, async (host) => {
+          await waitText(host, /monta cada página na hora/u);
+          expect(host.querySelector(id('site-state'))).toBeNull();
+          await press(host, 'Limpar o cache');
+          await waitText(host, /Cache limpo/u);
+          expect(tags.size).toBe(0);
+        });
+      });
+      await pages.start();
+      await api.withSiteRefresh(async (tags) => {
+        await visit('/site', page, async (host) => {
+          await waitText(host, /1 com falha/u);
+          expect(control(host, id('site-failures')).textContent).toContain('500');
+          await enter(host, 'input[list]', '/peptideos');
+          await press(host, 'Gerar página');
+          await waitText(host, /A página não pôde ser gerada/u);
+          await enter(host, 'input[list]', '/nenhuma');
+          await press(host, 'Gerar página');
+          await waitText(host, /Este endereço não tem página/u);
+          broken = false;
+          await press(host, 'Gerar de novo');
+          await waitText(host, /Página \/peptideos gerada/u);
+          await waitText(host, /Em dia/u);
+          expect(await readFile(join(folder, 'peptideos.html'), 'utf8')).toBe('page /peptideos');
+          expect(tags.has('catalog')).toBe(true);
+          await press(host, 'Gerar tudo');
+          const [asked] = [...document.querySelectorAll(dialog)];
+          await press(asked as HTMLElement, 'Gerar tudo');
+          await waitText(host, /Geração iniciada/u);
+          await staleSession(async () => {
+            await press(host, 'Limpar o cache');
+            await waitText(host, /Sua sessão terminou/u);
+          });
+        });
+      }, pages);
+      expect(JSON.stringify(await audits())).toContain('site-pages:/peptideos');
+    } finally {
+      pages.stop();
+      await rm(folder, { recursive: true, force: true });
     }
   });
 

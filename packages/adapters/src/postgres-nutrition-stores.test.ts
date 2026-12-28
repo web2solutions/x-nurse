@@ -134,6 +134,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
       duplicateName: false,
       glycemicCommunity: false,
       glycemicIndex: null,
+      aliases: [],
       diets: [],
     }]);
     // Two published versions of one value: only the food page shows them, each with its label.
@@ -731,6 +732,24 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await expect(shelf.avoided(memberB)).resolves.toEqual([]);
     await shelf.setAvoided(memberA, refs[0]!, false);
     await expect(shelf.avoided(memberA)).resolves.toEqual([]);
+    // 029/FR-030: the foods at home are one set for each account, written whole.
+    await shelf.setHomeFoods(memberA, refs);
+    await shelf.setHomeFoods(memberA, refs);
+    expect(await shelf.homeFoods(memberA)).toHaveLength(2);
+    expect(await shelf.homeFoods(memberA)).toEqual(expect.arrayContaining(refs));
+    await expect(shelf.homeFoods(memberB)).resolves.toEqual([]);
+    await shelf.setHomeFoods(memberB, [refs[0]!]);
+    await shelf.setHomeFoods(memberA, [refs[1]!]);
+    await expect(shelf.homeFoods(memberA)).resolves.toEqual([refs[1]!]);
+    // A set that cannot be written leaves the one before it.
+    await expect(shelf.setHomeFoods(memberA, [{ foodId: id('999'), ownFoodId: null }]))
+      .rejects.toThrow();
+    await expect(shelf.homeFoods(memberA)).resolves.toEqual([refs[1]!]);
+    await shelf.setHomeFoods(memberA, []);
+    await expect(shelf.homeFoods(memberA)).resolves.toEqual([]);
+    await expect(shelf.homeFoods(memberB)).resolves.toEqual([refs[0]!]);
+    await shelf.purge(memberB);
+    await expect(shelf.homeFoods(memberB)).resolves.toEqual([]);
     await database.query(`INSERT INTO food_source_ids (source_id, food_id)
       VALUES ('533908b1-393c-41c0-8343-2bca31928050', '${id('1')}') ON CONFLICT DO NOTHING`);
     const measure = {

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { MealSlot, PlanMealInput, PlateFood } from '@x-nurse/contracts';
 import { Button } from '@x-nurse/ui';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { dayText, shiftDay } from './amounts';
 import { mealNames, refusals } from './copy';
-import { DishPlate } from './dish-plate';
 import { mealTitle } from './plan-data';
 import { placeMeal } from './plan-write';
 import { usePlan, type Run } from './use-nutrition';
+import { say } from '../../say';
 
 type Portion = { foodId: string | null; ownFoodId: string | null; grams: number };
 
@@ -39,12 +40,12 @@ export function PlanPortion({
   });
   const { day, meal } = days.find(({ value }) => value === localDay)!;
   const closed = meal !== undefined && meal.outcome !== null;
-  const nameOf = (value: string) => (value === today ? 'Hoje' : dayText(value, { weekday: 'short', day: 'numeric' }).replace('.,', ''));
+  const nameOf = (value: string) => (value === today ? say('Hoje') : dayText(value, { weekday: 'short', day: 'numeric' }).replace('.,', ''));
   return (
     <section className="space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6" data-testid="recipe-plan">
-      <h2 className="text-xl font-semibold">{`${mealNames[slot]} de que dia?`}</h2>
+      <h2 className="text-xl font-semibold">{`${mealNames[slot]}${say(' de que dia?')}`}</h2>
       <fieldset>
-        <legend className="sr-only">Dia</legend>
+        <legend className="sr-only">{say('Dia')}</legend>
         <div className="grid grid-cols-4 gap-2 lg:grid-cols-7">
           {days.map(({ value, meal: there }) => {
             const chosen = value === localDay;
@@ -65,7 +66,7 @@ export function PlanPortion({
                       />
                     )}
                   <span className="line-clamp-2 text-xs text-muted">
-                    {there === undefined ? 'livre' : mealTitle(there)}
+                    {there === undefined ? say('livre') : mealTitle(there)}
                   </span>
                 </span>
               </label>
@@ -75,7 +76,7 @@ export function PlanPortion({
       </fieldset>
       {first.isError || last.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-          <p>Não foi possível abrir o plano destes dias.</p>
+          <p>{say('Não foi possível abrir o plano destes dias.')}</p>
           <Button
             size="sm"
             variant="outline"
@@ -83,7 +84,7 @@ export function PlanPortion({
               Promise.all([first.refetch(), last.refetch()]).catch(() => undefined);
             }}
           >
-            Tentar de novo
+            {say('Tentar de novo')}
           </Button>
         </div>
       ) : null}
@@ -103,11 +104,11 @@ export function PlanPortion({
             }).catch(() => undefined);
           }}
         >
-          {`Pôr no plano: ${nameOf(localDay).toLowerCase()}, ${mealNames[slot].toLowerCase()}`}
+          {`${say('Pôr no plano: ')}${nameOf(localDay).toLowerCase()}, ${mealNames[slot].toLowerCase()}`}
         </Button>
         {meal === undefined || closed ? null : (
           <p role="status" className="text-sm text-warning" data-testid="recipe-plan-replaces">
-            {`Entra no lugar de ${mealTitle(meal)}.`}
+            {`${say('Entra no lugar de ')}${mealTitle(meal)}.`}
           </p>
         )}
       </div>

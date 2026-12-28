@@ -137,6 +137,7 @@ test('AC-006.2 an edited factor stays when the profile activity changes', async 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-avaliacao').click();
+  await page.getByTestId('data-others').locator('summary').click();
   await choose(page.getByTestId('settings-activity'), 'active');
   await page.getByTestId('data-save').click();
   await expect(page.getByText('Dados salvos')).toBeVisible();
@@ -163,6 +164,7 @@ test('AC-006.3 a factor of 0 or 3 is refused and the activity enum keeps exactly
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-avaliacao').click();
+  await page.getByTestId('data-others').locator('summary').click();
   await page.getByTestId('settings-activity').click();
   const levels = page.getByRole('listbox').getByRole('option');
   await expect(levels).toHaveCount(5);
@@ -175,6 +177,7 @@ test('AC-006.3 a factor of 0 or 3 is refused and the activity enum keeps exactly
 
   const before = await request.get(`${api}/v1/app/nutrition/settings`, { headers: bearer(a.token) });
   const settings = await before.json() as { factor: number };
+  await page.getByTestId('target-fine').locator('summary').click();
   await page.getByTestId('settings-factor').fill('0');
   await page.getByTestId('target-save').click();
   const afterZero = await request.get(`${api}/v1/app/nutrition/settings`, { headers: bearer(a.token) });
@@ -250,7 +253,7 @@ test('AC-017.1 the target and the body fat screens label the numbers as calculat
   await expect(page.getByText('Ainda não foi aceita')).toHaveCount(0);
   await expect(page.getByText(/diagnóst/iu)).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.goto('/nutricao/avaliacao?parte=medidas');
   await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
   await expect(page.getByText('Não é orientação médica.')).toBeVisible();
   await expect(page.getByTestId('body-fat-us-navy')).toBeVisible();

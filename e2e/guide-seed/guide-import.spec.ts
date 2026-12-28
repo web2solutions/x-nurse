@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { api } from '../support';
-import { origins } from '../origins';
+import { origins, ptSite } from '../origins';
 
 // XNU-135 (006/FR-004, FR-005, NFR-005; AGENTS.md section 9): the peptide-guide seed end to
 // end. `bun run seed:guides`, the command of a release, imported seed/peptide-guide.json
@@ -44,7 +44,7 @@ test('the DSIP guide answers the public API with the source facts', async ({ req
 });
 
 test('the DSIP page renders the imported guide on the real site', async ({ page }) => {
-  await page.goto(`${origins.site}/peptideos/dsip`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/dsip`);
   await expect(page.getByRole('heading', { name: 'DSIP', exact: true })).toBeVisible();
   await expect(page.getByText('Indutor do sono delta').first()).toBeVisible();
   const summary = page.getByTestId('product-summary');
@@ -92,7 +92,7 @@ test('the corrected adamax and igf-des records publish the sequence mass (013/AC
   expect(igfBody.guide?.scalars.moleculeSource).toBeNull();
   expect(igfBody.guide?.texts.description.pt).toContain('A dose deste item não está no cadastro.');
 
-  await page.goto(`${origins.site}/peptideos/adamax`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/adamax`);
   await expect(page.getByRole('heading', { name: 'Adamax', exact: true })).toBeVisible();
   await expect(page.getByText('1046.25 g/mol').first()).toBeVisible();
   await expect(page.getByText('PubChem 3D')).toHaveCount(0);
@@ -108,7 +108,7 @@ test('the modified ss-31 chain stays published at its stored mass (013/AC-001.2,
   expect(body.guide?.scalars.aminoAcidSequence).toBe('H-D-Arg-Dmt-Lys-Phe-NH2');
   expect(body.guide?.scalars.molarMass).toBe(639.8);
 
-  await page.goto(`${origins.site}/peptideos/ss-31`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/ss-31`);
   await expect(page.getByRole('heading', { name: 'SS-31', exact: true })).toBeVisible();
   await expect(page.getByText('639.8 g/mol').first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'Sequência de aminoácidos em 3D' })).toBeVisible();

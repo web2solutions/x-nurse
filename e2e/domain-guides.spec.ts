@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import {
   expect, test as base, type APIRequestContext, type Page,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -62,9 +62,9 @@ const sideways = (page: Page) => page.evaluate(() => (
 
 /** Opens a page and waits until React answers on its stage; an earlier key press would be lost. */
 async function open(page: Page, path: string) {
-  await page.goto(`${site}${path}`);
+  await page.goto(ptSite(site, path));
   await expect.poll(() => stage(page).evaluate((node) => Object.keys(node)
-    .some((key) => key.startsWith('__reactProps')))).toBe(true);
+    .some((key) => key.startsWith('__reactProps'))), { timeout: 60_000 }).toBe(true);
 }
 
 /** The atoms and bonds of a structure; the API drops the line that names the source program. */
@@ -74,14 +74,16 @@ test('FR-009, AC-028.1 the hub opens every published domain and the peptide guid
   await open(page, '/guia');
   await expect(page.locator('footer').getByRole('link', { name: 'Guia', exact: true })).toBeVisible();
   await expect(page.getByTestId('domain-open')).toContainText('Peptídeos');
-  await page.getByTestId('domain-open').click();
-  await expect(page).toHaveURL(/\/guia\/peptideos$/u);
+  await Promise.all([
+    page.waitForURL(new RegExp(`${ptSite(site, '/guia/peptideos').replace(site, '')}$`, 'u'), { timeout: 60_000 }),
+    page.getByTestId('domain-open').click(),
+  ]);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gire. É um peptídeo.');
   const picker = page.getByRole('group', { name: 'Escolha um peptídeo' });
   await expect(picker.getByRole('button', { name: short.name })).toBeVisible();
   const xml = await (await page.request.get(`${site}/sitemap.xml`)).text();
-  expect(xml).toContain('/guia</loc>');
-  expect(xml).toContain('/guia/peptideos</loc>');
+  expect(xml).toContain(`${ptSite(site, '/guia').replace(site, '')}</loc>`);
+  expect(xml).toContain(`${ptSite(site, '/guia/peptideos').replace(site, '')}</loc>`);
 });
 
 test('AC-028.1 the chain answers to the keyboard and to the buttons with the published residues', async ({ page, short }) => {
@@ -129,8 +131,9 @@ test('AC-029.1 the list hangs its own results, opens one with Enter, and keeps i
   await page.keyboard.press('ArrowRight');
   await expect(curtain).toContainText(short.name);
   await expect(curtain).toContainText('3 aminoácidos');
+  await stage(page).focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`/peptideos/${short.slug}$`, 'u'));
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/peptideos/${short.slug}`).replace(site, '')}$`, 'u'), { timeout: 60_000 });
 });
 
 test('AC-029.2 a card draws the published structure, and the sequence when there is none', async ({ page, short, long }) => {
@@ -148,7 +151,7 @@ test('AC-029.2 a card draws the published structure, and the sequence when there
 });
 
 test('AC-030.1 the sheet opens with its sequence and the page starts at the top', async ({ page, long }) => {
-  await page.goto(`${site}/peptideos/${long.slug}`);
+  await page.goto(`${ptSite(site, '/peptideos')}/${long.slug}`);
   const opening = page.locator('[data-sheet-opening="peptide"]');
   await expect(opening.locator('[data-chain-viewer="9"]')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: long.name })).toBeVisible();
@@ -186,7 +189,7 @@ test('AC-028.4, AC-030.2 the pages show the notice and fit a narrow screen', asy
   const paths = ['/guia', '/guia/peptideos', '/peptideos', `/peptideos/${long.slug}`];
   for (let at = 0; at < paths.length; at += 1) {
     // eslint-disable-next-line no-await-in-loop -- one page, one address after another
-    await page.goto(`${site}${paths[at]}`);
+    await page.goto(ptSite(site, paths[at]!));
     // eslint-disable-next-line no-await-in-loop
     await expect(page.locator('footer')).toContainText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.');
     // eslint-disable-next-line no-await-in-loop

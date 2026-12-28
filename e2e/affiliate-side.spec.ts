@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { createOperator, operatorPassword, signUpCustomer } from './support';
 
 // 001/FR-037, 002/FR-020, AC-037.1 (XNU-157): the affiliate's own side on the real screens,
@@ -58,7 +58,7 @@ test('XNU-157 affiliate side: link, click, commission at sign-up, payout request
   // the sign-up through the link creates the pending commission with the account.
   const invited = await browser.newPage();
   // 005/FR-014: the site landing records the click and leads to the app's sign-up with the code.
-  await invited.goto(`${site}/convite/${code}`);
+  await invited.goto(ptSite(site, `/convite/${code}`));
   await expect(invited).toHaveURL(/\/criar-conta\?ref=.*/u);
   await expect(invited.getByTestId('referral-note')).toContainText(code);
   await invited.getByLabel('E-mail').fill(`e2e-${randomUUID()}@example.test`);

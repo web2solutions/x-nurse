@@ -9,27 +9,39 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 // eslint-disable-next-line import/no-relative-packages
 import TotpVerifier from '../../../packages/domain/src/totp.ts';
+import {
+  adviceOf, databaseProblems, nginxProblems, reasonOf, serverProblems, suggestionsOf,
+} from '../../../infra/server/panel/advice.ts';
 import Access, {
   codes, visitor, type Account, type Invite,
 } from '../../../infra/server/panel/access.ts';
 import {
   actionNames, commands, guardedActions, isAction,
 } from '../../../infra/server/panel/actions.ts';
-import { translate } from '../../../infra/server/panel/client/deploy.ts';
-import { appsOf, servicesOf } from '../../../infra/server/panel/client/overview.ts';
-import { databaseView, query, type Reading } from '../../../infra/server/panel/database.ts';
+import { translate } from '../../../infra/server/panel/client/release-words.ts';
+import { appsOf, servicesOf } from '../../../infra/server/panel/client/states.ts';
+import { cacheView, pagesView } from '../../../infra/server/panel/site.ts';
+import {
+  databaseView, query, readBackups, type Reading,
+} from '../../../infra/server/panel/database.ts';
 import Hub from '../../../infra/server/panel/hub.ts';
 import {
   coreUse, diskUse, memoryUse, processView, type Snapshot,
 } from '../../../infra/server/panel/metrics.ts';
 import { readStatus } from '../../../infra/server/panel/nginx.ts';
 import {
-  defaultsOf, fields as values, onlyValid, problemOf, render, siteNames,
+  defaultsOf, fields as values, onlyValid, problemOf, render, siteNames, topics,
 } from '../../../infra/server/panel/nginx-settings.ts';
 import Panel from '../../../infra/server/panel/panel.ts';
+import {
+  queriesView, shapeOf, statements, subjectOf,
+} from '../../../infra/server/panel/queries.ts';
 import { readLines, readSteps } from '../../../infra/server/panel/release.ts';
 import FileStore from '../../../infra/server/panel/store.ts';
-import TrafficLog from '../../../infra/server/panel/traffic.ts';
+import TrafficLog, { readRequest } from '../../../infra/server/panel/traffic.ts';
+import type {
+  NginxView, QueryView, Traffic,
+} from '../../../infra/server/panel/views.ts';
 
 const origin = 'https://painel.x-coach.app';
 const minute = 60_000;
@@ -248,15 +260,23 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
   const setup = () => {
     const around = door();
     const asked: string[] = [];
+    const orders: unknown[] = [];
     const logs: string[] = [];
     const panel = new Panel({
       origin,
       access: around.access,
       email: () => around.world.account?.email ?? '',
       drawing: (text) => `<svg>${text.length}</svg>`,
-      snapshot: async () => ({}) as Snapshot,
+      read: async () => ({ at: 1, changed: {} }),
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
-      configuration: async () => [{ name: 'nginx.conf', text: 'worker' }],
+      ask: async (ask) => ({ ok: true, value: ask.kind }),
+      tail: async (source, _stop, onLines) => { onLines([source]); },
+      data: async (target) => new Response(target, { headers: { 'content-type': 'text/plain' } }),
+      load: async (token, size) => {
+        orders.push([token, size]);
+        return token === 'right' ? { status: size === undefined ? 200 : 202, message: '', load: null }
+          : { status: 403, message: 'refused', load: null };
+      },
       file: (name) => `${name} {{mensagem}}|{{link}}{{email}}{{passo}}{{desenho}}`,
       log: (text) => { logs.push(text); },
     });
@@ -271,9 +291,28 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       body: new URLSearchParams({ email, senha: password, codigo: await around.code() }).toString(),
     });
     return {
-      ...around, panel, asked, logs, upgraded, call, signIn,
+      ...around, panel, asked, orders, logs, upgraded, call, signIn,
     };
   };
+
+  it('035/AC-017.17: takes an order of the CI without a session, and only with an identity', async () => {
+    const { call, orders, logs } = setup();
+    const send = (method: string, token?: string, body?: string) => call('/carga', {
+      method, body: body ?? null, headers: { 'x-real-ip': '203.0.113.9', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+    expect((await send('POST', undefined, '{}'))!.status).toBe(401);
+    expect((await send('DELETE', 'right'))!.status).toBe(405);
+    expect(orders).toEqual([]);
+    expect((await send('POST', 'right', '{"visitors":40}'))!.status).toBe(202);
+    expect((await send('POST', 'right', 'null'))!.status).toBe(202);
+    expect((await send('GET', 'right'))!.status).toBe(200);
+    expect((await send('GET', 'wrong'))!.status).toBe(403);
+    // What is no size never passes for a question about the state.
+    expect(orders).toEqual([['right', { visitors: 40 }], ['right', false], ['right', undefined], ['wrong', undefined]]);
+    expect(logs).toEqual([
+      '/carga 202 from 203.0.113.9', '/carga 202 from 203.0.113.9', '/carga refused from 203.0.113.9',
+    ]);
+  });
 
   it('shows only the door without a session, and the panel after it', async () => {
     const { call, signIn } = setup();
@@ -356,6 +395,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
 
   it('runs a named action, asks a new code to stop, and closes an ended session', async () => {
     const {
+      logs,
       world, code, enter, panel, asked,
     } = setup();
     const entry = await enter();
@@ -378,9 +418,34 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     expect(asked).toEqual(['reload-api', 'stop-api']);
     const results = sent.map((text) => (JSON.parse(text) as { ok: boolean }).ok);
     expect(results).toEqual([true, false, true]);
+    panel.websocket.open(socket);
+    await send({
+      type: 'ask',
+      id: 7,
+      ask: {
+        kind: 'log', source: 'api', find: 'Ana', level: 'all', before: null, around: null,
+      },
+    });
+    await send({ type: 'ask', id: 8, ask: { kind: 'drop' } });
+    await send({ type: 'ask', id: 9, ask: { kind: 'data' } });
+    await send({ type: 'tail', source: 'nginx' });
+    await send({ type: 'tail', source: '/etc/passwd' });
+    const told = sent.slice(-4).map((text) => JSON.parse(text) as { told?: { value?: string } });
+    expect(told).toEqual([
+      { type: 'told', id: 7, told: { ok: true, value: 'log' } },
+      { type: 'told', id: 8, told: { ok: false, message: 'O pedido não é válido.' } },
+      { type: 'told', id: 9, told: { ok: true, value: expect.stringMatching(/^\/dados\/[\da-f]{48}\/$/u) } },
+      { type: 'lines', source: 'nginx', lines: ['nginx'] },
+    ] as unknown as typeof told);
+    expect(logs.join()).not.toContain('Ana');
+    const frame = told[2]!.told!.value!;
+    const data = await panel.fetch(new Request(`${origin}${frame}api/tables`), { upgrade: () => false });
+    expect(await data!.text()).toBe('/dados/api/tables');
     world.now += 31 * minute;
     await send({ type: 'alive' });
     expect(closed).toEqual([4401]);
+    // The address of the data tool ends with the session (040/AC-008.2).
+    expect((await panel.fetch(new Request(`${origin}${frame}`), { upgrade: () => false }))!.status).toBe(404);
   });
 });
 
@@ -390,9 +455,10 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
       (guardedActions as readonly string[]).includes(name)))).toBe(true);
     expect(isAction('restart')).toBe(false);
     expect(isAction(undefined)).toBe(false);
-    actionNames.forEach((name) => commands[name].forEach(([program]) => {
-      expect(program).toStartWith('/');
-    }));
+    Object.values(commands).flat().forEach(([program]) => expect(program).toStartWith('/'));
+    // The rest is done by the agent itself, without a command of the system.
+    expect(actionNames.filter((name) => !(name in commands)))
+      .toEqual(['load-start', 'ci-start', 'origin-close', 'origin-open']);
     expect(commands['reload-site'][0]!.slice(-3)).toEqual([
       '/usr/local/lib/xnurse/instances.sh', 'reload', 'site',
     ]);
@@ -430,29 +496,42 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
     expect(coreUse([], [core(1, 1)])).toEqual([]);
   });
 
-  it('reads once for every page, and not at all without one', async () => {
-    let reads = 0;
-    const hub = new Hub(async () => { reads += 1; return {} as Snapshot; });
+  it('reads once for every page, sends only what changed, and nothing without a page (040/AC-001.3)', async () => {
+    const asked: string[][] = [];
+    let version = 1;
+    const hub = new Hub(async (follow, seen) => {
+      asked.push(follow);
+      return { at: 5, changed: seen.host === version ? {} : { host: { version, value: version } } };
+    });
     await Bun.sleep(20);
-    expect(reads).toBe(0);
-    const sent: string[] = [];
-    const pages = [1, 2].map(() => ({ send: (text: string) => { sent.push(text); } }));
-    pages.forEach((page) => hub.join(page));
+    expect(asked).toEqual([]);
+    const sent: unknown[] = [];
+    const pages = [1, 2].map(() => ({ send: (text: string) => { sent.push(JSON.parse(text)); } }));
+    pages.forEach((page) => hub.follow(page, ['host']));
     await Bun.sleep(20);
-    expect([reads, sent.length]).toEqual([1, 2]);
+    const state = { type: 'state', at: 5, topics: { host: 1 } };
+    expect([asked, sent]).toEqual([[['host']], [state, state]]);
+    await Bun.sleep(1100);
+    expect([asked.length, sent.length]).toEqual([2, 2]);
+    hub.follow(pages[0]!, []);
+    version = 2;
+    await Bun.sleep(1100);
+    expect(sent.slice(2)).toEqual([{ ...state, topics: { host: 2 } }]);
     pages.forEach((page) => hub.leave(page));
-    await Bun.sleep(2100);
-    const after = reads;
-    await Bun.sleep(2100);
-    expect(reads).toBe(after);
+    await Bun.sleep(1100);
+    const after = asked.length;
+    await Bun.sleep(1100);
+    expect(asked).toHaveLength(after);
   });
 
-  it('tells the pages that the server does not answer', async () => {
+  it('tells the pages once that the server does not answer', async () => {
     const hub = new Hub(async () => { throw new Error('no agent'); });
-    const page = { send: (text: string) => { expect(text).toBe('{"type":"unavailable"}'); hub.leave(page); } };
-    hub.join(page);
-    await Bun.sleep(20);
-    expect.assertions(1);
+    const sent: string[] = [];
+    const page = { send: (text: string) => { sent.push(text); } };
+    hub.follow(page, ['host']);
+    await Bun.sleep(1100);
+    hub.leave(page);
+    expect(sent).toEqual(['{"type":"unavailable"}']);
   });
 });
 
@@ -480,7 +559,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       });
     });
     expect(render(siteNames.api, file(siteNames.api), { 'api.burst': 90 }).match(/burst=90 /gu))
-      .toHaveLength(2);
+      .toHaveLength(4);
   });
 
   it('closes one name for maintenance, and never the panel', () => {
@@ -514,7 +593,16 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     log.add(text.slice(0, 90));
     log.add(`${text.slice(90)}not a line\n`);
     expect(log.of('x-coach.app', at)).toEqual({
-      requests: 4, limited: 1, refused: 1, failed: 1, bytes: 400, averageMs: 600, slowestMs: 2200,
+      requests: 4,
+      limited: 1,
+      entryLimited: 0,
+      tooLarge: 0,
+      late: 0,
+      refused: 1,
+      failed: 1,
+      bytes: 400,
+      averageMs: 600,
+      slowestMs: 2200,
     });
     expect(log.of('painel.x-coach.app', at)).toMatchObject({ requests: 1, slowestMs: 0 });
     expect(JSON.stringify([...Object.values(siteNames)].map((name) => log.of(name, at))))
@@ -581,6 +669,17 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(query).not.toMatch(/\bquery\b/u);
   });
 
+  it('lists the copies of the database, the newest first, and nothing else of the directory', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'xn-copies-'));
+    expect(await readBackups(path.join(directory, 'none'))).toEqual([]);
+    [['xnurse-20260101T000000Z.dump.age', 'a'], ['xnurse-20260102T000000Z.dump.age', 'bb'],
+      ['xnurse-20260102T000000Z.meta.age', 'ccc'], ['last-failure', '1']].forEach(([name, text]) => (
+      writeFileSync(path.join(directory, name!), text!)));
+    expect((await readBackups(directory)).map(({ bytes }) => bytes)).toEqual([2, 1]);
+    rmSync(directory, { recursive: true });
+    expect(commands.backup.at(-1)!.slice(-2)).toEqual(['start', 'xnurse-backup.service']);
+  });
+
   it('reads the results and the steps of a release, and puts them in Portuguese', () => {
     expect(readLines<{ a: number }>('{"a":1}\n{"a":\nnull\n7\n{"a":2}')).toEqual([{ a: 1 }, { a: 2 }]);
     expect(readSteps('{"MESSAGE":"the database is ready","__REALTIME_TIMESTAMP":"5000000"}\n{}'))
@@ -592,16 +691,31 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
 
   it('says of each app and service what the owner has to know', () => {
     const quiet = {
-      requests: 0, refused: 0, limited: 0, failed: 0, bytes: 0, averageMs: 0, slowestMs: 0,
+      requests: 0,
+      refused: 0,
+      limited: 0,
+      entryLimited: 0,
+      tooLarge: 0,
+      late: 0,
+      failed: 0,
+      bytes: 0,
+      averageMs: 0,
+      slowestMs: 0,
     };
     const now = Date.parse('2026-12-27T11:00:00Z');
     const world = (change: object = {}, published = true) => ({
       at: now,
+      uptime: {},
       host: {
-        cpuPercent: 3, perCore: [3], load: [0, 0, 0], memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 }, disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
+        bootedAt: now - minute,
+        cpuPercent: 3,
+        perCore: [3],
+        load: [0, 0, 0],
+        memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 },
+        disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
       },
       processes: ['api', 'api', 'site'].map((service) => ({ service, status: 'online' })),
-      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'mail', 'guard', 'firewall']
+      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'cache', 'mail', 'guard', 'firewall']
         .map((name) => [name, 'active'])),
       release: {
         current: 'a'.repeat(40), automatic: true, newest: { at: now, commit: null, state: 'current' }, running: null,
@@ -614,36 +728,259 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
         startedAt: now,
       },
       backup: { at: now, bytes: 1 },
+      backups: [{ at: now, bytes: 1 }],
       nginx: {
         status: { active: 1 },
         requestsPerSecond: 1,
         settings: {},
+        defaults: defaultsOf(file),
         pages: quiet,
         app: quiet,
         sites: Object.entries(siteNames).map(([key, name]) => ({
           key, name, published, certificateEnds: published ? now + minute : null, traffic: quiet,
         })),
       },
+      cache: {
+        usedBytes: 1, mostBytes: 128, entries: 3, hitPercent: 90, dropped: 0,
+      },
+      pages: {
+        complete: true, count: 560, running: null, endedAt: now, failures: [],
+      },
       jobs: { active: 9, failed: [] },
       mailWaiting: 0,
       ...change,
     }) as unknown as Snapshot;
-    const tones = (view: Snapshot) => [...appsOf(view), ...servicesOf(view)]
+    const tones = (view: Snapshot) => [...appsOf(view, view.at), ...servicesOf(view, view.at)]
       .filter(({ state }) => state[1] !== 'good').map(({ name, state }) => `${name}: ${state[0]}`);
     expect(tones(world())).toEqual([]);
-    expect(appsOf(world()).map(({ address }) => address)).toEqual([
+    expect(appsOf(world(), now).map(({ address }) => address)).toEqual([
       'https://x-coach.app/', 'https://x-coach.app/app/', 'https://api.x-coach.app/v1/health',
       'https://office.x-coach.app/', 'https://painel.x-coach.app/',
     ]);
-    const services = { ...world().services, api: 'inactive', mail: 'failed' };
-    expect(tones(world({ services }))).toEqual(['API: Parado', 'E-mail do servidor: Parado']);
-    expect(tones(world({ processes: [] }))).toEqual(['Site: Parado', 'API: Parado']);
-    expect(tones(world({}, false))).toHaveLength(4);
-    expect(appsOf(world({}, false)).slice(0, 4).every(({ open }) => !open)).toBe(true);
+    const down = { api: { up: false }, mail: { up: false } };
+    expect(tones(world({ uptime: down }))).toEqual(['API: Fora do ar', 'E-mail do servidor: Fora do ar']);
+    // Until everything was read once, the page says that it waits.
+    expect(tones(world({ uptime: undefined }))).toEqual([]);
+    // No address is on, the panel's own included.
+    expect(tones(world({}, false))).toHaveLength(5);
+    expect(appsOf(world({}, false), now).every(({ address }) => address === undefined)).toBe(true);
     expect(tones(world({ release: { ...world().release, current: null } }))[0])
       .toBe('Site: Sem versão instalada');
-    expect(tones(world({ database: null, backup: null, jobs: { active: 8, failed: ['device-alerts'] } })))
-      .toEqual(['PostgreSQL: Não responde', 'Cópia do banco: Sem cópia recente',
-        'Tarefas agendadas: 1 com falha']);
+    expect(tones(world({ backup: null, jobs: { active: 8, failed: ['device-alerts'] } })))
+      .toEqual(['Cópia do banco: Atrasada', 'Tarefas agendadas: 1 falhou']);
+    const failed = { ...world().pages, failures: [{ path: '/peptideos', reason: 'the page is empty' }] };
+    expect(tones(world({ pages: failed }))).toEqual(['Páginas do site: 1 falha']);
+    // A version from before the pages works as it did.
+    expect(tones(world({ pages: null }))).toEqual(['Páginas do site: Versão antiga']);
+  });
+
+  it('039/FR-001, FR-006 — reads the state of the pages and the counters of the cache', () => {
+    expect(cacheView('')).toBeNull();
+    expect(cacheView('# Server\r\nredis_version:7.0.15\r\nused_memory:1000\r\nmaxmemory:4000\r\n'
+      + 'keyspace_hits:3\r\nkeyspace_misses:1\r\nevicted_keys:2\r\ndb0:keys=7,expires=7,avg_ttl=1\r\n')).toEqual({
+      usedBytes: 1000, mostBytes: 4000, entries: 7, hitPercent: 75, dropped: 2,
+    });
+    expect(cacheView('redis_version:7.0.15\r\n')).toMatchObject({ entries: 0, hitPercent: null });
+    expect(pagesView('not json')).toBeNull();
+    expect(pagesView(JSON.stringify({
+      complete: true,
+      pages: 560,
+      running: { done: 1, total: 9, reason: 'daily' },
+      last: { finishedAt: '2026-12-27T11:00:00.000Z' },
+      failures: [{ path: '/a', reason: 'b' }],
+    }))).toEqual({
+      complete: true,
+      count: 560,
+      running: { done: 1, total: 9 },
+      endedAt: Date.parse('2026-12-27T11:00:00Z'),
+      failures: [{ path: '/a', reason: 'b' }],
+    });
+    expect(pagesView('{}')).toEqual({
+      complete: false, count: 0, running: null, endedAt: null, failures: [],
+    });
+  });
+});
+
+describe('slow statements and fields that explain themselves (035/AC-017.11, AC-017.12)', () => {
+  const measured: QueryView = {
+    id: '1', text: '', verb: 'Lê', tables: ['products'], calls: 10, meanMs: 300, maxMs: 900, totalMs: 3000, sharePercent: 10, rowsEach: 3, blocksEach: 10, diskPercent: 0, spills: false,
+  };
+
+  it('shows the shape of a statement, and never a value', () => {
+    const text = shapeOf("SELECT a1, 'it''s ana@example.test' -- Ana\n FROM \"exam2\" /* 77 */ WHERE x = $1 AND y > 12.5 AND z = 'cut");
+    expect(text).toBe('SELECT a1, ? FROM "exam2" WHERE x = $1 AND y > ? AND z = ?');
+    expect(shapeOf('x '.repeat(900)).length).toBeLessThanOrEqual(700);
+  });
+
+  it('says in words what a statement does and on which tables', () => {
+    expect(subjectOf('SELECT * FROM "public"."products" AS p LEFT JOIN "texts" ON ? WHERE EXTRACT(DAY FROM at) FOR UPDATE'))
+      .toEqual({ verb: 'Lê', tables: ['products', 'texts'] });
+    expect(subjectOf('WITH due AS (SELECT id FROM doses) SELECT * FROM due').tables).toEqual(['doses']);
+    expect(subjectOf('INSERT INTO "logs" (a) VALUES ($1) ON CONFLICT (a) DO UPDATE SET a = $1'))
+      .toEqual({ verb: 'Grava em', tables: ['logs'] });
+    expect(subjectOf('UPDATE "doses" SET a = $1')).toEqual({ verb: 'Altera', tables: ['doses'] });
+    expect(subjectOf('DELETE FROM doses')).toEqual({ verb: 'Apaga de', tables: ['doses'] });
+    expect(subjectOf('SELECT $1').tables).toEqual([]);
+  });
+
+  it('gives a cause and a repair for each way of being slow', () => {
+    const reason = (change: Partial<QueryView>) => reasonOf({ ...measured, ...change });
+    expect(reason({ spills: true }).text).toContain('usa o disco');
+    expect(reason({ blocksEach: 5000 })).toEqual({
+      text: 'Percorre 39 MB para usar 3 linhas.',
+      fix: 'Falta um índice em products nas colunas do filtro.',
+    });
+    expect(reason({ rowsEach: 5000, blocksEach: 1200 }).text).toContain('5.000 linhas');
+    expect(reason({ diskPercent: 40 }).text).toContain('vieram do disco');
+    expect(reason({}).text).toContain('Lê pouco');
+    expect(reason({ meanMs: 5, maxMs: 2000 }).text).toContain('uma vez levou 2,0 s');
+    expect(reason({ meanMs: 5, maxMs: 90, calls: 90_000 }).text).toContain('90.000 vezes');
+  });
+
+  it('counts only the statements of the product, and keeps every value out of the view', () => {
+    ['postgres', 'xnurse_owner', 'xnurse_backup'].forEach((role) => expect(statements).toContain(`'${role}'`));
+    const { slow } = queriesView({ since: 1, seen: 4, slow: [{ ...measured, text: "SELECT 'Ana' FROM people" }] });
+    expect(JSON.stringify(slow)).not.toContain('Ana');
+    expect(slow[0]).toMatchObject({ verb: 'Lê', tables: ['people'] });
+  });
+
+  const file = (name: string) => (
+    readFileSync(path.join(import.meta.dir, `../../../infra/server/files/nginx/${name}.conf`), 'utf8'));
+  const nginxWith = (change: Partial<Traffic>, key = 'site', active = 1) => {
+    const quiet = {
+      requests: 1000,
+      refused: 0,
+      limited: 0,
+      entryLimited: 0,
+      tooLarge: 0,
+      late: 0,
+      failed: 0,
+      bytes: 0,
+      averageMs: 1,
+      slowestMs: 5,
+    };
+    return {
+      status: {
+        active, reading: 0, writing: 0, waiting: 0,
+      },
+      requestsPerSecond: 1,
+      pages: quiet,
+      app: quiet,
+      settings: {},
+      defaults: defaultsOf(file),
+      sites: Object.entries(siteNames).map(([each, name]) => ({
+        key: each,
+        name,
+        published: true,
+        certificateEnds: null,
+        traffic: each === key ? { ...quiet, ...change } : quiet,
+      })),
+    } as NginxView;
+  };
+
+  it('explains every field, in a group, and suggests nothing without a measure', () => {
+    values.forEach(({ does }) => expect(does.length).toBeGreaterThan(30));
+    expect(topics.flatMap(([, keys]) => keys).sort()).toEqual(
+      values.map(({ key }) => key).filter((key) => key.startsWith('general.')).sort(),
+    );
+    expect(suggestionsOf(nginxWith({}))).toEqual([]);
+  });
+
+  it('suggests a value that the form accepts, and only for people', () => {
+    const suggested = (nginx: NginxView) => suggestionsOf(nginx)
+      .map(({ key, advice }) => [key, advice.suggest]);
+    expect(suggested(nginxWith({ limited: 5 }))).toEqual([['site.burst', 120]]);
+    expect(suggested(nginxWith({ limited: 900 }))).toEqual([]);
+    expect(adviceOf('site.burst', 60, nginxWith({ limited: 900 })).why).toContain('robô');
+    expect(suggested(nginxWith({ limited: 5, entryLimited: 5 }, 'api'))).toEqual([]);
+    expect(adviceOf('api.entry', 10, nginxWith({ limited: 5, entryLimited: 5 }, 'api')).use)
+      .toBe('5 tentativas barradas em 15 min.');
+    expect(suggested(nginxWith({ late: 2 }, 'api'))).toEqual([['general.answer', 90]]);
+    expect(suggested(nginxWith({}, 'site', 900))).toEqual([['general.server', 2000]]);
+    expect(adviceOf('site.burst', 1000, nginxWith({ limited: 5 })).suggest).toBeNull();
+    expect(adviceOf('site.burst', 700, nginxWith({ limited: 5 })).suggest).toBe(1000);
+  });
+
+  it('says first what needs the owner, and nothing when all is well', () => {
+    const now = Date.parse('2026-12-27T11:00:00Z');
+    const world = {
+      at: now,
+      services: { nginx: 'active', database: 'active', cache: 'active' },
+      cache: {
+        usedBytes: 1, mostBytes: 128, entries: 3, hitPercent: 90, dropped: 0,
+      },
+      pages: {
+        complete: true, count: 560, running: null, endedAt: now, failures: [],
+      },
+      host: {
+        cpuPercent: 1, perCore: [1, 1], load: [0, 0, 0], memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 }, disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
+      },
+      processes: [{ name: 'api', id: 0, status: 'online' }],
+      backup: { at: now, bytes: 1 },
+      nginx: nginxWith({}),
+      database: {
+        connections: {
+          active: 1, idle: 1, held: 0, most: 40,
+        },
+        blocked: 0,
+        longestSeconds: 0,
+        queries: { since: 0, seen: 1, slow: [] },
+      },
+    } as unknown as Snapshot;
+    const all = (view: Snapshot) => [
+      ...serverProblems(view), ...databaseProblems(view), ...nginxProblems(view),
+    ].map(({ text }) => text);
+    expect(all(world)).toEqual([]);
+    expect(all({
+      ...world,
+      backup: null,
+      nginx: nginxWith({ failed: 1 }, 'api'),
+      processes: world.processes.map((each) => ({ ...each, status: 'errored' })),
+      database: {
+        ...world.database!,
+        blocked: 1,
+        longestSeconds: 40,
+        queries: { since: 0, seen: 1, slow: [measured] },
+      },
+    })).toEqual([
+      'O processo api 0 não está no ar.', '1 sessão espera por outra gravação.', 'Uma consulta roda há 40 s.',
+      '1 consulta lenta', 'Ainda não há cópia do banco.',
+      'api.x-coach.app: 1 pedido falhou no serviço em 15 min.',
+    ]);
+    expect(all({
+      ...world,
+      nginx: { ...nginxWith({ failed: 9 }), settings: { 'site.maintenance': true } },
+    })).toEqual(['x-coach.app mostra a página de manutenção.']);
+    expect(all({ ...world, database: null, services: { cache: 'active' } })).toHaveLength(2);
+    expect(all({
+      ...world,
+      cache: null,
+      pages: { ...world.pages!, endedAt: now - 3 * 86_400_000, failures: [{ path: '/a', reason: 'b' }] },
+    })).toEqual([
+      'O Redis não responde.', '1 página do site não foi gerada: /a, b.',
+      'As páginas do site não são geradas há mais de dois dias.',
+    ]);
+    expect(all({ ...world, cache: { ...world.cache!, usedBytes: 127, dropped: 5 } }))
+      .toEqual(['O Redis está cheio e solta respostas antes da hora.']);
+  });
+
+  it('keeps the question about a session out of the narrow limit of the sign-in', () => {
+    const entry = (asked: string) => readRequest(
+      `203.0.113.9 [27/Dec/2026:11:02:00 +0000] api.x-coach.app "${asked}" 429 1 0.1`,
+    )?.entry;
+    expect(entry('GET /v1/app/auth/session')).toBe(false);
+    expect(entry('POST /v1/app/auth/sign-in')).toBe(true);
+    expect(entry('GET /v1/app/foods')).toBe(false);
+    expect(file(siteNames.api)).toContain('location = /v1/app/auth/session {');
+  });
+
+  it('refuses the names that only robots ask for, and none of the site', () => {
+    const [, source] = /location ~\* (\S+) \{/u.exec(file(siteNames.site))!;
+    const refused = new RegExp(source!, 'iu');
+    ['/.env', '/.git/HEAD', '/wp-admin/setup-config.php', '/dump.sql', '/backup.tar.gz', '/a/.ssh/id_rsa',
+      '/terraform.tfstate', '/docker-compose.yml'].forEach((name) => expect(refused.test(name)).toBe(true));
+    ['/', '/peptideos', '/_next/static/chunks/a.b.js', '/icon.svg', '/sitemap.xml', '/robots.txt',
+      '/manifest.webmanifest', '/guia/log', '/catalog-art/a.png'].forEach((name) => (
+      expect(refused.test(name)).toBe(false)));
   });
 });

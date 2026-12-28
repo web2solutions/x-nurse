@@ -66,10 +66,11 @@ export default defineConfig({
     },
     {
       ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack', ports.site),
-      url: `${origins.site}/calculadoras`,
+      url: `${origins.site}/v1/health`,
       reuseExistingServer: false,
-      // A cold Next compile on a busy machine can take more than two minutes.
-      timeout: 180_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 120_000,
     },
   ],
 });

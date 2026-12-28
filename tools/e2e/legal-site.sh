@@ -14,7 +14,11 @@ require_build() {
   test -d apps/site/.next/static
 }
 
-case "$XNU_CI_JOB" in
+ci_job="${XNU_CI_JOB:-}"
+case "$ci_job" in
+  *' ('*) ci_job="${ci_job%% \(*}" ;;
+esac
+case "$ci_job" in
   e2e-main)
     [[ "$XNU_CI_NODE_TOTAL" = 4 && "$XNU_CI_NODE_INDEX" =~ ^[0-3]$ ]] || exit 1
     mkdir -p "$folder"

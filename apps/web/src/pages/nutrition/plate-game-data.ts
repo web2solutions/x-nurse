@@ -1,6 +1,7 @@
 import type { DietPageView } from '@x-nurse/contracts';
 import { formatNumber } from '../../format';
 import type { Meal } from './meal-data';
+import { say } from '../../say';
 
 export type Tray = NonNullable<DietPageView['tray']>;
 export type TrayFood = Tray['foods'][number];
@@ -61,6 +62,31 @@ export type Goal = {
   readonly key: string; readonly text: string; readonly now: string; readonly met: boolean;
 };
 
+/** Why a food stays off the plate (029/FR-047). */
+export function refusalText(
+  name: string,
+  diet: string,
+  reason: TrayFood['leaveOutReason'],
+  category: string | null,
+): string {
+  if (reason === 'unclassified' || (reason === null && category === null)) {
+    return `${name} ${say('fica fora da dieta')} ${diet}. ${say('Sem classificação.')}`;
+  }
+  if (reason === 'food') {
+    return `${name} ${say('fica fora da dieta')} ${diet}.`;
+  }
+  if (category !== null) {
+    return `${name} ${say('fica fora da dieta')} ${diet}. ${category}.`;
+  }
+  return `${name} ${say('fica fora da dieta')} ${diet}.`;
+}
+
+/** The names of the foods, joined and cut at the plan's limit (029/FR-047). */
+export function plateName(names: readonly string[]): string {
+  const joined = names.join(', ');
+  return joined.length <= 200 ? joined : joined.slice(0, 200);
+}
+
 /** What the plate still needs. The energy left today is a ceiling only when a meal fits in it. */
 export function goalsOf(
   meal: Meal,
@@ -72,21 +98,21 @@ export function goalsOf(
   return [
     {
       key: 'foods',
-      text: `${leastFoods} alimentos ou mais`,
+      text: `${leastFoods}${say(' alimentos ou mais')}`,
       now: String(meal.foods),
       met: meal.foods >= leastFoods,
     },
     {
       key: 'energy',
       text: most === null
-        ? `${leastEnergy} kcal ou mais`
-        : `De ${leastEnergy} a ${formatNumber(most, 0)} kcal, o que falta hoje`,
+        ? `${leastEnergy}${say(' kcal ou mais')}`
+        : `${say('De ')}${leastEnergy}${say(' a ')}${formatNumber(most, 0)}${say(' kcal, o que falta hoje')}`,
       now: `${formatNumber(calories, 0)} kcal`,
       met: calories >= leastEnergy && (most === null || calories <= most),
     },
     ...maxCarbohydrate === null ? [] : [{
       key: 'carbohydrate',
-      text: `Até ${maxCarbohydrate} g de carboidrato`,
+      text: `${say('Até ')}${maxCarbohydrate}${say(' g de carboidrato')}`,
       now: `${formatNumber(carbohydrate)} g`,
       met: meal.foods > 0 && carbohydrate <= maxCarbohydrate,
     }],

@@ -1,11 +1,18 @@
 import type {
   Category, Product, PublicFoodSummary, StackSummary,
 } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
 import {
-  categoryName, localText, productHref, sectionOf,
+  categoryName, localText, productHref, publicProductHref, sectionOf,
 } from './catalog';
 import { routeLabel } from './catalog-query';
 import type { SiteTerm } from './editorial';
+import SiteLocale from './site-locale';
+import { siteSay } from './site-say';
+
+const publicHref = (path: string, locale?: Locale): string => (
+  locale ? SiteLocale.publicPath(locale, path) : path
+);
 
 /** Public kinds a person can search. Pages and glossary sit beside the catalogs. */
 export const searchKinds = [
@@ -78,13 +85,14 @@ export function searchKind(value: string | undefined): SearchKind | '' {
 }
 
 /** The search address for a query and an optional kind. */
-export function searchHref(query: string, kind: SearchKind | '' = ''): string {
+export function searchHref(query: string, kind: SearchKind | '' = '', locale?: Locale): string {
   const params = new URLSearchParams();
   const q = query.trim();
   if (q) params.set('q', q);
   if (kind) params.set('tipo', kind);
   const search = params.toString();
-  return search ? `/busca?${search}` : '/busca';
+  const base = publicHref('/busca', locale);
+  return search ? `${base}?${search}` : base;
 }
 
 const pages: SearchRecord[] = [
@@ -126,13 +134,17 @@ const pages: SearchRecord[] = [
   },
 ];
 
-function productRecord(product: Product, categories: Category[]): SearchRecord | null {
+function productRecord(
+  product: Product,
+  categories: Category[],
+  locale?: Locale,
+): SearchRecord | null {
   if (!sectionOf(product.type)) return null;
   // Every type sectionOf lists is a SearchKind; types without a public section (blend, while
   // it has no catalog page) returned above.
   const kind = product.type as SearchKind;
-  const named = product.categoryId ? categoryName(categories, product.categoryId) : '';
-  const category = named === 'Não consta no guia' ? '' : named;
+  const named = product.categoryId ? categoryName(categories, product.categoryId, locale ?? 'pt') : '';
+  const category = named === 'Não consta no guia' || named === 'Not in the guide' ? '' : named;
   const summary = localText(product.texts, 'summary');
   const route = routeLabel(product.facts.primaryRoute);
   const grade = product.facts.evidenceGrade;
@@ -161,14 +173,14 @@ function productRecord(product: Product, categories: Category[]): SearchRecord |
     id: `${product.type}:${product.slug}`,
     kind,
     title: product.name,
-    href: productHref(product),
+    href: locale ? publicProductHref(locale, product) : productHref(product),
     hint,
     snippet: clip(summary, 180),
     keywords: fold(clip(extras, 700)),
   };
 }
 
-function stackRecord(stack: StackSummary): SearchRecord {
+function stackRecord(stack: StackSummary, locale?: Locale): SearchRecord {
   const span = stack.weekFrom != null && stack.weekTo != null
     ? `${stack.weekFrom}–${stack.weekTo}`
     : '';
@@ -176,21 +188,21 @@ function stackRecord(stack: StackSummary): SearchRecord {
     id: `stack:${stack.slug}`,
     kind: 'stack',
     title: stack.name,
-    href: `/stacks/${stack.slug}`,
+    href: publicHref(`/stacks/${stack.slug}`, locale),
     hint: ['Stack', ...stack.categories, span].filter(Boolean).join(' · '),
     snippet: clip(stack.summary, 180),
     keywords: fold([stack.summary, stack.risk, ...stack.categories].filter(Boolean).join(' ')),
   };
 }
 
-function foodRecord(food: PublicFoodSummary): SearchRecord | null {
+function foodRecord(food: PublicFoodSummary, locale?: Locale): SearchRecord | null {
   const title = food.namePt ?? food.nameEn ?? '';
   if (!title) return null;
   return {
     id: `food:${food.id}`,
     kind: 'food',
     title,
-    href: `/alimentos/${encodeURIComponent(food.id)}`,
+    href: publicHref(`/alimentos/${encodeURIComponent(food.id)}`, locale),
     hint: `Alimento · ${food.category}`,
     snippet: 'Composição descrita por 100 g.',
     keywords: fold([food.namePt, food.nameEn, food.category].flatMap((part) => (
@@ -199,12 +211,12 @@ function foodRecord(food: PublicFoodSummary): SearchRecord | null {
   };
 }
 
-function termRecord(term: SiteTerm): SearchRecord {
+function termRecord(term: SiteTerm, locale?: Locale): SearchRecord {
   return {
     id: `glossario:${term.id}`,
     kind: 'glossario',
     title: term.term,
-    href: `/glossario#${term.id}`,
+    href: `${publicHref('/glossario', locale)}#${term.id}`,
     hint: 'Glossário',
     snippet: clip(term.text, 180),
     keywords: term.haystack,
@@ -220,29 +232,49 @@ export function buildSearchIndex(source: {
   foods?: PublicFoodSummary[];
   /** False while no guide article is published (005/FR-002): /guia stays out of the results. */
   guide?: boolean;
+  locale?: Locale;
 }): SearchRecord[] {
+  const { locale } = source;
   return [
     ...source.products.flatMap((product) => {
-      const record = productRecord(product, source.categories);
+      const record = productRecord(product, source.categories, locale);
       return record ? [record] : [];
     }),
     ...(source.foods ?? []).flatMap((food) => {
-      const record = foodRecord(food);
+      const record = foodRecord(food, locale);
       return record ? [record] : [];
     }),
-    ...source.stacks.map(stackRecord),
-    ...source.terms.map(termRecord),
-    ...pages.filter((page) => page.id !== 'pagina:guia' || source.guide !== false),
+    ...source.stacks.map((stack) => stackRecord(stack, locale)),
+    ...source.terms.map((term) => termRecord(term, locale)),
+    ...pages
+      .filter((page) => page.id !== 'pagina:guia' || source.guide !== false)
+      .map((page) => ({ ...page, href: publicHref(page.href, locale) })),
   ];
 }
 
-/** Nav entries for kinds that actually have a published row, in catalog order. */
+const countLabel = (kind: SearchKind, total: number, locale: Locale): string => {
+  if (kind === 'stack') {
+    return total === 1 ? siteSay(locale, '1 combinação') : `${total} ${siteSay(locale, 'combinações')}`;
+  }
+  return total === 1 ? siteSay(locale, '1 ficha') : `${total} ${siteSay(locale, 'fichas')}`;
+};
+
+/**
+ * Nav entries for kinds that actually have a published row, in catalog order, with their count.
+ * Without a language, the entries carry the paths of the file system and the source words.
+ */
 export function catalogsFromRecords(
   records: SearchRecord[],
-): Array<{ href: string; label: string }> {
-  return kindOrder
-    .filter((item) => records.some((record) => record.kind === item.kind))
-    .map(({ href, label }) => ({ href, label }));
+  locale?: Locale,
+): Array<{ href: string; label: string; count: string }> {
+  return kindOrder.flatMap(({ kind, href, label }) => {
+    const total = records.filter((record) => record.kind === kind).length;
+    return total === 0 ? [] : [{
+      href: publicHref(href, locale),
+      label: siteSay(locale ?? 'pt', label),
+      count: countLabel(kind, total, locale ?? 'pt'),
+    }];
+  });
 }
 
 const haystackOf = (record: SearchRecord): string => (

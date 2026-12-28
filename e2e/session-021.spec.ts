@@ -2,20 +2,28 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Browser, type Page,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import {
-  accountId, api, bearer, db, holdRecipeCatalog, inviteProfessional, member, newEmail,
-  resetAttempts, seedFood, signInMemberUi, site,
+  accountId, api, bearer, db, holdRecipeCatalog, member, newEmail,
+  recipeCatalogLockTimeout, readyProfessional,
+  seedFood, signInMemberUi, signInProfessionalUi, site,
 } from './nutrition-support';
-import { lastLink, publishProduct } from './support';
-import { totp } from './training-support';
+import { publishProduct } from './support';
 
 const glance = { width: 1280, height: 800 };
 
 test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
   // The wait for the suite of the diet catalog is part of this time.
   test.setTimeout(600_000);
-  const releaseCatalog = await holdRecipeCatalog();
+  const lockWait = recipeCatalogLockTimeout(test.info());
+  let releaseCatalog: (() => Promise<void>) | undefined;
+  try {
+    releaseCatalog = await holdRecipeCatalog(lockWait.signal);
+  } catch (error) {
+    lockWait.cancel();
+    throw error;
+  }
+  lockWait.cancel();
   const client = await db();
   let foodId = '';
   let meatId = '';
@@ -31,6 +39,15 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await client.query(
       `DELETE FROM catalog_recipes
        WHERE slug LIKE 'sessao-%'`,
+    );
+    await client.query(
+      `DELETE FROM diary_entries
+       WHERE food_id IN (
+         SELECT id FROM foods
+         WHERE name_pt IN ('Grão da sessão', 'Carne da sessão')
+            OR name_pt LIKE 'Grão da sessão %'
+            OR name_pt LIKE 'Carne da sessão %'
+       )`,
     );
     await client.query(
       `DELETE FROM foods
@@ -110,7 +127,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   }
   try {
     await page.setViewportSize(glance);
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('[data-food-control="Grupo"]')).toBeVisible();
     const strip = page.locator('[data-food-control="Grupo"]');
@@ -138,7 +155,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(
       page.locator('[data-food-control="Dieta"]').getByRole('link', { name: /Cetogênica/ }),
     ).toBeVisible();
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Carnes')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Carnes')}`);
     const meatOnList = await page.locator('[data-design="food-card"] h3').first().textContent();
     expect(meatOnList).toBeTruthy();
     const items = page.locator('[data-food-strip="itens"]');
@@ -187,7 +204,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(shownLinks.first()).toHaveText(firstShown ?? '');
     await assertShownReadable();
     await page.setViewportSize(glance);
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await page.getByRole('link', { name: 'Mais proteína' }).click();
     const cards = page.locator('[data-design="food-card"]');
     await expect(cards.first()).toBeVisible();
@@ -202,16 +219,17 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         .filter({ hasText: grainName })
         .getByTestId('food-glycemic'),
     ).toHaveCount(0);
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent(grainName)}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(grainName)}`);
+    await expect(page.locator('[data-design="food-card"]')).toHaveCount(1);
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
-    await page.goto(`${site}/alimentos?dieta=cetogenica`);
+    await page.goto(`${ptSite(site, '/alimentos')}?dieta=cetogenica`);
     await expect(
-      page.locator('[data-design="food-card"]').getByText(meatName),
+      page.locator('[data-design="food-card"]').getByText(meatName, { exact: true }),
     ).toBeVisible();
     await expect(
       page.locator('[data-design="food-card"]').getByText(grainName),
     ).toHaveCount(0);
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     const opening = page.locator('[data-list-opening="food"]');
     const openingBox = await opening.boundingBox();
@@ -222,7 +240,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(openingBox!.y).toBeGreaterThanOrEqual((headerAfter!.y + headerAfter!.height) - 1);
     expect(openingBox!.y + openingBox!.height).toBeLessThanOrEqual(glance.height + 1);
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await expect(page.getByRole('navigation', { name: 'Principal' })).not.toContainText('Insumos');
     await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
 
@@ -230,12 +248,12 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     supply = await publishProduct(request, {
       sealedShelfDays: null, reconstitutedShelfDays: null,
     }, 'supply');
-    const redirected = await page.goto(`${site}/insumos`);
-    expect(redirected?.url()).toContain('/controle-de-danos');
+    const redirected = await page.goto(`${site}/pt/insumos`);
+    expect(redirected?.url()).toContain('/pt/harm-control');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/controle de danos$/iu);
-    const compared = await page.goto(`${site}/insumos/comparar/a-vs-b`);
-    expect(compared?.url()).toContain('/controle-de-danos/comparar/a-vs-b');
-    await page.goto(`${site}/controle-de-danos`);
+    const compared = await page.goto(`${site}/pt/insumos/comparar/a-vs-b`);
+    expect(compared?.url()).toContain('/pt/harm-control/compare/a-vs-b');
+    await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     await expect(page.getByRole('link', { name: 'Atendimento' })).toHaveCount(0);
 
     steroid = await publishProduct(request, {
@@ -252,11 +270,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     } finally {
       await marks.end();
     }
-    await page.goto(`${site}/controle-de-danos`);
+    await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     // 023/AC-007.1 (XNU-312): a marked steroid stays on its own list.
     await expect(page.locator('[data-list-opening="supply"]')).toBeVisible();
     await expect(page.getByRole('link', { name: steroid.name })).toHaveCount(0);
-    await page.goto(`${site}/esteroides`);
+    await page.goto(`${ptSite(site, '/esteroides')}`);
     await expect(page.getByRole('link', { name: steroid.name })).toBeVisible();
 
     const professional = await member(request, 'prof');
@@ -292,63 +310,33 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         'DELETE FROM catalog_recipes WHERE id = ANY($1::uuid[])',
         [[recipeId, ketoRecipe]],
       );
+      const gone = [foodId, meatId, ...extraMeatIds].filter(Boolean);
+      await cleanup.query('DELETE FROM diary_entries WHERE food_id = ANY($1::uuid[])', [gone]);
       await cleanup.query(
         'DELETE FROM foods WHERE id = ANY($1::uuid[])',
-        [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
+        [gone],
       );
     } finally {
-      await releaseCatalog();
+      await releaseCatalog?.();
       await cleanup.end();
     }
   }
 });
-
-const professionalPassword = 'outra frase longa e segura';
 
 async function approvedProfessional(
   page: Page,
   request: APIRequestContext,
 ): Promise<{ token: string; email: string }> {
   const email = newEmail('pro');
-  await test.step('Invite the professional', () => inviteProfessional(request, email, 'Clara Lima'));
-  await page.goto(await lastLink(request, email, 'profissional/senha'));
-  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
-  await page.getByRole('button', { name: 'Save password' }).click();
-  await expect(page.getByText('Password saved')).toBeVisible();
-  await test.step('Approve the invited professional', async () => {
-    const client = await db();
-    try {
-      await resetAttempts(client);
-      const approved = await client.query(
-        "UPDATE professional_accounts SET status = 'approved' WHERE email = $1",
-        [email],
-      );
-      expect(approved.rowCount).toBe(1);
-    } finally {
-      await client.end();
-    }
-  });
-  await page.goto('/profissional/entrar');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('heading', { name: 'Set up two-step verification' })).toBeVisible();
-  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
-  await page.getByLabel('6-digit code').fill(totp(secret));
-  const answer = page.waitForResponse((one) => one.url().endsWith('/v1/professional/auth/enroll'));
-  await page.getByRole('button', { name: 'Verify' }).click();
-  const { token } = await (await answer).json() as { token: string };
+  const token = await test.step(
+    'Invite, sign up, and approve the professional customer',
+    () => readyProfessional(request, email, 'Clara Lima'),
+  );
+  await signInProfessionalUi(page, email);
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.goto('/pacientes');
   await expect(page.getByTestId('professional-status')).toHaveText('Approved');
-  const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
-  await expect.poll(async () => {
-    const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
-    const { messages } = await search.json() as { messages: { ID: string }[] };
-    const texts = await Promise.all(messages.map(async (message) => {
-      const body = await request.get(`${mailpit}/api/v1/message/${message.ID}`);
-      return (await body.json() as { Text: string }).Text;
-    }));
-    return texts.some((text) => text.includes('O segundo fator da sua conta x-nurse foi ativado'));
-  }).toBe(true);
   return { token, email };
 }
 
@@ -679,9 +667,9 @@ test('021 ended or expired access stops the next attendance read (AC-025.1, AC-0
   await signInMemberUi(page, opened.patientEmail);
   await page.goto('/nutricao/acessos');
   const card = page.getByTestId(`grant-${opened.grantId}`);
-  await card.getByRole('button', { name: 'End access' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'End access' }).click();
-  await expect(page.getByTestId('grant-notice')).toHaveText('Access ended.');
+  await card.getByRole('button', { name: 'Encerrar acesso' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Encerrar acesso' }).click();
+  await expect(page.getByTestId('grant-notice')).toHaveText('Acesso encerrado.');
   await expect(opened.professionalPage.getByTestId('access-gone')).toBeVisible({ timeout: 15_000 });
   expect((await request.get(`${api}/v1/professional/attendances/${opened.attendanceId}`, {
     headers: bearer(opened.token),
@@ -717,6 +705,9 @@ test('023/FR-014 a call outlives a failed poll and leaves none behind (XNU-437)'
       );
     });
     await home.click();
+    await expect(professionalPage).toHaveURL(/\/profissional$/u);
+    await professionalPage.getByRole('navigation', { name: /^(Principal|Main)$/u }).getByRole('link', { name: 'Patients' }).click();
+    await expect(professionalPage).toHaveURL(/\/pacientes$/u);
     await professionalPage.getByTestId(`person-${opened.grantId}`).click();
     await professionalPage.getByRole('button', { name: 'Start attendance' }).click();
     await expect(professionalPage.getByText(/Patient address:/u)).toBeVisible();
@@ -758,6 +749,9 @@ test('023/FR-014 a call outlives a failed poll and leaves none behind (XNU-437)'
     });
     await expect.poll(() => held).toBe(1);
     await home.click();
+    await expect(professionalPage).toHaveURL(/\/profissional$/u);
+    await professionalPage.getByRole('navigation', { name: /^(Principal|Main)$/u }).getByRole('link', { name: 'Patients' }).click();
+    await expect(professionalPage).toHaveURL(/\/pacientes$/u);
     await expect(professionalPage.getByTestId(`person-${opened.grantId}`)).toBeVisible();
     const ended = await db();
     try {
@@ -833,9 +827,15 @@ test('023/FR-014 leaving during the opening of a call stops the camera and the o
 
     // Left during the camera prompt: the camera that arrives late is stopped.
     await home.click();
+    await expect(professionalPage).toHaveURL(/\/profissional$/u);
+    await professionalPage.getByRole('navigation', { name: /^(Principal|Main)$/u }).getByRole('link', { name: 'Patients' }).click();
+    await expect(professionalPage).toHaveURL(/\/pacientes$/u);
     const first = await start();
     await expect.poll(prompts).toBeGreaterThan(0);
     await home.click();
+    await expect(professionalPage).toHaveURL(/\/profissional$/u);
+    await professionalPage.getByRole('navigation', { name: /^(Principal|Main)$/u }).getByRole('link', { name: 'Patients' }).click();
+    await expect(professionalPage).toHaveURL(/\/pacientes$/u);
     await expect(person).toBeVisible();
     await answer();
     await expect.poll(states).toEqual(['ended']);
@@ -856,6 +856,9 @@ test('023/FR-014 leaving during the opening of a call stops the camera and the o
     await expect.poll(() => reads).toBeGreaterThan(before);
     expect(await states()).toContain('live');
     await home.click();
+    await expect(professionalPage).toHaveURL(/\/profissional$/u);
+    await professionalPage.getByRole('navigation', { name: /^(Principal|Main)$/u }).getByRole('link', { name: 'Patients' }).click();
+    await expect(professionalPage).toHaveURL(/\/pacientes$/u);
     await expect(person).toBeVisible();
     release();
     await expect.poll(states).toEqual(['ended']);

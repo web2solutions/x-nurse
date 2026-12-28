@@ -4,7 +4,15 @@ export type TableView = {
   name: string; bytes: number; rows: number; dead: number; cleanedAt: number | null;
 };
 
-/** What the panel shows of PostgreSQL (035/AC-017.7): measures, and never a query or a row. */
+/** One statement of the product that is slow (035/AC-017.11): its shape, without any value. */
+export type QueryView = {
+  id: string; text: string; verb: string; tables: string[]; calls: number;
+  meanMs: number; maxMs: number; totalMs: number; sharePercent: number | null;
+  rowsEach: number; blocksEach: number; diskPercent: number | null; spills: boolean;
+};
+export type QueriesView = { since: number; seen: number; slow: QueryView[] };
+
+/** What the panel shows of PostgreSQL (035/AC-017.7): measures, and never a value or a row. */
 export type DatabaseView = {
   version: string;
   startedAt: number;
@@ -18,12 +26,27 @@ export type DatabaseView = {
   sizeBytes: number;
   walBytes: number;
   tables: TableView[];
+  /** Null while PostgreSQL does not count its statements. */
+  queries: QueriesView | null;
+};
+
+/** The cache of the public reads (039/FR-006). `dropped` counts the answers that had no room. */
+export type CacheView = {
+  usedBytes: number; mostBytes: number; entries: number; hitPercent: number | null; dropped: number;
+};
+
+/** The generated pages of the site (039/FR-001). */
+export type PagesView = {
+  complete: boolean; count: number; running: { done: number; total: number } | null;
+  endedAt: number | null; failures: { path: string; reason: string }[];
 };
 
 export type BackupView = { at: number; bytes: number };
 
 export type Traffic = {
   requests: number; refused: number; limited: number; failed: number;
+  /** Of the limited ones, those that tried to enter. Of the others, too large and out of time. */
+  entryLimited: number; tooLarge: number; late: number;
   bytes: number; averageMs: number; slowestMs: number;
 };
 export type SiteView = {
@@ -44,3 +67,24 @@ export type NginxView = {
 };
 
 export type JobsView = { active: number; failed: string[] };
+
+export type LoadPart = 'site' | 'app' | 'api';
+/** Why a stress test ended (035/AC-017.18). `busy`: a release or a copy was running. */
+export type LoadEnd = 'done' | 'limit' | 'stopped' | 'busy' | 'broken';
+export type LoadStep = {
+  visitors: number; seconds: number; requests: number; failed: number;
+  /** The time of half of the answers, and of nineteen in twenty. */
+  halfMs: number; slowMs: number;
+  parts: Record<LoadPart, number>;
+  cpuPercent: number;
+  /** The share of the program of the load itself. */
+  ownPercent: number;
+  memoryPercent: number;
+  held: boolean;
+};
+export type LoadRun = {
+  /** The number of the job of GitHub, or nothing when the owner started it in the panel. */
+  job: string; at: number; visitors: number; seconds: number;
+  steps: LoadStep[]; end: LoadEnd | null;
+};
+export type LoadView = { now: LoadRun | null; history: LoadRun[] };

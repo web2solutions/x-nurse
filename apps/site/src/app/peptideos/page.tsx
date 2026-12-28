@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
+import { requestLocale } from '../../lib/site-request-locale';
+import { siteSay } from '../../lib/site-say';
 import { pageMeta } from '../../lib/seo';
 import { CatalogPage } from '../../components/catalog-page';
-import type { CatalogParams } from '../../lib/catalog-query';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta('Peptídeos', '/peptideos');
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await requestLocale();
 
-export default async function Page({ searchParams }: {
-  searchParams: Promise<CatalogParams>;
-}) {
-  return <CatalogPage type="peptide" params={await searchParams} />;
+  return pageMeta(siteSay(locale, 'Peptídeos'), '/peptideos');
+}
+
+export default function Page() {
+  return <CatalogPage type="peptide" />;
 }

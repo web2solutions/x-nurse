@@ -165,12 +165,26 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
       .toThrow(/Incomplete browser case/u);
   });
 
+  test('024/AC-012.1 clinic proof capture is not a CI discovery case', () => {
+    const { gate, root } = setup();
+    writeFileSync(path.join(root, 'e2e/clinic-proof-capture.spec.ts'), '');
+    expect(gate.verify('before-legal')).toEqual({ cases: 9, retries: 1, skipped: 1 });
+  });
+
   test('024/AC-001.1 catches uncollected files and dropped identities', () => {
     const { gate, root } = setup();
     const extra = path.join(root, 'e2e/new.spec.ts');
     writeFileSync(extra, '');
     expect(() => gate.verify('before-legal')).toThrow();
     rmSync(extra);
+    // The capture for a review has no lane. It may be there, but no lane may claim it.
+    const capture = path.join(root, 'e2e/clinic-proof-capture.spec.ts');
+    writeFileSync(capture, '');
+    expect(() => gate.verify('before-legal')).not.toThrow();
+    writeFileSync(path.join(root, 'e2e/another-capture.spec.ts'), '');
+    expect(() => gate.verify('before-legal')).toThrow(/on-disk/u);
+    rmSync(path.join(root, 'e2e/another-capture.spec.ts'));
+    rmSync(capture);
     const missing = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
     rmSync(missing);
     gate.record('main-0', one(0).map((item) => ({ ...item, id: `${'c'.repeat(20)}-${'a'.repeat(20)}` })));

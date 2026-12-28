@@ -1,3 +1,6 @@
+import type { Locale } from '@x-nurse/i18n';
+import { siteNumber, siteSay } from './site-say';
+
 /**
  * Published half-lives as numbers a scene can draw (005/FR-028, AC-028.6). The source writes one
  * line for all the forms of an item ("Propionate: 2–3D; Enanthate: 7–10D"). A line that is in
@@ -74,21 +77,21 @@ export function remaining({ low, high }: Pick<HalfLife, 'low' | 'high'>, hours: 
   return { low: 0.5 ** (hours / low), high: 0.5 ** (hours / high) };
 }
 
-const figure = (value: number): string => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const figure = (value: number, locale: Locale): string => siteNumber(locale, value, 1);
 
 /** Hours in the unit a person would use. */
-export function timeLabel(hours: number): string {
-  if (hours > 0 && hours < 1) return `${figure(hours * 60)} min`;
-  if (hours < 48) return `${figure(hours)} h`;
-  return `${figure(hours / 24)} dias`;
+export function timeLabel(hours: number, locale: Locale = 'pt'): string {
+  if (hours > 0 && hours < 1) return `${figure(hours * 60, locale)} min`;
+  if (hours < 48) return `${figure(hours, locale)} h`;
+  return `${figure(hours / 24, locale)} ${siteSay(locale, 'dias')}`;
 }
 
 /** A published range in one unit: "2–3 dias". */
-export function rangeLabel({ low, high }: Pick<HalfLife, 'low' | 'high'>): string {
-  if (low === high) return timeLabel(low);
-  const [from, unit] = timeLabel(low).split(' ');
-  const [to, last] = timeLabel(high).split(' ');
-  return unit === last ? `${from}–${to} ${unit}` : `${timeLabel(low)} a ${timeLabel(high)}`;
+export function rangeLabel({ low, high }: Pick<HalfLife, 'low' | 'high'>, locale: Locale = 'pt'): string {
+  if (low === high) return timeLabel(low, locale);
+  const [from, unit] = timeLabel(low, locale).split(' ');
+  const [to, last] = timeLabel(high, locale).split(' ');
+  return unit === last ? `${from}–${to} ${unit}` : `${timeLabel(low, locale)} ${siteSay(locale, 'a')} ${timeLabel(high, locale)}`;
 }
 
 /** What remains, as text: one number, or the two ends of the range. */

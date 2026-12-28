@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ProductType } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from '../lib/site-say';
 
 type ArtProps = { className?: string };
 
@@ -235,12 +237,18 @@ export const foodPhoto = (category: string): string | null => (
  * A public-domain photograph of the food group. It is not the measured composition.
  * Suplementos stays a drawing: the photographs of that group are branded pots.
  */
-export function FoodCategoryPhoto({ category }: { category: string }) {
+export function FoodCategoryPhoto({
+  category,
+  locale = 'pt',
+}: {
+  category: string;
+  locale?: Locale;
+}) {
   if (category === 'Suplementos') {
     return (
       <figure className="w-full text-primary" data-food-art="Suplementos">
         <CatalogHero type="supplement" className="h-44 w-full" />
-        <figcaption className="mt-2 text-center text-[11px] text-muted">Desenho da forma. Não é um produto.</figcaption>
+        <figcaption className="mt-2 text-center text-[11px] text-muted">{siteSay(locale, 'Desenho da forma. Não é um produto.')}</figcaption>
       </figure>
     );
   }
@@ -250,12 +258,12 @@ export function FoodCategoryPhoto({ category }: { category: string }) {
     <figure className="w-full" data-food-art={shown}>
       <img
         src={`/catalog-art/${file}`}
-        alt={`Referência visual da categoria ${shown}. Não é a composição medida.`}
+        alt={`${siteSay(locale, 'Referência visual da categoria')} ${siteSay(locale, shown)}. ${siteSay(locale, 'Não é a composição medida.')}`}
         width={640}
         height={480}
         className="h-44 w-full rounded-2xl border border-border object-cover"
       />
-      <figcaption className="mt-2 text-center text-[11px] text-muted">Domínio público</figcaption>
+      <figcaption className="mt-2 text-center text-[11px] text-muted">{siteSay(locale, 'Domínio público')}</figcaption>
     </figure>
   );
 }

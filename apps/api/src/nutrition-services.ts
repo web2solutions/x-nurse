@@ -22,7 +22,8 @@ import {
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
-  DishBook, FoodShelf, LoggableFoods, LogMeal, MealProposal, MealSuggestions, NutritionDay,
+  DishBook, FoodShelf, HomeFoods, LoggableFoods, LogMeal, MealProposal, MealSuggestions,
+  NutritionDay,
   NutritionEvolution,
   NutritionGrants,
   NutritionMember,
@@ -65,6 +66,8 @@ export default class NutritionServices {
 
   readonly meals: LogMeal;
 
+  readonly loggableFoods: LoggableFoods;
+
   readonly day: NutritionDay;
 
   readonly shelf: FoodShelf;
@@ -80,6 +83,8 @@ export default class NutritionServices {
   readonly plan: NutritionPlan;
 
   readonly suggestions: MealSuggestions;
+
+  readonly home: HomeFoods;
 
   readonly evolution: NutritionEvolution;
 
@@ -117,6 +122,7 @@ export default class NutritionServices {
       weights,
     });
     const foods = new LoggableFoods(this.foods.memberReader(), this.shelfStore);
+    this.loggableFoods = foods;
     this.meals = new LogMeal({
       foods,
       diary: this.diary,
@@ -156,8 +162,10 @@ export default class NutritionServices {
       diary: this.diary,
       newId: () => randomUUID(),
     });
+    const book = new DishBook({ catalog: this.diets, shelf: this.shelfStore, foods });
+    this.home = new HomeFoods({ store: this.shelfStore, foods, book });
     this.suggestions = new MealSuggestions({
-      book: new DishBook({ catalog: this.diets, shelf: this.shelfStore, foods }),
+      book,
       plans: this.plans,
       plan: this.plan,
       diary: this.diary,

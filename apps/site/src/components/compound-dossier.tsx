@@ -1,5 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { GuideInsights } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from '../lib/site-say';
 import {
   compoundFamily, domainColor, dossierOrder, type CompoundFamily, type DossierWidget,
 } from '../lib/compound-domain';
@@ -86,33 +88,33 @@ function Chips({ label, items }: { label: string; items: string[] }) {
   );
 }
 
-function Flags({ pct, ancillary }: { pct: boolean; ancillary: boolean }) {
+function Flags({ pct, ancillary, locale }: { pct: boolean; ancillary: boolean; locale: Locale }) {
   const marks = [
     ['PCT', pct],
-    ['Auxiliar', ancillary],
+    [siteSay(locale, 'Auxiliar'), ancillary],
   ] as const;
   return (
     <div className="grid grid-cols-2 gap-3 sm:col-span-2" data-testid="compound-flags">
       {marks.map(([name, on]) => (
         <div key={name} className="rounded-xl border border-border p-4" data-state={on ? 'on' : 'off'}>
           <p className="text-xs text-muted">{name}</p>
-          <p className="mt-1 text-lg">{on ? 'exigido' : 'não exigido'}</p>
+          <p className="mt-1 text-lg">{on ? siteSay(locale, 'exigido') : siteSay(locale, 'não exigido')}</p>
         </div>
       ))}
     </div>
   );
 }
 
-function Rates({ rows }: { rows: [string, number | null][] }) {
+function Rates({ rows, locale }: { rows: [string, number | null][]; locale: Locale }) {
   const filled = rows.filter((row): row is [string, number] => row[1] !== null);
   if (!filled.length) return null;
   return (
     <table className="w-full text-sm sm:col-span-2" data-testid="compound-rates">
-      <caption className="mb-2 text-left text-xs text-muted">lb por semana</caption>
+      <caption className="mb-2 text-left text-xs text-muted">{siteSay(locale, 'lb por semana')}</caption>
       <tbody>
         {filled.map(([label, value]) => (
           <tr key={label} className="border-t border-border">
-            <th className="py-2 text-left font-normal text-muted">{label}</th>
+            <th className="py-2 text-left font-normal text-muted">{siteSay(locale, label)}</th>
             <td className="py-2 text-right font-mono">{amount(value)}</td>
           </tr>
         ))}
@@ -128,17 +130,17 @@ function hasChips(klass: Classification | null): boolean {
     || klass.target !== null;
 }
 
-function ChipSet({ klass }: { klass: Classification | null }) {
+function ChipSet({ klass, locale }: { klass: Classification | null; locale: Locale }) {
   if (!hasChips(klass) || !klass) return null;
   return (
     <div className="grid gap-3 sm:col-span-2">
       <Chips label="MeSH" items={klass.mesh} />
       <Chips label="GHS" items={klass.ghs} />
       <Cell label="ATC" value={klass.atc ?? ''} />
-      <Cell label="Alvo" value={klass.target ?? ''} />
+      <Cell label={siteSay(locale, 'Alvo')} value={klass.target ?? ''} />
       <Chips
-        label="Contraindicações"
-        items={klass.contraindications.map((kind) => contraindicationLabel[kind])}
+        label={siteSay(locale, 'Contraindicações')}
+        items={klass.contraindications.map((kind) => siteSay(locale, contraindicationLabel[kind]))}
       />
     </div>
   );
@@ -147,6 +149,7 @@ function ChipSet({ klass }: { klass: Classification | null }) {
 function widgets(
   props: CompoundDossierProps,
   family: CompoundFamily,
+  locale: Locale,
 ): Record<DossierWidget, ReactNode> {
   const klass = props.classification;
   const weeks = span(props.cycleMinWeeks, props.cycleMaxWeeks);
@@ -155,14 +158,14 @@ function widgets(
   return {
     class: (
       <div className="rounded-xl border border-border p-4 sm:col-span-2" data-testid="compound-class">
-        <p className="text-xs text-muted">{familyName[family]}</p>
-        <p className="mt-1 text-lg">{props.productClass ?? familyName[family]}</p>
+        <p className="text-xs text-muted">{siteSay(locale, familyName[family])}</p>
+        <p className="mt-1 text-lg">{props.productClass ?? siteSay(locale, familyName[family])}</p>
       </div>
     ),
-    cycle: <Cell label="Semanas de ciclo" value={weeks} testId="compound-cycle" />,
+    cycle: <Cell label={siteSay(locale, 'Semanas de ciclo')} value={weeks} testId="compound-cycle" />,
     horizon: (
       <Cell
-        label="Horizonte"
+        label={siteSay(locale, 'Horizonte')}
         value={props.maxEfficacyWeeks === null ? '' : `${props.maxEfficacyWeeks} sem`}
         testId="compound-horizon"
       />
@@ -174,38 +177,41 @@ function widgets(
         ['Gordura, homens', props.fatLossMaleLb],
         ['Gordura, mulheres', props.fatLossFemaleLb],
       ]}
+        locale={locale}
       />
     ),
     decay: (
       <Cell
-        label="Decaimento semanal"
+        label={siteSay(locale, 'Decaimento semanal')}
         value={props.weeklyDecayFactor === null ? '' : amount(props.weeklyDecayFactor)}
       />
     ),
     route: (
       <>
-        <Cell label="Via" value={props.route} testId="compound-route" />
-        <Cell label="Frequência" value={props.frequency} />
+        <Cell label={siteSay(locale, 'Via')} value={props.route} testId="compound-route" />
+        <Cell label={siteSay(locale, 'Frequência')} value={props.frequency} />
       </>
     ),
-    halfLife: <Cell label="Meia-vida" value={props.halfLife} testId="compound-half-life" />,
-    flags: <Flags pct={props.pctRequired} ancillary={props.ancillaryRequired} />,
+    halfLife: <Cell label={siteSay(locale, 'Meia-vida')} value={props.halfLife} testId="compound-half-life" />,
+    flags: <Flags pct={props.pctRequired} ancillary={props.ancillaryRequired} locale={locale} />,
     trials: showTrials ? (
       <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3" data-testid="compound-trials">
-        {props.trialCount > 0 ? <Cell label="Ensaios" value={String(props.trialCount)} /> : null}
-        {props.trialCount > 0 ? <Cell label="Com braço" value={String(props.trialsWithArms)} /> : null}
-        <Cell label="Fase" value={phase === null ? '' : String(phase)} />
+        {props.trialCount > 0 ? <Cell label={siteSay(locale, 'Ensaios')} value={String(props.trialCount)} /> : null}
+        {props.trialCount > 0 ? <Cell label={siteSay(locale, 'Com braço')} value={String(props.trialsWithArms)} /> : null}
+        <Cell label={siteSay(locale, 'Fase')} value={phase === null ? '' : String(phase)} />
       </div>
     ) : null,
-    chips: <ChipSet klass={klass} />,
-    food: <Cell label="Alimento" value={klass?.food ? foodLabel[klass.food] : ''} testId="compound-food" />,
+    chips: <ChipSet klass={klass} locale={locale} />,
+    food: <Cell label={siteSay(locale, 'Alimento')} value={klass?.food ? siteSay(locale, foodLabel[klass.food]) : ''} testId="compound-food" />,
   };
 }
 
 /** One compound page: the recorded class chooses the order, each fact keeps its own cell. */
-export function CompoundDossier(props: CompoundDossierProps) {
+export function CompoundDossier({
+  locale = 'pt', ...props
+}: CompoundDossierProps & { locale?: Locale }) {
   const family = compoundFamily(props.type, props.productClass);
-  const cells = widgets(props, family);
+  const cells = widgets(props, family, locale);
   const color = domainColor(props.type);
   return (
     <section
@@ -215,7 +221,7 @@ export function CompoundDossier(props: CompoundDossierProps) {
       data-domain={props.type}
       data-compound-domain={family}
       data-testid="compound-dossier"
-      aria-label="Ficha do composto"
+      aria-label={siteSay(locale, 'Ficha do composto')}
     >
       {dossierOrder(family).map((key) => (
         <Fragment key={key}>{cells[key]}</Fragment>

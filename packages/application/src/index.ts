@@ -1,3 +1,7 @@
+export { default as AccountLanguage, accountLocales } from './account-language';
+export type {
+  AccountLanguageResult, AccountLanguageStore, AccountLocale,
+} from './account-language';
 export { default as AcceptPrescription } from './accept-prescription';
 export type {
   AcceptedDose, AcceptPrescriptionResult, OpenProtocol, PrescriptionAcceptanceStore,
@@ -54,7 +58,7 @@ export type {
 export { default as NutritionGrants } from './nutrition-grants';
 export type {
   GrantedPerson, GrantedRange, GrantedReadingStore, GrantedSectionView, GrantPeriod, GrantRead,
-  GrantSection, GrantState, NutritionGrant, NutritionGrantStore,
+  GrantSection, GrantState, NutritionGrant, NutritionGrantStore, WaitingAccess,
 } from './nutrition-grants';
 export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
@@ -75,9 +79,22 @@ export { default as CatalogEditor } from './catalog-editor';
 export type {
   CatalogArchiveResult, CatalogResult, CatalogPublishResult, Denied, OperatorContext,
 } from './catalog-editor';
+export { default as RecipeReview, recipeReviewStates } from './recipe-review';
+export type {
+  LastDecision, MenuSlot, RecipeAuditRow, RecipeBook, RecipeChange, RecipeDecisionInput,
+  RecipeHistoryEntry, RecipeImpact, RecipeMoment, RecipeReviewDetail, RecipeReviewFilter,
+  RecipeReviewList, RecipeReviewOutcome, RecipeReviewStore, ReviewedRecipe, ReviewFood,
+  ShownReviewState,
+} from './recipe-review-ports';
+export { default as ContentEvents } from './content-events';
+export type { ContentListener } from './content-events';
+export { default as ReadCache } from './read-cache';
+export type { CachedText, CacheStore, ReadCacheOptions } from './read-cache';
+export { default as SitePagesDesk } from './site-pages-desk';
+export type { SitePagesGenerator, SitePagesOutcome } from './site-pages-desk';
 export { default as SiteRefresh } from './site-refresh';
 export type {
-  SiteCaller, SiteRefreshQueueItem, SiteRefreshQueueStore, SiteRefreshState,
+  ScheduledNews, SiteCaller, SiteRefreshQueueItem, SiteRefreshQueueStore, SiteRefreshState,
 } from './site-refresh';
 export { auditRowCap, default as AuditQuery } from './audit-query';
 export type {
@@ -98,7 +115,7 @@ export type {
   StackSummary, StackView, StackWriteReport,
 } from './stack-ports';
 // The idempotent write of decision 0019 item 8; apps reach it through the use-case layer.
-export { idempotencyHeader, runOnce } from '@x-nurse/domain';
+export { BackendError, idempotencyHeader, runOnce } from '@x-nurse/domain';
 export type { IdempotencyDeps, IdempotencyOutcome } from '@x-nurse/domain';
 export { default as InventoryKeeper } from './inventory-keeper';
 export { default as ItemProposal, labelPhotoContentTypes } from './item-proposal';
@@ -161,8 +178,13 @@ export type {
   MeasurementHistoryPort, NutrientEvolution, NutrientSource, PeriodSummary, TimelineNote, Variety,
   WeightGoal, WeightHistoryPort,
 } from './nutrition-evolution';
+export { default as ScaledDietDay, type ScaledDietDayView } from './scaled-diet-day';
 export { default as ServedDietMenus } from './served-diet-menus';
 export { default as DishBook } from './dish-book';
+export { default as HomeFoods } from './home-foods';
+export type {
+  HomeFoodStore, HomeFoodsView, KitchenDishView, KitchenPage,
+} from './home-foods';
 export type {
   CatalogDishRecord, Dish, DishCatalog, MemberDishShelf,
 } from './dish-book';

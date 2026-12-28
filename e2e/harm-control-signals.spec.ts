@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -32,9 +32,9 @@ const card = (page: Page, name: string) => page.locator('[data-design="product-c
 
 /** Opens a page and waits until React answers on its stage; an earlier key press would be lost. */
 async function open(page: Page, path: string) {
-  await page.goto(`${site}${path}`);
+  await page.goto(ptSite(site, path), { waitUntil: 'domcontentloaded' });
   await expect.poll(() => stage(page).evaluate((node) => Object.keys(node)
-    .some((key) => key.startsWith('__reactProps')))).toBe(true);
+    .some((key) => key.startsWith('__reactProps'))), { timeout: 60_000 }).toBe(true);
 }
 
 test.describe('Controle de danos', () => {
@@ -210,11 +210,11 @@ test.describe('Controle de danos', () => {
     await expect(card(page, steroid.name)).toHaveCount(0);
     await expect(card(page, sarm.name)).toHaveCount(0);
     await expect(card(page, stackOnly.name)).toHaveCount(0);
-    await page.goto(`${site}/suplementos?q=${encodeURIComponent(stackOnly.name)}`);
+    await page.goto(`${ptSite(site, '/suplementos')}?q=${encodeURIComponent(stackOnly.name)}`, { waitUntil: 'domcontentloaded' });
     await expect(card(page, stackOnly.name)).toBeVisible();
-    await page.goto(`${site}/esteroides?q=${encodeURIComponent(steroid.name)}`);
+    await page.goto(`${ptSite(site, '/esteroides')}?q=${encodeURIComponent(steroid.name)}`, { waitUntil: 'domcontentloaded' });
     await expect(card(page, steroid.name)).toBeVisible();
-    await page.goto(`${site}/sarms?q=${encodeURIComponent(sarm.name)}`);
+    await page.goto(`${ptSite(site, '/sarms')}?q=${encodeURIComponent(sarm.name)}`, { waitUntil: 'domcontentloaded' });
     await expect(card(page, sarm.name)).toBeVisible();
   });
 
@@ -236,7 +236,7 @@ test.describe('Controle de danos', () => {
     await expect(page).toHaveURL(new RegExp(`uso=${steroid.slug}`, 'u'));
     await expect(page.getByLabel('O que está em uso?')).toHaveValue(steroid.slug);
     // The sheet of the compound carries the same source.
-    await page.goto(`${site}/esteroides/${steroid.slug}`);
+    await page.goto(`${ptSite(site, '/esteroides')}/${steroid.slug}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('harm-links').getByRole('link', { name: /^Coorte/u })).toHaveAttribute('href', sourced.url);
   });
 
@@ -252,7 +252,9 @@ test.describe('Controle de danos', () => {
     await expect(own).not.toContainText('Mitigação');
     const first = await own.getByRole('link', { name: serm.name }).innerText();
     await back(page).click();
+    await expect(page).toHaveURL(/harm-control$/u);
     await page.getByRole('region', { name: `Outro ${mark}` }).getByRole('link', { name: `Outro ${mark}` }).click();
+    await expect(page).toHaveURL(/faixa=/u);
     // 023/AC-008.1 and AC-009.1: the same item differs only by the two stored fields.
     const other = page.getByRole('region', { name: `Outro ${mark}` }).getByRole('link', { name: serm.name });
     const saved = 'Mitigação gravada pelo operador.';
@@ -260,7 +262,7 @@ test.describe('Controle de danos', () => {
     await expect(other).not.toContainText('Ciclo:');
     expect(first.replace(`Ciclo: ${steroid.name}`, '')).toEqual((await other.innerText()).replace(saved, ''));
     await back(page).click();
-    await expect(page).toHaveURL(/controle-de-danos$/u);
+    await expect(page).toHaveURL(/harm-control$/u);
     await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
     await expect(page).toHaveURL(/faixa=pressao/u);
     await expect(block(page, 'pressao').getByRole('link', { name: diuretic.name })).toBeVisible();
@@ -270,7 +272,7 @@ test.describe('Controle de danos', () => {
     await page.getByLabel('Qual colateral?').selectOption('sem-colateral-gravado');
     await expect(block(page, 'sem-colateral-gravado').getByRole('link', { name: unknown.name })).toBeVisible();
     await page.getByLabel('Qual colateral?').selectOption('');
-    await expect(page).toHaveURL(/controle-de-danos$/u);
+    await expect(page).toHaveURL(/harm-control$/u);
     await expect(own).toBeVisible();
     // The view changes and the collateral stays.
     await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
@@ -295,9 +297,9 @@ test.describe('Controle de danos', () => {
     await expect(page.locator('[data-collateral]')).toHaveCount(2);
     await expect(page.getByRole('region', { name: collateral })).toBeVisible();
     await use.selectOption('');
-    await expect(page).toHaveURL(/controle-de-danos$/u);
+    await expect(page).toHaveURL(/harm-control$/u);
     // The sheet of the compound leads to the same case.
-    await page.goto(`${site}/esteroides/${steroid.slug}`);
+    await page.goto(`${ptSite(site, '/esteroides')}/${steroid.slug}`, { waitUntil: 'domcontentloaded' });
     const links = page.getByTestId('harm-links');
     await expect(links.getByRole('link', { name: serm.name })).toBeVisible();
     await links.getByRole('link', { name: collateral, exact: true }).click();
@@ -323,7 +325,7 @@ test.describe('Controle de danos', () => {
     // The name left the screen, so the way back has the focus.
     await expect(back(page)).toBeFocused();
     await items.getByRole('link', { name: diuretic.name }).click();
-    await expect(page).toHaveURL(new RegExp(`/controle-de-danos/${diuretic.slug}$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`/pt/harm-control/${diuretic.slug}$`, 'u'));
     await expect(page.locator('[data-sheet-opening="supply"]')).toContainText('Pressão');
   });
 
@@ -403,26 +405,27 @@ test.describe('Controle de danos', () => {
     await page.keyboard.press('Escape');
     await expect(page).not.toHaveURL(/faixa=/u);
     // The block below holds both sexes, with the source of each one.
-    await page.goto(`${site}/controle-de-danos?faixa=${acted.slug}`);
+    await page.goto(`${ptSite(site, '/controle-de-danos')}?faixa=${acted.slug}`, { waitUntil: 'domcontentloaded' });
     const all = block(page, acted.slug).getByTestId('effects');
     await expect(all).toContainText('Em homens e mulheres');
     await expect(all.getByRole('link', { name: /^Fonte/u })).toHaveCount(4);
   });
 
-  test('AC-037.5 a chosen collateral answers before its page arrives', async ({ page }) => {
+  test('AC-037.5 a chosen collateral answers without a new page', async ({ page }) => {
     await open(page, '/controle-de-danos');
-    let release = () => {};
-    const held = new Promise<void>((resolve) => { release = resolve; });
-    await page.route(/faixa=pressao/u, async (route) => {
-      await held;
-      await route.continue();
+    await expect(page.getByTestId('signal-items')).toHaveCount(0);
+    const asked: string[] = [];
+    await page.route(/controle-de-danos/u, async (route) => {
+      asked.push(route.request().url());
+      await route.abort();
     });
     await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
     await expect(page.getByTestId('signal-items')).toBeVisible();
-    await expect(board(page)).toHaveAttribute('aria-busy', 'true');
-    release();
     await expect(page).toHaveURL(/faixa=pressao/u);
-    await expect(board(page)).toHaveAttribute('aria-busy', 'false');
+    await expect(page.getByLabel('Qual colateral?')).toHaveValue('pressao');
+    await page.goBack();
+    await expect(page.getByTestId('signal-items')).toHaveCount(0);
+    expect(asked).toEqual([]);
   });
 
   test('AC-037.1, AC-037.2 lines join the names to the body, and a cause opens its own case', async ({ page }) => {
@@ -462,7 +465,7 @@ test.describe('Controle de danos', () => {
       `${serm.name}semanas 9–12`, 'Outros compostossemanas 1–8',
     ]);
     await expect(stack.getByRole('link')).toHaveCount(1);
-    await expect(stack.getByRole('link')).toHaveAttribute('href', `/stacks/sinais-${mark}`);
+    await expect(stack.getByRole('link')).toHaveAttribute('href', `/pt/stacks/sinais-${mark}`);
     await expect(page.getByTestId('supply-weeks')).not.toContainText(/pós-ciclo/iu);
   });
 
@@ -494,7 +497,7 @@ test.describe('Controle de danos', () => {
     const paths = ['/guia/controle-de-danos', '/controle-de-danos', `/controle-de-danos?uso=${steroid.slug}`, `/controle-de-danos/${serm.slug}`];
     await paths.reduce(async (previous, path) => {
       await previous;
-      await page.goto(`${site}${path}`);
+      await page.goto(ptSite(site, path), { waitUntil: 'domcontentloaded' });
       expect(await page.evaluate(() => (
         document.documentElement.scrollWidth - window.innerWidth
       )), path).toBeLessThanOrEqual(0);

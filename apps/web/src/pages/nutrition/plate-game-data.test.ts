@@ -19,7 +19,10 @@ const food = (name: string, category: string, change: Partial<ShelfFood> = {}): 
 });
 
 const many = (group: string, leftOut: boolean) => Array.from({ length: 12 }, (_, index) => ({
-  food: food(`${group} ${index}`, group), grams: 100, leftOut,
+  food: food(`${group} ${index}`, group),
+  grams: 100,
+  leftOut,
+  leaveOutReason: leftOut ? 'category' as const : null,
 }));
 const tray: Tray = {
   maxCarbohydrate: 10, foods: [...many('Vegetais', false), ...many('Frutas', false), ...many('Carnes', true)],
@@ -43,7 +46,12 @@ describe('029/FR-047 the foods of a round', () => {
     Array.from({ length: 20 }, (_, round) => round).forEach((round) => {
       expect(names(round, avoided).filter((name) => avoided.has(name))).toEqual([]);
     });
-    const blank = { food: food('Sem dado', 'Outros', { per100: { calories: 10 } }), grams: 10, leftOut: false };
+    const blank = {
+      food: food('Sem dado', 'Outros', { per100: { calories: 10 } }),
+      grams: 10,
+      leftOut: false,
+      leaveOutReason: null,
+    };
     expect(roundOf({ ...tray, foods: [blank] }, 0, new Set())).toEqual([]);
   });
 

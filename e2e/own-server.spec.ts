@@ -54,6 +54,20 @@ test('035/FR-001 the site forwards browser calls to the API of its settings', as
   expect(await forwarded.json()).toEqual(await direct.json());
 });
 
+test('035/FR-001, 032/FR-004 the site answers the pages of a language as nginx asks for them', async ({ request }) => {
+  const headers = { 'x-forwarded-proto': 'https', 'x-forwarded-host': 'x-coach.app' };
+  await Promise.all(['/en/calculators', '/pt/calculators'].map(async (path) => {
+    const answer = await request.get(`${origins.site}${path}`, { headers });
+    expect(answer.status(), path).toBe(200);
+    expect(await answer.text()).toContain(`<html lang="${path.startsWith('/en') ? 'en' : 'pt-BR'}"`);
+  }));
+  const moved = await request.get(`${origins.site}/peptideos?q=a`, {
+    headers: { ...headers, 'accept-language': 'pt-BR' }, maxRedirects: 0,
+  });
+  expect(moved.status()).toBe(307);
+  expect(moved.headers().location).toBe('/pt/peptides?q=a');
+});
+
 test('035/FR-009 the links of account messages lead from the site to the app', async ({ request }) => {
   const paths = [
     '/confirmar', '/confirmar-email', '/confirmar-exclusao', '/recuperar-senha', '/profissional/senha',

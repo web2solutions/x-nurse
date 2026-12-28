@@ -1,19 +1,25 @@
 import {
   PostgresCollateralStore, PostgresHarmControlStore, PostgresProductFactStore,
-  PostgresProductProvenanceStore, PostgresStackStore,
+  PostgresProductProvenanceStore, PostgresRecipeReviewStore,
+  PostgresStackStore,
 } from '@x-nurse/adapters';
-import { CatalogEditor, GroupProducts, ProductProvenance } from '@x-nurse/application';
-import { catalogPaths, harmControlPaths, stackPaths } from '@x-nurse/contracts';
+import {
+  CatalogEditor, GroupProducts, ProductProvenance, RecipeReview,
+} from '@x-nurse/application';
+import {
+  catalogPaths, harmControlPaths, recipeReviewPaths, stackPaths,
+} from '@x-nurse/contracts';
 import CatalogController from '../catalog-controller';
 import GroupProductsController from '../group-products-controller';
 import HarmControlController from '../harm-control-controller';
 import PublicCatalogProjection from '../public-catalog-projection';
+import RecipeReviewController from '../recipe-review-controller';
 import Router, { type Route } from '../router';
 import StackController from '../stack-controller';
 import type SharedServices from '../shared-services';
 import type Module from './module';
 
-/** Products, stacks, and harm control, for the public and for the operators. */
+/** Products, stacks, harm control, and recipe review, for the public and for the operators. */
 export default class CatalogModule implements Module {
   readonly #catalog: CatalogController;
 
@@ -22,6 +28,8 @@ export default class CatalogModule implements Module {
   readonly #stacks: StackController;
 
   readonly #harmControl: HarmControlController;
+
+  readonly #recipes: RecipeReviewController;
 
   constructor(shared: SharedServices) {
     const {
@@ -58,6 +66,10 @@ export default class CatalogModule implements Module {
       editor,
       new PostgresCollateralStore(database),
       new PostgresProductFactStore(database),
+    );
+    this.#recipes = new RecipeReviewController(
+      new RecipeReview(new PostgresRecipeReviewStore(database), clock, ports.ids, siteRefresh),
+      operators,
     );
   }
 
@@ -103,6 +115,15 @@ export default class CatalogModule implements Module {
         this.#harmControl.facts(request.params?.slug ?? '')))
       .add('GET', harmControlPaths.adminContexts, (request) => this.#harmControl.list(request))
       .add('POST', harmControlPaths.adminContexts, (request) => this.#harmControl.add(request))
+      .add('GET', recipeReviewPaths.list, (request) => this.#recipes.list(request))
+      .add('GET', recipeReviewPaths.one, (request) => this.#recipes.read(request))
+      .add('GET', recipeReviewPaths.impact, (request) => this.#recipes.impact(request))
+      .add('POST', recipeReviewPaths.decisions, (request) => this.#recipes.decide(request))
+      .add('POST', recipeReviewPaths.undo, (request) => this.#recipes.undo(request))
+      .add('PUT', recipeReviewPaths.preparation, (request) => this.#recipes.prepare(request))
+      .add('POST', recipeReviewPaths.preparationCheck, (request) => (
+        this.#recipes.checkPreparation(request)
+      ))
       .routes();
   }
 }

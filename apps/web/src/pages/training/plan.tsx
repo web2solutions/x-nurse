@@ -18,6 +18,7 @@ import {
   Figure, Picker, Stepper, TrainerNav, clock, equipmentText, goalText, levelText, originText,
   useCatalog, weekdayText, LoadFailed,
 } from './kit';
+import { say } from '../../say';
 
 const letters = 'ABCDEFGHIJKLMN';
 
@@ -63,7 +64,7 @@ function WeekdayPicker({ planId, weekdays }: { planId: string; weekdays: number[
   };
   return (
     <div className="space-y-2" data-testid="plan-weekdays">
-      <p className="text-sm font-medium" id="weekdays-label">Dias de treino na semana</p>
+      <p className="text-sm font-medium" id="weekdays-label">{say('Dias de treino na semana')}</p>
       <div role="group" aria-labelledby="weekdays-label" className="flex flex-wrap gap-1.5">
         {allWeekdays.map((day) => (
           <button
@@ -82,7 +83,7 @@ function WeekdayPicker({ planId, weekdays }: { planId: string; weekdays: number[
           </button>
         ))}
       </div>
-      {save.isError ? <p role="alert" className="text-sm text-danger">Os dias não foram salvos. Tente de novo.</p> : null}
+      {save.isError ? <p role="alert" className="text-sm text-danger">{say('Os dias não foram salvos. Tente de novo.')}</p> : null}
     </div>
   );
 }
@@ -116,25 +117,25 @@ function PlanLine({
   };
   return (
     <li className="grid gap-3 py-4 sm:grid-cols-[6rem_1fr]" data-testid={`plan-line-${line.id}`}>
-      <Link to={entry ? `/treinos/exercicios/${entry.slug}` : '/treinos/exercicios'} aria-label={`Ver a ficha de ${line.exerciseName}`}>
+      <Link to={entry ? `/treinos/exercicios/${entry.slug}` : '/treinos/exercicios'} aria-label={`${say('Ver a ficha de ')}${line.exerciseName}`}>
         <Figure entry={entry} className="h-24 w-24" />
       </Link>
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h4 className="font-semibold">{line.exerciseName}</h4>
-          {line.targetLoadKg !== null ? <Badge variant="info">alvo {kg(line.targetLoadKg)}</Badge> : null}
+          {line.targetLoadKg !== null ? <Badge variant="info">{'alvo'} {kg(line.targetLoadKg)}</Badge> : null}
           <span className="ml-auto flex gap-1">
-            <Button variant="ghost" size="icon" aria-label="Subir na ordem" data-testid={`move-up-${line.id}`} disabled={first || busy} onClick={() => onChange({ kind: 'move', direction: 'up' })}><ArrowUp /></Button>
-            <Button variant="ghost" size="icon" aria-label="Descer na ordem" data-testid={`move-down-${line.id}`} disabled={last || busy} onClick={() => onChange({ kind: 'move', direction: 'down' })}><ArrowDown /></Button>
-            <Button variant="outline" size="sm" data-testid={`swap-line-${line.id}`} disabled={!entry || busy} onClick={onSwap}><Repeat2 /> Trocar</Button>
-            <Button variant="ghost" size="icon" aria-label={`Remover ${line.exerciseName}`} data-testid={`remove-line-${line.id}`} disabled={busy} onClick={onRemove}><Trash2 /></Button>
+            <Button variant="ghost" size="icon" aria-label={say('Subir na ordem')} data-testid={`move-up-${line.id}`} disabled={first || busy} onClick={() => onChange({ kind: 'move', direction: 'up' })}><ArrowUp /></Button>
+            <Button variant="ghost" size="icon" aria-label={say('Descer na ordem')} data-testid={`move-down-${line.id}`} disabled={last || busy} onClick={() => onChange({ kind: 'move', direction: 'down' })}><ArrowDown /></Button>
+            <Button variant="outline" size="sm" data-testid={`swap-line-${line.id}`} disabled={!entry || busy} onClick={onSwap}><Repeat2 /> {say('Trocar')}</Button>
+            <Button variant="ghost" size="icon" aria-label={`${say('Remover ')}${line.exerciseName}`} data-testid={`remove-line-${line.id}`} disabled={busy} onClick={onRemove}><Trash2 /></Button>
           </span>
         </div>
         <div className="flex flex-wrap gap-4">
-          <Stepper label="Séries" value={line.setCount} min={1} max={10} onChange={(value) => numbers({ setCount: value })} testId={`sets-${line.id}`} />
-          <Stepper label="Repetições mínimas" value={line.repLow} min={1} max={50} onChange={(value) => numbers({ repLow: value })} testId={`rep-low-${line.id}`} />
-          <Stepper label="Repetições máximas" value={line.repHigh} min={line.repLow} max={50} onChange={(value) => numbers({ repHigh: value })} testId={`rep-high-${line.id}`} />
-          <Stepper label="Descanso" value={line.restSeconds ?? 60} step={15} min={0} max={600} format={clock} onChange={(value) => numbers({ restSeconds: value })} testId={`rest-${line.id}`} />
+          <Stepper label={say('Séries')} value={line.setCount} min={1} max={10} onChange={(value) => numbers({ setCount: value })} testId={`sets-${line.id}`} />
+          <Stepper label={say('Repetições mínimas')} value={line.repLow} min={1} max={50} onChange={(value) => numbers({ repLow: value })} testId={`rep-low-${line.id}`} />
+          <Stepper label={say('Repetições máximas')} value={line.repHigh} min={line.repLow} max={50} onChange={(value) => numbers({ repHigh: value })} testId={`rep-high-${line.id}`} />
+          <Stepper label={say('Descanso')} value={line.restSeconds ?? 60} step={15} min={0} max={600} format={clock} onChange={(value) => numbers({ restSeconds: value })} testId={`rest-${line.id}`} />
         </div>
       </div>
     </li>
@@ -214,26 +215,26 @@ export function TrainingPlanPage() {
   const content = () => {
     if (plan.isPending) {
       return (
-        <div role="status" aria-label="Carregando o plano…" className="space-y-3">
-          <span className="sr-only">Carregando o plano…</span>
+        <div role="status" aria-label={say('Carregando o plano…')} className="space-y-3">
+          <span className="sr-only">{say('Carregando o plano…')}</span>
           {[0, 1].map((key) => <Skeleton key={key} className="h-48 rounded-xl" />)}
         </div>
       );
     }
     if (plan.isError) {
-      return <LoadFailed testId="plan-error" what="o plano" onRetry={() => { void plan.refetch(); }} />;
+      return <LoadFailed testId="plan-error" what={say('o plano')} onRetry={() => { void plan.refetch(); }} />;
     }
     if (!plan.data) {
       return (
         <ListEmpty
           testId="empty-plan"
           variant="treino"
-          title="Monte o seu plano em um minuto"
-          description="Escolha a meta, os dias, o tempo, o equipamento e o nível. O app monta a semana para você."
+          title={say('Monte o seu plano em um minuto')}
+          description={say('Escolha a meta, os dias, o tempo, o equipamento e o nível. O app monta a semana para você.')}
           action={(
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => go('/treinos/novo-plano')} data-testid="start-wizard"><Sparkles /> Montar meu plano</Button>
-              <Button variant="outline" onClick={() => go('/treinos/planos')} data-testid="open-plans">Meus planos</Button>
+              <Button onClick={() => go('/treinos/novo-plano')} data-testid="start-wizard"><Sparkles /> {say('Montar meu plano')}</Button>
+              <Button variant="outline" onClick={() => go('/treinos/planos')} data-testid="open-plans">{say('Meus planos')}</Button>
             </div>
           )}
         />
@@ -248,8 +249,8 @@ export function TrainingPlanPage() {
             {answers ? (
               <>
                 <Badge>{goalText[answers.goal].name}</Badge>
-                <Badge variant="outline">{answers.daysPerWeek} dias</Badge>
-                <Badge variant="outline">{answers.sessionMinutes} min</Badge>
+                <Badge variant="outline">{answers.daysPerWeek} {'dias'}</Badge>
+                <Badge variant="outline">{answers.sessionMinutes} {'min'}</Badge>
                 <Badge variant="outline">{equipmentText[answers.equipment].name}</Badge>
                 <Badge variant="outline">{levelText[answers.level].name}</Badge>
               </>
@@ -261,41 +262,41 @@ export function TrainingPlanPage() {
             )}
             <span className="ml-auto flex flex-wrap gap-2">
               <Button variant="outline" size="sm" data-testid="plan-stats" onClick={() => go(`/treinos/planos/${plan.data!.id}`)}>
-                <BarChart3 /> Estatísticas
+                <BarChart3 /> {say('Estatísticas')}
               </Button>
               <Button variant="outline" size="sm" data-testid="switch-plan" onClick={() => go('/treinos/planos')}>
-                <ArrowLeftRight /> Trocar de plano
+                <ArrowLeftRight /> {say('Trocar de plano')}
               </Button>
               <Button variant="outline" size="sm" data-testid="redo-plan" onClick={() => go('/treinos/novo-plano')}>
-                <Sparkles /> Novo plano
+                <Sparkles /> {say('Novo plano')}
               </Button>
             </span>
           </div>
           <WeekdayPicker planId={plan.data.id} weekdays={plan.data.weekdays} />
         </Card>
-        {change.isError || rewrite.isError ? <p role="alert" className="text-sm text-danger">A mudança não foi salva. Tente de novo.</p> : null}
-        {open.isError ? <p role="alert" className="text-sm text-danger">Não foi possível abrir o treino. Tente de novo.</p> : null}
+        {change.isError || rewrite.isError ? <p role="alert" className="text-sm text-danger">{say('A mudança não foi salva. Tente de novo.')}</p> : null}
+        {open.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível abrir o treino. Tente de novo.')}</p> : null}
         {days.length === 0 || !day ? (
           <ListEmpty
             testId="plan-no-days"
             variant="treino"
-            title="Este plano ainda não tem dias"
-            description="Abra a rotina para escolher os exercícios de cada dia."
-            action={<Button onClick={() => go(`/treinos/rotinas/${plan.data!.id}`)}>Editar a rotina</Button>}
+            title={say('Este plano ainda não tem dias')}
+            description={say('Abra a rotina para escolher os exercícios de cada dia.')}
+            action={<Button onClick={() => go(`/treinos/rotinas/${plan.data!.id}`)}>{say('Editar a rotina')}</Button>}
           />
         ) : (
           <>
             {days.length > 1 ? (
-              <Tabs label="Dias do plano" tabs={days.map((row) => ({ id: row.id, label: row.label }))} value={day.id} onChange={setDayId} />
+              <Tabs label={say('Dias do plano')} tabs={days.map((row) => ({ id: row.id, label: row.label }))} value={day.id} onChange={setDayId} />
             ) : null}
             <Card className="p-4" role={days.length > 1 ? 'tabpanel' : undefined} data-testid={`plan-day-${day.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-lg font-semibold">{day.label}</h3>
-                  <p className="text-sm text-muted">{day.lines.length} exercícios · {day.lines.reduce((sum, line) => sum + line.setCount, 0)} séries</p>
+                  <p className="text-sm text-muted">{day.lines.length} {say('exercícios ·')} {day.lines.reduce((sum, line) => sum + line.setCount, 0)} {say('séries')}</p>
                 </div>
                 <Button size="sm" data-testid={`start-day-${day.id}`} disabled={open.isPending} onClick={() => open.mutate(day.id)}>
-                  <Play /> Treinar este dia
+                  <Play /> {say('Treinar este dia')}
                 </Button>
               </div>
               <ul className="divide-y divide-border">
@@ -328,7 +329,7 @@ export function TrainingPlanPage() {
               </ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" data-testid="plan-add-line" onClick={() => setPicking(true)}>
-                  <Plus /> Adicionar exercício
+                  <Plus /> {say('Adicionar exercício')}
                 </Button>
                 <Button
                   variant="outline"
@@ -339,7 +340,7 @@ export function TrainingPlanPage() {
                     if (!plan.data) {
                       return;
                     }
-                    const label = `Dia ${letters[plan.data.days.length] ?? plan.data.days.length + 1}`;
+                    const label = `${say('Dia ')}${letters[plan.data.days.length] ?? plan.data.days.length + 1}`;
                     const source = day.lines[0];
                     if (!source) {
                       return;
@@ -354,7 +355,7 @@ export function TrainingPlanPage() {
                     });
                   }}
                 >
-                  <Plus /> Adicionar dia
+                  <Plus /> {say('Adicionar dia')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -372,7 +373,7 @@ export function TrainingPlanPage() {
                     setDayId(null);
                   }}
                 >
-                  <Trash2 /> Remover dia
+                  <Trash2 /> {say('Remover dia')}
                 </Button>
               </div>
             </Card>
@@ -385,19 +386,19 @@ export function TrainingPlanPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <TrainerNav />
-      <PageHeader title={plan.data?.title ?? 'Plano'} description="Ajuste com os botões. Cada mudança é salva na hora." />
+      <PageHeader title={plan.data?.title ?? say('Plano')} description={say('Ajuste com os botões. Cada mudança é salva na hora.')} />
       {content()}
       <Picker open={picking} onClose={() => setPicking(false)} onPick={addExercise} />
       <Dialog
         open={swapping !== null}
         onClose={() => setSwapping(null)}
-        title="Trocar exercício"
-        description="Mesmo movimento e mesmo músculo, com o seu equipamento."
+        title={say('Trocar exercício')}
+        description={say('Mesmo movimento e mesmo músculo, com o seu equipamento.')}
         side
       >
         {alternatives.isPending ? <Skeleton className="h-40 w-full" /> : null}
         {alternatives.isError ? (
-          <LoadFailed testId="alternatives-error" what="as opções" onRetry={() => { void alternatives.refetch(); }} />
+          <LoadFailed testId="alternatives-error" what={say('as opções')} onRetry={() => { void alternatives.refetch(); }} />
         ) : null}
         <ul className="divide-y divide-border">
           {alternatives.data?.map((slug) => {

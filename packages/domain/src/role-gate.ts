@@ -12,6 +12,7 @@ export const operatorActions = Object.freeze([
   'catalog:write',
   'catalog:read',
   'catalog:provenance',
+  'recipes:review',
   'news:write',
   'news:read',
   'accounts:read',
@@ -44,6 +45,8 @@ export const roleGrants: RoleGrants = frozenGrants({
   'catalog:write': ['super admin', 'catalog editor'],
   'catalog:read': ['super admin', 'catalog editor', 'support'],
   'catalog:provenance': ['super admin', 'catalog editor'],
+  // Reading and deciding about the recipes of the catalog (037/FR-001).
+  'recipes:review': ['super admin', 'catalog editor'],
   'news:write': ['super admin', 'catalog editor'],
   'news:read': ['super admin', 'catalog editor', 'support'],
   'accounts:read': ['super admin', 'support'],

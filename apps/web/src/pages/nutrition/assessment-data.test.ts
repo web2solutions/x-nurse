@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { SettingsView } from '@x-nurse/contracts';
 import {
-  fieldsOf, macrosOf, measuresToSave, recordedText, settingsPatch, withSuggestion,
+  controlRange, fieldsOf, goalOfChange, macroPlate, macrosOf, measuresToSave, movedTo, recordedText,
+  settingsPatch, weeklyPace, wholeGoal, withSuggestion,
 } from './assessment-data';
 
 const current: SettingsView = {
@@ -82,5 +83,44 @@ describe('a suggestion in the assessment', () => {
     expect(withSuggestion('amendoim, leite', 'Leite')).toBe('amendoim, leite');
     expect(withSuggestion('leiteiro', 'Leite')).toBe('leiteiro, Leite');
     expect(withSuggestion('frutos do mar.', 'Frutos do mar')).toBe('frutos do mar.');
+  });
+});
+
+describe('the goal control (029/FR-060, FR-061)', () => {
+  it('starts at the basal rate or just above it, in whole steps', () => {
+    expect(controlRange(1358, 1629.6, 0)).toEqual({ low: -250, high: 500 });
+    expect(1629.6 + controlRange(1358, 1629.6, 0).low).toBeGreaterThanOrEqual(1358);
+    expect(controlRange(1780, 2759, 800)).toEqual({ low: -975, high: 800 });
+  });
+
+  it('never passes the limits of the settings, nor an expenditure below the basal rate', () => {
+    expect(controlRange(1500, 3700, 0).low).toBe(-2000);
+    expect(controlRange(1500, 750, 0)).toEqual({ low: 750, high: 750 });
+    expect(Object.is(controlRange(1500, 1500, 0).low, 0)).toBe(true);
+  });
+
+  it('names the goal by the side of the control, and brings its defaults only when it changes', () => {
+    expect([-25, 0, 25].map(goalOfChange)).toEqual(['lose-fat', 'maintain', 'gain-muscle']);
+    const moved = movedTo({ proteinRatePerKg: '2.3' }, -300, current);
+    expect(moved).toEqual({ proteinRatePerKg: '2.3', goal: 'lose-fat', adjustmentKcal: '-300' });
+    expect(movedTo(moved, 0, current)).toEqual({ proteinRatePerKg: '2.3' });
+    expect(movedTo({}, -200, { ...current, goal: 'lose-fat', adjustmentKcal: -500 }))
+      .toEqual({ adjustmentKcal: '-200' });
+  });
+
+  it('computes the pace of a week from 7,700 kcal for each kilogram', () => {
+    expect(weeklyPace(-550)).toBeCloseTo(-0.5, 5);
+    expect(weeklyPace(0)).toBe(0);
+  });
+
+  it('gives back the whole goal, with a factor that followed the level', () => {
+    expect(wholeGoal(current)).toMatchObject({ goal: 'maintain', adjustmentKcal: 0, factor: null });
+    expect(wholeGoal({ ...current, factor: 1.6, factorEdited: true }).factor).toBe(1.6);
+  });
+
+  it('draws no food for a macronutrient of zero', () => {
+    expect(macroPlate({
+      dayCalories: 1500, proteinGrams: 100, carbohydrateGrams: 0, fatGrams: 100, inconsistent: true,
+    }).map(({ foodName }) => foodName)).toEqual(['Tofu', 'Abacate']);
   });
 });

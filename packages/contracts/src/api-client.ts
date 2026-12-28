@@ -8,6 +8,7 @@ import {
   csrfHeaderName,
   forgotPasswordResponseSchema,
   meResponseSchema,
+  languageResponseSchema,
   changeEmailResponseSchema,
   confirmEmailChangeResponseSchema,
   resetPasswordResponseSchema,
@@ -18,6 +19,8 @@ import {
   type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
+  type LanguageRequest,
+  type LanguageResponse,
   type ResetPasswordRequest,
   type SessionProbe,
   type SessionResponse,
@@ -70,10 +73,10 @@ import {
 import {
   grantedPeopleSchema, grantedSectionViewSchema, grantInvitationSchema, grantListSchema,
   grantReadListSchema, professionalListingSchema, professionalListSchema, professionalMeSchema,
-  professionalPaths, type GrantedPersonView, type GrantedSectionResponse, type GrantInviteInput,
-  type GrantPeriodValue, type GrantReadView, type GrantSectionValue, type GrantView,
-  type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
-  type ProfessionalRegistrationInput, type ProfessionalStatusValue,
+  professionalPaths, waitingAccessListSchema, type GrantedPersonView, type GrantedSectionResponse,
+  type GrantInviteInput, type GrantPeriodValue, type GrantReadView, type GrantSectionValue,
+  type GrantView, type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
+  type ProfessionalRegistrationInput, type ProfessionalStatusValue, type WaitingAccessView,
 } from './professional';
 import {
   contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
@@ -93,9 +96,10 @@ import {
   type OwnAffiliateView, type PayoutDecisionInput,
 } from './affiliates';
 import {
-  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, siteRefreshStatusSchema,
+  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, sitePagesSchema,
+  siteRefreshStatusSchema,
   type ExchangeRatesView, type JobRerunView, type JobStatusView, type ManualRateInput,
-  type SiteRefreshStateView, type SiteRefreshStatusView,
+  type SitePagesAction, type SitePagesView, type SiteRefreshStateView, type SiteRefreshStatusView,
 } from './operations';
 import {
   alertPreferenceSchema, alertsPaths, deviceListSchema, feedSchema, pushKeySchema,
@@ -142,6 +146,13 @@ import {
   harmControlPaths, productFactListSchema,
   type CollateralKnowledge, type HarmControlContext, type ProductFact,
 } from './stacks';
+import {
+  recipeImpactSchema, recipePreparationCheckSchema, recipeReviewDetailSchema,
+  recipeReviewListSchema, recipeReviewPaths, recipeReviewSavedSchema,
+  type RecipeDecisionBody, type RecipeImpactView, type RecipePreparationBody,
+  type RecipeReviewDetailView, type RecipeReviewFilterInput, type RecipeReviewListView,
+  type RecipeReviewSaved,
+} from './recipe-review';
 import { healthResponseSchema, type HealthResponse } from './health';
 import {
   inventoryItemSchema,
@@ -356,6 +367,7 @@ import {
   assessmentViewSchema,
   dietListSchema,
   dietPageSchema,
+  dietDaySchema,
   dietRecipeListSchema,
   dietRecipeSchema,
   dietCopySchema,
@@ -368,14 +380,20 @@ import {
   waterRemovedSchema,
   planViewSchema,
   nextMealSchema,
+  homeFoodsSchema,
+  kitchenPageSchema,
   planFillSchema,
   planUnfillSchema,
   type NextMealView,
+  type HomeFoodsInput,
+  type HomeFoodsView,
+  type KitchenPageView,
   type PlanFillView,
   bodyFatViewSchema,
   diaryEntryViewSchema,
   diaryListSchema,
   foodListSchema,
+  foodMeasureSchema,
   foodPageSchema,
   foodViewSchema,
   publicFoodListSchema,
@@ -407,6 +425,7 @@ import {
   type DietChoiceInput,
   type DietListView,
   type DietPageView,
+  type DietDayView,
   type DietRecipeListView,
   type DietRecipeView,
   type DietTagsInput,
@@ -442,6 +461,7 @@ import {
   type DiaryEditInput,
   type AvoidedInput,
   type FavoriteInput,
+  type FoodMeasure,
   type MeasureInput,
   type FoodShelfView,
   type MealLogInput,
@@ -597,6 +617,17 @@ export default class ApiClient {
     return meResponseSchema.parse(await this.#call(appAuthPaths.me, {
       headers: { accept: 'application/json', authorization: `Bearer ${accessToken}` },
     }));
+  }
+
+  /** Reads the signed-in account language (032/FR-002). */
+  async language(accessToken: string): Promise<LanguageResponse> {
+    return languageResponseSchema.parse(await this.#get(appAuthPaths.language, accessToken));
+  }
+
+  /** Stores the signed-in account language (032/FR-002). */
+  async saveLanguage(accessToken: string, input: LanguageRequest): Promise<LanguageResponse> {
+    const body = await this.#post(appAuthPaths.language, input, ApiClient.#bearer(accessToken), 'PUT');
+    return languageResponseSchema.parse(body);
   }
 
   async adminSignIn(input: AdminSignInRequest): Promise<AdminSignInResponse> {
@@ -1196,6 +1227,16 @@ export default class ApiClient {
     return siteRefreshStatusSchema.parse(await this.#get(operationsPaths.adminSiteRefresh, token));
   }
 
+  /** The generated pages of the site (039/FR-003). */
+  async adminSitePages(token: string): Promise<SitePagesView> {
+    return sitePagesSchema.parse(await this.#get(operationsPaths.adminSitePages, token));
+  }
+
+  /** Makes pages again, or clears the cache of the public reads. */
+  async adminSitePagesAct(token: string, action: SitePagesAction): Promise<void> {
+    await this.#post(operationsPaths.adminSitePages, action, ApiClient.#bearer(token));
+  }
+
   /** The exchange rate in use and the last 48 hours (003/FR-020). */
   async adminRates(token: string): Promise<ExchangeRatesView> {
     return exchangeRatesSchema.parse(await this.#get(operationsPaths.adminRates, token));
@@ -1453,6 +1494,71 @@ export default class ApiClient {
     return stackControlSchema.parse(
       await this.#post(path, { controlStack }, ApiClient.#bearer(token), 'PUT'),
     );
+  }
+
+  /** The recipes under review, with how many are in each state (037/FR-003). */
+  async adminRecipes(
+    token: string,
+    filter: RecipeReviewFilterInput = {},
+  ): Promise<RecipeReviewListView> {
+    const query = new URLSearchParams();
+    Object.entries(filter).forEach(([name, value]) => {
+      if (value) query.set(name, value);
+    });
+    return recipeReviewListSchema.parse(
+      await this.#get(`${recipeReviewPaths.list}?${query.toString()}`, token),
+    );
+  }
+
+  async adminRecipe(token: string, id: string): Promise<RecipeReviewDetailView> {
+    return recipeReviewDetailSchema.parse(
+      await this.#get(catalogPath(recipeReviewPaths.one, { id }), token),
+    );
+  }
+
+  /** The menu days and the diets that a refusal reaches (037/FR-010). */
+  async adminRecipeImpact(token: string, id: string): Promise<RecipeImpactView> {
+    return recipeImpactSchema.parse(
+      await this.#get(catalogPath(recipeReviewPaths.impact, { id }), token),
+    );
+  }
+
+  async adminDecideRecipe(
+    token: string,
+    id: string,
+    input: RecipeDecisionBody,
+  ): Promise<RecipeReviewSaved> {
+    const path = catalogPath(recipeReviewPaths.decisions, { id });
+    return recipeReviewSavedSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  async adminUndoRecipe(token: string, id: string, revision: number): Promise<RecipeReviewSaved> {
+    const path = catalogPath(recipeReviewPaths.undo, { id });
+    return recipeReviewSavedSchema.parse(
+      await this.#post(path, { revision }, ApiClient.#bearer(token)),
+    );
+  }
+
+  /** Saves the preparation as a new version (037/FR-027). */
+  async adminPrepareRecipe(
+    token: string,
+    id: string,
+    input: RecipePreparationBody,
+  ): Promise<RecipeReviewSaved> {
+    const path = catalogPath(recipeReviewPaths.preparation, { id });
+    return recipeReviewSavedSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  /** The foods that no step names, before anything is saved (037/FR-026). */
+  async adminCheckPreparation(token: string, id: string, steps: string[]): Promise<string[]> {
+    const path = catalogPath(recipeReviewPaths.preparationCheck, { id });
+    return recipePreparationCheckSchema.parse(
+      await this.#post(path, { steps }, ApiClient.#bearer(token)),
+    ).unnamed;
   }
 
   async adminHarmControl(token: string): Promise<HarmControlContext[]> {
@@ -2254,8 +2360,9 @@ export default class ApiClient {
     );
   }
 
-  async addTimelineNote(token: string, input: TimelineNoteInput): Promise<void> {
-    await this.#post(nutritionPaths.memberMarks, input, ApiClient.#bearer(token));
+  async addTimelineNote(token: string, input: TimelineNoteInput): Promise<{ id: string }> {
+    const body = await this.#post(nutritionPaths.memberMarks, input, ApiClient.#bearer(token));
+    return z.object({ id: z.string().min(1) }).parse(body);
   }
 
   async removeTimelineNote(token: string, id: string): Promise<void> {
@@ -2316,9 +2423,13 @@ export default class ApiClient {
     );
   }
 
-  async deleteOwnFood(token: string, id: string): Promise<void> {
+  async deleteOwnFood(token: string, id: string, keepalive = false): Promise<void> {
     const path = nutritionPath(nutritionPaths.memberOwnFood, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    await this.#call(path, {
+      method: 'DELETE',
+      headers: { accept: 'application/json', ...ApiClient.#bearer(token) },
+      keepalive,
+    });
   }
 
   async setFavoriteFood(token: string, input: FavoriteInput): Promise<void> {
@@ -2329,8 +2440,10 @@ export default class ApiClient {
     await this.#post(nutritionPaths.memberAvoided, input, ApiClient.#bearer(token), 'PUT');
   }
 
-  async addFoodMeasure(token: string, input: MeasureInput): Promise<void> {
-    await this.#post(nutritionPaths.memberMeasures, input, ApiClient.#bearer(token));
+  async addFoodMeasure(token: string, input: MeasureInput): Promise<FoodMeasure> {
+    return foodMeasureSchema.parse(
+      await this.#post(nutritionPaths.memberMeasures, input, ApiClient.#bearer(token)),
+    );
   }
 
   async deleteFoodMeasure(token: string, id: string): Promise<void> {
@@ -2407,6 +2520,20 @@ export default class ApiClient {
   async nutritionDiet(token: string, slug: string): Promise<DietPageView> {
     return dietPageSchema.parse(
       await this.#get(nutritionPath(nutritionPaths.memberDiet, { slug }), token),
+    );
+  }
+
+  async nutritionDietDay(
+    token: string,
+    slug: string,
+    query: { day?: string; kind?: 'training' | 'rest' } = {},
+  ): Promise<DietDayView> {
+    const params = new URLSearchParams();
+    if (query.day) params.set('day', query.day);
+    if (query.kind) params.set('kind', query.kind);
+    const suffix = params.size > 0 ? `?${params.toString()}` : '';
+    return dietDaySchema.parse(
+      await this.#get(`${nutritionPath(nutritionPaths.memberDietDay, { slug })}${suffix}`, token),
     );
   }
 
@@ -2500,6 +2627,27 @@ export default class ApiClient {
   }
 
   /** The next meal of a day, and the dishes that fit it (029/FR-010). */
+  async homeFoods(token: string): Promise<HomeFoodsView> {
+    return homeFoodsSchema.parse(await this.#get(nutritionPaths.memberHomeFoods, token));
+  }
+
+  /** Writes the whole set of foods at home (029/FR-030). */
+  async saveHomeFoods(token: string, input: HomeFoodsInput): Promise<void> {
+    await this.#post(nutritionPaths.memberHomeFoods, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async kitchen(
+    token: string,
+    page: { diet?: string | null; limit: number; after?: string | null },
+  ): Promise<KitchenPageView> {
+    const query = new URLSearchParams({
+      limit: String(page.limit),
+      ...(page.diet ? { diet: page.diet } : {}),
+      ...(page.after ? { after: page.after } : {}),
+    });
+    return kitchenPageSchema.parse(await this.#get(`${nutritionPaths.memberKitchen}?${query}`, token));
+  }
+
   async nextMeal(token: string, day: string): Promise<NextMealView> {
     const query = new URLSearchParams({ day });
     return nextMealSchema.parse(await this.#get(`${nutritionPaths.memberNextMeal}?${query}`, token));
@@ -3129,6 +3277,15 @@ export default class ApiClient {
     return professionalMeSchema.parse(await this.#get(professionalPaths.me, token));
   }
 
+  async requestProfessional(
+    token: string,
+    input: ProfessionalRegistrationInput,
+  ): Promise<ProfessionalMe> {
+    return professionalMeSchema.parse(
+      await this.#post(professionalPaths.request, input, ApiClient.#bearer(token)),
+    );
+  }
+
   async correctRegistration(
     token: string,
     input: ProfessionalRegistrationInput,
@@ -3149,6 +3306,52 @@ export default class ApiClient {
 
   async grantedPeople(token: string): Promise<GrantedPersonView[]> {
     return grantedPeopleSchema.parse(await this.#get(professionalPaths.people, token)).people;
+  }
+
+  async waitingAccesses(token: string): Promise<WaitingAccessView[]> {
+    return waitingAccessListSchema.parse(await this.#get(professionalPaths.pending, token)).pending;
+  }
+
+  /** Logs a meal on the patient's diary when the grant allows (033/FR-009). */
+  async writeGrantedDiary(token: string, id: string, input: MealLogInput): Promise<void> {
+    const path = catalogPath(professionalPaths.writeDiary, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedPlan(
+    token: string,
+    id: string,
+    input: import('./professional').ProfessionalPlanWrite,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writePlan, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedBody(
+    token: string,
+    id: string,
+    input: import('./professional').ProfessionalBodyWrite,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeBody, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedRecord(
+    token: string,
+    id: string,
+    input: import('./nutrition').DayCheckIn,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeRecord, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedAssessment(
+    token: string,
+    id: string,
+    input: import('./nutrition').AssessmentInput,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeAssessment, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
   }
 
   async grantedSection(

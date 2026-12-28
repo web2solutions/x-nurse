@@ -46,6 +46,8 @@ export const ports = {
 
 const local = (port: number) => `http://127.0.0.1:${port}`;
 
+export { ptPublicPath, ptSite } from './site-paths';
+
 export const origins = {
   api: local(ports.api),
   apiWithoutMealReader: local(ports.apiWithoutMealReader),

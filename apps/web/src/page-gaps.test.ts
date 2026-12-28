@@ -231,7 +231,7 @@ describe('024/FR-006 remaining public, program, barcode, and recipe paths', () =
   }, 360_000);
 
   test('024/AC-006.2 reads a barcode, saves the food, and writes a recipe', async () => {
-    const foods = await mount('/nutricao/alimentos');
+    const foods = await mount('/nutricao/alimentos?parte=catalogo');
     await foods.act(async () => {
       click(foods.host.querySelector('[data-testid="barcode-open"]'));
     });
@@ -270,7 +270,7 @@ describe('024/FR-006 remaining public, program, barcode, and recipe paths', () =
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     await foods.close();
 
-    const found = await mount('/nutricao/alimentos');
+    const found = await mount('/nutricao/alimentos?parte=catalogo');
     await found.act(async () => {
       click(found.host.querySelector('[data-testid="barcode-open"]'));
     });
@@ -303,7 +303,7 @@ describe('024/FR-006 remaining public, program, barcode, and recipe paths', () =
     );
     await found.close();
 
-    const recipes = await mount('/nutricao/alimentos');
+    const recipes = await mount('/nutricao/alimentos?parte=catalogo');
     await recipes.act(async () => {
       click(recipes.host.querySelector('[data-testid="recipe-new"]'));
     });

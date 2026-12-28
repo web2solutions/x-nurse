@@ -15,6 +15,7 @@ import { useToken } from '../training-hooks';
 import {
   Figure, TrainerNav, clock, equipmentText, goalText, levelText, reps, useCatalog, LoadFailed,
 } from './kit';
+import { say, spoken } from '../../say';
 
 type Swap = PlanSaveInput['swaps'][number];
 
@@ -39,14 +40,14 @@ const equipmentFigure: Record<PlanAnswersInput['equipment'], string> = {
 const steps = ['goal', 'days', 'minutes', 'equipment', 'level'] as const;
 type Step = (typeof steps)[number] | 'preview';
 
-const stepTitle: Record<Step, string> = {
+const stepTitle: Record<Step, string> = spoken({
   goal: 'Qual é a sua meta?',
   days: 'Quantos dias por semana?',
   minutes: 'Quanto tempo por treino?',
   equipment: 'Onde você treina?',
   level: 'Qual é a sua experiência?',
   preview: 'A sua semana',
-};
+});
 
 /** One big tap target of the wizard. */
 function Tile({
@@ -147,7 +148,7 @@ export function TrainingWizardPage() {
             {[2, 3, 4, 5, 6].map((days) => (
               <Tile key={days} chosen={answers.daysPerWeek === days} onPick={() => pick('daysPerWeek', days)} testId={`days-${days}`} className="items-center justify-center">
                 <span className="text-3xl font-semibold tabular-nums">{days}</span>
-                <span className="text-xs text-muted">dias</span>
+                <span className="text-xs text-muted">{say('dias')}</span>
               </Tile>
             ))}
           </div>
@@ -158,7 +159,7 @@ export function TrainingWizardPage() {
             {trainerSessionLengths.map((minutes) => (
               <Tile key={minutes} chosen={answers.sessionMinutes === minutes} onPick={() => pick('sessionMinutes', minutes)} testId={`minutes-${minutes}`} className="items-center justify-center">
                 <span className="text-3xl font-semibold tabular-nums">{minutes}</span>
-                <span className="text-xs text-muted">minutos</span>
+                <span className="text-xs text-muted">{say('minutos')}</span>
               </Tile>
             ))}
           </div>
@@ -189,8 +190,8 @@ export function TrainingWizardPage() {
       default:
         if (preview.isPending) {
           return (
-            <div role="status" aria-label="Montando a semana…" className="grid gap-3 md:grid-cols-2">
-              <span className="sr-only">Montando a semana…</span>
+            <div role="status" aria-label={say('Montando a semana…')} className="grid gap-3 md:grid-cols-2">
+              <span className="sr-only">{say('Montando a semana…')}</span>
               {[0, 1].map((key) => <Skeleton key={key} className="h-64 rounded-xl" />)}
             </div>
           );
@@ -212,19 +213,19 @@ export function TrainingWizardPage() {
                               <p className="truncate font-medium">{entry?.name ?? line.slug}</p>
                               <p className="font-mono text-xs tabular-nums text-muted">
                                 {line.setCount} × {reps(line.repLow, line.repHigh)}
-                                {' · descanso '}{clock(line.restSeconds)}
+                                {say(' · descanso ')}{clock(line.restSeconds)}
                               </p>
                             </div>
                             <Button
                               variant="ghost"
                               size="sm"
-                              aria-label={`Trocar ${entry?.name ?? 'exercício'}`}
+                              aria-label={`${say('Trocar ')}${entry?.name ?? say('exercício')}`}
                               data-testid={`swap-${dayIndex}-${position}`}
                               onClick={() => setSwapping({
                                 day: dayIndex, position, slug: entry?.slug ?? line.slug,
                               })}
                             >
-                              <Repeat2 /> Trocar
+                              <Repeat2 /> {say('Trocar')}
                             </Button>
                           </li>
                         );
@@ -234,13 +235,13 @@ export function TrainingWizardPage() {
                 </li>
               ))}
             </ol>
-            {save.isError ? <p role="alert" className="text-sm text-danger">Não foi possível salvar o plano. Tente de novo.</p> : null}
+            {save.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível salvar o plano. Tente de novo.')}</p> : null}
             <p className="text-xs text-muted">
-              Plano sugerido por regras de treino a partir das suas respostas.
-              {' '}Não substitui a orientação de um profissional.
+              {say('Plano sugerido por regras de treino a partir das suas respostas.')}
+              {' '}{say('Não substitui a orientação de um profissional.')}
             </p>
             <Button size="lg" data-testid="use-plan" disabled={save.isPending} onClick={() => save.mutate()}>
-              <Check /> Usar este plano
+              <Check /> {say('Usar este plano')}
             </Button>
           </div>
         );
@@ -250,7 +251,7 @@ export function TrainingWizardPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <TrainerNav />
-      <PageHeader title="Novo plano" description={`Passo ${Math.min(index + 1, steps.length + 1)} de ${steps.length + 1}`} />
+      <PageHeader title={say('Novo plano')} description={`${say('Passo ')}${Math.min(index + 1, steps.length + 1)} de ${steps.length + 1}`} />
       <div aria-hidden className="flex gap-1">
         {[...steps, 'preview'].map((name, at) => (
           <span key={name} className={cn('h-1.5 flex-1 rounded-full', at <= index ? 'bg-primary' : 'bg-border')} />
@@ -258,7 +259,7 @@ export function TrainingWizardPage() {
       </div>
       <section aria-labelledby="wizard-step" className="space-y-4">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="Voltar" data-testid="wizard-back" onClick={back}><ArrowLeft /></Button>
+          <Button variant="ghost" size="icon" aria-label={say('Voltar')} data-testid="wizard-back" onClick={back}><ArrowLeft /></Button>
           <h2 id="wizard-step" className="text-xl font-semibold">{stepTitle[step]}</h2>
         </div>
         {body()}
@@ -266,15 +267,15 @@ export function TrainingWizardPage() {
       <Dialog
         open={swapping !== null}
         onClose={() => setSwapping(null)}
-        title="Trocar exercício"
-        description="Opções que trabalham o mesmo movimento e o mesmo músculo, com o seu equipamento."
+        title={say('Trocar exercício')}
+        description={say('Opções que trabalham o mesmo movimento e o mesmo músculo, com o seu equipamento.')}
         side
       >
         {alternatives.isPending ? <Skeleton className="h-40 w-full" /> : null}
         {alternatives.isError ? (
-          <LoadFailed testId="alternatives-error" what="as opções" onRetry={() => { void alternatives.refetch(); }} />
+          <LoadFailed testId="alternatives-error" what={say('as opções')} onRetry={() => { void alternatives.refetch(); }} />
         ) : null}
-        {alternatives.data?.length === 0 ? <p className="text-sm text-muted">Este exercício não tem outra opção com o seu equipamento.</p> : null}
+        {alternatives.data?.length === 0 ? <p className="text-sm text-muted">{say('Este exercício não tem outra opção com o seu equipamento.')}</p> : null}
         <ul className="divide-y divide-border">
           {alternatives.data?.map((slug) => {
             const entry = bySlug(slug);

@@ -9,7 +9,7 @@ const months = 'JanFebMarAprMayJunJulAugSepOctNovDec';
 
 /** One line of `xnurse.log`. The address of the visitor is not taken. */
 export function readRequest(line: string): {
-  at: number; host: string; app: boolean; status: number; bytes: number; ms: number;
+  at: number; host: string; app: boolean; entry: boolean; status: number; bytes: number; ms: number;
 } | null {
   const found = /^\S+ \[(\d\d)\/(\w{3})\/(\d{4}):(\d\d:\d\d:\d\d) \+0000\] (\S+) "(.*)" (\d{3}) (\d+) ([\d.]+)$/u
     .exec(line);
@@ -22,6 +22,8 @@ export function readRequest(line: string): {
     at: Date.parse(`${year}-${number}-${day}T${time}Z`),
     host: host!,
     app: /^\S+ \/app(\/|$)/u.test(asked!),
+    // The same addresses as the narrow limit of api.x-coach.app.conf.
+    entry: /^\S+ \/v1\/(?!app\/auth\/session$).*(auth|invit|password|sign-)/u.test(asked!),
     status: Number(status),
     bytes: Number(bytes),
     ms: Number(seconds) * 1000,
@@ -30,7 +32,16 @@ export function readRequest(line: string): {
 
 type Sum = Omit<Traffic, 'averageMs'> & { totalMs: number };
 const nothing = (): Sum => ({
-  requests: 0, refused: 0, limited: 0, failed: 0, bytes: 0, totalMs: 0, slowestMs: 0,
+  requests: 0,
+  refused: 0,
+  limited: 0,
+  entryLimited: 0,
+  tooLarge: 0,
+  late: 0,
+  failed: 0,
+  bytes: 0,
+  totalMs: 0,
+  slowestMs: 0,
 });
 
 /** The last minutes of the log, in sums for each minute and name. No line stays in memory. */
@@ -65,7 +76,7 @@ export default class TrafficLog {
   }
 
   #count({
-    at, status, bytes, ms,
+    at, status, bytes, ms, entry,
   }: NonNullable<ReturnType<typeof readRequest>>, host: string): void {
     const time = Math.floor(at / minute);
     const key = `${time} ${host}`;
@@ -74,6 +85,9 @@ export default class TrafficLog {
     const lasted = status === 101 ? 0 : ms;
     sum.requests += 1;
     sum.limited += status === 429 ? 1 : 0;
+    sum.entryLimited += status === 429 && entry ? 1 : 0;
+    sum.tooLarge += status === 413 ? 1 : 0;
+    sum.late += status === 504 ? 1 : 0;
     sum.refused += status >= 400 && status < 500 && status !== 429 ? 1 : 0;
     sum.failed += status >= 500 ? 1 : 0;
     sum.bytes += bytes;
@@ -117,6 +131,9 @@ export default class TrafficLog {
         const { sum } = entry;
         total.requests += sum.requests;
         total.limited += sum.limited;
+        total.entryLimited += sum.entryLimited;
+        total.tooLarge += sum.tooLarge;
+        total.late += sum.late;
         total.refused += sum.refused;
         total.failed += sum.failed;
         total.bytes += sum.bytes;

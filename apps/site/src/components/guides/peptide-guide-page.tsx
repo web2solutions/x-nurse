@@ -1,10 +1,13 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { buttonVariants } from '@x-nurse/ui';
 import { residueLegend } from '@x-nurse/ui/residues';
+import Link from '../page-link';
+import { siteSay } from '../../lib/site-say';
 import { catalog } from '../../lib/catalog';
+import { requestLocale } from '../../lib/site-request-locale';
+import SiteLocale from '../../lib/site-locale';
 import {
   accentOf,
   domainGuides, drawnChains, guideChains, residueShares,
@@ -22,8 +25,9 @@ const questions: [string, string][] = [
 export async function PeptideGuidePage() {
   const products = await catalog.publicProducts('peptide');
   if (products.length === 0) notFound();
-  const chains = drawnChains(products);
-  const featured = guideChains(products);
+  const locale = await requestLocale();
+  const chains = drawnChains(products, locale);
+  const featured = guideChains(products, 12, locale);
   const shortest = chains[0];
   const longest = chains.at(-1);
   const shares = residueShares(chains);
@@ -34,20 +38,20 @@ export async function PeptideGuidePage() {
         <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-5xl">{domainGuides.peptide.line}</h1>
         {featured.length ? <PeptideStage chains={featured} /> : null}
         <p className="mt-4 px-4 text-center">
-          <Link href="/peptideos" className={buttonVariants({ size: 'lg' })}>Ver os {products.length} peptídeos<ArrowRight className="size-4" aria-hidden /></Link>
+          <Link href={SiteLocale.publicPath(locale, '/peptideos')} className={buttonVariants({ size: 'lg' })}>{siteSay(locale, 'Ver os')} {products.length} {siteSay(locale, 'peptídeos')}<ArrowRight className="size-4" aria-hidden /></Link>
         </p>
       </section>
 
       {shortest && longest && shortest !== longest ? (
         <section className="overflow-hidden bg-[linear-gradient(180deg,transparent,color-mix(in_srgb,var(--domain)_14%,var(--color-surface))_45%,transparent)] py-16" aria-labelledby="tamanhos">
-          <h2 id="tamanhos" className="public-display px-4 text-center text-3xl sm:text-6xl">De {shortest.tokens.length} a {longest.tokens.length}. Arraste.</h2>
+          <h2 id="tamanhos" className="public-display px-4 text-center text-3xl sm:text-6xl">{siteSay(locale, 'De')} {shortest.tokens.length} a {longest.tokens.length}{siteSay(locale, '. Arraste.')}</h2>
           <ChainSizes chains={chains} />
         </section>
       ) : null}
 
       {shares.length ? (
         <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8" aria-labelledby="cores">
-          <h2 id="cores" className="public-display text-center text-3xl sm:text-6xl">Cinco cores. Leia qualquer um.</h2>
+          <h2 id="cores" className="public-display text-center text-3xl sm:text-6xl">{siteSay(locale, 'Cinco cores. Leia qualquer um.')}</h2>
           <ul className="mt-10 flex flex-wrap items-end justify-center gap-x-8 gap-y-10">
             {shares.map(({ kind, names, share }) => (
               <li key={kind} className="w-40 text-center">
@@ -62,28 +66,28 @@ export async function PeptideGuidePage() {
                   aria-hidden
                 />
                 <span className="public-display mt-4 block text-3xl" style={{ color: residueLegend[kind].color }}>{Math.round(share * 100)}%</span>
-                <h3 className="font-semibold">{residueLegend[kind].label}</h3>
+                <h3 className="font-semibold">{siteSay(locale, residueLegend[kind].label)}</h3>
                 <p className="mt-1 text-xs text-muted">{names.join(', ')}</p>
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-center text-sm text-muted">Parte de cada cor nas {chains.length} correntes desta página.</p>
+          <p className="mt-8 text-center text-sm text-muted">{siteSay(locale, 'Parte de cada cor nas')} {chains.length} {siteSay(locale, 'correntes desta página.')}</p>
         </section>
       ) : null}
 
       <section className="mx-auto max-w-3xl px-4 py-16" aria-labelledby="perguntas">
-        <h2 id="perguntas" className="public-display text-3xl sm:text-5xl">Perguntas rápidas</h2>
+        <h2 id="perguntas" className="public-display text-3xl sm:text-5xl">{siteSay(locale, 'Perguntas rápidas')}</h2>
         <dl className="mt-8 divide-y divide-border border-y border-border">
           {questions.map(([question, answer]) => (
             <div key={question} className="py-5">
-              <dt className="text-lg font-semibold">{question}</dt>
-              <dd className="mt-1 text-muted">{answer}</dd>
+              <dt className="text-lg font-semibold">{siteSay(locale, question)}</dt>
+              <dd className="mt-1 text-muted">{siteSay(locale, answer)}</dd>
             </div>
           ))}
         </dl>
         <p className="mt-8 flex flex-wrap gap-3">
-          <Link href="/peptideos" className={buttonVariants({ size: 'lg' })}>Abrir a lista</Link>
-          <Link href="/guia/reconstituicao" className={buttonVariants({ size: 'lg', variant: 'outline' })}>Preparar o frasco</Link>
+          <Link href={SiteLocale.publicPath(locale, '/peptideos')} className={buttonVariants({ size: 'lg' })}>{siteSay(locale, 'Abrir a lista')}</Link>
+          <Link href={SiteLocale.publicPath(locale, '/guia/reconstituicao')} className={buttonVariants({ size: 'lg', variant: 'outline' })}>{siteSay(locale, 'Preparar o frasco')}</Link>
         </p>
       </section>
     </main>

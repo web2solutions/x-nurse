@@ -6,6 +6,13 @@ import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 
 const api = new LiveCoverageApi();
 
+mock.module('server-only', () => ({}));
+
+mock.module('./lib/site-request-locale', () => ({
+  requestLocale: async () => 'pt' as const,
+  requestPath: async () => '/pt',
+}));
+
 mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),
 }));
@@ -55,16 +62,19 @@ describe('024/FR-006 public site coverage', () => {
     const markup = renderToStaticMarkup(await Layout({ children: await NotFound() }));
     expect(markup).toContain('<html lang="pt-BR">');
     expect(markup).toContain('Página não encontrada');
-    expect(markup).toContain('href="/peptideos"');
-    expect(markup).toContain('href="/calculadoras"');
+    expect(markup).toMatch(/href="\/pt\/peptides"|href="\/pt\/peptideos"/);
+    expect(markup).toMatch(/href="\/pt\/calculators"|href="\/pt\/calculadoras"/);
     expect(markup).toContain('href="#conteudo"');
   });
 
   test('024/T-007 024/AC-006.1 the browser API proxy forwards API requests alone', async () => {
     const { NextRequest } = await import('next/server');
     const { middleware } = await import('./middleware');
-    const page = await middleware(new NextRequest(new URL('/guia', api.origin)));
-    expect(page.headers.get('x-middleware-next')).toBe('1');
+    const page = await middleware(new NextRequest(new URL('/guia', api.origin), {
+      headers: { 'accept-language': 'pt-BR,pt;q=0.9' },
+    }));
+    expect(page.status).toBe(307);
+    expect(page.headers.get('location')).toMatch(/\/pt\/guia|\/pt\/guide/u);
     const response = await middleware(new NextRequest(new URL('/v1/health', api.origin)));
     expect(response.status).toBe(200);
     expect(response.headers.has('content-length')).toBe(false);
@@ -79,9 +89,12 @@ describe('024/FR-006 public site coverage', () => {
     const { default: sitemap } = await import('./app/sitemap');
     const { default: robots } = await import('./app/robots');
     const routes = (await sitemap()).map(({ url }) => new URL(url).pathname);
-    expect(routes).toContain('/peptideos/bpc-157');
-    expect(routes).toContain('/stacks/base-diaria');
-    expect(routes).toContain('/guia/preparo-cobertura');
+    expect(routes).toEqual(expect.arrayContaining([
+      '/pt/peptides/bpc-157',
+      '/en/peptides/bpc-157',
+      '/pt/stacks/base-diaria',
+      '/pt/guide/preparo-cobertura',
+    ]));
     expect(routes).not.toContain('/internal');
     const policy = robots();
     if (process.env.APP_ENV === 'preview') {

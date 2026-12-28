@@ -1,5 +1,5 @@
 import {
-  MemberDirectory, ProfessionalAccounts,
+  CustomerSignUp, MemberDirectory, ProfessionalAccounts,
   type AccountRecord, type CustomerContext, type MemberInput,
 } from '@x-nurse/application';
 import {
@@ -71,7 +71,7 @@ export default class AccountTypesDemo {
     const store = new PostgresProfessionalStore(database);
     await demoProfessionals.reduce(async (previous, professional) => {
       await previous;
-      await this.#professional(store, password, professional);
+      await this.#professional(database, store, password, professional);
       const found = await store.findByEmail(professional.email);
       if (professional.approved && operatorId !== null && found !== null) {
         await store.decide(found.id, {
@@ -139,6 +139,7 @@ export default class AccountTypesDemo {
   }
 
   async #professional(
+    database: Database,
     store: PostgresProfessionalStore,
     password: string,
     professional: (typeof demoProfessionals)[number],
@@ -146,15 +147,16 @@ export default class AccountTypesDemo {
     if (await store.findByEmail(professional.email)) {
       return;
     }
-    let token = '';
+    const accountId = await this.#customer(database, professional.email, password);
     const accounts = new ProfessionalAccounts({
       directory: store,
       mailer: {
-        sendProfessionalPasswordLink: async (_to, link) => { token = link; },
+        sendProfessionalPasswordLink: async () => {},
         sendProfessionalEmailInUse: async () => {},
         sendSecondFactorNotice: async () => {},
       },
       passwordLink: (created) => created,
+      customerEnterLink: () => '/entrar',
       tokens: this.#tokens,
       ids: this.#ids,
       clock: this.#clock,
@@ -163,8 +165,7 @@ export default class AccountTypesDemo {
       logs: { write: () => {} },
       saveAudit: async () => {},
     });
-    await accounts.register({
-      email: professional.email,
+    const requested = await accounts.requestForAccount(accountId, professional.email, {
       name: professional.name,
       kind: professional.kind,
       country: 'BR',
@@ -173,9 +174,54 @@ export default class AccountTypesDemo {
       region: 'SP',
       registration: '000000',
     });
-    const saved = await accounts.setPassword(token, password);
-    if (saved !== 'saved') {
-      throw new Error(`seed: ${professional.email} got no password (${saved}).`);
+    if (requested !== 'requested') {
+      throw new Error(`seed: ${professional.email} was not registered (${requested}).`);
     }
+  }
+
+  async #customer(database: Database, email: string, password: string): Promise<string> {
+    const auth = new PostgresAuthStore(database);
+    const existing = await auth.findAccountByEmail(email);
+    if (existing?.emailConfirmedAt) {
+      return existing.id;
+    }
+    let captured = '';
+    const signUp = new CustomerSignUp({
+      store: auth,
+      clock: this.#clock,
+      ids: this.#ids,
+      hasher: new ArgonHasher(),
+      tokens: this.#tokens,
+      access: { sign: (): string => '' },
+      mailer: {
+        sendConfirmation: async (_to, link) => { captured = link; },
+        sendRecovery: async () => {},
+        sendPasswordChangedNotice: async () => {},
+        sendEmailChangeConfirmation: async () => {},
+        sendEmailChangedNotice: async () => {},
+        sendSecondFactorNotice: async () => {},
+      },
+      links: {
+        confirmation: (token) => token,
+        recovery: (token) => token,
+        emailChange: (token) => token,
+      },
+      logs: { write: () => {} },
+      breached: this.#breached as never,
+    });
+    const registered = await signUp.register({
+      email, password, timeZone: 'America/Sao_Paulo',
+    });
+    if (registered.status !== 'confirmation_required') {
+      throw new Error(`seed: ${email} was not created (${registered.status}).`);
+    }
+    if (await signUp.confirm(captured) !== 'confirmed') {
+      throw new Error(`seed: ${email} was not confirmed.`);
+    }
+    const created = await auth.findAccountByEmail(email);
+    if (created === null) {
+      throw new Error(`seed: ${email} disappeared after confirmation.`);
+    }
+    return created.id;
   }
 }

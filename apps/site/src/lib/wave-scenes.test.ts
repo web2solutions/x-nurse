@@ -83,6 +83,9 @@ describe('the towers of the stacks (005/FR-028 to FR-030)', () => {
     expect(rest).toEqual([]);
     expect(plan).toMatchObject({ length: 12, others: [[1, 8], [11, 12]] });
     expect(plan!.entries.map(({ slug, times }) => [slug, times])).toEqual([['dim', [[9, 12]]]]);
+    expect(entryPlans([
+      stack([member('dim', 9, 12), member('a', 1, 4)]),
+    ], new Set(['dim']), 'pt')[0]?.href).toBe('/pt/stacks/s');
     // A compound without weeks stays the whole time.
     const [whole] = entryPlans([
       stack([member('dim', 1, 4), member('a', null, null)]),
@@ -102,6 +105,7 @@ describe('the plate (005/FR-028, FR-029)', () => {
     },
     scientificName: null,
     glycemicIndex: null,
+    aliases: [],
     diets: [],
   });
   const bank = [food('maçã', 1), food('frango', 31), food('sem dado', null), food('uva', 1)];

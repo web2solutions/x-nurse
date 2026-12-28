@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 
 // Visual wave (audit 2026-12-06): honest navigation, legal pages, no duplicated disclaimer,
@@ -28,11 +28,11 @@ test('every header and footer destination answers without the old 404 copy', asy
       }, Promise.resolve());
     });
     await test.step('Load the home page and both navigation regions', async () => {
-      const home = await page.goto(`${site}/`);
+      const home = await page.goto(ptSite(site, '/'));
       expect(home?.status()).toBe(200);
-      await expect(page.locator('header nav[aria-label="Principal"] a[href="/calculadoras"]'))
+      await expect(page.locator(`header nav[aria-label="Principal"] a[href="${ptPublicPath('/calculadoras')}"]`))
         .toBeVisible();
-      await expect(page.locator('footer a[href="/privacidade"]')).toBeVisible();
+      await expect(page.locator(`footer a[href="${ptPublicPath('/privacidade')}"]`)).toBeVisible();
     });
     // The phone menu also leads to the customer app, which site-header.spec.ts covers (005/FR-035).
     const links = await test.step('Collect all header and footer destinations', async () => {
@@ -40,7 +40,7 @@ test('every header and footer destination answers without the old 404 copy', asy
         (anchors) => [...new Set(anchors.map((a) => a.getAttribute('href') ?? ''))].filter(Boolean),
       );
       expect(hrefs.length).toBeGreaterThan(3);
-      expect(hrefs).toEqual(expect.arrayContaining(catalogs.map(([, path]) => path)));
+      expect(hrefs).toEqual(expect.arrayContaining(catalogs.map(([, path]) => ptPublicPath(path))));
       return hrefs;
     });
     await links.reduce(async (previous, href) => {
@@ -62,12 +62,12 @@ test('every header and footer destination answers without the old 404 copy', asy
 });
 
 test('terms and privacy exist as marked preliminary drafts', async ({ page }) => {
-  await page.goto(`${site}/termos`);
+  await page.goto(`${ptSite(site, '/termos')}`);
   await expect(page.getByRole('heading', { name: 'Termos de uso' })).toBeVisible();
   await expect(page.locator('main').getByText('Rascunho preliminar')).toBeVisible();
   await expect(page.locator('main').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose sugerida para você.')).toBeVisible();
 
-  await page.goto(`${site}/privacidade`);
+  await page.goto(`${ptSite(site, '/privacidade')}`);
   await expect(page.getByRole('heading', { name: 'Política de privacidade' })).toBeVisible();
   await expect(page.locator('main').getByText('Rascunho preliminar')).toBeVisible();
   await expect(page.locator('main').getByText('não usa cookies')).toBeVisible();
@@ -76,12 +76,12 @@ test('terms and privacy exist as marked preliminary drafts', async ({ page }) =>
 test('coming-soon pages are designed and distinct from the 404', async ({ page, request }) => {
   // The coming-soon page offers the first catalog with a published item (005/FR-002).
   await publishProduct(request, { sealedShelfDays: null, reconstitutedShelfDays: null });
-  await page.goto(`${site}/em-breve?de=guia`);
+  await page.goto(`${ptSite(site, '/em-breve')}?de=guia`);
   await expect(page.getByRole('heading', { name: 'Guia está a caminho' })).toBeVisible();
   await expect(page.getByText('Erro 404')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Explorar peptídeos' })).toBeVisible();
 
-  await page.goto(`${site}/pagina-que-nao-existe`);
+  await page.goto(`${ptSite(site, '/')}/pagina-que-nao-existe`);
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
   await expect(page.getByText('fora da POC')).toHaveCount(0);
   await expect(page.locator('main').getByRole('search')).toBeVisible();
@@ -91,15 +91,15 @@ test('the health notice lives once in the footer and never duplicates in the pag
   await publishProduct(request, { sealedShelfDays: null, reconstitutedShelfDays: null });
   await ['/', '/calculadoras', '/peptideos'].reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     await expect(page.locator('footer').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')).toHaveCount(1);
   }, Promise.resolve());
-  await page.goto(`${site}/calculadoras`);
+  await page.goto(`${ptSite(site, '/calculadoras')}`);
   await expect(page.locator('main').getByText('não prescreve nem substitui orientação médica')).toHaveCount(0);
 });
 
 test('calculators ship the formerly pending tools as working local tools and drop POC jargon', async ({ page }) => {
-  await page.goto(`${site}/calculadoras`);
+  await page.goto(`${ptSite(site, '/calculadoras')}`);
   await expect(page.getByText('Fora da POC')).toHaveCount(0);
   // The three tools once badged "Em breve" now work; no placeholder remains.
   await expect(page.locator('main').getByText('Em breve')).toHaveCount(0);
@@ -111,7 +111,7 @@ test('calculators ship the formerly pending tools as working local tools and dro
 });
 
 test('the hero never announces an empty shelf and the primary action is electric blue', async ({ page }) => {
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   await expect(page.getByText(/0 suplementos/u)).toHaveCount(0);
   const cta = page.getByRole('link', { name: 'Começar grátis' });
   await expect(cta).toBeVisible();
@@ -122,7 +122,7 @@ test('the hero never announces an empty shelf and the primary action is electric
 // search that matches nothing in a published catalog is a designed state, not an error.
 test('a search with no match is a designed state with a way back', async ({ page, request }) => {
   await publishProduct(request, { sealedShelfDays: null, reconstitutedShelfDays: null });
-  await page.goto(`${site}/peptideos?q=zzz-sem-resultado`);
+  await page.goto(`${ptSite(site, '/peptideos')}?q=zzz-sem-resultado`);
   await expect(page.getByText('Nada encontrado')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Limpar filtros' })).toBeVisible();
 });
@@ -149,7 +149,7 @@ test('the product fact strip sizes to its facts with no stretched empty cell', a
     });
     await scenarios.reduce(async (previous, scenario) => {
       await previous;
-      await page.goto(`${site}/peptideos?q=${encodeURIComponent(scenario.product.name)}`);
+      await page.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(scenario.product.name)}`);
       await page.getByRole('link', { name: new RegExp(scenario.product.name, 'u') }).click();
       const strip = page.getByRole('list', { name: 'Fatos do registro' });
       await expect(strip).toBeVisible();

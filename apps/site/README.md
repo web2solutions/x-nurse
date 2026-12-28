@@ -30,7 +30,7 @@ bun run --filter @x-nurse/site start
 Development, builds and production `start` run Next.js under the pinned Bun runtime.
 
 In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`); Playwright
-waits on `/calculadoras`. Outside CI the offset is required: a local run that omits
+waits on `/v1/health` (the site proxy to the API). Outside CI the offset is required: a local run that omits
 `E2E_PORT_OFFSET` stops before it starts a server (XNU-277). CI may omit it and use 0.
 
 ## Layout

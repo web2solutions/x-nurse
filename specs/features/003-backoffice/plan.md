@@ -54,7 +54,7 @@ The home dashboard shows only the aggregates in FR-021. Support search shows cou
 | FR-019 | Job status and re-run | End-to-end |
 | FR-020 | Rate history and manual rate with reason | End-to-end |
 | FR-021 | Aggregate dashboard | End-to-end of AC-021.1 |
-| FR-022 | Confirm dialog; type-to-confirm on destructive actions | Unit test of the dialog |
+| FR-022 | Confirm dialog; type-to-confirm on destructive actions. In the recipe review, an undo in place of the dialog for approve and correct, and a dialog without typing for a refusal (037/FR-009, FR-010) | Unit test of the dialog, e2e of 037 |
 | FR-023 | `packages/i18n` for the backoffice | End-to-end in English and Portuguese |
 | FR-024 | Terms and privacy publish; customer app blocks until acceptance | End-to-end across both apps |
 | FR-031 | Provenance list of every contributing value, confirmation, and the open conflict list. No member log | End-to-end of AC-031.1, AC-031.2, and AC-031.3 |

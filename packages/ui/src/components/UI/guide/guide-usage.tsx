@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { DoseParser } from '../../../dose-parser';
 import { usePhase } from './guide-sync';
+import { useUiSay } from '../../../ui-locale';
 
 type Fact = { label: string; value: string };
 type Stage = { title: string; dose: string; text: string; frequency: string; route: string };
@@ -69,6 +70,7 @@ export function UsageBoard({
   /** Matrix index of each stage, so the pressed step and the syringe stay on the same dose. */
   phaseAt?: number[];
 }) {
+  const say = useUiSay();
   const { phase, setPhase } = usePhase();
   const [goal, setGoal] = useState<number | null>(null);
   const at = (index: number) => {
@@ -91,7 +93,7 @@ export function UsageBoard({
   return (
     <div data-testid="usage-board">
       {stages.length ? (
-        <div role="group" aria-label="Ajustes descritos" className="grid gap-2 sm:grid-cols-3">
+        <div role="group" aria-label={say('Ajustes descritos')} className="grid gap-2 sm:grid-cols-3">
           {stages.map((step, index) => (
             <button
               key={`${step.title}-${step.dose}-${index}`}
@@ -115,7 +117,7 @@ export function UsageBoard({
         </div>
       ) : meta ? <p className="text-sm text-muted">{meta}</p> : null}
       {objectives.length ? (
-        <div role="group" aria-label="Contextos de pesquisa" className="mt-4 space-y-1.5">
+        <div role="group" aria-label={say('Contextos de pesquisa')} className="mt-4 space-y-1.5">
           {objectives.map((row, index) => {
             const on = goal === index;
             return (

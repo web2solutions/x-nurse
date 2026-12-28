@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { BackupView, DatabaseView } from './views.ts';
 
 /** The answer of the query below. */
-type Measured = 'commitsPerSecond' | 'rollbacksPerSecond' | 'cachePercent';
+type Measured = 'commitsPerSecond' | 'rollbacksPerSecond' | 'cachePercent' | 'queries';
 export type Reading = Omit<DatabaseView, Measured> & {
   at: number; commits: number; rollbacks: number; hits: number; reads: number;
 };
@@ -41,7 +41,10 @@ SELECT jsonb_build_object(
     FROM pg_stat_user_tables ORDER BY 2 DESC, 1 LIMIT 10) line))`;
 
 /** The counters of the server only grow, so a rate needs the reading before this one. */
-export function databaseView(now: Reading, before: Reading | null): DatabaseView {
+export function databaseView(
+  now: Reading,
+  before: Reading | null,
+): Omit<DatabaseView, 'queries'> {
   const {
     at, commits, rollbacks, hits, reads, ...rest
   } = now;
@@ -58,13 +61,35 @@ export function databaseView(now: Reading, before: Reading | null): DatabaseView
   };
 }
 
-/** The newest copy of the database on this server. */
-export async function newestBackup(directory: string): Promise<BackupView | null> {
-  const names = await readdir(directory).catch(() => []);
-  const name = names.filter((each) => /^xnurse-.*\.dump\.age$/u.test(each)).sort().at(-1);
-  return name === undefined ? null
-    : stat(path.join(directory, name)).then(
-      ({ mtimeMs, size }) => ({ at: mtimeMs, bytes: size }),
-      () => null,
-    );
+/** The copies of the database on this server, the newest first. */
+export async function readBackups(directory: string): Promise<BackupView[]> {
+  const names = (await readdir(directory).catch(() => []))
+    .filter((each) => /^xnurse-.*\.dump\.age$/u.test(each)).sort().reverse();
+  const found = await Promise.all(names.map((name) => stat(path.join(directory, name)).then(
+    ({ mtimeMs, size }) => [{ at: mtimeMs, bytes: size }],
+    () => [],
+  )));
+  return found.flat();
 }
+
+/** The user of the system and the role of the database share a name, so no password exists. */
+export const viewer = 'xnurse-viewer';
+
+/**
+ * 040/FR-008: the role of pg-view. It enters as a visitor of the product: it is a member of
+ * `app_public`, so the grants and the row policies of the product decide what it reads.
+ */
+export const prepareReader = `
+DO $do$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${viewer}') THEN
+    CREATE ROLE "${viewer}" LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+  END IF;
+  ALTER ROLE "${viewer}" CONNECTION LIMIT 6;
+  ALTER ROLE "${viewer}" SET default_transaction_read_only = on;
+  ALTER ROLE "${viewer}" SET statement_timeout = '10s';
+  ALTER ROLE "${viewer}" SET lock_timeout = '1s';
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_public')
+    AND NOT pg_has_role('${viewer}', 'app_public', 'member') THEN
+    GRANT app_public TO "${viewer}";
+  END IF;
+END $do$`;

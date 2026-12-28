@@ -1,57 +1,83 @@
 import type { BodyFatResultView } from '@x-nurse/contracts';
-import { useEffect, useRef } from 'react';
+import {
+  CalendarDays, CookingPot, Eye, Salad, Target, TrendingDown, Utensils, type LucideIcon,
+} from 'lucide-react';
 import { Link, useLocation } from 'react-router';
+import { cn } from '@x-nurse/ui';
 import { formatKg, formatNumber } from '../format';
+import { say, spoken } from '../say';
 
 export { useToken } from './training-hooks';
 
 /** Formula labels in pt-BR, each result labeled and none replacing another (008/FR-008). */
-export const formulaLabels: Record<string, string> = {
+export const formulaLabels: Record<string, string> = spoken({
   manual: 'Manual',
   'us-navy': 'Marinha dos EUA',
   deurenberg: 'Deurenberg',
   'jackson-pollock-3': 'Jackson-Pollock 3 pontos',
   'jackson-pollock-7': 'Jackson-Pollock 7 pontos',
-};
+});
 
-/** The nutrition screens share this section nav. An inner page keeps its tab (029/FR-001). */
+interface AreaTab {
+  readonly href: string;
+  readonly label: string;
+  readonly id: string;
+  readonly icon: LucideIcon;
+  /** The addresses of the pages inside this tab start with it. */
+  readonly inner?: string;
+}
+
+const measures = '/nutricao/avaliacao?parte=medidas';
+
+const areaTabs: readonly AreaTab[] = [
+  {
+    href: '/nutricao', label: 'Agora', id: 'hoje', icon: Utensils,
+  },
+  {
+    href: '/nutricao/plano', label: 'Semana', id: 'plano', icon: CalendarDays,
+  },
+  {
+    href: '/nutricao/alimentos', label: 'Cozinha', id: 'alimentos', icon: CookingPot, inner: '/nutricao/receitas/',
+  },
+  {
+    href: '/nutricao/dietas', label: 'Dietas', id: 'dietas', icon: Salad, inner: '/nutricao/dietas/',
+  },
+  {
+    href: '/nutricao/evolucao', label: 'Resultado', id: 'evolucao', icon: TrendingDown, inner: measures,
+  },
+  {
+    href: '/nutricao/avaliacao', label: 'Minha meta', id: 'avaliacao', icon: Target,
+  },
+  {
+    href: '/nutricao/acessos', label: 'Quem vê', id: 'acessos', icon: Eye,
+  },
+];
+
+/** The seven tabs of the area. An inner page keeps its tab, and a phone shows all (029/FR-001). */
 export function NutritionNav() {
-  const { pathname } = useLocation();
-  const items: readonly { href: string; label: string; id?: string; inner?: string }[] = [
-    { href: '/nutricao', label: 'Hoje' },
-    { href: '/nutricao/plano', label: 'Plano' },
-    { href: '/nutricao/alimentos', label: 'Alimentos', inner: '/nutricao/receitas/' },
-    {
-      href: '/nutricao/dietas', label: 'Dietas', id: 'dietas', inner: '/nutricao/dietas/',
-    },
-    { href: '/nutricao/evolucao', label: 'Evolução', id: 'evolucao' },
-    { href: '/nutricao/avaliacao', label: 'Avaliação', id: 'avaliacao' },
-    { href: '/nutricao/acessos', label: 'Acessos', id: 'acessos' },
-  ];
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const row = nav.current;
-    const tab = row?.querySelector<HTMLElement>('[aria-current]');
-    if (row && tab) {
-      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
-    }
-  }, [pathname]);
+  const { pathname, search } = useLocation();
+  const measuring = new URLSearchParams(search).get('parte') === 'medidas';
+  const address = pathname === '/nutricao/avaliacao' && measuring ? measures : pathname;
   return (
-    <nav ref={nav} aria-label="Nutrição" className="slide-row relative -mx-4 flex gap-1 px-4 sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
-      {items.map((item) => {
-        const here = pathname === item.href;
-        const inside = item.inner !== undefined && pathname.startsWith(item.inner);
+    <nav aria-label={say('Nutrição')} className="-mx-3 flex justify-between sm:mx-0 sm:flex-wrap sm:justify-start sm:gap-2">
+      {areaTabs.map(({
+        href, label, id, icon: Icon, inner,
+      }) => {
+        const here = address === href;
+        const inside = inner !== undefined && address.startsWith(inner);
         return (
           <Link
-            key={item.href}
-            to={item.href}
-            data-testid={`nutrition-nav-${item.id ?? item.label.toLowerCase()}`}
+            key={href}
+            to={href}
+            data-testid={`nutrition-nav-${id}`}
             {...(here || inside ? { 'aria-current': here ? 'page' as const : true } : {})}
-            className={here || inside
-              ? 'shrink-0 rounded-lg bg-primary px-3 py-2.5 sm:py-2 text-sm font-medium text-primary-foreground'
-              : 'shrink-0 rounded-lg px-3 py-2.5 sm:py-2 text-sm font-medium text-subtle hover:text-foreground'}
+            className={cn(
+              'flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center text-xs font-medium leading-tight max-sm:tracking-tight sm:flex-row sm:gap-2 sm:px-3 sm:text-sm',
+              here || inside ? 'bg-primary text-primary-foreground' : 'text-subtle hover:text-foreground',
+            )}
           >
-            {item.label}
+            <Icon className="size-4 shrink-0" aria-hidden />
+            {say(label)}
           </Link>
         );
       })}
@@ -64,5 +90,5 @@ export function bodyFatRow(result: BodyFatResultView): string {
   const percent = `${formatNumber(result.percent)}%`;
   return result.leanMassKg === null
     ? percent
-    : `${percent} · massa magra ${formatKg(result.leanMassKg)}`;
+    : `${percent} · ${say('massa magra')} ${formatKg(result.leanMassKg)}`;
 }

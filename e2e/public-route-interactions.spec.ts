@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
@@ -12,7 +12,7 @@ test('home explorer supports keyboard navigation and real destinations', async (
   const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
   const product = process.env.PUBLIC_VISUAL_SITE ? null : await publishProduct(request, noShelf);
   try {
-    await page.goto(site);
+    await page.goto(ptSite(site, '/'));
     await page.getByRole('link', { name: 'Explorar catálogos' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#catalogos$/u);
@@ -21,14 +21,14 @@ test('home explorer supports keyboard navigation and real destinations', async (
     await peptides.focus();
     await expect(peptides).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/peptideos$/u);
+    await expect(page).toHaveURL(/\/pt\/peptides$/u);
   } finally {
     await product?.archive();
   }
 });
 
 test('calculator diagram follows inputs and invalid values suppress results', async ({ page }) => {
-  await page.goto(`${site}/calculadoras`);
+  await page.goto(`${ptSite(site, '/calculadoras')}`);
   await page.getByLabel('Frasco (mg)').fill('10');
   await page.getByLabel('Água (ml)').fill('2');
   await page.getByLabel('Dose (mcg)').fill('100');
@@ -56,7 +56,7 @@ test('calculator diagram follows inputs and invalid values suppress results', as
   label, vial, water, dose,
 }) => {
   test(`009/FR-008 calculator suppresses ${label} from finite inputs`, async ({ page }) => {
-    await page.goto(`${site}/calculadoras`);
+    await page.goto(`${ptSite(site, '/calculadoras')}`);
     await page.getByLabel('Frasco (mg)').fill(vial);
     await page.getByLabel('Água (ml)').fill(water);
     await page.getByLabel('Dose (mcg)').fill(dose);
@@ -70,7 +70,7 @@ test('calculator diagram follows inputs and invalid values suppress results', as
 
 test('009/NFR-001 mobile menu exposes its expanded state and controlled navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(site);
+  await page.goto(ptSite(site, '/'));
   const toggle = page.getByRole('button', { name: 'Abrir menu' });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   const menuId = await toggle.getAttribute('aria-controls');
@@ -88,7 +88,7 @@ test('009/NFR-001 mobile menu exposes its expanded state and controlled navigati
 });
 
 test('legal section index reaches the complete text', async ({ page }) => {
-  await page.goto(`${site}/privacidade`);
+  await page.goto(`${ptSite(site, '/privacidade')}`);
   await page.getByRole('navigation', { name: 'Seções do documento' }).getByRole('link', { name: '4. Seus direitos' }).click();
   await expect(page).toHaveURL(/#secao-4$/u);
   await expect(page.locator('#secao-4')).toContainText('remoção de uma conta começa no suporte');
@@ -98,7 +98,7 @@ test('public route families fit 390px and load actual display font', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await ['/', '/peptideos', '/suplementos', '/calculadoras', '/termos', '/privacidade', '/em-breve?de=guia', '/pagina-ausente'].reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     await page.evaluate(() => document.fonts.ready);
     const result = await page.locator('h1').evaluate((heading) => {
       const family = getComputedStyle(heading).fontFamily;

@@ -6,13 +6,17 @@ import {
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader,
 } from '@x-nurse/ui';
+import { requestLocale } from '../../lib/site-request-locale';
+import { siteSay } from '../../lib/site-say';
 import { pageMeta } from '../../lib/seo';
 import { ReconstitutionCalc } from '../../components/reconstitution-calc';
 import {
   AccumulationTool, BlendTool, ConverterTool, DiscardTool, LadderTool, ReverseTool,
 } from '../../components/tools';
 
-export const metadata: Metadata = pageMeta('Calculadoras', '/calculadoras');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Calculadoras', '/calculadoras');
+}
 
 type Tool = { id: string; icon: ReactNode; title: string; text: string; body: ReactNode };
 
@@ -37,20 +41,22 @@ const tools: Tool[] = [
   },
 ];
 
-export default function Page() {
+export default async function Page() {
+  const locale = await requestLocale();
+
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-tools">
-      <PageHeader eyebrow="Ferramentas" title="Calculadoras" description="Contas feitas no seu navegador. Nada do que você digita sai do seu aparelho." />
-      <nav aria-label="Calculadoras nesta página" className="mt-6 flex flex-wrap gap-1.5">
-        <a href="#concentracao" className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:bg-elevated hover:text-foreground">Concentração e seringa</a>
-        {tools.map((t) => <a key={t.id} href={`#${t.id}`} className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:bg-elevated hover:text-foreground">{t.title}</a>)}
+      <PageHeader eyebrow={siteSay(locale, 'Ferramentas')} title={siteSay(locale, 'Calculadoras')} description={siteSay(locale, 'Contas feitas no seu navegador. Nada do que você digita sai do seu aparelho.')} />
+      <nav aria-label={siteSay(locale, 'Calculadoras nesta página')} className="mt-6 flex flex-wrap gap-1.5">
+        <a href="#concentracao" className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:bg-elevated hover:text-foreground">{siteSay(locale, 'Concentração e seringa')}</a>
+        {tools.map((t) => <a key={t.id} href={`#${t.id}`} className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:bg-elevated hover:text-foreground">{siteSay(locale, t.title)}</a>)}
       </nav>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <Card id="concentracao" className="public-surface scroll-mt-28 lg:col-span-2">
           <CardHeader className="border-b border-border/70">
-            <div className="flex items-center gap-2"><Calculator className="size-5 text-primary" aria-hidden /><CardTitle>Concentração e seringa U-100</CardTitle></div>
+            <div className="flex items-center gap-2"><Calculator className="size-5 text-primary" aria-hidden /><CardTitle>{siteSay(locale, 'Concentração e seringa U-100')}</CardTitle></div>
             <CardDescription>
-              Informe o conteúdo do frasco, o volume de água e a dose desejada.
+              {siteSay(locale, 'Informe o conteúdo do frasco, o volume de água e a dose desejada.')}
             </CardDescription>
           </CardHeader>
           <CardContent><ReconstitutionCalc /></CardContent>
@@ -58,8 +64,8 @@ export default function Page() {
         {tools.map((t) => (
           <Card key={t.id} id={t.id} className="public-surface scroll-mt-28">
             <CardHeader className="border-b border-border/70">
-              <div className="flex items-center gap-2"><span className="text-primary [&_svg]:size-5" aria-hidden>{t.icon}</span><CardTitle>{t.title}</CardTitle></div>
-              <CardDescription>{t.text}</CardDescription>
+              <div className="flex items-center gap-2"><span className="text-primary [&_svg]:size-5" aria-hidden>{t.icon}</span><CardTitle>{siteSay(locale, t.title)}</CardTitle></div>
+              <CardDescription>{siteSay(locale, t.text)}</CardDescription>
             </CardHeader>
             <CardContent>{t.body}</CardContent>
           </Card>

@@ -188,6 +188,9 @@ describe('api client nutrition calls (008/T-103)', () => {
       glycemicIndex: null,
       label: { barcode: '7891000315507', savedAt: '2026-12-19T10:00:00.000Z' },
     };
+    const measure = {
+      id: '00000000-0000-4000-8000-000000000005', foodId: null, ownFoodId: 'o1', label: 'filé', grams: 110, source: null,
+    };
     const { api, calls } = client([
       [200, { foods: [] }],
       [200, day],
@@ -199,8 +202,10 @@ describe('api client nutrition calls (008/T-103)', () => {
       }],
       [201, own],
       [200, own],
-      // Own food, favorite, avoided, measure, and measure deleted.
-      ...Array.from({ length: 5 }, (): [number, unknown] => [204, null]),
+      // Own food deleted, favorite, and avoided.
+      ...Array.from({ length: 3 }, (): [number, unknown] => [204, null]),
+      [201, measure],
+      [204, null],
       [201, { id: '00000000-0000-4000-8000-000000000003' }],
       [200, { id: '00000000-0000-4000-8000-000000000003' }],
       [200, { diets: ['vegana'], planned: [] }],
@@ -231,9 +236,9 @@ describe('api client nutrition calls (008/T-103)', () => {
     await api.deleteOwnFood('tok', 'o1');
     await api.setFavoriteFood('tok', { foodId: 'f1', ownFoodId: null, favorite: true });
     await api.setAvoidedFood('tok', { foodId: 'f1', ownFoodId: null, avoided: true });
-    await api.addFoodMeasure('tok', {
+    expect(await api.addFoodMeasure('tok', {
       foodId: 'f1', ownFoodId: null, label: 'filé', grams: 110,
-    });
+    })).toEqual(measure);
     await api.deleteFoodMeasure('tok', 'm1');
     expect(await api.saveMeal('tok', { name: 'Almoço', yieldPortions: null, items: [] }))
       .toBe('00000000-0000-4000-8000-000000000003');
@@ -553,7 +558,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     };
     const { api, calls } = client([[200, { foods: [row] }]]);
     expect(await api.publicFoods('arroz')).toEqual([{
-      ...row, scientificName: null, glycemicIndex: null, diets: [],
+      ...row, scientificName: null, glycemicIndex: null, aliases: [], diets: [],
     }]);
     expect(calls[0]!.url).toBe('http://api.test/v1/public/alimentos?q=arroz');
     expect(calls[0]!.auth).toBeNull();

@@ -1,0 +1,364 @@
+import type { Database } from 'bun:sqlite';
+import { randomUUID } from 'node:crypto';
+import type { Problem } from './problems.ts';
+import { publicText } from './safe-text.ts';
+
+/**
+ * seen: not long enough to be sure. waiting: Linear did not take it yet. open, started: an agent
+ * can take it, or has it. checking: it was completed, and the panel measures again. solved: the
+ * measure is good. muted: somebody cancelled it.
+ */
+export type TicketState = 'seen' | 'waiting' | 'open' | 'started' | 'checking' | 'solved' | 'muted';
+export type TicketView = {
+  key: string;
+  text: string;
+  fix: string;
+  screen: string;
+  state: TicketState;
+  firstAt: number;
+  lastAt: number;
+  present: boolean;
+  identifier: string | null;
+  url: string | null;
+  completedAt: number | null;
+  reopened: number;
+  note: string;
+};
+export type Issue = { id: string; identifier: string; url: string };
+export type IssueState = { id: string; type: string; at: number | null };
+
+/** Linear, by the program that has its key. Each call fails when Linear does not answer. */
+export type Tracker = {
+  open: (issue: { id: string; title: string; description: string }) => Promise<Issue>;
+  states: (ids: readonly string[]) => Promise<IssueState[]>;
+  comment: (id: string, text: string) => Promise<void>;
+  reopen: (id: string, text: string) => Promise<void>;
+};
+
+type Row = {
+  key: string;
+  body: string;
+  state: TicketState;
+  firstAt: number;
+  lastAt: number;
+  returns: number;
+  issue: string | null;
+  identifier: string | null;
+  url: string | null;
+  openedAt: number | null;
+  completedAt: number | null;
+  reopened: number;
+  note: string;
+  sent: number;
+};
+
+const minute = 60_000;
+const day = 24 * 60 * minute;
+export const lastsMs = 5 * minute;
+export const checkMs = 10 * minute;
+const goneMs = 30_000;
+export const mostEachDay = 10;
+const restKey = 'rest';
+
+const table = `CREATE TABLE IF NOT EXISTS ticket (key TEXT PRIMARY KEY, body TEXT, state TEXT, firstAt INTEGER,
+  lastAt INTEGER, returns INTEGER, issue TEXT, identifier TEXT, url TEXT, openedAt INTEGER,
+  completedAt INTEGER, reopened INTEGER, note TEXT, sent INTEGER) WITHOUT ROWID`;
+
+function describe({ issue: { evidence, where, check } }: Problem, first: number): string {
+  return publicText(
+    [
+      'The panel of the server found this problem by itself, and will measure it again when this issue is completed.',
+      `## Evidence\n\n${evidence.map((each) => `- ${each}`).join('\n')}\n- First seen: ${new Date(first).toISOString()}`,
+      `## Where to look\n\n${where}`,
+      `## How to check\n\n${check}`,
+      'Claim it as `AGENTS.md` section 8 says. If the measure is still bad ten minutes after the correction is in use, this issue opens again with the new numbers.',
+    ].join('\n\n'),
+  );
+}
+
+/** 040/FR-012, FR-013: one problem, one issue, and a new measure after its correction. */
+export default class Tickets {
+  readonly #file: Database;
+
+  readonly #tracker: Tracker;
+
+  /** Starts a new measure of a problem, such as the count of one statement. */
+  readonly #begin: (key: string) => Promise<void>;
+
+  constructor(file: Database, tracker: Tracker, begin: (key: string) => Promise<void>) {
+    this.#file = file;
+    this.#tracker = tracker;
+    this.#begin = begin;
+    file.exec(table);
+  }
+
+  /** Since when a problem counts: what is older belongs to before its correction. */
+  since = (key: string): number => {
+    const row = this.#row(key);
+    return row && (row.state === 'checking' || row.state === 'solved') ? (row.completedAt ?? 0) : 0;
+  };
+
+  #row(key: string): Row | null {
+    return this.#file.query<Row, [string]>('SELECT * FROM ticket WHERE key = ?').get(key);
+  }
+
+  #rows(...states: TicketState[]): Row[] {
+    return this.#file
+      .query<Row, string[]>(
+      `SELECT * FROM ticket WHERE state IN (${states.map(() => '?').join(', ')}) ORDER BY firstAt`,
+    )
+      .all(...states);
+  }
+
+  #set(key: string, values: Partial<Omit<Row, 'key'>>): void {
+    const names = Object.keys(values);
+    this.#file
+      .query(`UPDATE ticket SET ${names.map((name) => `${name} = ?`).join(', ')} WHERE key = ?`)
+      .run(...(Object.values(values) as (string | number | null)[]), key);
+  }
+
+  /** Records what is wrong now. It is quick and calls nobody. */
+  see(problems: readonly Problem[], now: number): void {
+    this.#file.transaction(() => {
+      problems.forEach((problem) => {
+        const row = this.#row(problem.key);
+        const body = JSON.stringify(problem);
+        if (row === null) {
+          this.#file
+            .query(
+              "INSERT INTO ticket VALUES (?, ?, 'seen', ?, ?, 0, NULL, NULL, NULL, NULL, NULL, 0, '', 0)",
+            )
+            .run(problem.key, body, now, now);
+          return;
+        }
+        const back = now - row.lastAt > goneMs;
+        if (row.state === 'solved' || (row.state === 'seen' && back)) {
+          this.#set(problem.key, {
+            body,
+            state: 'seen',
+            firstAt: now,
+            lastAt: now,
+            returns: row.state === 'seen' ? row.returns + 1 : 0,
+          });
+          return;
+        }
+        this.#set(problem.key, { body, lastAt: now });
+      });
+      this.#rows('seen').forEach((row) => {
+        const { key } = row;
+        const lasts = now - row.lastAt <= goneMs && now - row.firstAt >= lastsMs;
+        if (lasts || row.returns >= 2) {
+          this.#set(key, { state: 'waiting', returns: 0 });
+        } else if (now - row.lastAt > 60 * minute) {
+          this.#file.query('DELETE FROM ticket WHERE key = ?').run(key);
+        }
+      });
+      this.#file
+        .query("DELETE FROM ticket WHERE state IN ('solved', 'muted') AND lastAt < ?")
+        .run(now - 180 * day);
+    })();
+  }
+
+  /** Talks to Linear. What fails waits for the next time. */
+  async follow(now: number, releaseSince: number | null): Promise<void> {
+    await this.#send(now);
+    await this.#ask(now);
+    await this.#rows('checking').reduce(async (former, row) => {
+      await former;
+      await this.#check(row, now, releaseSince);
+    }, Promise.resolve());
+  }
+
+  async #send(now: number): Promise<void> {
+    const sent = () => this.#file
+      .query<{ count: number }, [number]>('SELECT count(*) AS count FROM ticket WHERE sent > ?')
+      .get(now - day)!.count;
+    await this.#rows('waiting').reduce(async (former, row) => {
+      await former;
+      const problem = JSON.parse(row.body) as Problem;
+      if (row.issue !== null && row.identifier !== null) {
+        // It was solved once, so the same issue tells that it came back.
+        await this.#tracker.reopen(
+          row.issue,
+          publicText(
+            `The problem came back.\n\n${problem.issue.evidence.map((each) => `- ${each}`).join('\n')}`,
+          ),
+        );
+        this.#set(row.key, {
+          state: 'open',
+          reopened: row.reopened + 1,
+          completedAt: null,
+          note: 'Voltou depois de resolvido.',
+        });
+        return;
+      }
+      if (sent() >= mostEachDay) {
+        await this.#rest(row, problem, now);
+        return;
+      }
+      // The identifier is made here, so an answer that was lost never makes a second issue.
+      const id = row.issue ?? randomUUID();
+      this.#set(row.key, { issue: id });
+      const issue = await this.#tracker.open({
+        id,
+        title: publicText(problem.issue.title).slice(0, 200),
+        description: describe(problem, row.firstAt),
+      });
+      this.#set(row.key, {
+        state: 'open',
+        issue: issue.id,
+        identifier: issue.identifier,
+        url: issue.url,
+        openedAt: now,
+        sent: now,
+        note: '',
+      });
+    }, Promise.resolve());
+  }
+
+  /** The eleventh problem of a day, and the next ones, share one issue (AC-012.1). */
+  async #rest(row: Row, problem: Problem, now: number): Promise<void> {
+    const key = `${restKey}:${new Date(now).toISOString().slice(0, 10)}`;
+    let rest = this.#row(key);
+    if (rest === null) {
+      const issue = await this.#tracker.open({
+        id: randomUUID(),
+        title: 'More problems of the server than one day should have',
+        description:
+          'The panel opens at most ten issues in a day. The others of today are in the comments. Many problems at once often have one cause.',
+      });
+      this.#file
+        .query("INSERT INTO ticket VALUES (?, ?, 'open', ?, ?, 0, ?, ?, ?, ?, NULL, 0, '', 0)")
+        .run(
+          key,
+          JSON.stringify({
+            key,
+            text: 'Mais de dez problemas em um dia: os outros estão neste ticket.',
+            fix: 'Muitos problemas juntos costumam ter uma causa só.',
+            screen: 'problemas',
+            issue: {
+              title: '',
+              evidence: [],
+              where: '',
+              check: '',
+            },
+          } satisfies Problem),
+          now,
+          now,
+          issue.id,
+          issue.identifier,
+          issue.url,
+          now,
+        );
+      rest = this.#row(key)!;
+    }
+    await this.#tracker.comment(
+      rest.issue!,
+      publicText(
+        `**${problem.issue.title}**\n\n${problem.issue.evidence.map((each) => `- ${each}`).join('\n')}`,
+      ),
+    );
+    this.#set(row.key, {
+      state: 'open',
+      issue: rest.issue,
+      identifier: rest.identifier,
+      url: rest.url,
+      openedAt: now,
+      note: 'Está no ticket dos demais problemas do dia.',
+    });
+  }
+
+  async #ask(now: number): Promise<void> {
+    const rows = this.#rows('open', 'started');
+    if (rows.length === 0) {
+      return;
+    }
+    const states = new Map(
+      (await this.#tracker.states([...new Set(rows.map(({ issue }) => issue!))])).map((state) => [
+        state.id,
+        state,
+      ]),
+    );
+    await rows.reduce(async (former, row) => {
+      await former;
+      const state = states.get(row.issue!);
+      if (state?.type === 'completed') {
+        this.#set(row.key, { state: 'checking', completedAt: state.at ?? now, note: '' });
+        await this.#begin(row.key);
+      } else if (state?.type === 'canceled') {
+        this.#set(row.key, { state: 'muted', note: 'Cancelado no Linear.' });
+      } else if (state) {
+        this.#set(row.key, { state: state.type === 'started' ? 'started' : 'open' });
+      }
+    }, Promise.resolve());
+  }
+
+  async #check(row: Row, now: number, releaseSince: number | null): Promise<void> {
+    const problem = JSON.parse(row.body) as Problem;
+    const completed = row.completedAt ?? now;
+    const released = releaseSince !== null && releaseSince > (row.openedAt ?? 0);
+    // The measure starts with the version that has the correction.
+    const start = Math.max(completed, released ? releaseSince : 0);
+    if (now - start < checkMs) {
+      return;
+    }
+    const present = now - row.lastAt <= goneMs;
+    if (!present) {
+      if (!row.key.startsWith(restKey)) {
+        await this.#tracker.comment(
+          row.issue!,
+          `The panel measured again for ten minutes, and the problem is gone.${released ? ' The version with the correction is in use.' : ''}`,
+        );
+      }
+      this.#set(row.key, { state: 'solved', note: 'Medido de novo: resolvido.' });
+      return;
+    }
+    // A correction that did not reach the server yet has one day to do it.
+    if (!released && now - completed < day) {
+      this.#set(row.key, { note: 'Concluído, à espera da versão com a correção.' });
+      return;
+    }
+    await this.#tracker.reopen(
+      row.issue!,
+      publicText(
+        `The panel measured again, and the problem goes on.\n\n${problem.issue.evidence.map((each) => `- ${each}`).join('\n')}`,
+      ),
+    );
+    this.#set(row.key, {
+      state: 'open',
+      completedAt: null,
+      reopened: row.reopened + 1,
+      openedAt: now,
+      note: 'Medido de novo: continua. Ticket reaberto.',
+    });
+  }
+
+  view(now: number): TicketView[] {
+    return this.#file
+      .query<Row, [number]>(
+      "SELECT * FROM ticket WHERE state <> 'solved' OR completedAt > ? ORDER BY firstAt DESC LIMIT 100",
+    )
+      .all(now - 7 * day)
+      .map((row) => {
+        const { text, fix, screen } = JSON.parse(row.body) as Problem;
+        const {
+          key, state, firstAt, lastAt, identifier, url, completedAt, reopened, note,
+        } = row;
+        return {
+          key,
+          text,
+          fix,
+          screen,
+          state,
+          firstAt,
+          lastAt,
+          present: now - lastAt <= goneMs,
+          identifier,
+          url,
+          completedAt,
+          reopened,
+          note,
+        };
+      });
+  }
+}

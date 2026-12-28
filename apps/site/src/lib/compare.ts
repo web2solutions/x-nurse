@@ -1,4 +1,6 @@
 import type { Product } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
+import { siteNumber } from './site-say';
 
 /** Side-by-side reading of up to four published products (P1). Values come from typed fields. */
 export const COMPARE_MAX = 4;
@@ -84,6 +86,6 @@ export function logAxis(values: number[]): { min: number; max: number; at: (v: n
 }
 
 /** Mass text for an axis tick: micrograms under 1 mg, else milligrams. */
-export function massLabel(mcg: number): string {
-  return mcg >= 1000 ? `${(mcg / 1000).toLocaleString('pt-BR')} mg` : `${mcg.toLocaleString('pt-BR')} mcg`;
+export function massLabel(mcg: number, locale: Locale = 'pt'): string {
+  return mcg >= 1000 ? `${siteNumber(locale, mcg / 1000)} mg` : `${siteNumber(locale, mcg)} mcg`;
 }

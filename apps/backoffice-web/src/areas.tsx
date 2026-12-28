@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
-  Apple, BookOpen, CalendarClock, Coins, Dumbbell, FileText, Gauge, HandCoins, MessageSquare,
-  Newspaper, Package, Scale, ScrollText, Stethoscope, Tags, Trash2, UserCog, Users,
+  Apple, BookOpen, CalendarClock, ChefHat, Coins, Dumbbell, FileText, Gauge, Globe, HandCoins,
+  MessageSquare, Newspaper, Package, Scale, ScrollText, Stethoscope, Tags, Trash2, UserCog, Users,
 } from 'lucide-react';
 import type { OperatorNavGroup } from '@x-nurse/ui';
 import type { OfficeLanguage } from './language';
@@ -57,6 +57,9 @@ export const areas: readonly Area[] = [
     href: '/alimentos', label: 'Alimentos', labelEn: 'Foods', icon: <Apple />, group: 'Conteúdo', roles: ['super admin', 'catalog editor'],
   },
   {
+    href: '/receitas', label: 'Receitas', labelEn: 'Recipes', icon: <ChefHat />, group: 'Conteúdo', roles: ['super admin', 'catalog editor'],
+  },
+  {
     href: '/categorias', label: 'Categorias', labelEn: 'Categories', icon: <Tags />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
@@ -79,6 +82,9 @@ export const areas: readonly Area[] = [
   },
   {
     href: '/cambio', label: 'Câmbio', labelEn: 'Exchange rate', icon: <Coins />, group: 'Operação', roles: ['super admin'],
+  },
+  {
+    href: '/site', label: 'Site', labelEn: 'Site', icon: <Globe />, group: 'Operação', roles: ['super admin', 'catalog editor'],
   },
   {
     href: '/operadores', label: 'Operadores', labelEn: 'Operators', icon: <UserCog />, group: 'Operação', roles: ['super admin'],

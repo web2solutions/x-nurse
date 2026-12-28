@@ -16,6 +16,7 @@ const actionNames: Record<string, Record<OfficeLanguage, string>> = {
   'catalog:read': { pt: 'Leu o catálogo', en: 'Read the catalog' },
   'catalog:write': { pt: 'Alterou o catálogo', en: 'Changed the catalog' },
   'catalog:import': { pt: 'Importou o catálogo', en: 'Imported the catalog' },
+  'recipes:review': { pt: 'Revisou uma receita', en: 'Reviewed a recipe' },
   'audit:read-all': { pt: 'Consultou a auditoria', en: 'Read the audit trail' },
   'audit:read-own': { pt: 'Consultou a própria auditoria', en: 'Read their own audit trail' },
   'accounts:read': { pt: 'Consultou as contas', en: 'Read the accounts' },

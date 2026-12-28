@@ -97,7 +97,7 @@ test('AC-020.1 AC-028.1 AC-029.1 both means equal the logged days of each range'
   }]);
   const a = await member(request, 'evo-mean');
   const { today } = await readDay(request, a.token);
-  // Three logged days in the last 7 (gaps between them) and two in the 7 before.
+  // Two finished days in the last 7, with gaps, today still open, and two in the 7 before.
   const logged = [[0, 1000], [2, 2000], [5, 1500], [8, 700], [12, 900]] as const;
   await each(logged, async ([back, grams]) => {
     expect(await logInto(request, a.token, shiftDay(today, -back), 'lunch', [{ foodId: foodId!, grams }])).toBe(201);
@@ -105,8 +105,8 @@ test('AC-020.1 AC-028.1 AC-029.1 both means equal the logged days of each range'
   await openEvolution(page, a.email);
   await page.getByText('7 dias', { exact: true }).click();
   await page.getByTestId('compare').check();
-  await expect(page.getByTestId('tile-energy')).toContainText('1.500 kcal');
-  await expect(page.getByTestId('tile-energy')).toContainText('média de 3 de 7 dias');
+  await expect(page.getByTestId('tile-energy')).toContainText('1.750 kcal');
+  await expect(page.getByTestId('tile-energy')).toContainText('média de 2 de 6 dias');
   await expect(page.getByTestId('tile-energy-before')).toContainText('800 kcal');
 
   // A day with no entry is a gap in the numbers, not a zero.
@@ -247,6 +247,144 @@ test('AC-023.1 AC-024.1 AC-027.1 target, coverage, and what the expenditure stil
   await expect(spending).toContainText(`${whole(Math.round(Math.round(mean) + 7700 / 28))} kcal por dia`);
 });
 
+test('029/AC-050.1 029/AC-050.2 the first sentence says the change and the distance, or what is missing', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'evo-answer');
+  const { today } = await readDay(request, a.token);
+  const book = await books(request, a.token);
+  await openEvolution(page, a.email);
+  const answer = page.getByTestId('result-answer');
+  await expect(answer).toContainText('Nenhum peso neste período.');
+  // Nothing recorded: no wall of empty numbers.
+  await expect(page.getByTestId(/^tile-/u)).toHaveCount(0);
+  await expect(page.getByTestId('evolution-body-empty')).toBeVisible();
+
+  await book.weigh(shiftDay(today, -20), 65.6);
+  await page.reload();
+  await expect(answer).toContainText('Um peso neste período: 65,6 kg');
+  await expect(answer).not.toContainText(/caiu|subiu|igual/u);
+  await page.getByTestId('result-weight').fill('63.9');
+  await page.getByTestId('result-weight-save').click();
+  await expect(answer).toContainText('Seu peso caiu 1,7 kg em 20 dias.');
+  await expect(answer).toContainText('Defina um peso-alvo');
+
+  await page.getByTestId('weight-goal-open').click();
+  await page.getByTestId('weight-goal').fill('62');
+  await page.getByTestId('weight-goal-save').click();
+  await expect(answer).toContainText('Faltam 1,9 kg para o peso-alvo de 62,0 kg.');
+  await expect(page.getByTestId('result-way')).toBeVisible();
+});
+
+test('029/AC-051.1 a day chosen in the calendar is the day of the weight line and of every part', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const [foodId] = await seedFoods([{
+    namePt: 'Aveia dia e2e',
+    nutrients: {
+      calories: 100, protein: 10, carbohydrate: 20, fat: 1,
+    },
+  }]);
+  const a = await member(request, 'evo-calendar');
+  const { today } = await readDay(request, a.token);
+  const day = shiftDay(today, -3);
+  const book = await books(request, a.token);
+  await book.weigh(shiftDay(today, -9), 82);
+  await book.weigh(day, 81);
+  await book.weigh(today, 80);
+  await logInto(request, a.token, day, 'lunch', [{ foodId: foodId!, grams: 640 }]);
+  await openEvolution(page, a.email);
+  await page.getByRole('tab', { name: 'Meta' }).click();
+  await page.getByTestId(`calendar-${day}`).click();
+  const chosen = page.getByTestId('chosen-day');
+  await expect(chosen).toHaveAttribute('data-day', day);
+  await expect(page.getByTestId('timeline')).toHaveAttribute('aria-valuetext', /81,0 kg, 640 kcal/u);
+  await each(['Corpo', 'Meta', 'Qualidade da dieta', 'Exames'], async (name) => {
+    await page.getByRole('tab', { name }).click();
+    await expect(chosen).toContainText('81,0 kg');
+    await expect(chosen).toContainText('640 kcal');
+  });
+});
+
+test('029/AC-052.1 today, still open, is not part of the mean', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [foodId] = await seedFoods([{
+    namePt: 'Pão hoje e2e',
+    nutrients: {
+      calories: 100, protein: 10, carbohydrate: 20, fat: 1,
+    },
+  }]);
+  const a = await member(request, 'evo-open');
+  const { today } = await readDay(request, a.token);
+  await logInto(request, a.token, shiftDay(today, -1), 'lunch', [{ foodId: foodId!, grams: 1800 }]);
+  await logInto(request, a.token, today, 'breakfast', [{ foodId: foodId!, grams: 200 }]);
+  await openEvolution(page, a.email);
+  await expect(page.getByTestId('tile-energy')).toContainText('1.800 kcal');
+  await expect(page.getByTestId('tile-energy')).toContainText('média de 1 de 29 dias');
+  await expect(page.getByTestId('chosen-day')).toContainText('200 kcal');
+  // Its meal is not in the usual pattern either.
+  await page.getByRole('tab', { name: 'Meta' }).click();
+  await expect(page.getByTestId('evolution-pattern')).toContainText('Almoço');
+  await expect(page.getByTestId('evolution-pattern')).not.toContainText('Café da manhã');
+});
+
+test('029/AC-053.1 a measurement is chosen by keyboard or on the body, with its change', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'evo-measure');
+  const { today } = await readDay(request, a.token);
+  const client = await db();
+  try {
+    const save = async (values: Record<string, number>) => {
+      const res = await request.put(`${api}/v1/app/nutrition/measurements`, { headers: bearer(a.token), data: { values } });
+      expect(res.ok()).toBe(true);
+    };
+    await save({ waistCm: 86, neckCm: 38 });
+    // The API writes today's row only, so the first record becomes one of ten days ago.
+    const id = await accountId(client, a.email);
+    await client.query('UPDATE measurements SET local_day = $2 WHERE account_id = $1', [id, shiftDay(today, -10)]);
+    await save({ waistCm: 84, neckCm: 38.5 });
+  } finally {
+    await client.end();
+  }
+  await openEvolution(page, a.email);
+  const chosen = page.getByTestId('measure-chosen');
+  await page.getByTestId('measure-waistCm').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(chosen).not.toContainText('Cintura');
+  await page.keyboard.press('ArrowUp');
+  await expect(chosen).toContainText('Cintura');
+  await expect(chosen).toContainText('84,0 cm');
+  await expect(chosen).toContainText('−2,0 cm desde');
+  await page.getByTestId('figure-neckCm').locator('text').click();
+  await expect(chosen).toContainText('Pescoço');
+  await expect(chosen).toContainText('+0,5 cm desde');
+});
+
+test('029/AC-054.1 each other part of Resultado is one step away', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [foodId] = await seedFoods([{
+    namePt: 'Milho passo e2e',
+    nutrients: {
+      calories: 100, protein: 10, carbohydrate: 20, fat: 1,
+    },
+  }]);
+  const a = await member(request, 'evo-steps');
+  const { today } = await readDay(request, a.token);
+  await logInto(request, a.token, shiftDay(today, -1), 'lunch', [{ foodId: foodId!, grams: 100 }]);
+  const book = await books(request, a.token);
+  await book.weigh(today, 80);
+  await book.photograph(today, 'front');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openEvolution(page, a.email);
+  await expect(page.getByTestId('evolution-photos').locator('figure')).toHaveCount(1);
+  await expect(page.getByTestId('evolution-print')).toBeEnabled();
+  await expect(page.getByTestId('evolution-csv')).toBeEnabled();
+  await page.getByRole('tab', { name: 'Qualidade da dieta' }).click();
+  await expect(page.getByTestId('evolution-nutrients')).toBeVisible();
+  await page.getByRole('tab', { name: 'Exames' }).click();
+  await expect(page.getByText('sem interpretação')).toBeVisible();
+  await page.getByRole('tab', { name: 'Marcas' }).click();
+  await expect(page.getByTestId('evolution-marks').first()).toBeVisible();
+});
+
 test('AC-026.1 marks and the target weight are written, shown, and removed', async ({ page, request }) => {
   test.setTimeout(180_000);
   const a = await member(request, 'evo-marks');
@@ -280,6 +418,11 @@ test('AC-026.1 marks and the target weight are written, shown, and removed', asy
 
   await page.getByRole('button', { name: 'Excluir marco Viagem de trabalho' }).click();
   await expect(note).toHaveCount(0);
+  // 029/FR-005: a removed mark comes back, on its day.
+  await page.getByRole('button', { name: 'Desfazer' }).last().click();
+  await expect(note).toContainText('Viagem de trabalho');
+  await page.getByRole('button', { name: 'Excluir marco Viagem de trabalho' }).click();
+  await expect(note).toHaveCount(0);
   await page.getByTestId('weight-goal-clear').click();
   await expect(page.getByTestId('weight-goal-value')).toHaveCount(0);
 
@@ -301,7 +444,7 @@ test('NFR-002 Evolução passes WCAG AA and fits a phone, empty or filled', asyn
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await signInMemberUi(page, a.email);
-  await page.getByTestId('today-nutrition').getByRole('link', { name: 'Evolução' }).click();
+  await page.getByTestId('today-nutrition').getByRole('link', { name: 'Resultado' }).click();
   await expect(page.getByTestId('chosen-day')).toBeVisible();
   await expect(page.getByText('Nenhum peso neste período.')).toBeVisible();
   await scan();
@@ -317,8 +460,8 @@ test('NFR-002 Evolução passes WCAG AA and fits a phone, empty or filled', asyn
   await page.reload();
   await expect(page.getByTestId('tile-weight')).toContainText('80,0 kg');
   // 030/T-003 AC-005.1: the trend and its key share a distinct non-color cue.
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption('light');
+  await page.getByRole('button', { name: /^(Appearance|Aparência)$/u }).click();
+  await page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u }).selectOption('light');
   await page.keyboard.press('Escape');
   const trend = page.getByTestId('timeline').locator('path[stroke-dasharray="8 3"]');
   await expect(trend).toHaveCount(1);
