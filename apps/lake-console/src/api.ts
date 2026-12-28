@@ -52,11 +52,10 @@ export class LakeApi {
     this.base = base;
   }
 
-  async session(secret: string): Promise<string> {
-    const body = new URLSearchParams({ secret });
-    const response = await fetch(`${this.base}/api/session`, { method: 'POST', body });
+  async session(): Promise<string> {
+    const response = await fetch(`${this.base}/api/session`);
     if (!response.ok) {
-      throw new Error('secret refused');
+      throw new Error('session required');
     }
     const payload = await response.json() as { csrf: string };
     return payload.csrf;

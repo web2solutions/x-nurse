@@ -5,7 +5,7 @@ import {
   Activity, Database, FileSearch, FolderKanban, Layers, Rows3, Search, ShieldCheck,
 } from 'lucide-react';
 import {
-  AuthLayout, Avatar, Button, ConfirmDialog, Input, Label, Logo,
+  Avatar, Button, ConfirmDialog, Label, Logo,
   OperatorShell, PageHeader, Panel, Progress, StatCard, StatusBadge,
   Table, TBody, TD, TH, THead, TR, Textarea,
   type LinkComponent, type StatusTone,
@@ -1822,34 +1822,6 @@ function EvidenceView({
   );
 }
 
-function SessionView({ error, onSignIn }: { error: string; onSignIn: (secret: string) => void }) {
-  const [secret, setSecret] = useState('');
-  return (
-    <AuthLayout
-      brand={<Logo suffix="lake" />}
-      aside={<p className="max-w-sm text-sm text-muted">{copy.signInLead}</p>}
-    >
-      <main id="main" className="grid gap-4">
-        <PageHeader title={copy.signIn} description={copy.signInLead} />
-        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-        <div className="grid gap-3">
-          <Label htmlFor="secret">{copy.secret}</Label>
-          <Input
-            id="secret"
-            name="secret"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={secret}
-            onChange={(event) => setSecret(event.target.value)}
-          />
-          <Button onClick={() => onSignIn(secret)}>{copy.open}</Button>
-        </div>
-      </main>
-    </AuthLayout>
-  );
-}
-
 export function App() {
   const [signed, setSigned] = useState(false);
   const [restoring, setRestoring] = useState(true);
@@ -1866,8 +1838,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void api.snapshot().then((next) => {
+    void api.session().then(async (token) => {
+      setCsrf(token);
+      const next = await api.snapshot();
       if (next === null) {
+        setError(copy.sessionRequired);
         setSigned(false);
         setRestoring(false);
         return;
@@ -1877,6 +1852,7 @@ export function App() {
       setSigned(true);
       setRestoring(false);
     }).catch(() => {
+      setError(copy.sessionRequired);
       setSigned(false);
       setRestoring(false);
     });
@@ -1938,22 +1914,9 @@ export function App() {
 
   if (!signed || snap === null) {
     return (
-      <SessionView
-        error={error}
-        onSignIn={(secret) => {
-          void api.session(secret).then(async (token) => {
-            setCsrf(token);
-            const next = await api.snapshot();
-            if (next === null) {
-              setError(copy.sessionRequired);
-              return;
-            }
-            setSnap(normalizeSnap(next));
-            setSigned(true);
-            setError('');
-          }).catch(() => setError(copy.secretRefused));
-        }}
-      />
+      <main id="main" className="grid gap-4 p-6">
+        <p role="alert">{error || copy.sessionRequired}</p>
+      </main>
     );
   }
 

@@ -420,3 +420,4 @@ None. Owner defaults of 2026-12-27:
 | 2026-12-27 | Eduardo asked for a complete enterprise review of every console screen. | Eduardo Almeida |
 | 2026-12-27 | Eduardo wrote "aprovado, mitigue tudo, nao me pergunte nada, faca tudo entregue". FR-030 through FR-037 approved. FR-026, FR-027, and FR-029 amended. Status stays Implementing. | Eduardo Almeida |
 | 2026-12-27 | Owner reported no new data after source search and data search. FR-033 now lists runs and crawl gaps newest first. | Cursor for Eduardo Almeida |
+| 2026-12-28 | Spec 045 removes the browser secret form. FR-023 and FR-035 no longer present Entrar. The environment secret still starts the process. | Cursor for Eduardo Almeida |

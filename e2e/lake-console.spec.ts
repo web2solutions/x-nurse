@@ -15,6 +15,7 @@ import { expect, test } from '@playwright/test';
 // AC-030.1–3, AC-031.1–3, AC-032.1–4, AC-033.1–2, AC-034.1–4, AC-035.1, AC-036.1, AC-037.1.
 // 041/AC-008.1, AC-013.4, AC-013.6–7. Real console, real files, local loopback.
 // 042/AC-002.1–2, AC-009.1–2, AC-012.1, AC-015.1–2, AC-016.1, AC-017.1, AC-018.2, AC-019.1.
+// 045/AC-001.1–2, AC-005.1, AC-007.1.
 
 const extractRoot = fileURLToPath(new URL('../../x-extract-cursor-443', import.meta.url));
 const nurseRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -428,13 +429,11 @@ async function waitForConsole(url: string): Promise<void> {
   throw new Error('console did not start');
 }
 
-async function signIn(page: import('@playwright/test').Page): Promise<void> {
+async function openConsole(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toBeVisible();
-  await expect(page.getByText('X-Coach').first()).toBeVisible();
-  await page.getByLabel('Segredo local').fill(secret);
-  await page.getByRole('button', { name: 'Abrir console' }).click();
   await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Segredo local')).toHaveCount(0);
 }
 
 test.describe('039 lake console', () => {
@@ -506,7 +505,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-008.1 AC-016.1 AC-016.3 AC-020.1 panel, runs, findings, sources, jobs, and food are reachable', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await expect(page.getByRole('button', { name: 'Abrir console' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Painel' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Execuções' })).toBeVisible();
@@ -531,7 +530,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-005.3 reject without a reason is refused', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.goto(`/findings/${fixture.findingId}`);
     await expect(page.getByText('Sinal: candidato a aceite')).toBeVisible();
     await expect(page.getByText('Rank: tabela')).toBeVisible();
@@ -546,7 +545,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-005.2 reject with a reason stores the decision', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.goto(`/findings/${fixture.rejectId}`);
     await page.getByLabel('Motivo da rejeição').fill('preparo diferente');
     await page.getByRole('button', { name: 'Rejeitar este achado' }).click();
@@ -557,7 +556,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-005.1 approve stores the decision', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.goto(`/findings/${fixture.findingId}`);
     await page.getByRole('button', { name: 'Aprovar este achado' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Aprovar este achado' }).click();
@@ -567,7 +566,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-017.1 AC-020.2 AC-020.3 jobs lists named lake actions on visible objects', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await expect(page.getByRole('heading', { name: 'Exportação carregada', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Buscar dados nas fontes adicionadas' }).first()).toBeVisible();
     await expect(page.locator('form')).toHaveCount(0);
@@ -593,7 +592,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-021.1 AC-021.2 AC-021.3 AC-021.4 AC-021.6 AC-021.7 Dados shows deposited catalog rows', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Dados' }).click();
     await expect(page.getByRole('heading', { name: 'Dados', exact: true })).toBeVisible();
     await expect(page.getByText(fixture.exportDir)).toBeVisible();
@@ -622,7 +621,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-022.1 AC-022.4 AC-022.5 AC-023.1 AC-023.2 AC-024.1 AC-024.2 AC-024.5 AC-024.6 panel shows indicators and crawler buttons', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await expect(page.getByText('Este painel mostra as lacunas do catálogo')).toBeVisible();
     await expect(page.getByText('Nenhum trabalho de aprimoramento em andamento').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Buscar dados nas fontes adicionadas' }).first()).toBeVisible();
@@ -652,7 +651,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-023.4 AC-023.5 AC-024.4 data names families in Portuguese and charts catalog families', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Dados' }).click();
     await expect(page.getByText('Estes são os dados depositados no lake')).toBeVisible();
     await expect(page.getByText('Famílias do catálogo')).toBeVisible();
@@ -663,10 +662,8 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-025.1 AC-025.2 AC-025.3 console uses the product operator frame', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toBeVisible();
+    await openConsole(page);
     await expect(page.getByText('X-Coach').first()).toBeVisible();
-    await signIn(page);
     await expect(page.getByRole('link', { name: 'Painel' })).toBeVisible();
     await expect(page.getByText('Pendentes').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Achados por estado', exact: true })).toBeVisible();
@@ -682,7 +679,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-026.1 AC-026.2 AC-026.3 AC-026.4 crawler controls, catalog rows, and quality gaps stay visible', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Dados' }).click();
     await expect(page.getByRole('button', { name: 'Buscar dados nas fontes adicionadas' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Parar busca de índices' }).first()).toBeVisible();
@@ -706,7 +703,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-027.1 AC-027.4 AC-027.5 AC-027.7 panel names web search and lists fixture source', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await expect(page.getByRole('button', { name: 'Buscar dados nas fontes adicionadas' }).first()).toBeVisible();
     const panelSources = page.locator('section').filter({
       has: page.getByRole('heading', { name: 'Fontes de busca', exact: true }),
@@ -730,7 +727,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-027.2 AC-027.6 crawl finding and gap show food name and source URL', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.goto('/foods/food-banana');
     await expect(page.getByText(fixture.sourceUrl).first()).toBeVisible();
     await page.getByRole('row').filter({ hasText: fixture.sourceUrl })
@@ -744,7 +741,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-028.1 AC-028.5 panel has two search buttons and lists added sources', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await expect(page.getByRole('button', { name: 'Buscar e adicionar fontes' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Buscar dados nas fontes adicionadas' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Buscar na web os índices que faltam' })).toHaveCount(0);
@@ -758,7 +755,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-029.1 AC-029.2 AC-029.3 panel and sources group URLs under one host', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     const panelSources = page.locator('section').filter({
       has: page.getByRole('heading', { name: 'Fontes de busca', exact: true }),
     });
@@ -789,7 +786,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-029.4 a new URL joins the host already shown on the panel', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     const panelSources = page.locator('section').filter({
       has: page.getByRole('heading', { name: 'Fontes de busca', exact: true }),
     });
@@ -810,7 +807,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-030.1 AC-030.2 AC-030.3 compact strip names the working function', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Achados', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Buscar e adicionar fontes' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Parar busca de índices' }).first()).toBeVisible();
@@ -833,7 +830,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-031.1 AC-031.2 AC-031.3 lists page, filter, and search', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Achados', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Banana' }).first()).toBeVisible();
     await page.goto('/foods/food-banana');
@@ -850,7 +847,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-032.1 AC-032.2 AC-032.3 AC-032.4 finding page refuses GI 138 and marks a repeat', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.goto(`/findings/${fixture.outOfRangeId}`);
     await expect(page.getByText('Trecho: glycemic index 138')).toBeVisible();
     await expect(page.getByRole('link', { name: fixture.sourceUrl })).toBeVisible();
@@ -868,7 +865,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-033.1 AC-033.2 runs name complete state and jobs show failure in Portuguese', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Execuções' }).click();
     await expect(page.getByRole('cell', { name: 'Completa' }).first()).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Incompleta' }).first()).toBeVisible();
@@ -878,7 +875,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-034.1 AC-034.2 AC-034.3 AC-034.4 evidence, catalog names, back, and seed table', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.goto(`/findings/${fixture.findingId}`);
     await expect(page.getByRole('heading', { name: 'Achado', exact: true })).toBeVisible();
     if (await page.getByRole('button', { name: 'Aprovar este achado' }).count() > 0) {
@@ -907,7 +904,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-035.1 reload restores the session without the secret form', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.route('**/api/snapshot', async (route) => {
       await new Promise((resolve) => {
         setTimeout(resolve, 400);
@@ -921,7 +918,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-036.1 empty reject reason is refused in Portuguese', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.goto('/findings/find-page-1');
     await page.getByRole('button', { name: 'Rejeitar este achado' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Rejeitar este achado' }).click();
@@ -930,7 +927,7 @@ test.describe('039 lake console', () => {
   });
 
   test('039/AC-037.1 a source URL that does not name a queued food is marked', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Fontes' }).click();
     const peru = page.getByRole('row').filter({ hasText: fixture.peruUrl });
     await expect(peru.getByText('Não é artigo de alimento')).toBeVisible();
@@ -938,7 +935,7 @@ test.describe('039 lake console', () => {
   });
 
   test('041/AC-013.4 AC-013.6 AC-013.7 translation starts from the console and data shows exercise steps', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await expect(page.getByText('Lacunas de idioma nesta exportação')).toBeVisible();
     await expect(page.getByText('Qwen de tradução: pronto')).toBeVisible();
     await page.getByRole('button', { name: 'Traduzir os textos que faltam' }).first().click();
@@ -956,7 +953,7 @@ test.describe('039 lake console', () => {
   });
 
   test('042/AC-009.1 AC-009.2 AC-016.1 AC-017.1 encyclopedia reject, grouping, and approval refusal', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Achados', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Banana' }).first()).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Banana' }).first()).toBeVisible();
@@ -974,7 +971,7 @@ test.describe('039 lake console', () => {
   });
 
   test('042/AC-002.1 AC-002.2 purge encyclopedia sources and refuse dirty data search', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     appendFileSync(
       join(fixture.root, 'sources.jsonl'),
       `${JSON.stringify({ host: 'encyclopedia.test', url: 'https://encyclopedia.test/gi' })}\n`,
@@ -994,7 +991,7 @@ test.describe('039 lake console', () => {
   });
 
   test('044/AC-010.1 AC-010.2 AC-011.1 stored rows, confrontation, and unchanged catalog', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Linhas', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Linhas', exact: true, level: 1 })).toBeVisible();
     await expect(page.getByText(/Mostrando 1–50 de /).first()).toBeVisible();
@@ -1013,13 +1010,13 @@ test.describe('039 lake console', () => {
   });
 
   test('042/AC-018.2 worker process group is gone after the suite cleanup path', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     await page.getByRole('link', { name: 'Trabalhos' }).click();
     await expect(page.getByText('Nenhum processo órfão.')).toBeVisible();
   });
 
   test('042/AC-019.1 two robots gaps keep distinct list keys', async ({ page }) => {
-    await signIn(page);
+    await openConsole(page);
     const runs = new Set<string>();
     const collect = async (offset: number): Promise<void> => {
       const response = await page.request.get(`/api/gaps?offset=${offset}&limit=50`);
@@ -1041,5 +1038,30 @@ test.describe('039 lake console', () => {
     expect(runs.size).toBe(2);
     await page.getByRole('link', { name: 'Execuções' }).click();
     await expect(page.getByText('Lacunas desta busca')).toBeVisible();
+  });
+
+  test('045/AC-001.1 AC-001.2 AC-007.1 panel opens without a login form', async ({ page }) => {
+    await openConsole(page);
+    await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Segredo local')).toHaveCount(0);
+    await expect(page.getByLabel('E-mail')).toHaveCount(0);
+    await expect(page.getByLabel('Senha')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Abrir console' })).toHaveCount(0);
+    await expect(page.getByText('Entre com o segredo local')).toHaveCount(0);
+  });
+
+  test('045/AC-005.1 reload does not flash a sign-in form', async ({ page }) => {
+    await openConsole(page);
+    await page.route('**/api/snapshot', async (route) => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 400);
+      });
+      await route.continue();
+    });
+    await page.reload();
+    await expect(page.getByText('Restaurando a sessão.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
   });
 });
