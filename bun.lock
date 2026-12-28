@@ -46,6 +46,7 @@
         "@x-nurse/adapters": "workspace:*",
         "@x-nurse/application": "workspace:*",
         "@x-nurse/contracts": "workspace:*",
+        "@x-nurse/domain": "workspace:*",
         "argon2": "0.45.2",
         "elysia": "1.4.34",
         "pg-hstore": "2.3.4",
