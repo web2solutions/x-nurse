@@ -81,7 +81,7 @@ Only `Approved` (or later) specs may be implemented.
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
-| 010 | Faster development and verification | Implementing (XNU-223, XNU-224, XNU-233, XNU-277, XNU-361) | Eduardo Almeida |
+| 010 | Faster development and verification | Implementing (XNU-223; XNU-224, XNU-233, XNU-277, XNU-361 Done) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Done (XNU-180) | Eduardo Almeida |
