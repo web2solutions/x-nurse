@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 356" width="720" height="356" role="img" aria-labelledby="title description">
-<title id="title">Linear team XNU: 523 issues by state</title>
-<desc id="description">Backlog 44, Todo 13, In Progress 83, In Review 6, Done 364, Canceled 2, Duplicate 11. Generated 2026-12-28 21:45 UTC for commit e132ffe3.</desc>
+<title id="title">Linear team XNU: 528 issues by state</title>
+<desc id="description">Backlog 44, Todo 17, In Progress 76, In Review 7, Done 371, Canceled 2, Duplicate 11. Generated 2026-12-28 23:34 UTC for commit 54e60f24.</desc>
 <style>
 text { font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #191919; }
 .card { fill: #ffffff; stroke: #d0d0d0; }
@@ -17,27 +17,27 @@ text { fill: #efefef; }
 </style>
 <rect class="card" x="0.5" y="0.5" width="719" height="355" rx="8"/>
 <text class="title" x="24" y="38">Linear team XNU</text>
-<text class="muted" x="24" y="62">523 issues by state</text>
+<text class="muted" x="24" y="62">528 issues by state</text>
 <text class="name" x="24" y="105">Backlog</text>
-<rect class="bar" x="170" y="92" width="48" height="16" rx="4"/>
-<text class="value" x="228" y="105">44<tspan class="muted" dx="6">8.4%</tspan></text>
+<rect class="bar" x="170" y="92" width="47" height="16" rx="4"/>
+<text class="value" x="227" y="105">44<tspan class="muted" dx="6">8.3%</tspan></text>
 <text class="name" x="24" y="137">Todo</text>
-<rect class="bar" x="170" y="124" width="14" height="16" rx="4"/>
-<text class="value" x="194" y="137">13<tspan class="muted" dx="6">2.5%</tspan></text>
+<rect class="bar" x="170" y="124" width="18" height="16" rx="4"/>
+<text class="value" x="198" y="137">17<tspan class="muted" dx="6">3.2%</tspan></text>
 <text class="name" x="24" y="169">In Progress</text>
-<rect class="bar" x="170" y="156" width="91" height="16" rx="4"/>
-<text class="value" x="271" y="169">83<tspan class="muted" dx="6">15.9%</tspan></text>
+<rect class="bar" x="170" y="156" width="82" height="16" rx="4"/>
+<text class="value" x="262" y="169">76<tspan class="muted" dx="6">14.4%</tspan></text>
 <text class="name" x="24" y="201">In Review</text>
-<rect class="bar" x="170" y="188" width="7" height="16" rx="4"/>
-<text class="value" x="187" y="201">6<tspan class="muted" dx="6">1.1%</tspan></text>
+<rect class="bar" x="170" y="188" width="8" height="16" rx="4"/>
+<text class="value" x="188" y="201">7<tspan class="muted" dx="6">1.3%</tspan></text>
 <text class="name" x="24" y="233">Done</text>
 <rect class="bar" x="170" y="220" width="400" height="16" rx="4"/>
-<text class="value" x="580" y="233">364<tspan class="muted" dx="6">69.6%</tspan></text>
+<text class="value" x="580" y="233">371<tspan class="muted" dx="6">70.3%</tspan></text>
 <text class="name" x="24" y="265">Canceled</text>
 <rect class="bar" x="170" y="252" width="4" height="16" rx="4"/>
 <text class="value" x="184" y="265">2<tspan class="muted" dx="6">0.4%</tspan></text>
 <text class="name" x="24" y="297">Duplicate</text>
 <rect class="bar" x="170" y="284" width="12" height="16" rx="4"/>
 <text class="value" x="192" y="297">11<tspan class="muted" dx="6">2.1%</tspan></text>
-<text class="muted" x="24" y="336">Generated 2026-12-28 21:45 UTC for main commit e132ffe3</text>
+<text class="muted" x="24" y="336">Generated 2026-12-28 23:34 UTC for main commit 54e60f24</text>
 </svg>
