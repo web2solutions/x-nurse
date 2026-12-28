@@ -19,7 +19,7 @@ const toEnglish: Record<string, string> = {
   privacidade: 'privacy',
   stacks: 'stacks',
   'em-breve': 'coming-soon',
-  reconstitucao: 'reconstitution',
+  reconstituicao: 'reconstitution',
   comparar: 'compare',
   protocolo: 'protocol',
   agenda: 'calendar',

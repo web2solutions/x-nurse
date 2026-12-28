@@ -1,44 +1,58 @@
 import {
   afterAll, beforeAll, describe, expect, it,
 } from 'bun:test';
-import type { OperatorRecord } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresProfessionalStore from './postgres-professional-store';
 
-const id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-const email = 'nutri-store@example.com';
-const passwordHash = 'argon-hash';
+const groupId = '11111111-1111-4111-8111-111111111111';
+const accountId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const professionalId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const otherId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const customerHash = 'customer-password-hash';
+const legacyHash = 'obsolete-professional-password-hash';
+const now = new Date('2026-12-28T12:00:00Z');
+const later = new Date('2026-12-29T12:00:00Z');
 const registration = {
   name: 'Clara', council: 'CRN', region: 'BR', registration: '12345',
 };
-const ticketHash = 'a'.repeat(64);
-const tokenHash = 'b'.repeat(64);
-const later = new Date('2026-12-28T13:00:00Z');
-const now = new Date('2026-12-28T12:00:00Z');
 
-describe('professional store sessions and links (021/FR-020, FR-021)', () => {
+describe('021/FR-020 professional directory uses customer credentials only', () => {
   let database: Sequelize;
   let store: PostgresProfessionalStore;
-
-  const account = async (): Promise<OperatorRecord> => {
-    const found = await store.findById(id);
-    if (found === null) throw new Error('professional account missing');
-    return found;
-  };
 
   beforeAll(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     store = new PostgresProfessionalStore(database);
     await database.query(
+      `INSERT INTO groups (id, group_id, time_zone)
+       VALUES (:groupId, :groupId, 'America/Sao_Paulo')`,
+      { replacements: { groupId } },
+    );
+    await database.query(
+      `INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at)
+       VALUES (:accountId, :groupId, 'nutri@example.com', 'America/Sao_Paulo', :now)`,
+      { replacements: { accountId, groupId, now } },
+    );
+    await database.query(
+      `INSERT INTO account_credentials (account_id, password_hash)
+       VALUES (:accountId, :customerHash)`,
+      { replacements: { accountId, customerHash } },
+    );
+    await database.query(
       `INSERT INTO professional_accounts
-         (id, email, name, council, region, registration, status, created_at, password_hash)
-       VALUES (:id, :email, :name, :council, :region, :registration, 'approved', :now, :passwordHash)`,
+         (id, email, name, council, region, registration, status, created_at, password_hash,
+          account_id, totp_secret_sealed)
+       VALUES
+         (:professionalId, 'nutri@example.com', :name, :council, :region, :registration,
+          'approved', :now, :legacyHash, :accountId, 'legacy-secret'),
+         (:otherId, 'other@example.com', 'Davi', 'CRN', 'BR', '54321', 'pending', :now,
+          :legacyHash, NULL, NULL)`,
       {
         replacements: {
-          id, email, ...registration, now, passwordHash,
+          professionalId, otherId, accountId, ...registration, now, legacyHash,
         },
       },
     );
@@ -48,58 +62,56 @@ describe('professional store sessions and links (021/FR-020, FR-021)', () => {
     await database.close();
   });
 
-  it('covers leftover OperatorStore session methods still on the professional adapter', async () => {
-    expect(await store.findByPendingTicket(ticketHash)).toBeNull();
-    await store.savePending(id, 'sealed-secret', ticketHash, later);
-    const pending = await store.findByPendingTicket(ticketHash);
-    expect(pending).toMatchObject({ id, email, pendingSecretSealed: 'sealed-secret' });
-    expect(await store.enroll({
-      operatorId: id,
-      ticketHash: 'wrong',
-      secretSealed: 'sealed-secret',
-      step: 1,
-      now,
-    })).toBe(false);
-    expect(await store.enroll({
-      operatorId: id,
-      ticketHash,
-      secretSealed: 'sealed-secret',
-      step: 1,
-      now,
-    })).toBe(true);
-    expect(await store.enroll({
-      operatorId: id,
-      ticketHash,
-      secretSealed: 'sealed-secret',
-      step: 2,
-      now,
-    })).toBe(false);
-    expect(await store.useStep(id, 2, 'other-secret')).toBe(false);
-    expect(await store.useStep(id, 2, 'sealed-secret')).toBe(true);
-    expect(await store.useStep(id, 2, 'sealed-secret')).toBe(false);
-    const operator = await account();
-    expect(operator.totpSecretSealed).toBe('sealed-secret');
-    expect(await store.createSession(tokenHash, {
-      ...operator,
-      passwordHash: 'wrong',
-    }, now)).toBe(false);
-    expect(await store.createSession(tokenHash, operator, now)).toBe(true);
-    expect(await store.findSession('missing')).toBeNull();
-    const session = await store.findSession(tokenHash);
-    expect(session).toMatchObject({ operatorId: id, ended: false });
-    await store.touchSession(tokenHash, later);
-    const touched = await store.findSession(tokenHash);
-    expect(touched?.lastUsedAt.getTime()).toBe(later.getTime());
-    await store.endSession(tokenHash, later);
-    expect(await store.findSession(tokenHash)).toMatchObject({ ended: true });
-    expect(await store.createSession('c'.repeat(64), operator, later)).toBe(true);
-    await store.endAllSessions(id, later);
-    await store.audit();
+  it('021/FR-020 checks the customer password and never falls back to a legacy hash', async () => {
+    expect(await store.passwordHash(professionalId)).toBe(customerHash);
+    expect(await store.passwordHash(otherId)).toBeNull();
+    expect(await store.passwordHash('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')).toBeNull();
+    await database.query('DELETE FROM account_credentials WHERE account_id = :accountId', {
+      replacements: { accountId },
+    });
+    try {
+      expect(await store.passwordHash(professionalId)).toBeNull();
+    } finally {
+      await database.query(
+        'INSERT INTO account_credentials (account_id, password_hash) VALUES (:accountId, :customerHash)',
+        { replacements: { accountId, customerHash } },
+      );
+    }
   });
 
-  it('covers leftover saveLink on the professional adapter', async () => {
-    const linkHash = 'd'.repeat(64);
-    expect(await store.saveLink('nobody@example.com', linkHash, later)).toBe(false);
-    expect(await store.saveLink(email, linkHash, later)).toBe(true);
+  it('021/AC-020.1 refuses legacy password and second-factor writes even on an old row', async () => {
+    expect(await store.saveLink('other@example.com', 'a'.repeat(64), later)).toBe(true);
+    expect(await store.setPassword('a'.repeat(64), 'replacement-hash', now)).toBe(false);
+    expect(await store.resetSecondFactor(professionalId, now)).toBe(false);
+    const [rows] = await database.query(
+      `SELECT password_hash, totp_secret_sealed FROM professional_accounts
+       WHERE id = :professionalId`,
+      { replacements: { professionalId } },
+    );
+    expect(rows).toEqual([{ password_hash: legacyHash, totp_secret_sealed: 'legacy-secret' }]);
+    expect(await store.passwordHash(professionalId)).toBe(customerHash);
+  });
+
+  it('021/FR-021 preserves invitation links and linked registration checks', async () => {
+    expect(await store.findByEmail('nutri@example.com')).toMatchObject({ id: professionalId });
+    expect(await store.findByEmail('missing@example.com')).toBeNull();
+    expect(await store.saveLink('missing@example.com', 'b'.repeat(64), later)).toBe(false);
+    expect(await store.resendInvitation('other@example.com', 'c'.repeat(64), later)).toBe(true);
+    expect(await store.resendInvitation('nutri@example.com', 'd'.repeat(64), later)).toBe(false);
+    expect(await store.revokeInvitation('other@example.com')).toBe(true);
+    expect(await store.revokeInvitation('missing@example.com')).toBe(false);
+    expect(await store.requestForAccount({
+      id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      accountId,
+      email: 'nutri@example.com',
+      ...registration,
+      now,
+    })).toBe('taken');
+    expect(await store.list('approved')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: professionalId, email: 'nutri@example.com' }),
+    ]));
+    expect(await store.list(null)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: professionalId }),
+    ]));
   });
 });

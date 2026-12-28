@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (must be `Approved`)
 - **Status:** Approved
 - **Author:** Cursor for Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-28
 
 ## 1. Constitution check
 
@@ -16,7 +16,7 @@
 | V. Explicit uncertainty | Pass | Section 11 is empty |
 | VI. Health data is sensitive | Pass | Writes stay inside the grant; suggestion is not acceptance |
 | VII. Simplicity | Pass | Reuse member nutrition instruments; no second chart model |
-| VIII. Decisions are recorded | Pass | 0040 and 0061; grant write is stated in the spec |
+| VIII. Decisions are recorded | Pass | 0061; grant write is stated in the spec |
 | IX. Public artifacts stay neutral | Pass | No external product is named |
 
 ## 2. Approach
@@ -28,6 +28,10 @@ The chart stops dumping granted JSON into lists. Each section mounts the member 
 `professional_may_read` stays the read gate. A matching write gate requires an approved professional, a grant in force, and the section. The write inserts a history row with the section, as reads already do. RLS stays forced.
 
 The suggestion form gains a unit and the existing non-acceptance sentence. Attendance keeps WebRTC rules and takes clinic chrome plus locale copy.
+
+The live frontend proof keeps its three-section grant to verify that ungranted sections stay
+absent. A separate, member-confirmed five-section grant drives the complete write flow;
+the shared fixture does not silently broaden every professional's access.
 
 Illustrations come from the existing customer SVG art and the body figure. No new palette.
 
@@ -73,8 +77,7 @@ Authorization is the customer access credential plus approved registration plus 
 
 ## 8. Decisions
 
-- [0040](../../decisions/0040-professional-as-customer.md)
-- [0048](../../decisions/0048-bilingual-site-and-customer-area.md)
+- [0061](../../decisions/0061-bilingual-site-and-customer-area.md)
 
 ## 9. Rollout
 

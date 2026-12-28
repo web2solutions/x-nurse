@@ -6,6 +6,7 @@ import {
   api, bearer, db, logInto, logWeight, member, newEmail, readDay, readyProfessional, resetAttempts,
   seedFoods, setProfile, shiftDay, signInMemberUi, signInProfessionalUi,
 } from './nutrition-support';
+import { memberPassword } from './training-support';
 
 // Spec 033: professional clinic visuals and granted writes.
 
@@ -114,6 +115,43 @@ test.beforeEach(async () => {
   const client = await db();
   try {
     await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+});
+
+test('021/AC-020.1 registration deletion uses the customer password despite legacy credentials', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const email = newEmail('clinic-legacy-credentials');
+  await readyProfessional(request, email, 'Customer-session professional');
+  const legacyPassword = 'obsolete professional password 123';
+  await sql(
+    `UPDATE professional_accounts SET password_hash = $1, totp_secret_sealed = 'obsolete-secret'
+     WHERE email = $2`,
+    [await Bun.password.hash(legacyPassword, { algorithm: 'argon2id' }), email],
+  );
+  await ['auth/sign-in', 'auth/enroll', 'password', 'password-link'].reduce(async (previous, endpoint) => {
+    await previous;
+    const response = await request.post(`${api}/v1/professional/${endpoint}`, {
+      data: { email, password: legacyPassword },
+    });
+    expect(response.status()).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'customer_sign_in' });
+  }, Promise.resolve());
+  await signInProfessionalUi(page, email);
+  await page.goto('/pacientes');
+  await page.getByRole('button', { name: /^(Excluir conta profissional|Delete professional account)$/u }).click();
+  const password = page.locator('input[autocomplete="current-password"]');
+  await password.fill(legacyPassword);
+  await page.getByRole('button', { name: /^(Excluir conta|Delete account)$/u, exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(/Senha incorreta|Wrong password/u);
+  await password.fill(memberPassword);
+  await page.getByRole('button', { name: /^(Excluir conta|Delete account)$/u, exact: true }).click();
+  await expect(password).toBeHidden();
+  const client = await db();
+  try {
+    expect((await client.query('SELECT id FROM professional_accounts WHERE email = $1', [email])).rowCount).toBe(0);
+    expect((await client.query('SELECT id FROM accounts WHERE email = $1', [email])).rowCount).toBe(1);
   } finally {
     await client.end();
   }

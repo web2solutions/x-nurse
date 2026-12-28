@@ -4,11 +4,17 @@
 > The current production contract is 010/FR-006, decision 0049 and the XNU-361 section
 > at the end of this document. Earlier entries describe the original toolchain migration.
 
+> Current delivery also follows 024/FR-008 and 010/AC-007.1: pre-push keeps lint,
+> typechecks, name guard and secrets, while complete coverage runs in CI. The active
+> verification provider follows 026/FR-006, not the original single-provider choice.
+> The `main` branch and worktree instructions in the baseline sections are historical;
+> new changes start from `origin/dev` and reach `dev` by pull request under AGENTS.md.
+
 
 - **Spec:** [spec.md](spec.md), Approved by Eduardo Almeida on 2026-12-12
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-28 (XNU-223 historical/current contract reconciliation)
 - **Linear:** [XNU-160](https://linear.app/jumentix/issue/XNU-160), [XNU-161](https://linear.app/jumentix/issue/XNU-161)
 
 ## 1. Constitution check
