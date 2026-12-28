@@ -1,5 +1,15 @@
 export const listPageSize = 50;
 
+export function pageSlice<T>(rows: T[], page: number, total: number): ListPageSlice<T> {
+  const pages = total === 0 ? 1 : Math.ceil(total / listPageSize);
+  const current = Math.min(Math.max(page, 0), pages - 1);
+  const from = total === 0 ? 0 : current * listPageSize + 1;
+  const to = current * listPageSize + rows.length;
+  return {
+    rows, page: current, pages, shown: rows.length, total, from, to,
+  };
+}
+
 export type ListPageSlice<T> = {
   rows: T[];
   page: number;

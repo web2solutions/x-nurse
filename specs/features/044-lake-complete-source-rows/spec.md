@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-28
 - **Related:** [constitution](../../constitution.md) VI, VII, IX; [039](../039-lake-gap-crawlers/spec.md); [042](../042-lake-gi-source-quality/spec.md); [034](../034-catalog-data-lake/spec.md); [023](../023-controle-de-danos/spec.md) FR-003; [008](../008-nutrition/spec.md); [015](../015-food-catalog-corrections/spec.md); [017](../017-keto-foods/spec.md); [decision 0053](../../decisions/0053-catalog-data-lake.md); [decision 0072](../../decisions/0072-lake-gi-source-class.md); [decision 0074](../../decisions/0074-lake-complete-source-rows.md); Linear XNU-508; later product work XNU-509 to XNU-519
 
 > Owner request of 2026-12-27: read the three cited documents, learn the analyses they teach, keep reliable sources and data, and store more than the glycemic index. Complete published data must be stored because it will fill other gaps and confront current values in the product database. Other product areas receive Linear tasks for later. The owner then wrote to implement the plan. Spec 043 is the Mac menu. This spec is 044.
@@ -90,7 +90,7 @@ The product catalog must stay unchanged in this slice. Confrontation reads the l
 | FR-007 | When the row publishes glycemic load and available carbohydrate, the load must equal index × available carbohydrate of the portion / 100 within 1. A disagreement is flagged `load-mismatch`. Glycemic load is not stored as the glycemic index. | Must |
 | FR-008 | Confrontation reads the loaded export and writes gap, agreement, or conflict in the lake. Portion carbohydrate and per-100 g carbohydrate stay distinct fields. Portion calories and per-100 g calories stay distinct fields. A per-100 g conversion (`portion value × 100 / grams`) is derived, labeled derived, and used only in confrontation. The stored value stays the published cell. | Must |
 | FR-009 | Each confronted field of a matched row writes a pending finding of that field. The judge only flags. A person approves or rejects. An operator-confirmed value is not offered for replacement. The 8-finding glycemic-index cap does not delete the stored complete row. | Must |
-| FR-010 | The console lists stored rows and confrontations, pages at 50, searches, and filters. The finding page shows the published row fields, the current export value, the confrontation, the scale, the band, whether the load agrees, and the flag reason, in Portuguese. The console does not dump a compiled table. A public artifact has no host name. | Must |
+| FR-010 | The console lists stored rows and confrontations in separate tabs by kind (glycemic-response table, carbohydrate-counting table, confrontation) and by origin, pages at 50, searches, and filters. Columns match the kind. A row is identified by its locator. Named actions on a compiled row decide that row's pending sibling findings; they do not write the product. The finding page shows the published row fields, the current export value, the confrontation, the scale, the band, whether the load agrees, and the flag reason, in Portuguese. The console does not dump a compiled table. A public artifact has no host name. | Must |
 | FR-011 | The product catalog does not change. The crawler does not write the product database. The lake does not open the product database. | Must |
 | FR-012 | Continuous integration uses a local fixture, including a local table. It does not open the public network. | Must |
 | FR-013 | A food whose working carbohydrate is below 1 g per 100 g receives no glycemic-index finding unless the source row names that food. A counting-table row with carbohydrate 0 is still stored and confronted. | Must |
@@ -171,3 +171,4 @@ None. The owner chose cultivar pending + flag, complete-row storage, confrontati
 | 2026-12-27 | Created and approved by the owner's instruction to implement the plan | Cursor for Eduardo Almeida |
 | 2026-12-27 | Done after live console proof: complete rows stored, confrontation shown, product export unchanged | Cursor for Eduardo Almeida |
 | 2026-12-28 | Owner raised the accepted-table PDF cap from 8 MiB to 12 MiB so the counting manual can be fetched | Cursor for Eduardo Almeida |
+| 2026-12-28 | Spec 046: Linhas splits by kind and origin; confrontation is a tab; actions decide sibling findings. FR-010 amended. | Cursor for Eduardo Almeida |

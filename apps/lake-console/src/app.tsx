@@ -11,21 +11,23 @@ import {
   type LinkComponent, type StatusTone,
 } from '@x-nurse/ui';
 import { LakeApi } from './api';
+import { canApproveFinding } from './bulk-bar';
 import { CatalogView } from './catalog';
 import {
-  copy, errorOf, familyName, fieldLabel, findingFamily, findingProposal, findingRecord,
-  findingSource, labelOf, runTitle,
+  copy, errorOf, familyName, fieldLabel, findingFamily, findingRecord,
+  labelOf, runTitle,
 } from './copy';
+import { FindingsView } from './findings';
 import FindingRules from './finding-rules';
-import { FilterButtons, ListPager, SearchField } from './list-controls';
-import ListPage from './list-page';
+import { ListPager, SearchField } from './list-controls';
+import ListPage, { pageSlice } from './list-page';
+import { go, readRoute } from './routes';
 import { RowsView } from './rows';
 import SourceHostGroups, { type SourceHostRow } from './source-groups';
 import type {
-  CatalogGap, CrawlProgress, Finding, FindingGroup, NamedGap, Route, Snapshot,
+  CatalogGap, CrawlProgress, Finding, NamedGap, Route, Snapshot,
   TranslateGap, TranslateProgress,
 } from './types';
-import type { ListPageSlice } from './list-page';
 
 const api = new LakeApi();
 
@@ -51,75 +53,6 @@ const emptyTranslate: TranslateProgress = {
   gaps: 0,
 };
 
-function readRoute(): Route {
-  const path = window.location.pathname;
-  if (path.startsWith('/findings/')) {
-    return { name: 'finding', id: path.slice('/findings/'.length) };
-  }
-  if (path.startsWith('/foods/')) {
-    return { name: 'food', id: path.slice('/foods/'.length) };
-  }
-  if (path === '/runs') return { name: 'runs' };
-  if (path === '/findings') return { name: 'findings' };
-  if (path === '/linhas') return { name: 'rows' };
-  if (path === '/sources') return { name: 'sources' };
-  if (path === '/jobs') return { name: 'jobs' };
-  if (path === '/evidence') return { name: 'evidence' };
-  if (path === '/dados') return { name: 'catalog' };
-  if (path.startsWith('/dados/')) {
-    const parts = path.slice('/dados/'.length).split('/').map((part) => decodeURIComponent(part));
-    const [zone, first, second, third] = parts;
-    if (zone === 'export' && first !== undefined && second !== undefined) {
-      return { name: 'catalog-export', family: first, row: second };
-    }
-    if (zone === 'export' && first !== undefined) {
-      return { name: 'catalog-export', family: first };
-    }
-    if (zone === 'run' && first !== undefined && second === 'bronze' && third !== undefined && parts[4] !== undefined) {
-      return {
-        name: 'catalog-bronze', id: first, family: third, row: parts[4],
-      };
-    }
-    if (zone === 'run' && first !== undefined && second === 'bronze' && third !== undefined) {
-      return { name: 'catalog-bronze', id: first, family: third };
-    }
-    if (zone === 'run' && first !== undefined && second === 'silver' && third !== undefined) {
-      return { name: 'catalog-silver', id: first, row: third };
-    }
-    if (zone === 'run' && first !== undefined && second === 'silver') {
-      return { name: 'catalog-silver', id: first };
-    }
-    if (zone === 'run' && first !== undefined && second === 'quality' && third !== undefined) {
-      return { name: 'catalog-quality', id: first, row: third };
-    }
-    if (zone === 'run' && first !== undefined && second === 'quality') {
-      return { name: 'catalog-quality', id: first };
-    }
-    if (zone === 'run' && first !== undefined) {
-      return { name: 'catalog-run', id: first };
-    }
-    if (zone === 'release' && first !== undefined && second === 'gold' && third !== undefined) {
-      return { name: 'catalog-gold', id: first, row: third };
-    }
-    if (zone === 'release' && first !== undefined && second === 'gold') {
-      return { name: 'catalog-gold', id: first };
-    }
-    if (zone === 'release' && first !== undefined && second === 'seed' && third !== undefined) {
-      return { name: 'catalog-seed', id: first, seed: third };
-    }
-    if (zone === 'release' && first !== undefined) {
-      return { name: 'catalog-release', id: first };
-    }
-    return { name: 'catalog' };
-  }
-  return { name: 'panel' };
-}
-
-function go(path: string, setRoute: (route: Route) => void): void {
-  window.history.pushState({}, '', path);
-  setRoute(readRoute());
-}
-
 function emptyFinding(finding: Finding): Finding {
   return {
     ...finding,
@@ -135,6 +68,7 @@ function emptyFinding(finding: Finding): Finding {
     catalog_gi: finding.catalog_gi ?? '',
     out_of_range: finding.out_of_range ?? FindingRules.giOutOfRange(finding),
     repeat: finding.repeat ?? FindingRules.translationRepeat(finding.proposed ?? ''),
+    encyclopedia: finding.encyclopedia ?? finding.class === 'refuse',
   };
 }
 
@@ -233,16 +167,6 @@ function dataSearchReason(snap: Snapshot): string {
     return copy.refusedSourcesRemain;
   }
   return '';
-}
-
-function pageSlice<T>(rows: T[], page: number, total: number): ListPageSlice<T> {
-  const pages = total === 0 ? 1 : Math.ceil(total / 50);
-  const current = Math.min(Math.max(page, 0), pages - 1);
-  const from = total === 0 ? 0 : current * 50 + 1;
-  const to = current * 50 + rows.length;
-  return {
-    rows, page: current, pages, shown: rows.length, total, from, to,
-  };
 }
 
 function translateStartReason(snap: Snapshot): string {
@@ -726,20 +650,24 @@ function PanelView({
   const failedCrawl = latestCrawl !== undefined && latestCrawl.status === 'failed' ? latestCrawl : undefined;
   const failedTranslate = latestTranslate !== undefined && latestTranslate.status === 'failed' ? latestTranslate : undefined;
   const findingTotal = snap.counts.findings ?? snap.findings.length;
-  const [pendingPage, setPendingPage] = useState(0);
-  const [pendingRows, setPendingRows] = useState<Finding[]>([]);
-  const [pendingTotal, setPendingTotal] = useState(pendingCount);
+  const [foodPending, setFoodPending] = useState(0);
+  const [languagePending, setLanguagePending] = useState(0);
+  const [giRows, setGiRows] = useState(0);
+  const [choRows, setChoRows] = useState(0);
   useEffect(() => {
-    void api.findings({
-      offset: String(pendingPage * 50), limit: '50', state: 'pending',
-    }).then((result) => {
-      setPendingRows(result.rows.map(emptyFinding));
-      setPendingTotal(result.total);
+    void api.findingsTabs().then((tabs) => {
+      setFoodPending(tabs.foods.reduce((sum, tab) => sum + tab.pending, 0));
+      setLanguagePending(tabs.language.reduce((sum, tab) => sum + tab.pending, 0));
     }).catch((caught: unknown) => {
       setError(caught instanceof Error ? caught.message : copy.emptyList);
     });
-  }, [pendingPage, setError, snap.findings, pendingCount]);
-  const pendingSlice = pageSlice(pendingRows, pendingPage, pendingTotal);
+    void api.rowsTabs().then((tabs) => {
+      setGiRows(tabs.gi.reduce((sum, tab) => sum + tab.total, 0));
+      setChoRows(tabs.cho.reduce((sum, tab) => sum + tab.total, 0));
+    }).catch((caught: unknown) => {
+      setError(caught instanceof Error ? caught.message : copy.emptyList);
+    });
+  }, [setError, snap.findings]);
   return (
     <div className="grid gap-4">
       <PageHeader title={copy.panel} description={copy.panelLead} />
@@ -823,37 +751,20 @@ function PanelView({
       </Panel>
       <GapTables snap={snap} setError={setError} />
       <Panel title={copy.pendingFindings}>
-        {pendingTotal === 0 ? <p>{copy.emptyList}</p> : (
-          <>
-            <Table>
-              <THead>
-                <TR>
-                  <TH>{copy.family}</TH>
-                  <TH>{copy.record}</TH>
-                  <TH>{copy.proposal}</TH>
-                  <TH>{copy.source}</TH>
-                  <TH>{copy.flag}</TH>
-                </TR>
-              </THead>
-              <TBody>
-                {pendingSlice.rows.map((finding) => (
-                  <TR key={finding.finding_id}>
-                    <TD>{findingFamily(finding.family)}</TD>
-                    <TD>
-                      <Button variant="link" onClick={() => go(`/findings/${finding.finding_id}`, setRoute)}>
-                        {findingRecord(finding)}
-                      </Button>
-                    </TD>
-                    <TD>{findingProposal(finding)}</TD>
-                    <TD>{findingSource(finding)}</TD>
-                    <TD>{finding.flag === '' ? copy.notJudged : labelOf(finding.flag)}</TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-            <ListPager slice={pendingSlice} onPage={setPendingPage} />
-          </>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => go('/findings/alimentos', setRoute)}>
+            {copy.openFoodFindingsTab}: {foodPending}
+          </Button>
+          <Button variant="secondary" onClick={() => go('/findings/traducao', setRoute)}>
+            {copy.openTranslateFindings}: {languagePending}
+          </Button>
+          <Button variant="secondary" onClick={() => go('/linhas/gi', setRoute)}>
+            {copy.openGiRows}: {giRows}
+          </Button>
+          <Button variant="secondary" onClick={() => go('/linhas/cho', setRoute)}>
+            {copy.openChoRows}: {choRows}
+          </Button>
+        </div>
       </Panel>
     </div>
   );
@@ -979,196 +890,8 @@ function RunsView({
   );
 }
 
-function FindingsView({
-  snap, csrf, onSnap, setError, setRoute,
-}: {
-  snap: Snapshot;
-  csrf: string;
-  onSnap: (snap: Snapshot) => void;
-  setError: (error: string) => void;
-  setRoute: (route: Route) => void;
-}) {
-  const [query, setQuery] = useState('');
-  const [state, setState] = useState('all');
-  const [family, setFamily] = useState('all');
-  const [page, setPage] = useState(0);
-  const [groups, setGroups] = useState<FindingGroup[]>(snap.finding_groups);
-  const [groupTotal, setGroupTotal] = useState(
-    snap.counts.finding_groups ?? snap.finding_groups.length,
-  );
-  const [language, setLanguage] = useState<Finding[]>([]);
-  const [languageTotal, setLanguageTotal] = useState(0);
-  const [rejectOpen, setRejectOpen] = useState(false);
-  const [rejectCount, setRejectCount] = useState(snap.encyclopedia_pending);
-  useEffect(() => {
-    const offset = String(page * 50);
-    if (family !== 'language') {
-      void api.findingGroups({
-        offset, limit: '50', q: query, state,
-      }).then((result) => {
-        setGroups(result.rows);
-        setGroupTotal(result.total);
-      }).catch((caught: unknown) => {
-        setError(caught instanceof Error ? caught.message : copy.emptyList);
-      });
-    }
-    if (family !== 'gi') {
-      void api.findings({
-        offset, limit: '50', q: query, state, family: 'language',
-      }).then((result) => {
-        setLanguage(result.rows.map(emptyFinding));
-        setLanguageTotal(result.total);
-      }).catch((caught: unknown) => {
-        setError(caught instanceof Error ? caught.message : copy.emptyList);
-      });
-    }
-  }, [family, page, query, setError, snap.findings, state]);
-  const groupSlice = pageSlice(groups, page, groupTotal);
-  const languageSlice = pageSlice(language, page, languageTotal);
-  return (
-    <div className="grid gap-4">
-      <PageHeader title={copy.findings} description={copy.findingsLead} />
-      <Panel title={copy.rejectEncyclopedia}>
-        <p>{copy.rejectEncyclopediaLead}</p>
-        <p>{copy.encyclopediaRejectCount}: {snap.encyclopedia_pending}</p>
-        <Button
-          variant="destructive"
-          disabled={snap.encyclopedia_pending === 0}
-          onClick={() => {
-            void api.encyclopediaCount('reject').then((count) => {
-              setRejectCount(count);
-              setRejectOpen(true);
-            }).catch((caught: unknown) => {
-              setError(caught instanceof Error ? caught.message : copy.decisionRefused);
-            });
-          }}
-        >
-          {copy.rejectEncyclopedia}
-        </Button>
-      </Panel>
-      <Panel title={copy.findingsPanel}>
-        <div className="grid gap-3">
-          <SearchField id="finding-search" label={copy.searchFindings} value={query} onChange={(value) => { setQuery(value); setPage(0); }} />
-          <FilterButtons
-            label={copy.filterState}
-            value={state}
-            options={[
-              { id: 'all', label: copy.filterAll },
-              { id: 'pending', label: labelOf('pending') },
-              { id: 'approved', label: labelOf('approved') },
-              { id: 'rejected', label: labelOf('rejected') },
-            ]}
-            onChange={(value) => { setState(value); setPage(0); }}
-          />
-          <FilterButtons
-            label={copy.filterFamily}
-            value={family}
-            options={[
-              { id: 'all', label: copy.filterAll },
-              { id: 'gi', label: copy.giFamily },
-              { id: 'language', label: copy.languageFamily },
-            ]}
-            onChange={(value) => { setFamily(value); setPage(0); }}
-          />
-        </div>
-        {family !== 'language' && groups.length === 0 ? <p>{copy.emptyList}</p> : null}
-        {family !== 'language' && groups.length > 0 ? (
-          <>
-            <Table>
-              <THead>
-                <TR>
-                  <TH>{copy.food}</TH>
-                  <TH>{copy.findingsCount}</TH>
-                  <TH>{copy.rank}</TH>
-                  <TH>{copy.state}</TH>
-                  <TH>{copy.flag}</TH>
-                </TR>
-              </THead>
-              <TBody>
-                {groupSlice.rows.map((group) => (
-                  <TR key={group.food_id || group.food}>
-                    <TD>
-                      <Button variant="link" onClick={() => go(`/foods/${group.food_id}`, setRoute)}>
-                        {group.food === '' ? group.food_id : group.food}
-                      </Button>
-                    </TD>
-                    <TD>{group.count}</TD>
-                    <TD>{labelOf(group.rank)}</TD>
-                    <TD>
-                      <StatusBadge tone={findingTone(group.state)}>
-                        {labelOf(group.state)}
-                      </StatusBadge>
-                    </TD>
-                    <TD>{group.flag === '' ? copy.notJudged : labelOf(group.flag)}</TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-            <ListPager slice={groupSlice} onPage={setPage} />
-          </>
-        ) : null}
-        {family === 'language' && language.length === 0 ? <p>{copy.emptyList}</p> : null}
-        {family !== 'gi' && language.length > 0 ? (
-          <>
-            <Table>
-                <THead>
-                  <TR>
-                    <TH>{copy.family}</TH>
-                    <TH>{copy.record}</TH>
-                    <TH>{copy.proposal}</TH>
-                    <TH>{copy.source}</TH>
-                    <TH>{copy.state}</TH>
-                    <TH>{copy.flag}</TH>
-                  </TR>
-                </THead>
-                <TBody>
-                  {languageSlice.rows.map((finding) => (
-                    <TR key={finding.finding_id}>
-                      <TD>{findingFamily(finding.family)}</TD>
-                      <TD>
-                        <Button variant="link" onClick={() => go(`/findings/${finding.finding_id}`, setRoute)}>
-                          {findingRecord(finding)}
-                        </Button>
-                      </TD>
-                      <TD>{findingProposal(finding)}</TD>
-                      <TD>{findingSource(finding)}</TD>
-                      <TD>
-                        <StatusBadge tone={findingTone(finding.state)}>
-                          {labelOf(finding.state)}
-                        </StatusBadge>
-                      </TD>
-                      <TD>{finding.flag === '' ? copy.notJudged : labelOf(finding.flag)}</TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-              <ListPager slice={languageSlice} onPage={setPage} />
-            </>
-        ) : null}
-      </Panel>
-      <ConfirmDialog
-        open={rejectOpen}
-        title={`${copy.rejectEncyclopediaTitle}: ${rejectCount}`}
-        confirmLabel={copy.rejectEncyclopedia}
-        destructive
-        lang="pt"
-        onCancel={() => setRejectOpen(false)}
-        onConfirm={() => {
-          setRejectOpen(false);
-          void api.encyclopediaWrite('reject', csrf).then((next) => {
-            onSnap(normalizeSnap(next));
-            setError('');
-          }).catch((caught: unknown) => {
-            setError(caught instanceof Error ? caught.message : copy.decisionRefused);
-          });
-        }}
-      />
-    </div>
-  );
-}
-
 function FindingView({
-  finding, snap, csrf, onSnap, setError, setRoute,
+  finding, csrf, onSnap, setError, setRoute,
 }: {
   finding: Finding | undefined;
   snap: Snapshot;
@@ -1187,18 +910,20 @@ function FindingView({
     void api.decide(finding.finding_id, action, csrf, reason).then((next) => {
       onSnap(normalizeSnap(next));
       setError('');
-      go('/findings', setRoute);
+      let list = '/findings/alimentos';
+      if (finding.target_lang) {
+        list = `/findings/traducao/${finding.family || 'translate'}`;
+      } else if (finding.source_key) {
+        list = `/findings/alimentos/${finding.source_key}`;
+      }
+      go(list, setRoute);
     }).catch((caught: unknown) => {
       setError(caught instanceof Error ? caught.message : copy.decisionRefused);
     });
   };
   const translate = Boolean(finding.target_lang);
-  const pending = snap.findings.filter((row) => row.state === 'pending');
-  const pendingIndex = pending.findIndex((row) => row.finding_id === finding.finding_id);
-  const previous = pendingIndex > 0 ? pending[pendingIndex - 1] : undefined;
-  const next = pendingIndex >= 0 && pendingIndex < pending.length - 1
-    ? pending[pendingIndex + 1]
-    : undefined;
+  const previous = finding.previous_id;
+  const next = finding.next_id;
   return (
     <div className="grid max-w-2xl gap-4">
       <PageHeader
@@ -1208,10 +933,10 @@ function FindingView({
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
-          disabled={previous === undefined}
+          disabled={!previous}
           onClick={() => {
-            if (previous !== undefined) {
-              go(`/findings/${previous.finding_id}`, setRoute);
+            if (previous) {
+              go(`/findings/${previous}`, setRoute);
             }
           }}
         >
@@ -1219,10 +944,10 @@ function FindingView({
         </Button>
         <Button
           variant="secondary"
-          disabled={next === undefined}
+          disabled={!next}
           onClick={() => {
-            if (next !== undefined) {
-              go(`/findings/${next.finding_id}`, setRoute);
+            if (next) {
+              go(`/findings/${next}`, setRoute);
             }
           }}
         >
@@ -1433,12 +1158,15 @@ function SourcesView({
 }
 
 function FoodView({
-  snap, id, askJob, setRoute,
+  snap, id, askJob, setRoute, csrf, onSnap, setError,
 }: {
   snap: Snapshot;
   id: string;
   askJob: (ask: JobAsk) => void;
   setRoute: (route: Route) => void;
+  csrf: string;
+  onSnap: (snap: Snapshot) => void;
+  setError: (error: string) => void;
 }) {
   const food = snap.foods.find((row) => row.id === id) ?? {
     id, name: '', confirmed: false, glycemic_index: '',
@@ -1446,11 +1174,14 @@ function FoodView({
   const [page, setPage] = useState(0);
   const [items, setItems] = useState<Finding[]>([]);
   const [total, setTotal] = useState(0);
+  const [approveId, setApproveId] = useState('');
+  const [rejectId, setRejectId] = useState('');
+  const [reason, setReason] = useState('');
   const run = completeBuild(snap);
   const name = food.name === '' ? id : food.name;
   useEffect(() => {
     void api.findings({
-      food: id, family: 'gi', offset: String(page * 50), limit: '50',
+      food: id, kind: 'gi', offset: String(page * 50), limit: '50',
     }).then((result) => {
       setItems(result.rows.map(emptyFinding));
       setTotal(result.total);
@@ -1493,16 +1224,19 @@ function FoodView({
             <Table>
               <THead>
                 <TR>
+                  <TH>{copy.field}</TH>
                   <TH>{copy.value}</TH>
                   <TH>{copy.rank}</TH>
                   <TH>{copy.state}</TH>
                   <TH>{copy.relevance}</TH>
                   <TH>{copy.source}</TH>
+                  <TH>{copy.action}</TH>
                 </TR>
               </THead>
               <TBody>
                 {slice.rows.map((finding) => (
                   <TR key={finding.finding_id}>
+                    <TD>{fieldLabel(finding.field)}</TD>
                     <TD>
                       <Button variant="link" onClick={() => go(`/findings/${finding.finding_id}`, setRoute)}>
                         {finding.value}
@@ -1517,6 +1251,16 @@ function FoodView({
                     </TD>
                     <TD>{labelOf(finding.relevance)}</TD>
                     <TD>{finding.source_url}</TD>
+                    <TD>
+                      <div className="flex flex-wrap gap-2">
+                        {canApproveFinding(finding) ? (
+                          <Button size="sm" onClick={() => setApproveId(finding.finding_id)}>{copy.approve}</Button>
+                        ) : null}
+                        {finding.state === 'pending' ? (
+                          <Button size="sm" variant="destructive" onClick={() => setRejectId(finding.finding_id)}>{copy.reject}</Button>
+                        ) : null}
+                      </div>
+                    </TD>
                   </TR>
                 ))}
               </TBody>
@@ -1525,6 +1269,51 @@ function FoodView({
           </>
         )}
       </Panel>
+      <ConfirmDialog
+        open={approveId !== ''}
+        title={copy.approveTitle}
+        confirmLabel={copy.approve}
+        lang="pt"
+        onCancel={() => setApproveId('')}
+        onConfirm={() => {
+          const findingId = approveId;
+          setApproveId('');
+          void api.decide(findingId, 'approve', csrf, '').then((next) => {
+            onSnap(normalizeSnap(next));
+            setError('');
+          }).catch((caught: unknown) => {
+            setError(caught instanceof Error ? errorOf(caught.message) : copy.decisionRefused);
+          });
+        }}
+      />
+      <ConfirmDialog
+        open={rejectId !== ''}
+        title={copy.rejectTitle}
+        confirmLabel={copy.reject}
+        destructive
+        lang="pt"
+        onCancel={() => setRejectId('')}
+        onConfirm={() => {
+          if (reason.trim() === '') {
+            setError(copy.reasonRequired);
+            return;
+          }
+          const findingId = rejectId;
+          setRejectId('');
+          void api.decide(findingId, 'reject', csrf, reason.trim()).then((next) => {
+            onSnap(normalizeSnap(next));
+            setError('');
+            setReason('');
+          }).catch((caught: unknown) => {
+            setError(caught instanceof Error ? errorOf(caught.message) : copy.decisionRefused);
+          });
+        }}
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="food-reject-reason">{copy.reason}</Label>
+          <Textarea id="food-reject-reason" value={reason} onChange={(event) => setReason(event.target.value)} />
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }
@@ -1929,16 +1718,36 @@ export function App() {
     body = <RunsView snap={snap} askJob={askJob} />;
   }
   if (route.name === 'rows') {
-    body = <RowsView setError={setError} />;
+    body = (
+      <RowsView
+        setError={setError}
+        csrf={csrf}
+        setRoute={setRoute}
+        work={route.work}
+        sourceKey={route.sourceKey}
+        pendingCount={snap.counts.pending ?? 0}
+        onDecided={() => {
+          void api.snapshot().then((next) => {
+            if (next !== null) {
+              setSnap(normalizeSnap(next));
+            }
+          });
+        }}
+      />
+    );
   }
   if (route.name === 'findings') {
     body = (
       <FindingsView
         snap={snap}
         csrf={csrf}
-        onSnap={setSnap}
+        onSnap={(next) => setSnap(normalizeSnap(next))}
         setError={setError}
         setRoute={setRoute}
+        work={route.work}
+        sourceKey={route.sourceKey}
+        catalogFamily={route.catalogFamily}
+        locator={route.locator}
       />
     );
   }
@@ -1971,6 +1780,9 @@ export function App() {
         id={route.id}
         askJob={askJob}
         setRoute={setRoute}
+        csrf={csrf}
+        onSnap={setSnap}
+        setError={setError}
       />
     );
   }

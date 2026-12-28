@@ -16,6 +16,8 @@ import { expect, test } from '@playwright/test';
 // 041/AC-008.1, AC-013.4, AC-013.6–7. Real console, real files, local loopback.
 // 042/AC-002.1–2, AC-009.1–2, AC-012.1, AC-015.1–2, AC-016.1, AC-017.1, AC-018.2, AC-019.1.
 // 045/AC-001.1–2, AC-005.1, AC-007.1.
+// 046/AC-001.1, AC-002.2, AC-004.1, AC-005.2, AC-006.1–2, AC-007.1,
+// AC-009.1–2, AC-011.1, AC-012.1, AC-013.1.
 
 const extractRoot = fileURLToPath(new URL('../../x-extract-cursor-443', import.meta.url));
 const nurseRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -248,7 +250,55 @@ function writeLakeFixture(): LakeFixture {
     state: 'pending',
   })}\n`);
   const extraFindings = Array.from({ length: 51 }, (_, index) => finding(`find-page-${index + 1}`, '40')).join('\n');
-  writeFileSync(join(run, 'findings.jsonl'), `${readFileSync(join(run, 'findings.jsonl'), 'utf8')}\n${extraFindings}\n${JSON.stringify({
+  writeFileSync(join(run, 'findings.jsonl'), `${readFileSync(join(run, 'findings.jsonl'), 'utf8')}\n${JSON.stringify({
+    finding_id: 'find-banana-name',
+    food_id: 'food-banana',
+    field: 'scientific_name',
+    value: 'Musa',
+    span: 'Musa spp',
+    source: 'gi-table',
+    class: 'table',
+    rank: 'table',
+    locator: 'abc',
+    food: 'Banana',
+    preparation: '',
+    source_food: 'Banana',
+    source_preparation: '',
+    relevance: 'same-food-same-preparation',
+    state: 'pending',
+  })}\n${JSON.stringify({
+    finding_id: 'find-sib-gi',
+    food_id: 'food-banana',
+    field: 'glycemic_index',
+    value: '40',
+    span: 'glycemic index 40',
+    source: 'gi-table',
+    class: 'table',
+    rank: 'table',
+    locator: 'sib',
+    food: 'Banana',
+    preparation: '',
+    source_food: 'Irmãos GI',
+    source_preparation: '',
+    relevance: 'same-food-same-preparation',
+    state: 'pending',
+  })}\n${JSON.stringify({
+    finding_id: 'find-sib-name',
+    food_id: 'food-banana',
+    field: 'scientific_name',
+    value: 'Musa',
+    span: 'Musa',
+    source: 'gi-table',
+    class: 'table',
+    rank: 'table',
+    locator: 'sib',
+    food: 'Banana',
+    preparation: '',
+    source_food: 'Irmãos GI',
+    source_preparation: '',
+    relevance: 'same-food-same-preparation',
+    state: 'pending',
+  })}\n${JSON.stringify({
     finding_id: 'find-138',
     food_id: 'food-banana',
     field: 'glycemic_index',
@@ -264,7 +314,7 @@ function writeLakeFixture(): LakeFixture {
     source_preparation: '',
     relevance: 'same-food-same-preparation',
     state: 'pending',
-  })}\n${JSON.stringify({
+  })}\n${extraFindings}\n${JSON.stringify({
     finding_id: 'find-fly',
     food_id: '',
     field: 'steps.0',
@@ -288,27 +338,55 @@ function writeLakeFixture(): LakeFixture {
     source_text: 'Fique em pe',
     proposed: 'fly fly fly',
   })}\n`);
-  writeFileSync(join(run, 'locators.json'), `${JSON.stringify({
-    abc: sourceUrl,
-    def: carrotUrl,
-  })}\n`);
   writeFileSync(join(run, 'gaps.jsonl'), `${JSON.stringify({
     food_id: 'food-banana', field: 'glycemic_index', reason: 'robots',
   })}\n`);
   writeFileSync(join(run, 'complete.json'), '{"ok":true}\n');
-  const storedRows = Array.from({ length: 51 }, (_, index) => JSON.stringify({
-    kind: 'gi-table',
-    source_food: index === 0 ? 'Banana, prata' : `Linha ${index + 1}`,
-    glycemic_index: '51',
-    portion_grams: '100',
-    available_cho: '20',
-    glycemic_load: '10,2',
-    matched: index === 0,
-    food_id: index === 0 ? 'food-banana' : '',
-    span: `Banana ${index + 1}`,
+  const refusedUrl = 'https://encyclopedia.test/gi';
+  const locators: Record<string, string> = {
+    abc: sourceUrl,
+    def: carrotUrl,
+    enc: refusedUrl,
+    sib: sourceUrl,
+  };
+  const storedRows = Array.from({ length: 51 }, (_, index) => {
+    const locator = index === 0 ? 'abc' : `row-${index}`;
+    if (index !== 0) {
+      locators[locator] = sourceUrl;
+    }
+    return JSON.stringify({
+      kind: 'gi-table',
+      source_food: index === 0 ? 'Banana, prata' : `Linha ${index + 1}`,
+      glycemic_index: '51',
+      portion_grams: '100',
+      available_cho: '20',
+      glycemic_load: '10,2',
+      matched: index === 0,
+      food_id: index === 0 ? 'food-banana' : '',
+      span: `Banana ${index + 1}`,
+      locator,
+    });
+  });
+  writeFileSync(join(run, 'source_rows.jsonl'), `${storedRows.join('\n')}\n${JSON.stringify({
+    kind: 'cho-table',
+    source_food: 'Banana medida',
+    household: '1 unidade',
+    carbohydrate: '20',
+    calories: '80',
+    matched: true,
+    food_id: 'food-banana',
+    span: 'Banana CHO',
     locator: 'abc',
-  }));
-  writeFileSync(join(run, 'source_rows.jsonl'), `${storedRows.join('\n')}\n`);
+  })}\n${JSON.stringify({
+    kind: 'gi-table',
+    source_food: 'Irmãos GI',
+    glycemic_index: '40',
+    scientific_name: 'Musa',
+    matched: true,
+    food_id: 'food-banana',
+    span: 'siblings',
+    locator: 'sib',
+  })}\n`);
   writeFileSync(join(run, 'confront.jsonl'), `${JSON.stringify({
     food_id: 'food-banana',
     field: 'glycemic_index',
@@ -317,7 +395,6 @@ function writeLakeFixture(): LakeFixture {
     result: 'gap',
     locator: 'abc',
   })}\n`);
-  const refusedUrl = 'https://encyclopedia.test/gi';
   writeFileSync(join(run, 'findings.jsonl'), `${readFileSync(join(run, 'findings.jsonl'), 'utf8')}\n${JSON.stringify({
     finding_id: 'find-encyclopedia-1',
     food_id: 'food-banana',
@@ -335,11 +412,7 @@ function writeLakeFixture(): LakeFixture {
     relevance: 'same-food-same-preparation',
     state: 'pending',
   })}\n`);
-  writeFileSync(join(run, 'locators.json'), `${JSON.stringify({
-    abc: sourceUrl,
-    def: carrotUrl,
-    enc: refusedUrl,
-  })}\n`);
+  writeFileSync(join(run, 'locators.json'), `${JSON.stringify(locators)}\n`);
   writeFileSync(join(run, 'judgments.jsonl'), `${readFileSync(join(run, 'judgments.jsonl'), 'utf8')}${JSON.stringify({
     finding_id: 'find-encyclopedia-1',
     relevance: 'same-food-same-preparation',
@@ -838,7 +911,7 @@ test.describe('039 lake console', () => {
     await page.getByRole('button', { name: 'Próxima página' }).click();
     await expect(page.getByText(/Mostrando 51–/)).toBeVisible();
     await page.getByRole('link', { name: 'Achados', exact: true }).click();
-    await page.getByRole('button', { name: 'Índice glicêmico' }).click();
+    await expect(page.getByRole('tab', { name: /Alimentos/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('fly fly fly')).toHaveCount(0);
     await page.getByRole('link', { name: 'Trabalhos' }).click();
     await page.getByLabel('Buscar alimento').fill('Banana');
@@ -942,8 +1015,11 @@ test.describe('039 lake console', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Traduzir os textos que faltam' }).click();
     await expect(page.getByText('Nenhuma tradução em andamento.').first()).toBeVisible({ timeout: 20_000 });
     await page.getByRole('link', { name: 'Achados', exact: true }).click();
-    await expect(page.getByText('Idioma').first()).toBeVisible();
-    await page.getByRole('row').filter({ hasText: '[en] Fique em pe' }).getByRole('button', { name: 'Agachamento' }).click();
+    await page.getByRole('tab', { name: /Tradução/ }).click();
+    await page.getByRole('tab', { name: /Exercícios da biblioteca/ }).click();
+    const translationRow = page.getByRole('row').filter({ hasText: '[en] Fique em pe' });
+    await expect(translationRow.getByRole('button', { name: 'Agachamento' })).toBeVisible();
+    await translationRow.getByRole('button', { name: 'Agachamento' }).click();
     await expect(page.getByText('Texto de origem: Fique em pe')).toBeVisible();
     await expect(page.getByText('Proposta: [en] Fique em pe')).toBeVisible();
     await page.getByRole('link', { name: 'Dados' }).click();
@@ -994,11 +1070,18 @@ test.describe('039 lake console', () => {
     await openConsole(page);
     await page.getByRole('link', { name: 'Linhas', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Linhas', exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Tabela GI/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText(/Mostrando 1–50 de /).first()).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Banana, prata' })).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'lacuna' }).first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Banana, prata', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Banana medida' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Próxima página' }).first().click();
     await expect(page.getByText(/Mostrando 51–/)).toBeVisible();
+    await page.getByRole('tab', { name: /Tabela CHO/ }).click();
+    await expect(page.getByRole('cell', { name: 'Banana medida', exact: true })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Índice glicêmico' })).toHaveCount(0);
+    await page.getByRole('tab', { name: /Confronto/ }).click();
+    await expect(page.getByRole('cell', { name: 'lacuna' }).first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Banana', exact: true }).first()).toBeVisible();
     await page.goto(`/findings/${fixture.findingId}`);
     await expect(page.getByText('Valor atual da exportação:')).toBeVisible();
     await expect(page.getByText('Confronto: lacuna')).toBeVisible();
@@ -1063,5 +1146,77 @@ test.describe('039 lake console', () => {
     await expect(page.getByText('Restaurando a sessão.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
+  });
+
+  test('046/AC-001.1 AC-002.2 AC-004.1 AC-005.2 findings tabs split jobs and fields', async ({ page }) => {
+    await openConsole(page);
+    await page.getByRole('link', { name: 'Achados', exact: true }).click();
+    await expect(page.getByRole('tab', { name: /Alimentos/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('fly fly fly')).toHaveCount(0);
+    await expect(page.getByRole('columnheader', { name: 'Campo' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Nome científico' }).first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Índice glicêmico' }).first()).toBeVisible();
+    const outOfRange = page.getByRole('row').filter({ hasText: '138' });
+    await expect(outOfRange.getByRole('button', { name: 'Aprovar este achado' })).toHaveCount(0);
+    await page.getByRole('tab', { name: /Tradução/ }).click();
+    await expect(page.getByText('fly fly fly')).toBeVisible();
+    await expect(page.getByText(fixture.sourceUrl)).toHaveCount(0);
+  });
+
+  test('046/AC-006.1 AC-006.2 bulk approve and empty reject reason', async ({ page }) => {
+    await openConsole(page);
+    await page.getByRole('link', { name: 'Achados', exact: true }).click();
+    await page.getByLabel('Seleccionar Banana, Índice glicêmico').first().check();
+    const second = page.getByLabel(/Seleccionar Banana, /).nth(1);
+    await second.check();
+    await page.getByRole('button', { name: 'Aprovar seleccionados' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Aprovar seleccionados' }).click();
+    await expect(page.getByRole('button', { name: 'Aprovar seleccionados' })).toHaveCount(0);
+    await page.getByLabel(/Seleccionar Banana, /).first().check();
+    await page.getByRole('button', { name: 'Rejeitar seleccionados' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Rejeitar seleccionados' }).click();
+    await expect(page.getByText('Motivo da rejeição exigido.')).toBeVisible();
+  });
+
+  test('046/AC-007.1 AC-009.1 AC-009.2 AC-011.1 rows tabs and sibling actions', async ({ page }) => {
+    await openConsole(page);
+    await expect(page.getByRole('button', { name: /Abrir achados de alimentos/ })).toBeVisible();
+    const pendingPanel = page.locator('section').filter({
+      has: page.getByRole('heading', { name: 'Achados pendentes', exact: true }),
+    });
+    await expect(pendingPanel.getByRole('table')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Linhas', exact: true }).click();
+    await expect(page.getByRole('tab', { name: /Tabela GI/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('cell', { name: 'Banana medida' })).toHaveCount(0);
+    await page.getByLabel('Buscar linha').fill('Irmãos GI');
+    const sibling = page.getByRole('row').filter({ hasText: 'Irmãos GI' });
+    await sibling.getByRole('button', { name: 'Aprovar achados desta linha' }).click();
+    await expect(page.getByRole('dialog')).toContainText('2');
+    await page.getByRole('dialog').getByRole('button', { name: 'Aprovar seleccionados' }).click();
+    await expect(sibling.getByText('Sem achados pendentes')).toBeVisible({ timeout: 10_000 });
+    await sibling.getByRole('checkbox').check();
+    await page.getByRole('tab', { name: /Tabela CHO/ }).click();
+    await expect(page.getByRole('button', { name: 'Aprovar seleccionados' })).toHaveCount(0);
+  });
+
+  test('046/AC-012.1 AC-013.1 previous stays in job and reload restores tab', async ({ page }) => {
+    await openConsole(page);
+    await page.goto(`/findings/${fixture.findingId}`);
+    const previous = page.getByRole('button', { name: 'Achado pendente anterior' });
+    const next = page.getByRole('button', { name: 'Achado pendente seguinte' });
+    if (await next.isEnabled()) {
+      await next.click();
+      await expect(page.getByText('fly fly fly')).toHaveCount(0);
+    }
+    if (await previous.isEnabled()) {
+      await previous.click();
+      await expect(page.getByText('fly fly fly')).toHaveCount(0);
+    }
+    await page.getByRole('link', { name: 'Achados', exact: true }).click();
+    const url = page.url();
+    await page.reload();
+    await expect(page).toHaveURL(url);
+    await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /Alimentos/ })).toHaveAttribute('aria-selected', 'true');
   });
 });

@@ -113,6 +113,7 @@ Only `Approved` (or later) specs may be implemented.
 | 043 | Lake console menu on the owner Mac | Done | Eduardo Almeida |
 | 044 | Complete source rows, product-export confrontation, and later fill | Done (XNU-508) | Eduardo Almeida |
 | 045 | Owner-Mac lake console session | Done (XNU-520) | Eduardo Almeida |
+| 046 | Lake console findings and rows by tab, source, and named actions | Done (XNU-521) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -201,6 +202,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0073 | Lake console menu controls the process and opens the browser | Accepted (spec 043) |
 | 0074 | Complete source rows stay in the lake; the product export is confronted, not written | Accepted (spec 044) |
 | 0075 | Lake console session is the owner Mac; no login form | Accepted (spec 045) |
+| 0076 | Lake console splits findings and rows by job, origin, and named actions | Accepted (spec 046) |
 
 ## Security
 

@@ -38,6 +38,12 @@ export type Finding = {
   derived_value?: string;
   cultivar?: boolean;
   source_food?: string;
+  source_key?: string;
+  class?: string;
+  locator?: string;
+  previous_id?: string;
+  next_id?: string;
+  encyclopedia?: boolean;
 };
 
 export type RunRow = {
@@ -187,6 +193,10 @@ export type Snapshot = {
 
 export type StoredRow = {
   kind: string;
+  locator: string;
+  source_key: string;
+  source_host: string;
+  pending_ids: string[];
   source_food: string;
   scientific_name?: string;
   glycemic_index?: string;
@@ -200,6 +210,7 @@ export type StoredRow = {
   food_id?: string;
   matched: boolean;
   cultivar?: boolean;
+  span?: string;
 };
 
 export type ConfrontRow = {
@@ -209,13 +220,57 @@ export type ConfrontRow = {
   export_value: string;
   derived_value?: string;
   result: string;
+  locator: string;
+  source_food?: string;
+  food?: string;
+  source_key?: string;
+  source_host?: string;
+  finding_id?: string;
+  out_of_range?: boolean;
+  encyclopedia?: boolean;
+};
+
+export type OriginTab = {
+  key: string;
+  label: string;
+  pending: number;
+  total: number;
+  unmatched?: number;
+  pending_findings?: number;
+  gap?: number;
+  conflict?: number;
+  agree?: number;
+  confirmed?: number;
+};
+
+export type FamilyTab = {
+  family: string;
+  pending: number;
+  total: number;
+};
+
+export type FindingsTabs = {
+  foods: OriginTab[];
+  language: FamilyTab[];
+};
+
+export type RowsTabs = {
+  gi: OriginTab[];
+  cho: OriginTab[];
+  confront: OriginTab[];
+};
+
+export type BulkResult = {
+  done: string[];
+  refused: Array<{ id: string; code: string }>;
+  missing: string[];
 };
 
 export type Route =
   | { name: 'panel' }
   | { name: 'runs' }
-  | { name: 'findings' }
-  | { name: 'rows' }
+  | { name: 'findings'; work: 'foods' | 'language'; sourceKey?: string; catalogFamily?: string; locator?: string }
+  | { name: 'rows'; work: 'gi' | 'cho' | 'confront'; sourceKey?: string }
   | { name: 'finding'; id: string }
   | { name: 'sources' }
   | { name: 'jobs' }

@@ -1,6 +1,7 @@
 import type {
-  CatalogOverview, CatalogPage, CatalogRelease, CatalogRun, CatalogSeed, Finding, FindingGroup,
-  ConfrontRow, GapRow, JobRow, ListPageResult, Snapshot, SourceRow, StoredRow,
+  BulkResult, CatalogOverview, CatalogPage, CatalogRelease, CatalogRun, CatalogSeed, Finding,
+  FindingGroup, FindingsTabs, ConfrontRow, GapRow, JobRow, ListPageResult, RowsTabs, Snapshot,
+  SourceRow, StoredRow,
 } from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -75,6 +76,55 @@ export class LakeApi {
 
   async findingGroups(query: Record<string, string>): Promise<ListPageResult<FindingGroup>> {
     return this.listPage<FindingGroup>('/api/findings', { ...query, groups: '1' });
+  }
+
+  async findingsTabs(): Promise<FindingsTabs> {
+    const response = await fetch(`${this.base}/api/findings/tabs`);
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+    const payload = await response.json() as FindingsTabs;
+    return {
+      foods: Array.isArray(payload.foods) ? payload.foods : [],
+      language: Array.isArray(payload.language) ? payload.language : [],
+    };
+  }
+
+  async rowsTabs(): Promise<RowsTabs> {
+    const response = await fetch(`${this.base}/api/rows/tabs`);
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+    const payload = await response.json() as RowsTabs;
+    return {
+      gi: Array.isArray(payload.gi) ? payload.gi : [],
+      cho: Array.isArray(payload.cho) ? payload.cho : [],
+      confront: Array.isArray(payload.confront) ? payload.confront : [],
+    };
+  }
+
+  async bulk(
+    csrf: string,
+    action: 'approve' | 'reject',
+    ids: string[],
+    reason: string,
+  ): Promise<BulkResult> {
+    const body = new URLSearchParams({
+      csrf, confirm: 'yes', action, reason,
+    });
+    ids.forEach((id) => {
+      body.append('ids', id);
+    });
+    const response = await fetch(`${this.base}/api/findings/bulk`, { method: 'POST', body });
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+    const payload = await response.json() as BulkResult;
+    return {
+      done: Array.isArray(payload.done) ? payload.done : [],
+      refused: Array.isArray(payload.refused) ? payload.refused : [],
+      missing: Array.isArray(payload.missing) ? payload.missing : [],
+    };
   }
 
   async gaps(query: Record<string, string>): Promise<ListPageResult<GapRow>> {
