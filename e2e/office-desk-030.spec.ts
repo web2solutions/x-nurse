@@ -247,7 +247,10 @@ test('009/AC-030.9 stored editorial, account, and feedback text stay whole', asy
   await expect(page).toHaveURL(/\/painel$/u);
 
   await page.goto(`${backoffice}/contas`);
-  await expect(page.getByText('cliente@x-nurse.test')).toBeVisible();
+  // Contas shows the 25 most recent accounts. The seed account is found by search.
+  await page.getByLabel('Buscar contas').fill('cliente@x-nurse.test');
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  await expect(page.getByTestId('accounts-table').getByText('cliente@x-nurse.test')).toBeVisible();
 
   await page.goto(`${backoffice}/feedback`);
   await expect(page.getByText('O lembrete da dose das 8h não tocou hoje.')).toBeVisible();
