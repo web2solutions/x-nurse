@@ -8,7 +8,8 @@ import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import confirmOfficeWrite from './office-write';
 import {
-  api, chooseFood, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
+  chooseFood,
+  api, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
   seedFood, signInCatalogEditorUi, site, ptSite, withFoodCatalogWrite,
 } from './nutrition-support';
 import { ptPublicPath } from './origins';

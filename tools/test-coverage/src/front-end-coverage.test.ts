@@ -133,4 +133,77 @@ describe('024/FR-006 coverage renderer', () => {
     });
     host.remove();
   });
+
+  test('024/AC-006.2 submits an enabled owned control with its actual form data', () => {
+    FrontEndCoverage.ensureDom();
+    const form = document.createElement('form');
+    form.innerHTML = '<input name="q" value="published"><button disabled name="send" value="disabled">Disabled</button><button name="send" value="chosen">Apply</button>';
+    let fields: [string, FormDataEntryValue][] = [];
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      fields = [...new FormData(form, (event as SubmitEvent).submitter as HTMLButtonElement)];
+    });
+    FrontEndCoverage.submit(form);
+    expect(fields).toEqual([['q', 'published'], ['send', 'chosen']]);
+  });
+
+  test('024/AC-006.2 implicit submission has a null submitter and preserves validation', () => {
+    FrontEndCoverage.ensureDom();
+    const form = document.createElement('form');
+    form.innerHTML = '<input name="q" required>';
+    const events: (HTMLElement | null)[] = [];
+    let fields: [string, FormDataEntryValue][] = [];
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const { submitter } = event as SubmitEvent;
+      events.push(submitter);
+      fields = [...new FormData(form, submitter as HTMLButtonElement | null)];
+    });
+    FrontEndCoverage.submit(form);
+    expect(events).toEqual([]);
+    (form.elements.namedItem('q') as HTMLInputElement).value = 'published';
+    FrontEndCoverage.submit(form);
+    expect(events).toEqual([null]);
+    expect(fields).toEqual([['q', 'published']]);
+  });
+
+  test('024/AC-006.2 the scripted coverage walk leaves native-only noscript controls inactive', async () => {
+    FrontEndCoverage.ensureDom();
+    const { act } = await import('react');
+    const host = document.createElement('div');
+    const form = document.createElement('form');
+    const scriptButton = document.createElement('button');
+    scriptButton.type = 'button';
+    scriptButton.textContent = 'Choose';
+    const plain = document.createElement('noscript');
+    const select = document.createElement('select');
+    select.innerHTML = '<option value="all">All</option><option value="one">One</option>';
+    const apply = document.createElement('button');
+    apply.type = 'submit';
+    apply.textContent = 'Apply native filters';
+    plain.append(select, apply);
+    form.append(scriptButton, plain);
+    host.append(form);
+    let scriptClicks = 0;
+    let nativeClicks = 0;
+    let submissions = 0;
+    scriptButton.addEventListener('click', () => { scriptClicks += 1; });
+    apply.addEventListener('click', () => { nativeClicks += 1; });
+    form.addEventListener('submit', (event) => { event.preventDefault(); submissions += 1; });
+    await FrontEndCoverage.interact(host, act);
+    expect(scriptClicks).toBeGreaterThan(0);
+    expect(nativeClicks).toBe(0);
+    expect(submissions).toBe(0);
+    expect(select.value).toBe('all');
+  });
+
+  test('024/AC-006.2 does not invent an implicit action without an editable submit input', () => {
+    FrontEndCoverage.ensureDom();
+    const form = document.createElement('form');
+    form.innerHTML = '<input type="hidden" name="native_fields" value="categoria"><button type="button">Choose</button><noscript>Apply without JavaScript</noscript>';
+    let submissions = 0;
+    form.addEventListener('submit', (event) => { event.preventDefault(); submissions += 1; });
+    FrontEndCoverage.submit(form);
+    expect(submissions).toBe(0);
+  });
 });

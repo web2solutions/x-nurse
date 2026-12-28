@@ -301,6 +301,8 @@ test('XNU-154 the catalog page shows the curated pairs of the selected category 
   const pair = suggestions.getByRole('link');
   await expect(pair).toContainText(`Par ${suffix} 0`);
   await expect(pair).toContainText(`Par ${suffix} 1`);
+  // 032/FR-004: the complete link uses the canonical comparison path before navigation.
+  await expect(pair).toHaveAttribute('href', new RegExp(`^/pt/peptides/compare/par-${suffix}-(0-vs-par-${suffix}-1|1-vs-par-${suffix}-0)$`, 'u'));
   await pair.click();
   // The compare page compiles on demand under next dev; the client navigation commits the
   // address only once its payload arrives, which can outlast the default assertion wait.

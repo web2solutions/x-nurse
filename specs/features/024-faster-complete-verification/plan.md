@@ -228,3 +228,23 @@ only a predefined stage code. Do not serialize errors, step titles or account da
 For FR-012, log elapsed milliseconds for a fixed list of catalog steps using
 the existing reporter. Do not log arbitrary titles, screenshots or errors.
 Keep receipt format and reconciliation unchanged.
+
+## PR 351 coverage submission regression (XNU-522)
+
+For FR-001, FR-006 and AC-006.2, keep the complete coverage inventory and real API
+smoke tests. HappyDOM's no-argument requestSubmit reports the form itself as the
+submitter, which React 19 correctly rejects when building FormData for a server
+action. The test harness will select an actual enabled owned submit control or,
+for implicit submission, validate and dispatch a submit event with a null
+submitter. The JavaScript-enabled harness will leave noscript controls inactive
+and will not invent a submit action for a form whose only submitters are there.
+Unit regressions verify the event, submitted fields and inactive controls; the
+unchanged real no-JavaScript Playwright/API/PostgreSQL cases prove native forms.
+No acceptance assertion is removed or weakened. No runtime action, test title,
+coverage threshold or scope changes.
+
+The first repair also exposed Next request-scope errors from automatically
+submitting a form with no active submit button or text input. Such a form has no
+implicit JavaScript user submission; retain implicit submission only when an
+enabled owned text-like input can trigger it. Test both real noscript descendants
+and React's opaque noscript contents. Keep explicit submit and validation checks.

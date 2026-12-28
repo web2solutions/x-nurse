@@ -195,13 +195,13 @@ function SuggestedPairs({
     <nav aria-label={siteSay(locale, 'Comparações sugeridas')} data-testid="suggested-pairs" className={cn(inline && 'mb-6')}>
       <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">{siteSay(locale, 'Comparações sugeridas')}</p>
       <ul className={inline ? 'flex flex-wrap gap-2' : 'space-y-1.5'}>
-        {pairs.slice(0, 6).map((pair) => (
-          <li key={pair.id}>
+        {pairs.slice(0, 6).map(({ id, first, second }) => (
+          <li key={id}>
             <Link
-              href={compareHref([pair.first.slug, pair.second.slug], base)}
+              href={SiteLocale.publicHref(locale, compareHref([first.slug, second.slug], base))}
               className="block rounded-lg border border-border px-3 py-2 text-xs leading-snug text-muted hover:bg-elevated hover:text-foreground"
             >
-              {pair.first.name} <span className="text-primary">vs</span> {pair.second.name}
+              {first.name} <span className="text-primary">vs</span> {second.name}
             </Link>
           </li>
         ))}

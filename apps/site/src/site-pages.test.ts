@@ -264,7 +264,7 @@ describe('024/FR-006 public site pages against the live API', () => {
         root.render(inPortuguese(view));
       });
       await FrontEndCoverage.waitUntilSettled(host, act);
-      expect(host.querySelector('h1')?.textContent).toMatch(/Peptídeos/iu);
+      expect(host.querySelector('h1')?.textContent).toMatch(/Peptídeos?/iu);
       if (query === none) {
         expect(host.querySelector('a[href="/peptideos/bpc-157"]')).toBeNull();
       }

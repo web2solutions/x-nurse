@@ -109,3 +109,18 @@ PostgreSQL. Keep the full suite, coverage threshold and production runtime.
 XNU-363 maintains T-011 (024/FR-012, AC-012.1). Test the catalog timing
 allowlist against untrusted titles and malformed durations in
 `browser-reporter.test.ts`. Preserve each case, attempt and final result.
+
+### XNU-522 / PR 351: browser-consistent coverage submissions
+
+- [x] Maintain T-007 (FR-001, FR-006, AC-006.2): first reproduce HappyDOM/React
+  submitter mismatch, then test explicit and implicit submitted fields and inactive
+  noscript controls, repair the harness, and rerun the complete site-page smoke
+  tests. Preserve native browser acceptance and the complete CI coverage gate.
+
+The repair passed the 12 harness regressions and all six site-page tests. Both
+complete native Bun coverage shards passed: 1665 tests across 313 files and 1841
+tests across 312 files. Local reconciliation found exactly 625/625 discovered
+files, without omissions or duplicates; the unchanged CoveragePolicy accepted
+132174/133362 covered lines (99.11%). Production Playwright passed all six cases
+in editorial-site and public-layout-v3-w7 against the real API and PostgreSQL.
+These are local proofs; same-SHA provider checks remain the merge gate.

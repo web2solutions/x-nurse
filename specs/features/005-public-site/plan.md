@@ -403,3 +403,15 @@ counter, accessible name, empty/error state and nutrient comparison. Existing
 locale helpers format those strings and numbers; source prose remains the stored
 localized reading. Unit tests and real English peptide/food browser tests cover
 sort order, suggestions, empty search, hidden filters and focused nutrient copy.
+
+The CI site-page smoke also verifies 005/FR-008 and 032/FR-004 comparison links.
+Normalize the complete curated-pair address through SiteLocale after appending
+the internal comparison segment; normalize neither the source names nor slugs.
+The existing real editorial browser case retains its assertions and additionally
+checks the canonical href before following it. Singular result headings follow
+the already-approved count rather than a fixed plural in the smoke assertion.
+
+The complete production editorial-site and public-layout-v3-w7 suites passed
+(6/6), including the canonical curated-pair href, two real product selections,
+the comparison tray, side-by-side result, browser Back, clearing the selection,
+guide timer, glossary and sitemap. Existing baseline identities are preserved.
