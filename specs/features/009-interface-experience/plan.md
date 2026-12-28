@@ -3,7 +3,11 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
+
+## FR-030 stored record on each desk
+
+The owner approved the domain redesign on 2026-12-27. Each desk shows the stored record, names a missing fact, and does not cut stored text. Contextos shows cycle, complaint, sex, and mitigation. Stacks shows the stored summary, members, phases, and doses, and the only write stays the control mark. Provenance names the open fact. The operator does not invent a mitigation. No schema change.
 
 ## 1. Constitution check
 
@@ -57,6 +61,17 @@ records in runtime paths. Keep data returned by the server separate from display
 | FR-011 | Existing model canvas controls and error panel | 004 regression tests; AC-011.1 |
 | FR-012 | Component inventory in the spec and per-slice audit | Page-to-component review and keyboard checks; AC-012.1, AC-012.2 |
 | FR-013–018 | [Approved explorer](amendment-molecular-explorer.md), source-bound inspection and camera | [Guide plan](public-guide-plan.md), AC-013.1–018.2, including unusable input and recovery |
+| FR-019 | The operator menu groups Nutrição, Farmacologia, Medicina esportiva, and Controle de danos. Each subdomain has its own desk. Lists and sheets follow the stored record the member uses. Unshown facts stay on save. Previous addresses redirect. The peptide list shows the vial use. | Domain menu, desk, sheet, and redirect checks; AC-019.1 to AC-019.20 |
+| FR-020 | Each product domain has a BI dashboard. It opens with the catalog records the household already uses, then lists the catalog outside that use. Aggregate counts only for household use. A name opens the record. A count opens the filtered desk. A gap lists the records that lack the fact. Pharmacology stock is split by the use of each type. No member identity, dose, load, or health datum. | Domain BI checks; AC-020.1 to AC-020.17 |
+| FR-021 | Error Provider keeps a screen failure on that screen. The menu and the session stay. The message names the failure and the next action. | Render-failure and message checks; AC-021.1, AC-021.2 |
+| FR-022 | A long backoffice screen shows one section at a time. The catalog desk opens on the list. Provenance groups issues under the product. Dashboards, product sheets, and harm-control contexts use the same split. | Tab and provenance-group checks; AC-022.1 to AC-022.6 |
+| FR-023 | Each domain desk shows the stored values and the fields of that use. Provenance confirms a value. Exercises, programs, and contexts use the rich grid. | Enterprise desk checks; AC-023.1 to AC-023.8 |
+| FR-024 | Each desk uses one work shell and one rich grid. A cell names the fact in plain Portuguese. The stored route and the source key stay on the open record. | Desk shell, route, gap, provenance, launch tab, and context table checks; AC-024.1 to AC-024.6 |
+| FR-025 | Each list cell shows the use fact with its unit. A list gap is a short mark. The stored key stays on the open row. A normal state stays off the list. | Food, peptide, steroid, exercise, and context cell checks; AC-025.1 to AC-025.6 |
+| FR-026 | The desk table fits the work area. Food use columns stay on the screen. The open food row opens on Dados. Class, half-life, and cycle read on one line. | Food fit, open-row, steroid line, and peptide half-life checks; AC-026.1 to AC-026.5 |
+| FR-027 | No stored text is cut. Each use cell shows the value and the state. Category and record state return to the list. A click on the state opens provenance. | Abacate state, provenance click, Oxandrolone full text, and BPC-157 half-life checks; AC-027.1 to AC-027.5 |
+| FR-028 | A click on a datum state opens the panel of that one fact, outside the scrolling table. The catalog provenance tab lists products. The product sheet shows one fact at a time. | Abacate glycemic and calorie panels, BPC-157 route and half-life panels, catalog product list, and sheet fact checks; AC-028.1 to AC-028.7 |
+| FR-029 | A data read shows the skeleton of the coming layout and a progress bar that names the read, with no invented percent. | Food, peptide, provenance, sheet, and session loading checks; AC-029.1 to AC-029.6 |
 | NFR-001 | Accessible controls, focus, semantics, and contrast | Automated and manual WCAG 2.1 AA review |
 | NFR-002 | Existing i18n package for fixed labels | Representative flows in EN and PT |
 | NFR-003 | Existing public rendering, metadata, and budgets | 005 SSR, SEO, and performance checks |
@@ -183,3 +198,54 @@ not a remote photo or a syringe. Check the local guide registry separately.
 
 WCAG 2.1 AA label-in-name applies to sequence buttons. Preserve the visible code
 and position in each accessible name before the full residue description.
+
+### PR 350 review completion (XNU-522, 2026-12-28)
+
+Apply the latest approved presentation rule when FR-025/026 and FR-027 differ: stored
+record state, category, and full text stay visible. Keep the real recipe-review desk
+from spec 037. Rebase the operator changes onto the static-site/cache baseline without
+losing its Site desk or shared browser helpers.
+
+Repair explicit false saves, one frequency control, omission-preserving peptide writes,
+the list-preserving one-fact panel, complete stored context and product facts, finite
+paging, and the outside-use record lists (FR-019, FR-020, FR-023, FR-028, FR-030).
+Extend the existing desk and session Playwright suites with stored records and persisted
+write/reload assertions. Error-boundary unit tests cover rendering throws; browser
+acceptance covers real API refusals and recovery, without substituting mocked routes
+for the required UI/API/Postgres path. Keep the 99% gate and real-Postgres CI merge gate.
+
+Current-head review follow-up (T-029): category choices use the existing all-product read as negative usage evidence, never invented category ownership. Offer current-domain categories, the saved category, and categories unused by every domain. If usage cannot be read, preserve only the saved category. Keep catalog readers outside writer-only provenance: their states remain visible without a dead action. Preserve monograph dash behavior required by FR-025, and the stored empty class identity.
+
+T-030: category usage is catalog metadata, independent of the interface language and chosen product type. Refresh it for the operator or record address without clearing a valid in-flight selection. Translate read errors at render time rather than making translation a fetch dependency. This preserves the existing unsaved-draft behavior of 003/FR-006 and the fail-closed category default of T-029.
+
+T-031: replay the failed CI coverage shard without the privacy log filter, persist raw output outside the repository, and correct stale screen navigation rather than extending a timeout. The current nutrition collection is titled Cozinha, and its recipe catalog is a labelled subtab. The acceptance assertions keep the real logged meal and both occasion records.
+
+Follow-up evidence (2026-12-28): the original category-loss browser case fails on 3216d4fc and both create/edit cases pass after T-030, with the edited category read back from Postgres. Local full Bun workers pass 1703 and 1733 cases; their disjoint 314-file inventories cover all 628 test files. Combined real LCOV passes the independent 99% gate at 134353/135646 lines (99.05%), with 1162 executable and 15 type-only files. T-028 and owner acceptance remain open, and the later exact commit still requires one provider’s complete checks/e2e/zap gates.
+
+T-032: use the same effective product type for the visible sheet and submitted optional domain fields. Treat a successfully saved/restored product as the new preparation/syringe baseline, clearing their change markers only when that accepted record is applied. Read the product and associated evidence by session/record identity, independently of translation; translate read failures when rendering. A language switch must not cancel evidence reads or replace unsaved form fields. Writes retain the existing modal and disabled-field protection until their accepted reload finishes. Verify domain-preset creates, restore followed by another save, and delayed real evidence responses across an edited-sheet language switch through the browser/API/Postgres.
+
+T-033: keep the existing unsaved-navigation decision in the editor and key its working instance only by the route record id. Accepted navigation to a different record discards all old record-specific state and renders the existing initial loading state; cancelled navigation preserves it. Do not key by locale, hash or preset query, which would bypass the current pathname-based draft guard. Verify native history navigation with delayed real product reads and a subsequent write to the destination record only.
+
+The T-032 real reload regression also exposed an adapter boundary: a new operator preparation was stored as a sparse guide and omitted by the existing typed API projection. When writing preparation, retain the established guide envelope with empty collections/nulls for absent sections, preserving all existing stored fields. This adds no source claim or scientific value; it makes the stored operator fields readable through the existing contract and version snapshots.
+
+T-034: associate write-result UI/navigation with the originating editor lifetime. A server write already submitted may complete after an explicit discard/navigation, but its obsolete editor must not replace the current route or UI. Verify with the real delayed create and the existing disabled fieldset and leave confirmation.
+
+T-035: the failed CI browser case identifies AC-022.2, but privacy-safe artifacts carry no assertion body. Its old readiness check proved only global BPC sequence presence, while earlier browser fixtures replace that product and its guide. Give this criterion a unique product with two actual import contributions and retain the exact conflict/value/source assertions, rather than resetting shared data or accepting a weaker state.
+
+T-036: the existing syringe input contract makes each field optional. Apply only submitted keys within a non-null syringe, retaining stored omitted keys such as targetUnit and dosesPerVial that the current form does not expose. A submitted null still clears the syringe and an explicit visible blank/null still clears that supplied field. Retain all other guide sections and source metadata.
+
+T-032 read-lifetime audit: product/provenance/history are invalidated and refreshed by an accepted snapshot write. Categories and citations belong to the record/session read instead: a same-record draft save must not abandon a delayed citation response. Extend the delayed browser regression to save successfully while citations alone remain pending, then release the real response and require the loading state to finish.
+
+The T-035 ordered browser run also exposed a support-test selector matching any name containing BPC-157. Bind that criterion to the exact BPC-157 record link, retaining its stored route/state and read-only assertions, so an independently named fixture cannot satisfy or duplicate the selected record.
+
+The ordered run additionally caught two edit fixtures assuming that an undocumented q query searches the desk. It does not initialize the visible search field. Drive Buscar neste catálogo explicitly before selecting the owned record; retain finite paging and the same persisted-value assertions without adding an unsupported runtime query contract.
+
+T-037: the exact published cold replay exposed that the new id-keyed editor can lose the create-success message. Previous fast assertions could observe the source editor's brief message before navigation. Pass only the accepted product id as a semantic success receipt in navigation state; the destination still fetches all product data through the real API, keeps its initial skeleton until that read completes, shows the receipt only for its matching loaded record, and consumes state using replace. A subsequent reload or history visit must not replay the message. Retain the active-editor guard before navigating so an obsolete completed create cannot deliver a receipt into the operator's current route.
+
+T-038: preserve native required and pattern constraints while keeping inactive tab fields mounted. A native invalid capture reveals the existing field tab and focuses/reports that control; no required control is disabled or bypassed. The form capture uses actual native control order and the existing tab/error presentation; the browser verifies first ownership and the subsequent real persisted write.
+
+T-039: one untagged read-error slot cannot represent independent categories/product/citations/provenance/history results. Keep errors by read channel, label them for the operator and clear only when that same guarded read succeeds. An accepted PUT does not itself repair any read. Product/provenance/history reads refreshed after save can clear their own recovered errors; categories and citations that were not re-read retain their actual error. The real browser scenario uses valid lower-privilege credentials to receive actual API refusals, then repairs only provenance, verifies the saved name in Postgres, and requires the citation refusal to remain until a real successful reload.
+
+The T-039 focused suite exposed an old retry assertion that deliberately failed the history read but required every read-error string to disappear. Keep the pending-publication notice, saved version list and successful product/provenance retry assertions; now require exactly one labelled history error while that read still fails, then require it to disappear only after the later actual history recovery.
+
+T-038 order/feedback proof: React can run the focusing effect between invalid events when the target tab is already visible. Select the first form control that willValidate and is actually invalid, independently of whether the focus ref has been consumed. Keep the existing six-form Tipo-focus assertion and the unit's later invalid event. Because invalid capture suppresses the browser popup, every constrained shelf/cycle/frequency Field receives its existing translated fieldError. The browser checks out-of-range 3651 shelf days from another tab, visible focus/error and zero write, then a corrected 30-day value in the actual API. Limits remain unchanged.

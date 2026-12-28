@@ -96,7 +96,14 @@ test('an operator enrolls a second factor, signs in with a fresh code, and a reu
   await expect(page).toHaveURL(/\/painel$/u);
   await expect(page.getByTestId('operator-email')).toHaveText(email);
 
-  // The operator token lives only in memory: a reload ends the screen session.
+  // A reload renews the session from the HttpOnly cookie (003/FR-033, AC-033.1).
+  await page.reload();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await expect(page.getByTestId('operator-email')).toHaveText(email);
+  expect(await page.evaluate(() => document.cookie)).not.toContain('__Host-xn_op_renew');
+
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
   await page.reload();
   await expect(page).toHaveURL(/\/entrar$/u);
 
@@ -121,6 +128,7 @@ test('an operator enrolls a second factor, signs in with a fresh code, and a reu
       { action: 'operator_sign_in', result: 'allowed' },
       { action: 'operator_sign_out', result: 'allowed' },
       { action: 'operator_sign_in', result: 'allowed' },
+      { action: 'operator_sign_out', result: 'allowed' },
       { action: 'operator_sign_in', result: 'rejected' },
     ]);
   } finally {
@@ -199,7 +207,7 @@ test('XNU-235 optional removal requires fresh proof, keeps the actor and revokes
     await expect(page.getByText('Segundo fator removido. As outras sessões foram encerradas.')).toBeVisible();
     await expect(open).toHaveCount(0);
     expect((await me()).status()).toBe(401);
-    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await page.getByRole('link', { name: 'Peptídeos' }).first().click();
     await expect(page.getByTestId('operator-email')).toHaveText(email);
     const { rows } = await owner.query(
       `SELECT a.result FROM audit_events a JOIN operators o ON o.id::text = a.operator_id::text

@@ -57,7 +57,12 @@ export function OperatorShell({
       // A blocked storage only means the choice is not remembered.
     }
   }, [collapsed]);
-  const isActive = (href: string) => current === href || current.startsWith(`${href}/`);
+  const hrefs = nav.flatMap((group) => group.items.map((item) => item.href));
+  const isActive = (href: string) => {
+    const matches = hrefs.filter((item) => current === item || current.startsWith(`${item}/`));
+    const longest = matches.reduce((best, item) => (item.length > best.length ? item : best), '');
+    return longest === href;
+  };
 
   const links = (compact: boolean) => (
     <nav aria-label={InterfaceCopy.text(locale, 'mainNavigation')} className="flex flex-1 flex-col gap-5 overflow-y-auto px-2 py-4">

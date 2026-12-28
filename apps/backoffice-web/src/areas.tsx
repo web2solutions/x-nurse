@@ -1,12 +1,22 @@
 import type { ReactNode } from 'react';
 import {
-  Apple, BookOpen, CalendarClock, ChefHat, Coins, Dumbbell, FileText, Gauge, Globe, HandCoins,
-  MessageSquare, Newspaper, Package, Scale, ScrollText, Stethoscope, Tags, Trash2, UserCog, Users,
+  Apple, BookOpen, CalendarClock, ChefHat, ClipboardList, Coins, Dumbbell, FileText, FlaskConical,
+  Gauge, Globe, HandCoins, Layers, Leaf, MessageSquare, Newspaper, Package, Pill, Scale, ScrollText,
+  Stethoscope, Syringe, Tags, Trash2, UserCog, Users,
 } from 'lucide-react';
 import type { OperatorNavGroup } from '@x-nurse/ui';
 import type { OfficeLanguage } from './language';
 
 export type OperatorRole = 'super admin' | 'catalog editor' | 'support' | 'affiliate finance';
+
+type AreaGroup =
+  | 'Clientes'
+  | 'Nutrição'
+  | 'Farmacologia'
+  | 'Medicina esportiva'
+  | 'Controle de danos'
+  | 'Publicação'
+  | 'Operação';
 
 type Area = {
   href: string;
@@ -14,7 +24,7 @@ type Area = {
   /** The English label (003/FR-023). */
   labelEn: string;
   icon: ReactNode;
-  group: 'Clientes' | 'Conteúdo' | 'Operação' | null;
+  group: AreaGroup | null;
   /** Roles that open the area, from the role matrix of 003 section 6.1. The API checks again. */
   roles: readonly OperatorRole[];
 };
@@ -23,7 +33,7 @@ const everyone: readonly OperatorRole[] = ['super admin', 'catalog editor', 'sup
 
 /**
  * Backoffice areas with a real screen. An area joins this list with its screen, its API, and
- * its end-to-end test; there are no placeholder entries (decision 0020).
+ * its end-to-end test; there are no placeholder entries (decision 0020, decision 0060).
  */
 export const areas: readonly Area[] = [
   {
@@ -45,34 +55,64 @@ export const areas: readonly Area[] = [
     href: '/afiliados', label: 'Afiliados', labelEn: 'Affiliates', icon: <HandCoins />, group: 'Clientes', roles: ['super admin', 'affiliate finance'],
   },
   {
-    href: '/catalogo', label: 'Catálogo', labelEn: 'Catalog', icon: <Package />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
+    href: '/nutricao', label: 'Painel', labelEn: 'Dashboard', icon: <Gauge />, group: 'Nutrição', roles: ['super admin', 'catalog editor'],
   },
   {
-    href: '/controle-de-danos', label: 'Controle de danos', labelEn: 'Harm control', icon: <Package />, group: 'Conteúdo', roles: ['super admin', 'catalog editor'],
+    href: '/nutricao/alimentos', label: 'Alimentos', labelEn: 'Foods', icon: <Apple />, group: 'Nutrição', roles: ['super admin', 'catalog editor'],
   },
   {
-    href: '/treinos', label: 'Treinos', labelEn: 'Training', icon: <Dumbbell />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
+    href: '/receitas', label: 'Receitas', labelEn: 'Recipes', icon: <ChefHat />, group: 'Nutrição', roles: ['super admin', 'catalog editor'],
   },
   {
-    href: '/alimentos', label: 'Alimentos', labelEn: 'Foods', icon: <Apple />, group: 'Conteúdo', roles: ['super admin', 'catalog editor'],
+    href: '/farmacologia', label: 'Painel', labelEn: 'Dashboard', icon: <Gauge />, group: 'Farmacologia', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
-    href: '/receitas', label: 'Receitas', labelEn: 'Recipes', icon: <ChefHat />, group: 'Conteúdo', roles: ['super admin', 'catalog editor'],
+    href: '/farmacologia/peptideos', label: 'Peptídeos', labelEn: 'Peptides', icon: <FlaskConical />, group: 'Farmacologia', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
-    href: '/categorias', label: 'Categorias', labelEn: 'Categories', icon: <Tags />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
+    href: '/farmacologia/esteroides', label: 'Esteroides', labelEn: 'Steroids', icon: <Pill />, group: 'Farmacologia', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
-    href: '/glossario', label: 'Glossário', labelEn: 'Glossary', icon: <BookOpen />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
+    href: '/farmacologia/sarms', label: 'SARMs', labelEn: 'SARMs', icon: <Pill />, group: 'Farmacologia', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
-    href: '/artigos', label: 'Artigos', labelEn: 'Articles', icon: <FileText />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
+    href: '/farmacologia/suplementos', label: 'Suplementos', labelEn: 'Supplements', icon: <Leaf />, group: 'Farmacologia', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
-    href: '/noticias', label: 'Notícias', labelEn: 'News', icon: <Newspaper />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
+    href: '/farmacologia/blends', label: 'Blends', labelEn: 'Blends', icon: <Layers />, group: 'Farmacologia', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
-    href: '/termos', label: 'Termos', labelEn: 'Terms', icon: <Scale />, group: 'Conteúdo', roles: ['super admin'],
+    href: '/medicina-esportiva', label: 'Painel', labelEn: 'Dashboard', icon: <Gauge />, group: 'Medicina esportiva', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/medicina-esportiva/exercicios', label: 'Exercícios', labelEn: 'Exercises', icon: <Dumbbell />, group: 'Medicina esportiva', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/medicina-esportiva/programas', label: 'Programas', labelEn: 'Programs', icon: <ClipboardList />, group: 'Medicina esportiva', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/controle-de-danos', label: 'Painel', labelEn: 'Dashboard', icon: <Gauge />, group: 'Controle de danos', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/controle-de-danos/farmacos', label: 'Fármacos', labelEn: 'Drugs', icon: <Syringe />, group: 'Controle de danos', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/controle-de-danos/contextos', label: 'Contextos', labelEn: 'Contexts', icon: <Package />, group: 'Controle de danos', roles: ['super admin', 'catalog editor'],
+  },
+  {
+    href: '/categorias', label: 'Categorias', labelEn: 'Categories', icon: <Tags />, group: 'Publicação', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/glossario', label: 'Glossário', labelEn: 'Glossary', icon: <BookOpen />, group: 'Publicação', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/artigos', label: 'Artigos', labelEn: 'Articles', icon: <FileText />, group: 'Publicação', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/noticias', label: 'Notícias', labelEn: 'News', icon: <Newspaper />, group: 'Publicação', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/termos', label: 'Termos', labelEn: 'Terms', icon: <Scale />, group: 'Publicação', roles: ['super admin'],
   },
   {
     href: '/auditoria', label: 'Auditoria', labelEn: 'Audit', icon: <ScrollText />, group: 'Operação', roles: everyone,
@@ -95,18 +135,48 @@ export function allowed(roles: readonly string[], area: Pick<Area, 'roles'>): bo
   return area.roles.some((role) => roles.includes(role));
 }
 
+const catalogReaders: Area = {
+  href: '/catalogo',
+  label: 'Catálogo',
+  labelEn: 'Catalog',
+  icon: <FlaskConical />,
+  group: 'Farmacologia',
+  roles: ['super admin', 'catalog editor', 'support'],
+};
+
 /** The area that owns a path, or null for a path outside every area. */
 export function areaOf(pathname: string): Area | null {
-  return areas.find((area) => pathname === area.href || pathname.startsWith(`${area.href}/`)) ?? null;
+  const listed = [...areas]
+    .sort((left, right) => right.href.length - left.href.length)
+    .find((area) => pathname === area.href || pathname.startsWith(`${area.href}/`));
+  if (listed) {
+    return listed;
+  }
+  if (pathname === '/catalogo' || pathname.startsWith('/catalogo/')) {
+    return catalogReaders;
+  }
+  return null;
 }
 
-const groupsEn: Record<NonNullable<Area['group']>, string> = {
-  Clientes: 'Customers', Conteúdo: 'Content', Operação: 'Operations',
+const groupsEn: Record<AreaGroup, string> = {
+  Clientes: 'Customers',
+  Nutrição: 'Nutrition',
+  Farmacologia: 'Pharmacology',
+  'Medicina esportiva': 'Sports medicine',
+  'Controle de danos': 'Harm control',
+  Publicação: 'Publishing',
+  Operação: 'Operations',
 };
 
 /** The label of an area in the interface language. */
 export function areaLabel(area: Pick<Area, 'label' | 'labelEn'>, language: OfficeLanguage): string {
   return language === 'en' ? area.labelEn : area.label;
+}
+
+/** The group title of an area in the interface language. */
+export function areaGroup(area: Pick<Area, 'group'>, language: OfficeLanguage): string | null {
+  if (!area.group) return null;
+  return language === 'en' ? groupsEn[area.group] : area.group;
 }
 
 /** The menu for one operator: only the areas the operator's roles open, grouped. */

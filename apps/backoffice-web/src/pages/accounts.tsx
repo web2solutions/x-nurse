@@ -18,6 +18,7 @@ import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import { HealthRevealPanel } from './health-reveal';
 import { deletionFailure } from './deletions';
+import { DeskSkeleton, LoadBar } from '../load-state';
 
 type Translate = (pt: string, en: string) => string;
 
@@ -77,7 +78,7 @@ function formatDay(value: string, language: OfficeLanguage): string {
 
 function formatAccess(value: string | null, language: OfficeLanguage, t: Translate): string {
   if (value === null) {
-    return t('Nunca', 'Never');
+    return t('Sem acesso gravado', 'No stored access');
   }
   return new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
@@ -99,6 +100,7 @@ export function AccountsPage() {
   const [applied, setApplied] = useState('');
   const [status, setStatus] = useState<'' | AdminAccount['status']>('');
   const [result, setResult] = useState<AdminAccountSearch | null>(null);
+  const [reading, setReading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminAccount | null>(null);
   const [asking, setAsking] = useState<SupportMail | null>(null);
@@ -188,6 +190,7 @@ export function AccountsPage() {
     }
     const seq = requestSeq.current + 1;
     requestSeq.current = seq;
+    setReading(true);
     try {
       const found = await api.adminAccounts(session.token, applied);
       if (seq !== requestSeq.current) {
@@ -201,6 +204,10 @@ export function AccountsPage() {
     } catch (failure) {
       if (seq === requestSeq.current) {
         setError(accountsFailure(failure, t));
+      }
+    } finally {
+      if (seq === requestSeq.current) {
+        setReading(false);
       }
     }
   }, [session, applied, t]);
@@ -242,7 +249,7 @@ export function AccountsPage() {
         <span className="flex min-w-0 items-center gap-3">
           <Avatar name={account.email} className="size-7 text-[11px]" />
           <span className="min-w-0">
-            <span className="block truncate font-medium">{account.email}</span>
+            <span className="block font-medium">{account.email}</span>
             <span className="block font-mono text-[11px] text-subtle">{`ID ${shortId(account.id)}`}</span>
           </span>
         </span>
@@ -251,7 +258,6 @@ export function AccountsPage() {
     {
       key: 'group',
       header: t('Grupo', 'Group'),
-      hideBelow: 'md',
       sortValue: (account) => account.members,
       cell: (account) => (
         <span className="text-muted">
@@ -272,7 +278,6 @@ export function AccountsPage() {
     {
       key: 'usage',
       header: t('Itens · protocolos', 'Items · protocols'),
-      hideBelow: 'xl',
       align: 'end',
       sortValue: (account) => account.items,
       cell: (account) => <span className="font-mono text-xs tabular-nums">{`${account.items} · ${account.protocols}`}</span>,
@@ -280,14 +285,12 @@ export function AccountsPage() {
     {
       key: 'created',
       header: t('Criada', 'Created'),
-      hideBelow: 'lg',
       sortValue: (account) => account.createdAt,
       cell: (account) => <span className="tabular-nums text-muted">{formatDay(account.createdAt, language)}</span>,
     },
     {
       key: 'access',
       header: t('Último acesso', 'Last access'),
-      hideBelow: 'lg',
       sortValue: (account) => account.lastAccess,
       cell: (account) => <span className="text-muted">{formatAccess(account.lastAccess, language, t)}</span>,
     },
@@ -297,7 +300,7 @@ export function AccountsPage() {
     () => (result?.accounts ?? []).filter((account) => status === '' || account.status === status),
     [result, status],
   );
-  const shown = result === null ? t('Carregando…', 'Loading…')
+  const shown = result === null ? t('Carregando contas', 'Loading accounts')
     : `${result.total} ${result.total === 1 ? t('conta', 'account') : t('contas', 'accounts')}${applied === '' ? '' : ` ${t('para', 'for')} “${applied}”`}`;
   const capped = result !== null && result.total > result.accounts.length;
 
@@ -331,7 +334,9 @@ export function AccountsPage() {
           {t(`Mostrando as ${result.accounts.length} contas mais recentes de ${result.total}. Refine a busca para encontrar as demais.`, `Showing the ${result.accounts.length} most recent accounts of ${result.total}. Refine the search to find the rest.`)}
         </p>
       ) : null}
-      <DataTable
+      {result === null && reading ? <DeskSkeleton label={t('Carregando contas', 'Loading accounts')} /> : null}
+      {result !== null && reading ? <LoadBar label={t('Carregando contas', 'Loading accounts')} /> : null}
+      {result === null ? null : <DataTable
         caption={t('Contas de clientes', 'Customer accounts')}
         columns={columns}
         rows={rows}
@@ -342,9 +347,9 @@ export function AccountsPage() {
         empty={{
           icon: <Users />,
           title: t('Nenhuma conta', 'No accounts'),
-          description: result === null ? t('Carregando…', 'Loading…') : t('Nenhuma conta encontrada para esta busca.', 'No account found for this search.'),
+          description: t('Nenhuma conta encontrada para esta busca.', 'No account found for this search.'),
         }}
-      />
+      />}
       <DetailDrawer
         open={selected !== null}
         onClose={() => { setSelected(null); setNotice(null); }}
@@ -364,7 +369,7 @@ export function AccountsPage() {
               items={[
                 { label: t('E-mail', 'E-mail'), value: <span className="font-mono text-xs">{selected.email}</span> },
                 { label: t('Grupo', 'Group'), value: <span><span className="font-mono text-xs">{shortId(selected.groupId)}</span>{` · ${members(selected.members, t)}`}</span> },
-                { label: t('Fuso', 'Time zone'), value: selected.groupTimeZone ?? '—' },
+                { label: t('Fuso', 'Time zone'), value: selected.groupTimeZone ?? t('Sem fuso gravado', 'No stored time zone') },
                 { label: t('Cadastrada em', 'Signed up'), value: formatDay(selected.createdAt, language) },
                 { label: t('Último acesso', 'Last access'), value: formatAccess(selected.lastAccess, language, t) },
                 { label: t('Itens', 'Items'), value: <span className="font-mono">{selected.items}</span> },
@@ -428,7 +433,7 @@ export function AccountsPage() {
                     <ul className="space-y-1.5">
                       {groupMembers.map((member) => (
                         <li key={member.memberId} className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm">{member.name}</span>
+                          <span className="text-sm">{member.name}</span>
                           {member.accountId === null ? (
                             <Button
                               variant="ghost"

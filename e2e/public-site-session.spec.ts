@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import { confirmationLink, expectNoSensitiveClientStorage, publishProduct } from './support';
 import { origins, ptSite } from './origins';
 import {
@@ -312,7 +314,25 @@ test('005/AC-033.2 XNU-239 the catalog header follows a sign-in in another tab',
   await other.close();
 });
 
-test('005/AC-034.1 the home food count updates after a food is published', async ({ page }) => {
+/** Public food ids from GET /v1/public/alimentos. The home count is this list's length. */
+async function publicFoodIds(request: APIRequestContext): Promise<string[]> {
+  const response = await request.get(`${api}/v1/public/alimentos`);
+  expect(response.ok()).toBe(true);
+  const payload: unknown = await response.json();
+  expect(payload && typeof payload === 'object' && 'foods' in payload).toBe(true);
+  if (!payload || typeof payload !== 'object' || !('foods' in payload) || !Array.isArray(payload.foods)) {
+    return [];
+  }
+  return payload.foods.map((food) => {
+    expect(food && typeof food === 'object' && 'id' in food && typeof food.id === 'string').toBe(true);
+    if (!food || typeof food !== 'object' || !('id' in food) || typeof food.id !== 'string') {
+      throw new Error('Public food row is incomplete.');
+    }
+    return food.id;
+  });
+}
+
+test('005/AC-034.1 the home food count updates after a food is published', async ({ page, request }) => {
   test.setTimeout(180_000);
   const client = await db();
   try {
@@ -325,15 +345,21 @@ test('005/AC-034.1 the home food count updates after a food is published', async
     await page.goto(ptSite(site, '/'));
     const food = page.locator('[data-live-count="food"]').first();
     await expect(food).toBeVisible();
-    const before = Number((await food.innerText()).replace(/\D/gu, ''));
-    await seedFood(client, {
+    // Other cases on the same database publish and retire foods, so the home
+    // count must follow the current public list, not a fixed increase of one.
+    const publishedId = await seedFood(client, {
       namePt: `Live ${randomUUID().slice(0, 8)}`,
       category: 'Outros',
       nutrients: { calories: 90 },
       confirmedFields: ['calories'],
     });
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect.poll(async () => Number((await food.innerText()).replace(/\D/gu, ''))).toBe(before + 1);
+    await expect.poll(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      const ids = await publicFoodIds(request);
+      if (!ids.includes(publishedId)) return false;
+      const shown = Number((await food.innerText()).replace(/\D/gu, ''));
+      return shown === ids.length;
+    }).toBe(true);
   } finally {
     await client.end();
   }

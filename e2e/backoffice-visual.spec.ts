@@ -6,6 +6,7 @@ import {
 import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
+import { openSheetTab } from './support';
 import { api, jobSecret } from './training-support';
 
 // 009/FR-001, FR-003, FR-008 (XNU-83 visual wave) and decision 0020 (XNU-67): the backoffice
@@ -126,7 +127,8 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(menu.getByText('em breve')).toHaveCount(0);
   await expect(menu.getByRole('link')).toHaveText([
     'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Afiliados',
-    'Catálogo', 'Controle de danos', 'Treinos', 'Alimentos', 'Receitas', 'Categorias',
+    'Painel', 'Alimentos', 'Receitas', 'Painel', 'Peptídeos', 'Esteroides', 'SARMs', 'Suplementos', 'Blends',
+    'Painel', 'Exercícios', 'Programas', 'Painel', 'Fármacos', 'Contextos', 'Categorias',
     'Glossário', 'Artigos', 'Notícias', 'Termos', 'Auditoria', 'Rotinas',
     'Câmbio', 'Site', 'Operadores',
   ]);
@@ -172,34 +174,36 @@ test('each role sees only its areas, and an area outside the role shows the deni
   // food catalog, which is catalog editing.
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByRole('link')).toHaveText([
-    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Catálogo', 'Treinos', 'Categorias',
+    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Painel', 'Peptídeos', 'Esteroides', 'SARMs',
+    'Suplementos', 'Blends', 'Painel', 'Exercícios', 'Programas', 'Painel', 'Fármacos', 'Categorias',
     'Glossário', 'Artigos', 'Notícias', 'Auditoria',
   ]);
   await expect(menu.getByRole('link', { name: 'Alimentos' })).toHaveCount(0);
-  await expect(menu.getByRole('link', { name: 'Controle de danos' })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Contextos' })).toHaveCount(0);
   await expect(page.getByTestId('operator-roles')).toHaveText('Suporte');
 
   await page.evaluate(() => {
-    window.history.pushState({}, '', '/alimentos');
+    window.history.pushState({}, '', '/nutricao/alimentos');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page.getByTestId('area-denied')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Esta área não faz parte do seu papel' })).toBeVisible();
   await page.evaluate(() => {
-    window.history.pushState({}, '', '/controle-de-danos');
+    window.history.pushState({}, '', '/controle-de-danos/contextos');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page.getByTestId('area-denied')).toBeVisible();
 
   // Support reads the catalog without the editors' actions.
-  await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
-  await expect(page.getByText(/^\d+ produtos neste filtro$/u)).toBeVisible();
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Peptídeos' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Novo produto' })).toHaveCount(0);
   await expect(page.getByLabel('Nome da categoria (PT)')).toHaveCount(0);
 
   // Support reads training without the save, retire or launch controls (catalog:write).
-  await page.getByRole('link', { name: 'Treinos', exact: true }).click();
+  await page.getByRole('link', { name: 'Exercícios', exact: true }).click();
   await expect(page.getByTestId('training-read-only')).toBeVisible();
+  await page.getByRole('tab', { name: 'Lançamento', exact: true }).click();
   await expect(page.getByTestId('launch-state')).toBeVisible();
   await expect(page.getByTestId('launch-toggle')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Salvar|Aposentar/u })).toHaveCount(0);
@@ -230,22 +234,25 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   const categoryPt = `Recuperação ${suffix}`;
   await signInWithPassword(page, createOperator('catalog editor'));
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 
-  await page.getByLabel('Nome da categoria (PT)').fill(categoryPt);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
-  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await page.getByRole('link', { name: 'Categorias', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  await page.getByLabel('Nome em português').fill(categoryPt);
+  await page.getByLabel('Nome em inglês').fill(`Recovery ${suffix}`);
+  await page.getByLabel('Identificador').fill(`recuperacao-${suffix}`);
+  await page.getByRole('button', { name: 'Salvar categoria' }).click();
   await confirmOfficeWrite(page);
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
 
   // The empty state adds a second "Novo produto" link on a fresh CI database.
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Visual ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-visual-${suffix}`);
-  await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('');
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
+  await expect(page.getByLabel('Tipo', { exact: true })).toHaveCount(0);
   await page.getByLabel('Categoria').selectOption({ label: categoryPt });
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);
@@ -263,19 +270,21 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await expect(page.getByText('Obrigatório para publicar.')).toBeVisible();
 
   // Unsaved edits block navigation; the operator can stay or leave on purpose.
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
-  await page.getByRole('link', { name: 'Catálogo', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).first().click();
   await expect(page.getByRole('dialog', { name: 'Sair sem salvar?' })).toBeVisible();
   await page.getByRole('button', { name: 'Continuar editando' }).click();
   await expect(page).toHaveURL(/\/catalogo\//u);
-  await page.getByRole('link', { name: 'Catálogo', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).first().click();
   await page.getByRole('button', { name: 'Sair sem salvar' }).click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 
   // A saved draft with both summaries publishes after confirmation. The catalog pages its list,
   // so the draft is found by name rather than on the first page.
-  await page.getByLabel('Buscar por nome ou slug').fill(`E2E Visual ${suffix}`);
+  await page.getByLabel('Buscar neste catálogo').fill(`E2E Visual ${suffix}`);
   await page.getByRole('link', { name: `E2E Visual ${suffix}` }).click();
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);

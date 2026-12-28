@@ -29,6 +29,7 @@ describe('backoffice reads controller (003/FR-011, FR-021)', () => {
       operators,
       {} as AccountSupport,
       { list: async () => ({ status: 'denied' }) } as unknown as GroupMembers,
+      {} as never,
     );
     const answer = await controller.dashboard(request);
     expect(answer).toEqual({ status: 403, body: { code: 'role_denied', fields: [] } });
@@ -51,6 +52,7 @@ describe('backoffice reads controller (003/FR-011, FR-021)', () => {
       operators,
       support,
       { list: async () => ({ status: 'denied' }) } as unknown as GroupMembers,
+      {} as never,
     );
     const at = (id: string): ApiRequest => ({ ...request, method: 'POST', params: { id } });
     const id = '00000000-0000-4000-8000-000000000001';
@@ -79,6 +81,7 @@ describe('backoffice reads controller (003/FR-011, FR-021)', () => {
       operators,
       {} as AccountSupport,
       members,
+      {} as never,
     );
     const at = (id: string): ApiRequest => ({ ...request, params: { id } });
     const id = '00000000-0000-4000-8000-000000000001';

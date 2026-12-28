@@ -3,7 +3,10 @@ import { adminAuthPaths, adminRemoveFactorRequestSchema, adminRemoveFactorRespon
 import type { CompleteRoute } from './openapi';
 import { apiErrorSchema } from './parse-body';
 import { auditExportSchema, auditPageSchema } from './audit';
-import { adminAccountSearchSchema, adminDashboardSchema } from './backoffice';
+import {
+  adminAccountSearchSchema, adminDashboardSchema, harmBiSchema, nutritionBiSchema,
+  pharmacologyBiSchema, sportsBiSchema,
+} from './backoffice';
 
 const error = apiErrorSchema;
 
@@ -75,6 +78,34 @@ export const adminRoutes: readonly CompleteRoute[] = [
     path: '/v1/admin/dashboard',
     input: z.object({}),
     output: adminDashboardSchema,
+    error,
+  },
+  {
+    method: 'get',
+    path: '/v1/admin/bi/nutrition',
+    input: z.object({}),
+    output: nutritionBiSchema,
+    error,
+  },
+  {
+    method: 'get',
+    path: '/v1/admin/bi/pharmacology',
+    input: z.object({}),
+    output: pharmacologyBiSchema,
+    error,
+  },
+  {
+    method: 'get',
+    path: '/v1/admin/bi/sports',
+    input: z.object({}),
+    output: sportsBiSchema,
+    error,
+  },
+  {
+    method: 'get',
+    path: '/v1/admin/bi/harm',
+    input: z.object({}),
+    output: harmBiSchema,
     error,
   },
 ];

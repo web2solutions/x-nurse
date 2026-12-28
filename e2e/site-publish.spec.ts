@@ -4,7 +4,7 @@ import {
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
 import { origins, ptSite } from './origins';
-import { createOperator, operatorPassword } from './support';
+import { createOperator, openSheetTab, operatorPassword } from './support';
 import { api, db, jobSecret } from './training-support';
 
 // 005/T-036 (XNU-86): an operator publishes a product in the backoffice and the public site
@@ -21,24 +21,27 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
 /** Creates the category the product needs and fills the new-product form up to the summaries. */
 async function startProduct(page: Page, suffix: string) {
-  await page.getByLabel('Nome da categoria (PT)').fill(`Recuperação ${suffix}`);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
-  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await page.getByRole('link', { name: 'Categorias', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  await page.getByLabel('Nome em português').fill(`Recuperação ${suffix}`);
+  await page.getByLabel('Nome em inglês').fill(`Recovery ${suffix}`);
+  await page.getByLabel('Identificador').fill(`recuperacao-${suffix}`);
+  await page.getByRole('button', { name: 'Salvar categoria' }).click();
   await confirmOfficeWrite(page);
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
   // The empty state adds a second "Novo produto" link on a fresh CI database.
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('');
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
+  await expect(page.getByLabel('Tipo', { exact: true })).toHaveCount(0);
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
@@ -71,6 +74,7 @@ test('AC-023.1 publishing refuses a product missing its English summary and name
   await signIn(page, createOperator('catalog editor'));
   await startProduct(page, suffix);
 
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);
@@ -94,6 +98,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
   await signIn(page, createOperator('catalog editor'));
   await startProduct(page, suffix);
 
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
@@ -135,6 +140,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
   try {
     await client.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(imported), slug]);
+    await openSheetTab(page, 'Textos');
     await page.getByLabel('Resumo (PT)').fill('Resumo revisto pelo editor.');
     await page.getByLabel('Resumo (EN)').fill('Summary revised by the editor.');
     await page.getByLabel('Descrição (PT)').fill('[Descrição editorial atualizada.](https://doi.org/10.0000/editor)');

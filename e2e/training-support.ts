@@ -197,12 +197,17 @@ export function createOperator(roles: string): string {
 /** Signs a role without a second factor in on the backoffice and opens the training screen. */
 export async function signInOperatorUi(page: Page, email: string): Promise<void> {
   await page.goto(`${backoffice}/entrar`);
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  const form = page.getByLabel('E-mail');
+  const desk = page.getByTestId('operator-email');
+  await expect(form.or(desk)).toBeVisible();
+  if (await form.isVisible()) {
+    await form.fill(email);
+    await page.getByLabel('Senha').fill(operatorPassword);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+  }
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Treinos' }).first().click();
-  await expect(page).toHaveURL(/\/treinos$/u);
+  await page.getByRole('link', { name: 'Exercícios' }).first().click();
+  await expect(page).toHaveURL(/\/medicina-esportiva\/exercicios$/u);
 }
 
 /** RFC 6238 code for a base32 secret, as an authenticator app computes it. */
@@ -223,16 +228,21 @@ export function totp(secret: string, at = new Date()): string {
  */
 export async function signInSuperAdminUi(page: Page, email: string): Promise<void> {
   await page.goto(`${backoffice}/entrar`);
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
-  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
-  await page.getByLabel('Código').fill(totp(secret));
-  await page.getByRole('button', { name: 'Verificar' }).click();
+  const form = page.getByLabel('E-mail');
+  const desk = page.getByTestId('operator-email');
+  await expect(form.or(desk)).toBeVisible();
+  if (await form.isVisible()) {
+    await form.fill(email);
+    await page.getByLabel('Senha').fill(operatorPassword);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
+    const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+    await page.getByLabel('Código').fill(totp(secret));
+    await page.getByRole('button', { name: 'Verificar' }).click();
+  }
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Treinos' }).first().click();
-  await expect(page).toHaveURL(/\/treinos$/u);
+  await page.getByRole('link', { name: 'Exercícios' }).first().click();
+  await expect(page).toHaveURL(/\/medicina-esportiva\/exercicios$/u);
 }
 
 export type SeedLine = {

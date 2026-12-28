@@ -114,9 +114,19 @@ async function forget(): Promise<void> {
 }
 
 async function signIn(page: Page, roles: string, path: string): Promise<string> {
-  const email = createOperator(roles);
   await page.goto(`${origins.backoffice}${path}`);
-  await page.getByLabel('E-mail').fill(email);
+  const form = page.getByLabel('E-mail');
+  const desk = page.getByTestId('operator-email');
+  await expect(form.or(desk)).toBeVisible();
+  // A live session keeps the previous operator. Sign out before the requested role.
+  if (await desk.isVisible()) {
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(form).toBeVisible();
+    await page.goto(`${origins.backoffice}${path}`);
+    await expect(form).toBeVisible();
+  }
+  const email = createOperator(roles);
+  await form.fill(email);
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   return email;
@@ -376,7 +386,7 @@ test('037 section 10 a tighter diet limit hides neither the published recipe nor
   await expect(page.getByTestId('recipe-points')).toContainText('Passa do limite de carboidrato, ou falta o valor.');
   await expect(page.getByTestId('recipe-decision').getByRole('button', { name: 'Aprovar' })).toBeDisabled();
 
-  // The session lives in memory, so a full navigation signs in again.
+  // A full navigation keeps the live operator session (003/FR-033).
   await office(page, `?estado=blocked&receita=${waiting.id}`);
   await opened(page, waiting.name);
   await expect(page.getByTestId('recipe-visible')).toHaveText('Membros não veem');
@@ -418,7 +428,6 @@ test('037 section 10 a new version that breaks a rule waits, and members keep th
 
 test('037/AC-003.1 a search without accents finds the food, and the address keeps it', async ({ page }) => {
   await office(page);
-  const email = createOperator('catalog editor');
   const found = recipes.filter(({ name, review, items }) => review === 'bulk'
     && [name, ...items.map(({ namePt }) => namePt)].some((one) => /br[oó]colis/iu.test(one)));
   await page.getByRole('searchbox').fill('brocolis');
@@ -430,11 +439,8 @@ test('037/AC-003.1 a search without accents finds the food, and the address keep
     .first()
     .innerText();
   await opened(page, name);
-  // The session lives in memory, so a reload signs in again and goes on to the same address.
+  // A reload keeps the live operator session and the same address (003/FR-033).
   await page.reload();
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
   await opened(page, name);
   expect(page.url()).toBe(url);
   await expect(page.getByRole('searchbox')).toHaveValue('brocolis');
@@ -878,11 +884,8 @@ test('037/FR-003 a note survives the end of the session, and a failed save keeps
   await expect(note).toHaveValue('Falta a temperatura do forno.');
   await expect(page.getByTestId('recipe-state')).toHaveText('Reler');
   await page.unroute('**/decisions');
-  const email = createOperator('catalog editor');
   await page.reload();
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByTestId('operator-email')).toBeVisible();
   await expect(note).toHaveValue('Falta a temperatura do forno.');
   expect((await detail(request, recipe.id)).state).toBe('reread');
   await page.getByRole('button', { name: 'Pedir correção' }).click();

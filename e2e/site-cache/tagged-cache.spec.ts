@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import confirmOfficeWrite from '../office-write';
 import { origins, ptSite } from '../origins';
-import { createOperator } from '../support';
+import { createOperator, openSheetTab } from '../support';
 import { db } from '../training-support';
 import {
   draftSaved, expectPublishConfirmed, signIn, startProduct,
@@ -29,6 +29,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await startProduct(page, suffix);
 
   // v1 published; the first visitor load caches the read under the `catalog` scope.
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Primeiro resumo publicado.');
   await page.getByLabel('Resumo (EN)').fill('First published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
@@ -45,6 +46,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
 
   // v2 republished through the backoffice: the publish confirms the signed refresh, the site
   // revalidates the `catalog` tag, and the next load re-fetches instead of serving cached v1.
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Segundo resumo publicado.');
   await page.getByLabel('Resumo (EN)').fill('Second published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
@@ -108,6 +110,7 @@ test('035/AC-016.3 a published page shows on every instance of the site', async 
   test.setTimeout(240_000);
   const suffix = randomUUID().slice(0, 8);
   const publish = async (text: string) => {
+    await openSheetTab(page, 'Textos');
     await page.getByLabel('Resumo (PT)').fill(text);
     await page.getByLabel('Resumo (EN)').fill(`EN ${text}`);
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();

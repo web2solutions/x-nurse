@@ -1,5 +1,9 @@
-import type { AttemptLimits, OperatorSignIn } from '@x-nurse/application';
-import { adminEnrollRequestSchema, adminRemoveFactorRequestSchema, adminSignInRequestSchema } from '@x-nurse/contracts';
+import { randomUUID } from 'node:crypto';
+import type { AttemptLimits, OperatorSignIn, OperatorSession } from '@x-nurse/application';
+import {
+  adminEnrollRequestSchema, adminRemoveFactorRequestSchema, adminSignInRequestSchema,
+  operatorCsrfCookieName,
+} from '@x-nurse/contracts';
 import {
   addressOf, rateLimited, type ApiRequest, type ApiResponse,
 } from './router';
@@ -9,9 +13,16 @@ const fail = (status: number, code: string): ApiResponse => ({
   body: { code, fields: [] },
 });
 
+/** Renewal cookie of the backoffice (003/FR-033). Distinct from the customer cookie. */
+export const operatorRenewCookie = '__Host-xn_op_renew';
+
+const cookieBase = 'Path=/; HttpOnly; Secure; SameSite=Strict';
+const markerBase = 'Path=/; Secure; SameSite=Strict';
+
 /**
- * Operator sign-in routes (003/FR-002). The session token is a random bearer value; only its
- * hash is stored, and the server ends it after 30 minutes without action.
+ * Operator sign-in routes (003/FR-002, FR-033). The access token is a random bearer value kept
+ * in memory. The renewal credential lives only in an HttpOnly cookie, and the server ends the
+ * session after 30 minutes without action.
  */
 export default class AdminAuthController {
   readonly #operators: OperatorSignIn;
@@ -46,7 +57,7 @@ export default class AdminAuthController {
       const denied = fail(401, 'invalid_credentials');
       return burst ? { ...denied, security: { alert: 'failure_burst' } } : denied;
     }
-    return { status: 200, body: result };
+    return AdminAuthController.#issued(result);
   }
 
   async enroll(request: ApiRequest): Promise<ApiResponse> {
@@ -59,7 +70,19 @@ export default class AdminAuthController {
     }
     const origin = AdminAuthController.#origin(request);
     const result = await this.#operators.enroll({ ...parsed.data, origin });
-    return result.status === 'signed_in' ? { status: 200, body: result } : fail(401, 'invalid_code');
+    return result.status === 'signed_in' ? AdminAuthController.#issued(result) : fail(401, 'invalid_code');
+  }
+
+  async renew(request: ApiRequest): Promise<ApiResponse> {
+    if (!AdminAuthController.#isJson(request)) {
+      return fail(401, 'session_ended');
+    }
+    const renewal = AdminAuthController.#cookie(request);
+    const session = renewal ? await this.#operators.renew(renewal) : null;
+    if (!session) {
+      return { ...fail(401, 'session_ended'), headers: { 'set-cookie': AdminAuthController.#clearCookies() } };
+    }
+    return AdminAuthController.#issued(session);
   }
 
   async removeFactor(request: ApiRequest): Promise<ApiResponse> {
@@ -92,10 +115,54 @@ export default class AdminAuthController {
 
   async signOut(request: ApiRequest): Promise<ApiResponse> {
     const token = AdminAuthController.#bearer(request);
-    if (token) {
-      await this.#operators.signOut(token, AdminAuthController.#origin(request));
+    const renewal = AdminAuthController.#cookie(request);
+    const origin = AdminAuthController.#origin(request);
+    if (renewal) {
+      await this.#operators.signOutRenewal(renewal, origin);
     }
-    return { status: 204, body: null };
+    if (token) {
+      await this.#operators.signOut(token, origin);
+    }
+    return { status: 204, body: null, headers: { 'set-cookie': AdminAuthController.#clearCookies() } };
+  }
+
+  static #issued(session: OperatorSession | { status: string }): ApiResponse {
+    if (session.status !== 'signed_in' || !('token' in session)) {
+      return { status: 200, body: session };
+    }
+    const { renewal, ...body } = session;
+    if (!renewal) {
+      return { status: 200, body };
+    }
+    const csrfToken = randomUUID();
+    return {
+      status: 200,
+      body: { ...body, csrfToken },
+      headers: {
+        'set-cookie': [
+          `${operatorRenewCookie}=${renewal}; ${cookieBase}`,
+          `${operatorCsrfCookieName}=${csrfToken}; ${markerBase}`,
+        ],
+      },
+    };
+  }
+
+  static #clearCookies(): string[] {
+    return [
+      `${operatorRenewCookie}=; ${cookieBase}; Max-Age=0`,
+      `${operatorCsrfCookieName}=; ${markerBase}; Max-Age=0`,
+    ];
+  }
+
+  static #cookie(request: ApiRequest): string | null {
+    const pairs = (request.headers.cookie ?? '').split(';').map((pair) => pair.trim().split('='));
+    const found = pairs.find(([cookie]) => cookie === operatorRenewCookie);
+    return found?.[1] ? found[1] : null;
+  }
+
+  /** A JSON body keeps a cross-site form from posting to the cookie route. */
+  static #isJson(request: ApiRequest): boolean {
+    return (request.headers['content-type'] ?? '').startsWith('application/json');
   }
 
   static #bearer(request: ApiRequest): string | null {

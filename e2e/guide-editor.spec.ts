@@ -4,7 +4,7 @@ import {
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
 import { origins, ptSite } from './origins';
-import { createOperator, operatorPassword } from './support';
+import { createOperator, openSheetTab, operatorPassword } from './support';
 import { api, jobSecret } from './training-support';
 
 // 003/FR-007 (XNU-155): the catalog editor edits every product guide section in Portuguese and
@@ -22,8 +22,8 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
 /**
@@ -47,16 +47,19 @@ async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
 
 /** Creates the category and starts a new product up to the summaries. */
 async function startProduct(page: Page, suffix: string, slug: string) {
-  await page.getByLabel('Nome da categoria (PT)').fill(`Recuperação ${suffix}`);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
-  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await page.getByRole('link', { name: 'Categorias', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  await page.getByLabel('Nome em português').fill(`Recuperação ${suffix}`);
+  await page.getByLabel('Nome em inglês').fill(`Recovery ${suffix}`);
+  await page.getByLabel('Identificador').fill(`recuperacao-${suffix}`);
+  await page.getByRole('button', { name: 'Salvar categoria' }).click();
   await confirmOfficeWrite(page);
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Guia ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(slug);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
@@ -67,10 +70,12 @@ test('AC-007.1 a guide section in Portuguese only is refused naming the English 
   await signIn(page, createOperator('catalog editor'));
   await startProduct(page, suffix, slug);
 
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo do guia publicado pelo teste.');
   await page.getByLabel('Resumo (EN)').fill('Guide summary published by the test.');
 
   // The guide card: sections as tabs, PT and EN side by side, a preview per language.
+  await openSheetTab(page, 'Guia');
   await page.getByRole('tab', { name: 'Mecanismo' }).click();
   await page.getByLabel('Mecanismo (PT)').fill('Atua na recuperação muscular.');
   await page.getByTestId('guide-preview-pt').click();

@@ -14,6 +14,7 @@ import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'danger' | 'info';
 type Translate = (pt: string, en: string) => string;
@@ -30,8 +31,10 @@ function states(t: Translate): Record<string, [Tone, string]> {
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const formatCommission = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
-const when = (value: string | null, language: OfficeLanguage) => (value === null ? '—'
-  : new Date(value).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short' }));
+function when(value: string | null, language: OfficeLanguage): string {
+  if (value === null) return language === 'en' ? 'No stored date' : 'Sem data gravada';
+  return new Date(value).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short' });
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The message for a refused affiliate call, in the interface language. */
@@ -208,18 +211,18 @@ export function AffiliatesPage() {
       cell: (row) => (
         <span className="min-w-0">
           <span className="block font-mono font-medium">{row.code}</span>
-          <span className="block truncate text-[11px] text-subtle">{row.accountEmail}</span>
+          <span className="block text-[11px] text-subtle">{row.accountEmail}</span>
         </span>
       ),
     },
     {
-      key: 'clicks', header: t('Cliques', 'Clicks'), align: 'end', hideBelow: 'md', sortValue: (row) => row.clicks, cell: (row) => <span className="tabular-nums">{row.clicks}</span>,
+      key: 'clicks', header: t('Cliques', 'Clicks'), align: 'end', sortValue: (row) => row.clicks, cell: (row) => <span className="tabular-nums">{row.clicks}</span>,
     },
     {
-      key: 'signUps', header: t('Cadastros', 'Sign-ups'), align: 'end', hideBelow: 'md', sortValue: (row) => row.signUps, cell: (row) => <span className="tabular-nums">{row.signUps}</span>,
+      key: 'signUps', header: t('Cadastros', 'Sign-ups'), align: 'end', sortValue: (row) => row.signUps, cell: (row) => <span className="tabular-nums">{row.signUps}</span>,
     },
     {
-      key: 'pending', header: t('Pendente', 'Pending'), align: 'end', hideBelow: 'lg', sortValue: (row) => row.pendingCents, cell: (row) => <span className="tabular-nums text-muted">{money(row.pendingCents)}</span>,
+      key: 'pending', header: t('Pendente', 'Pending'), align: 'end', sortValue: (row) => row.pendingCents, cell: (row) => <span className="tabular-nums text-muted">{money(row.pendingCents)}</span>,
     },
     {
       key: 'balance', header: t('Saldo a pagar', 'Balance to pay'), align: 'end', sortValue: (row) => row.balanceCents, cell: (row) => <span className="tabular-nums font-medium">{money(row.balanceCents)}</span>,
@@ -229,7 +232,7 @@ export function AffiliatesPage() {
       header: t('Saques abertos', 'Open payouts'),
       align: 'end',
       sortValue: (row) => row.openPayouts,
-      cell: (row) => (row.openPayouts > 0 ? <StatusBadge tone="warning">{String(row.openPayouts)}</StatusBadge> : <span className="text-subtle">—</span>),
+      cell: (row) => (row.openPayouts > 0 ? <StatusBadge tone="warning">{String(row.openPayouts)}</StatusBadge> : <span className="text-subtle">{t('0 saques abertos', '0 open payouts')}</span>),
     },
   ];
 
@@ -339,7 +342,8 @@ export function AffiliatesPage() {
   return (
     <div className="space-y-4">
       {writeDialog}
-      <PageHeader title={t('Afiliados', 'Affiliates')} description={rows === null ? t('Carregando…', 'Loading…') : t(`${rows.length} afiliados`, `${rows.length} affiliates`)} />
+      <PageHeader title={t('Afiliados', 'Affiliates')} description={rows === null ? t('Carregando afiliados', 'Loading affiliates') : t(`${rows.length} afiliados`, `${rows.length} affiliates`)} />
+      {rows === null ? <DeskSkeleton label={t('Carregando afiliados', 'Loading affiliates')} /> : null}
       {message && current === null ? <p role="status" data-testid="affiliates-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
       <form
         onSubmit={(event) => { void saveCommission(event); }}
@@ -369,10 +373,10 @@ export function AffiliatesPage() {
           {t('Salvar comissão', 'Save commission')}
         </Button>
       </form>
-      <DataTable
+      {rows === null ? null : <DataTable
         caption={t('Afiliados', 'Affiliates')}
         columns={columns}
-        rows={rows ?? []}
+        rows={rows}
         rowKey={(row) => row.id}
         rowTestId={(row) => `affiliate-row-${row.code}`}
         onRowSelect={(row) => { void open(row); }}
@@ -381,9 +385,9 @@ export function AffiliatesPage() {
         empty={{
           icon: <HandCoins />,
           title: t('Nenhum afiliado', 'No affiliate'),
-          description: rows === null ? t('Carregando…', 'Loading…') : t('Afiliados aparecem aqui quando uma conta ativa o link.', 'Affiliates appear here when an account activates the link.'),
+          description: t('Afiliados aparecem aqui quando uma conta ativa o link.', 'Affiliates appear here when an account activates the link.'),
         }}
-      />
+      />}
       <DetailDrawer
         open={current !== null}
         onClose={() => { setCurrent(null); setMessage(null); }}

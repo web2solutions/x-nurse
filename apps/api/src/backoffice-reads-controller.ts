@@ -1,6 +1,6 @@
 import type {
   AccountSearch, AccountSummary, AccountSupport, AccountSupportResult, DashboardSummary,
-  GroupMembers, OperatorContext, OperatorSignIn,
+  DomainBi, GroupMembers, OperatorContext, OperatorSignIn,
 } from '@x-nurse/application';
 import { accountQueryMaxLength } from '@x-nurse/application';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
@@ -21,6 +21,8 @@ export default class BackofficeReadsController {
 
   readonly #dashboard: DashboardSummary;
 
+  readonly #bi: DomainBi;
+
   readonly #operators: OperatorSignIn;
 
   readonly #support: AccountSupport;
@@ -33,9 +35,11 @@ export default class BackofficeReadsController {
     operators: OperatorSignIn,
     support: AccountSupport,
     groupMembers: GroupMembers,
+    bi: DomainBi,
   ) {
     this.#accounts = accounts;
     this.#dashboard = dashboard;
+    this.#bi = bi;
     this.#operators = operators;
     this.#support = support;
     this.#groupMembers = groupMembers;
@@ -120,6 +124,39 @@ export default class BackofficeReadsController {
   async dashboard(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async (operator) => {
       const result = await this.#dashboard.summarize(operator);
+      if (result.status === 'denied') {
+        return fail(403, 'role_denied');
+      }
+      return { status: 200, body: result.value };
+    });
+  }
+
+  /** GET /v1/admin/bi/nutrition — diary use of catalog foods (009/FR-020). */
+  async nutritionBi(request: ApiRequest): Promise<ApiResponse> {
+    return this.#biAnswer(request, (operator) => this.#bi.nutrition(operator));
+  }
+
+  /** GET /v1/admin/bi/pharmacology — stock and dose-state counts (009/FR-020). */
+  async pharmacologyBi(request: ApiRequest): Promise<ApiResponse> {
+    return this.#biAnswer(request, (operator) => this.#bi.pharmacology(operator));
+  }
+
+  /** GET /v1/admin/bi/sports — session and set counts (009/FR-020). */
+  async sportsBi(request: ApiRequest): Promise<ApiResponse> {
+    return this.#biAnswer(request, (operator) => this.#bi.sports(operator));
+  }
+
+  /** GET /v1/admin/bi/harm — stock without steroid or SARM (009/FR-020). */
+  async harmBi(request: ApiRequest): Promise<ApiResponse> {
+    return this.#biAnswer(request, (operator) => this.#bi.harm(operator));
+  }
+
+  async #biAnswer(
+    request: ApiRequest,
+    load: (operator: OperatorContext) => Promise<{ status: 'denied' } | { status: 'ok'; value: unknown }>,
+  ): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => {
+      const result = await load(operator);
       if (result.status === 'denied') {
         return fail(403, 'role_denied');
       }

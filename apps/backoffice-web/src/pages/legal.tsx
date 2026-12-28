@@ -10,6 +10,7 @@ import {
 import { api } from '../api';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 
 const kindLabel: Record<OfficeLanguage, Record<LegalKindValue, string>> = {
   pt: { terms: 'Termos de uso', privacy: 'Política de privacidade' },
@@ -159,7 +160,7 @@ export function LegalPage() {
         </p>
       ) : null}
       {problem ? <p role="alert" data-testid="legal-problem" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{problem}</p> : null}
-      {documents === null ? <p className="text-sm text-muted">{t('Carregando versões…', 'Loading versions…')}</p> : (
+      {documents === null ? <DeskSkeleton label={t('Carregando versões', 'Loading versions')} /> : (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <form onSubmit={review} className="space-y-4 rounded-xl border border-border bg-card p-4">
           <p className="text-sm text-muted" data-testid="legal-current">
@@ -199,7 +200,13 @@ export function LegalPage() {
                   </span>
                   <span className="block text-[11px] text-subtle">{`${when(entry.publishedAt, language)} · ${entry.publishedByEmail ?? t('Operador removido', 'Removed operator')}`}</span>
                   <span className="block text-[11px] text-subtle">{`${entry.acceptances} ${entry.acceptances === 1 ? t('aceite', 'acceptance') : t('aceites', 'acceptances')}`}</span>
-                  {entry.changeNote ? <span className="block text-muted">{entry.changeNote}</span> : null}
+                  <span className="block text-muted">{entry.changeNote || t('Sem resumo da mudança', 'No change summary')}</span>
+                  {index === 0 && current ? (
+                    <>
+                      <span className="block whitespace-normal">{current.bodyPt}</span>
+                      <span className="block whitespace-normal" lang="en">{current.bodyEn}</span>
+                    </>
+                  ) : null}
                 </li>
               ))}
             </ol>

@@ -10,7 +10,7 @@ import confirmOfficeWrite from './office-write';
 import {
   chooseFood,
   api, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
-  seedFood, signInCatalogEditorUi, site, ptSite, withFoodCatalogWrite,
+  openFoodFact, seedFood, signInCatalogEditorUi, site, ptSite, withFoodCatalogWrite,
 } from './nutrition-support';
 import { ptPublicPath } from './origins';
 import { withLaunchState } from './training-support';
@@ -190,8 +190,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
         await importIndices([{ val: 88, rank: 'table', source: 'test-source-D' }]);
         await signInCatalogEditorUi(page, createOperator('catalog editor'));
         await page.getByRole('searchbox').fill(name);
-        const toggle = page.getByTestId(`provenance-${id}`);
-        await toggle.click();
+        await openFoodFact(page, id, 'Índice glicêmico');
         const choices = page.getByTestId('glycemic-options');
         const row = (letter: string) => choices.getByRole('listitem').filter({
           hasText: `test-source-${letter}`,
@@ -222,11 +221,9 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
         });
         await expect(row('B')).toContainText('confirmado');
         await expect(choices.getByRole('button')).toHaveCount(0);
-        await toggle.click();
-        await expect(choices).toHaveCount(0);
         await importIndices(reports);
         await importIndices([{ val: 92, rank: 'table', source: 'test-source-E' }]);
-        await toggle.click();
+        await openFoodFact(page, id, 'Índice glicêmico');
         await expect(choices.getByRole('listitem')).toHaveCount(5);
         await expect(choices.getByRole('button')).toHaveCount(0);
         await expect(choices.getByText('confirmado', { exact: true })).toHaveCount(1);

@@ -7,7 +7,7 @@ import {
 import PageStore from '../../apps/site/src/lib/pages/page-store';
 import confirmOfficeWrite from '../office-write';
 import { origins } from '../origins';
-import { operatorPassword } from '../support';
+import { openSheetTab, operatorPassword } from '../support';
 import { api, jobSecret } from '../training-support';
 
 const { backoffice, site } = origins;
@@ -39,27 +39,30 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel(/^(Senha|Password)$/u).fill(operatorPassword);
   await page.getByRole('button', { name: /^(Continuar|Continue)$/u }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: /^(Catálogo|Catalog)$/u }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
 /** Creates the category the product needs and fills the new-product form up to the summaries. */
 export async function startProduct(page: Page, suffix: string) {
+  await page.getByRole('link', { name: /^(Categorias|Categories)$/u }).first().click();
   await page.getByLabel('Nome da categoria (PT)').fill(`Cache ${suffix}`);
   await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
   await page.getByRole('button', { name: /^(Criar categoria|Create category)$/u }).click();
   await confirmOfficeWrite(page);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
   await page.getByRole('link', { name: /^(Novo produto|New product)$/u }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Cache ${suffix}` });
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
 /** Saves the summary and publishes it, and waits for the confirmation of the site. */
 export async function publishSummary(page: Page, text: string) {
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill(text);
   await page.getByLabel('Resumo (EN)').fill(`EN ${text}`);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();

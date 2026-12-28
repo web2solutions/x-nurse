@@ -77,9 +77,10 @@ test('public display uses Orbitron while accented reading and controls use Inter
   expect(fonts.readingLoaded).toBe(true);
   expect(fonts.loadedDisplayFace).toBe(true);
   expect(fonts.loadedReadingFace).toBe(true);
-  await page.goto(`${ptSite(origins.site, '/privacidade')}`);
-  const editorial = await page.locator('article h2').first().evaluate((heading) => ({
-    family: getComputedStyle(heading).fontFamily,
+  await page.goto(ptSite(origins.site, '/privacidade'));
+  // The published legal body is paragraphs. The draft also has section headings.
+  const editorial = await page.locator('article h2, article p').first().evaluate((reading) => ({
+    family: getComputedStyle(reading).fontFamily,
     reading: getComputedStyle(document.body).getPropertyValue('--font-inter').trim(),
   }));
   expect(editorial.family.replace(/["']/gu, '')).toContain(editorial.reading.split(',')[0]!.replace(/["']/gu, '').trim());

@@ -294,6 +294,7 @@ export default class PostgresRecommendationStore implements RecommendationStore 
       }
       return [{
         id: String(row.recommendation_id),
+        published: true,
         textPt: String(row.text_pt),
         textEn: String(row.text_en),
         populationPt: String(row.population_pt),
@@ -316,12 +317,34 @@ export default class PostgresRecommendationStore implements RecommendationStore 
       `SELECT r.id, r.text_pt, r.text_en, r.population_pt, r.population_en,
               r.evidence_kind_pt, r.evidence_kind_en, r.citation_id,
               c.id AS citation_row, c.product_id, c.citation_class, c.title, c.journal,
-              c.year, c.public_id
+              c.year, c.public_id,
+              EXISTS (
+                SELECT 1 FROM guide_recommendation_publications rp
+                 WHERE rp.owner_kind = :kind AND rp.owner_id = :ownerId
+                   AND rp.recommendation_id = r.id
+                   AND rp.version = (
+                     SELECT MAX(s.version) FROM guide_recommendation_sets s
+                      WHERE s.owner_kind = :kind AND s.owner_id = :ownerId
+                        AND s.version <= (
+                          SELECT COALESCE(MAX(p.version), 0) FROM publications p
+                           WHERE p.kind = :kind AND p.entry_id = :ownerId
+                        )
+                   )
+                   AND (rp.text_pt, rp.text_en, rp.population_pt, rp.population_en,
+                        rp.evidence_kind_pt, rp.evidence_kind_en, rp.citation_id)
+                       IS NOT DISTINCT FROM
+                       (r.text_pt, r.text_en, r.population_pt, r.population_en,
+                        r.evidence_kind_pt, r.evidence_kind_en, r.citation_id)
+                   AND CASE WHEN :kind = 'product'
+                     THEN EXISTS (SELECT 1 FROM products p WHERE p.id = :ownerId AND p.lifecycle = 'published')
+                     ELSE EXISTS (SELECT 1 FROM guide_articles a WHERE a.id = :ownerId AND a.state = 'published')
+                   END
+              ) AS published
          FROM guide_recommendations r
          LEFT JOIN product_citations c ON c.id = r.citation_id
         WHERE r.${column} = :ownerId
         ORDER BY r.created_at`,
-      { ownerId: owner.id },
+      { ownerId: owner.id, kind: owner.kind },
     );
     return rows.map((row) => {
       const citation = row.citation_row ? PostgresRecommendationStore.#citation({
@@ -335,6 +358,7 @@ export default class PostgresRecommendationStore implements RecommendationStore 
       }) : null;
       return {
         id: String(row.id),
+        published: row.published === true,
         textPt: String(row.text_pt),
         textEn: String(row.text_en),
         populationPt: String(row.population_pt),

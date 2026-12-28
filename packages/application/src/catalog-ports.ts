@@ -99,6 +99,22 @@ export type ProductFacts = {
   reconstitutedShelfDays: number | null;
 };
 
+export type ReconstitutionRow = {
+  vial?: string | number | null | undefined;
+  ml?: string | number | null | undefined;
+  concentration?: string | number | null | undefined;
+};
+
+export type SyringeExample = {
+  vial?: string | number | null | undefined;
+  ml?: string | number | null | undefined;
+  concentration?: string | number | null | undefined;
+  units?: string | number | null | undefined;
+  targetMcg?: string | number | null | undefined;
+  targetUnit?: string | number | null | undefined;
+  dosesPerVial?: string | number | null | undefined;
+};
+
 export type ProductDraft = {
   slug: string;
   name: string;
@@ -106,6 +122,13 @@ export type ProductDraft = {
   categoryId: string;
   facts: ProductFacts;
   texts: ProductTexts;
+  /** Present only when the editor wrote the cycle the protocol reads. */
+  doseFrequency?: string | null;
+  cycleMinWeeks?: number | null;
+  cycleMaxWeeks?: number | null;
+  /** Present only when the editor wrote the reconstitution the member uses. */
+  reconstitution?: ReconstitutionRow[] | null;
+  syringe?: SyringeExample | null;
 };
 
 /** One formula component of a compounded product (001 §8): name, quantity, and unit. */

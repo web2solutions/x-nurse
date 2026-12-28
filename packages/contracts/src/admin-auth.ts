@@ -28,6 +28,7 @@ export const adminSessionSchema = z.object({
   token: z.string().min(1),
   email: z.string(),
   roles: z.array(z.string()),
+  csrfToken: z.string().min(1).optional(),
 });
 
 export const adminSignInResponseSchema = z.discriminatedUnion('status', [
@@ -51,5 +52,6 @@ export const adminAuthPaths = {
   enroll: '/v1/admin/auth/enroll',
   removeFactor: '/v1/admin/auth/remove-factor',
   signOut: '/v1/admin/auth/sign-out',
+  renew: '/v1/admin/auth/renew',
   me: '/v1/admin/me',
 } as const;

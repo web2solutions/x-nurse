@@ -8,6 +8,10 @@ import { z } from 'zod';
 export const backofficePaths = {
   adminAccounts: '/v1/admin/accounts',
   adminDashboard: '/v1/admin/dashboard',
+  adminBiNutrition: '/v1/admin/bi/nutrition',
+  adminBiPharmacology: '/v1/admin/bi/pharmacology',
+  adminBiSports: '/v1/admin/bi/sports',
+  adminBiHarm: '/v1/admin/bi/harm',
   adminResendConfirmation: '/v1/admin/accounts/:id/resend-confirmation',
   adminSendRecovery: '/v1/admin/accounts/:id/send-recovery',
   adminAccountReveals: '/v1/admin/accounts/:id/reveals',
@@ -105,6 +109,60 @@ export const adminDashboardSchema = z.object({
   signUpsPerDay: z.array(dayCountSchema),
   confirmedDosesPerDay: z.array(dayCountSchema),
 });
+
+const count = z.number().int().nonnegative();
+
+export const nutritionBiSchema = z.object({
+  diaryRecords: count,
+  diaryAccounts: count,
+  diaryDays: count,
+  foods: z.array(z.object({
+    id: z.string(),
+    records: count,
+  })),
+});
+
+export const stockUseSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  type: z.string(),
+  houses: count,
+  items: count,
+  activeProtocols: count,
+});
+
+export const pharmacologyBiSchema = z.object({
+  stock: z.array(stockUseSchema),
+  publishedPeptides: count,
+  peptidesInStock: count,
+  reconstitutions: count,
+  activePeptideProtocols: count,
+  peptideDosesTaken: count,
+  peptideDosesPending: count,
+  peptideDosesRejected: count,
+});
+
+export const sportsBiSchema = z.object({
+  completedSessions: count,
+  routines: count,
+  programsStarted: count,
+  sets: count,
+  exercises: z.array(z.object({
+    name: z.string(),
+    sets: count,
+  })),
+});
+
+export const harmBiSchema = z.object({
+  stock: z.array(stockUseSchema),
+});
+
+export type NutritionBi = z.infer<typeof nutritionBiSchema>;
+export type PharmacologyBi = z.infer<typeof pharmacologyBiSchema>;
+export type SportsBi = z.infer<typeof sportsBiSchema>;
+export type HarmBi = z.infer<typeof harmBiSchema>;
+export type StockUse = z.infer<typeof stockUseSchema>;
 
 export type AdminAccount = z.infer<typeof adminAccountSchema>;
 export type AdminAccountSearch = z.infer<typeof adminAccountSearchSchema>;

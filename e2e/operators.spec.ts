@@ -107,7 +107,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   await reuse.close();
 
   // The super admin's list reloads in-app (a reload would end the in-memory session).
-  await menu.getByRole('link', { name: 'Painel' }).click();
+  await menu.locator('a[href="/painel"]').click();
   await menu.getByRole('link', { name: 'Operadores' }).click();
   await showOperator(page, email);
   await expect(row).toContainText('Ativo');

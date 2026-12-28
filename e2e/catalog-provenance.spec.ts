@@ -24,14 +24,28 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
-async function openProduct(page: Page, slug: string, name: string) {
-  await page.getByLabel('Buscar por nome ou slug').fill(slug);
+async function openFact(page: Page, field: string, label: string) {
+  await page.getByTestId(`provenance-fact-${field}`).click();
+  await expect(page.getByTestId('product-fact-panel').getByRole('heading')).toContainText(label);
+}
+
+async function openProduct(page: Page, slug: string, name: string, tab?: string) {
+  const search = page.getByLabel('Buscar neste catálogo');
+  const listTab = page.getByRole('tab', { name: 'Lista', exact: true });
+  if (!await search.isVisible() && await listTab.isVisible()) {
+    await listTab.click();
+  }
+  await expect(search).toBeVisible();
+  await search.fill(slug);
   await page.getByTestId('catalog-table').getByRole('link', { name, exact: true }).click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);
+  if (tab) {
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+  }
 }
 
 function uncertainPair(left: string, right: string) {
@@ -129,7 +143,7 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   if (row === undefined) {
     throw new Error('published product missing from catalog list');
   }
-  await openProduct(page, product.slug, product.name);
+  await openProduct(page, product.slug, product.name, 'Proveniência');
   await expect(page.getByTestId('product-provenance')).toBeVisible();
   // The same credential that can read this product must fail on every member record.
   const provenance = `${api}/v1/admin/catalog/products/${row.id}/provenance`;
@@ -188,8 +202,8 @@ test('FR-031 support can open a product without a provenance denial', async ({ p
   await page.getByLabel('Código').fill(totp(secret));
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
   await openProduct(page, product.slug, product.name);
   await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -217,36 +231,52 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
 
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await expect(page.getByTestId('catalog-open-issues')).toContainText(`Conflito em name · ${name}`);
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await expect(page.getByTestId('catalog-open-issues')).toContainText(name);
+  await expect(page.getByTestId('catalog-open-issues')).toContainText('Nome');
+  await expect(page.getByTestId('catalog-open-issues')).toContainText('em conflito');
   await openProduct(page, slug, name);
-  await expect(page.getByTestId('product-origin')).toContainText('import');
+  await expect(page.getByTestId('product-origin')).toContainText('cópia importada');
   await expect(page.getByTestId('product-origin')).toContainText(/importado em \d{2}\/\d{2}\/\d{4}/u);
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await openFact(page, 'name', 'Nome');
   const values = page.getByTestId('provenance-value');
-  await expect(values.filter({ hasText: 'name:' })).toHaveCount(2);
-  await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em name');
-  const original = values.filter({ hasText: `name: ${name}` });
-  const srcBName = values.filter({ hasText: 'name: Nome B' });
-  await expect(original).toContainText('snapshot importado · imported-snapshot ·');
-  await expect(srcBName).toContainText('snapshot importado · src-b ·');
+  await expect(values).toHaveCount(2);
+  await expect(page.getByTestId('provenance-open-issues')).toContainText('Dois valores gravados em Nome');
+  const original = values.filter({ hasText: name }).filter({ hasText: 'imported-snapshot' });
+  const srcBName = values.filter({ hasText: 'Nome B' }).filter({ hasText: 'src-b' });
+  await expect(original).toContainText('cópia importada · imported-snapshot ·');
+  await expect(srcBName).toContainText('cópia importada · src-b ·');
   await page.getByTestId('language-switch').click();
+  await page.getByRole('tab', { name: 'Identity', exact: true }).click();
   await expect(page.getByTestId('product-origin')).toContainText('imported on');
-  await expect(original).toContainText('imported snapshot · imported-snapshot ·');
-  await expect(srcBName).toContainText('imported snapshot · src-b ·');
+  await page.getByRole('tab', { name: 'Provenance', exact: true }).click();
+  await openFact(page, 'name', 'Name');
+  await expect(original).toContainText('imported copy · imported-snapshot ·');
+  await expect(srcBName).toContainText('imported copy · src-b ·');
   await page.getByTestId('language-switch').click();
-  await expect(srcBName).toContainText('snapshot importado · src-b ·');
+  await openFact(page, 'name', 'Nome');
+  await expect(srcBName).toContainText('cópia importada · src-b ·');
+  await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
   await page.getByLabel('Nome', { exact: true }).fill('Nome rascunho');
-  await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeDisabled();
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await openFact(page, 'name', 'Nome');
+  await expect(srcBName.getByRole('button', { name: 'Usar este valor' })).toBeDisabled();
+  await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
   await page.getByLabel('Nome', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);
   await expect(page.getByText('Tudo salvo.')).toBeVisible();
-  await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeEnabled();
-  await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await openFact(page, 'name', 'Nome');
+  await expect(srcBName.getByRole('button', { name: 'Usar este valor' })).toBeEnabled();
+  await srcBName.getByRole('button', { name: 'Usar este valor' }).click();
   await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(srcBName).toContainText('confirmado');
-  await expect(values.filter({ hasText: 'imported-snapshot' }).filter({ hasText: 'name:' }))
-    .toContainText('não escolhido');
-  await expect(page.getByRole('heading', { name: 'Nome B' })).toBeVisible();
+  await expect(values.filter({ hasText: 'imported-snapshot' }).filter({ hasText: 'Nome:' }))
+    .toContainText('outra fonte');
+  await expect(page.getByRole('heading', { name: 'Nome B', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
 });
 
@@ -271,22 +301,25 @@ test('AC-031.2 a later import writes new evidence and keeps the confirmed choice
 
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, name);
+  await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'name', 'Nome');
   const srcBName = page.getByTestId('provenance-value')
-    .filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
-  await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
+    .filter({ hasText: 'Nome: Nome B' }).filter({ hasText: 'src-b' });
+  await srcBName.getByRole('button', { name: 'Usar este valor' }).click();
   await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(srcBName).toContainText('confirmado');
 
   applySnapshot(draft('Nome C'), 'src-c');
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await openProduct(page, slug, 'Nome B');
-  await expect(page.getByTestId('provenance-value').filter({ hasText: `name: ${name}` })
-    .filter({ hasText: 'imported-snapshot' })).toContainText('não escolhido');
-  await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome B' })
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await openProduct(page, slug, 'Nome B', 'Proveniência');
+  await openFact(page, 'name', 'Nome');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: `Nome: ${name}` })
+    .filter({ hasText: 'imported-snapshot' })).toContainText('outra fonte');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: 'Nome: Nome B' })
     .filter({ hasText: 'src-b' })).toContainText('confirmado');
-  await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome C' })
-    .filter({ hasText: 'src-c' })).toContainText('não escolhido');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: 'Nome: Nome C' })
+    .filter({ hasText: 'src-c' })).toContainText('outra fonte');
+  await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
 });
 
@@ -307,10 +340,10 @@ test('AC-031.1 a missing imported field is listed as a gap', async ({ page }) =>
   });
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, name);
-  await expect(page.getByTestId('provenance-open-issues')).toContainText('Lacuna em halfLife');
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
-    .toContainText('Lacuna');
+  await openProduct(page, slug, name, 'Proveniência');
+  await expect(page.getByTestId('provenance-open-issues')).toContainText('Falta a meia-vida');
+  await openFact(page, 'halfLife', 'Meia-vida');
+  await expect(page.getByTestId('product-fact-panel')).toContainText('sem dado');
 });
 
 test('FR-031 the catalog lists an open identity pair and a distinct half-life is not a conflict', async ({ page }) => {
@@ -351,12 +384,13 @@ test('FR-031 the catalog lists an open identity pair and a distinct half-life is
   }]);
   const email = createOperator('catalog editor');
   await signIn(page, email);
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
   await expect(page.getByTestId('catalog-open-issues'))
     .toContainText(uncertainPair(slug, `other-${suffix}`));
-  await openProduct(page, slug, name);
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
-    .toContainText('Fatos distintos');
-  await expect(page.getByTestId('provenance-open-issues')).not.toContainText('Conflito em halfLife');
+  await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'halfLife', 'Meia-vida');
+  await expect(page.getByTestId('product-fact-panel')).toContainText('fatos distintos');
+  await expect(page.getByTestId('provenance-open-issues')).not.toContainText('Dois valores gravados em Meia-vida');
   await expect(page.getByTestId('product-provenance')).toContainText('CID 5994');
   await expect(page.getByTestId('product-provenance')).toContainText('Half-life study');
   await expect(page.getByTestId('product-provenance')).toContainText('Journal');
@@ -366,6 +400,7 @@ test('FR-031 the catalog lists an open identity pair and a distinct half-life is
     .toContainText(uncertainPair(slug, `other-${suffix}`));
 });
 
+// 009/AC-022.3: preserve this existing browser identity while proving the import-run tab.
 test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async ({ page }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
@@ -382,6 +417,7 @@ test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async
   });
   const email = createOperator('catalog editor');
   await signIn(page, email);
+  await page.getByRole('tab', { name: 'Importações', exact: true }).click();
   await expect(page.getByTestId('import-runs')).toContainText('Concluída');
   await expect(page.getByTestId('import-runs')).toContainText('1 criados');
 });
@@ -409,11 +445,13 @@ test('AC-031.1 a description conflict is listed in the catalog queue and on the 
   applySnapshot(draft('Descrição B.'), 'src-b');
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await expect(page.getByTestId('catalog-open-issues'))
-    .toContainText(`Conflito em description.pt · ${name}`);
-  await openProduct(page, slug, name);
-  await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em description.pt');
-  await expect(page.getByTestId('provenance-value').filter({ hasText: 'description.pt:' }))
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await expect(page.getByTestId('catalog-open-issues')).toContainText(name);
+  await expect(page.getByTestId('catalog-open-issues')).toContainText('Descrição em português');
+  await openProduct(page, slug, name, 'Proveniência');
+  await expect(page.getByTestId('provenance-open-issues')).toContainText('Dois valores gravados em Descrição em português');
+  await openFact(page, 'description.pt', 'Descrição em português');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: 'Descrição em português:' }))
     .toHaveCount(2);
 });
 
@@ -435,17 +473,19 @@ test('AC-031.1 a padded summary is the chosen working text', async ({ page }) =>
   });
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, name);
+  await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'summary.pt', 'Resumo em português');
   const summary = page.getByTestId('provenance-value')
-    .filter({ hasText: 'summary.pt: Resumo com espaço.' });
+    .filter({ hasText: 'Resumo em português: Resumo com espaço.' });
   await expect(summary).toHaveCount(1);
-  await expect(summary.locator('p').first()).toHaveText('summary.pt: Resumo com espaço.');
-  await expect(summary).toContainText('escolhido');
+  await expect(summary.locator('p').first()).toHaveText('Resumo em português: Resumo com espaço.');
+  await expect(summary).toContainText('em uso');
+  await openFact(page, 'halfLife', 'Meia-vida');
   const halfLife = page.getByTestId('provenance-value')
-    .filter({ hasText: 'halfLife: 4.5D' });
+    .filter({ hasText: 'Meia-vida: 4.5D' });
   await expect(halfLife).toHaveCount(1);
-  await expect(halfLife.locator('p').first()).toHaveText('halfLife: 4.5D');
-  await expect(halfLife).toContainText('escolhido');
+  await expect(halfLife.locator('p').first()).toHaveText('Meia-vida: 4.5D');
+  await expect(halfLife).toContainText('em uso');
 });
 
 test('FR-031 a reserved guide source key does not create a product', async ({ page }) => {
@@ -473,7 +513,7 @@ test('FR-031 a reserved guide source key does not create a product', async ({ pa
   }
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await page.getByLabel('Buscar por nome ou slug').fill(slug);
+  await page.getByLabel('Buscar neste catálogo').fill(slug);
   await expect(page.getByTestId('catalog-table').getByRole('link', { name: `Reserved ${suffix}` }))
     .toHaveCount(0);
 });
@@ -509,7 +549,8 @@ test('FR-031 an identity pair stays listed after the product slug changes', asyn
   await confirmOfficeWrite(page);
   await expect(page.getByText('Tudo salvo.')).toBeVisible();
   await expect(page.locator('input[name="slug"]')).toHaveValue(nextSlug);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
   await expect(page.getByTestId('catalog-open-issues'))
     .toContainText(uncertainPair(nextSlug, `other-${suffix}`));
   await expect(page.getByTestId('catalog-open-issues'))
@@ -554,11 +595,13 @@ test('AC-031.1 confirming an overlong stored summary is refused on the product s
   }
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, name);
+  await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'summary.pt', 'Resumo em português');
   const overlong = page.getByTestId('provenance-value').filter({ hasText: 'imported-guide' });
-  await overlong.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await overlong.getByRole('button', { name: 'Usar este valor' }).click();
   await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(page.getByRole('alert')).toContainText('Revise os campos destacados.');
+  await page.getByRole('tab', { name: 'Textos', exact: true }).click();
   await expect(page.getByLabel('Resumo (PT)')).toHaveValue('Resumo.');
 });
 
@@ -580,7 +623,7 @@ test('FR-006 unsaved guide text stays after the interface language changes', asy
   });
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, name);
+  await openProduct(page, slug, name, 'Guia');
   await page.getByTestId('guide-tab-risks').click();
   await page.getByLabel('Riscos (PT)').fill('Rascunho de idioma.');
   await expect(page.getByTestId('editor-state')).toContainText('Alterações não salvas.');
@@ -872,11 +915,10 @@ test('AC-031.1 a later omitted guide half-life keeps the distinct working value'
   });
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, name);
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
-    .toContainText('Fatos distintos');
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
-    .toContainText(combined);
+  await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'halfLife', 'Meia-vida');
+  await expect(page.getByTestId('product-fact-panel')).toContainText('fatos distintos');
+  await expect(page.getByTestId('product-fact-panel')).toContainText(combined);
   await page.goto(`${ptSite(origins.site, '/peptideos')}/${slug}`);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.locator('body')).toContainText(combined);
@@ -902,7 +944,7 @@ test('003/FR-006 a saved operator edit survives a new snapshot of that product',
   await confirmOfficeWrite(page);
   await expect(page.getByText('Tudo salvo.')).toBeVisible();
   applySnapshot({ ...draft, name: `Changed ${suffix}` });
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
   await openProduct(page, draft.slug, edited);
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(edited);
 });
@@ -1013,12 +1055,14 @@ test('003/AC-006.2 seed keeps its published half-life until an audited retry', a
   try {
     expect(await versions()).toEqual([]);
     await checkPublic(seed.halfLife);
+    await page.getByRole('tab', { name: 'Frasco, reconstituição e dose', exact: true }).click();
     await page.getByLabel('Meia-vida').fill('8 horas');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await confirmOfficeWrite(page);
     await expect(page.getByText('Tudo salvo.')).toBeVisible();
-    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await page.getByRole('link', { name: 'Peptídeos' }).first().click();
     await openProduct(page, seed.slug, seed.name);
+    await page.getByRole('tab', { name: 'Frasco, reconstituição e dose', exact: true }).click();
     await expect(page.getByLabel('Meia-vida')).toHaveValue('8 horas');
     await checkPublic(seed.halfLife);
 
@@ -1038,8 +1082,9 @@ test('003/AC-006.2 seed keeps its published half-life until an audited retry', a
     expect(await versions()).toEqual([]);
     expect(await changes()).toEqual([]);
     await checkPublic(seed.halfLife);
-    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await page.getByRole('link', { name: 'Peptídeos' }).first().click();
     await openProduct(page, seed.slug, seed.name);
+    await page.getByRole('tab', { name: 'Frasco, reconstituição e dose', exact: true }).click();
     await expect(page.getByLabel('Meia-vida')).toHaveValue('8 horas');
     expect((await publish()).ok()).toBe(true);
     await waitForFirstPublication(page, request);
@@ -1126,6 +1171,7 @@ test('003/AC-006.2 clearing an imported half-life removes the old chart only aft
     await checkPublic('4 horas');
     await signIn(page, createOperator('catalog editor'));
     await openProduct(page, slug, name);
+    await page.getByRole('tab', { name: 'Frasco, reconstituição e dose', exact: true }).click();
     await page.getByLabel('Meia-vida').clear();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await confirmOfficeWrite(page);
