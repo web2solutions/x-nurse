@@ -88,3 +88,19 @@ approved native filters. Update the stopped-program browser interaction to the
 actual opening while retaining filtering, table, reload, history and zero missing
 file assertions. The generated reading and its atlas credits are part of that
 proof.
+
+Integration with the operator renewal cookie requires the explicit test sign-in
+helper to begin without a previous fixture's cookies. An API setup call made
+through page.request shares that browser context and can leave a valid renewal
+cookie; visiting /entrar then correctly restores that session. Clear cookies
+only when the helper explicitly enters another operator's credentials, preserving
+the real renewal implementation and its dedicated acceptance tests. The initial
+integration failure is retained as a timeout waiting for E-mail on the already
+authenticated dashboard; rerun the unchanged cache acceptance after this fixture
+correction.
+
+The same integration also updates the category-creation fixture to the current
+real category dialog (Nova categoria, Portuguese/English names, identifier and
+Salvar categoria). The interrupted old helper was waiting for the removed
+Nome da categoria (PT) field. Wait for the actual saved-category notice before
+opening the peptide form; retain the real category write and publication flow.

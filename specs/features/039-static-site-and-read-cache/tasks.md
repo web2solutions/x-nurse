@@ -56,3 +56,13 @@ languages, republication and archive cleanup. An actual nginx configuration
 smoke served both language files as application/json with no-store and noindex,
 returned 404 for a missing file without an upstream, and passed nginx -t. These
 are local proofs; same-SHA CI remains required.
+
+- [x] XNU-522 integration with PR 350: make explicit operator sign-in fixture
+  independent of a renewal cookie left by page.request setup; retain the actual
+  renewal acceptance and rerun all five production cache cases.
+
+After these fixture corrections, all five combined production site-cache cases
+passed (1.4m), including the stopped-program PT/EN JSON proof, cache permissions,
+the missed-write time bound and two instances with OwnSite from PR 359. Runtime
+renewal and every existing acceptance assertion remain unchanged. This is local
+proof; the final PR 350 correction and provider gate are still pending.
