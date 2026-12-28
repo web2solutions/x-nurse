@@ -9,6 +9,7 @@
     "apps/site",
     "apps/web",
     "apps/backoffice-web",
+    "apps/lake-console",
     "infra/**",
     "**/*.test.ts",
     "tools/affected/**",

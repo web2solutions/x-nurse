@@ -12,13 +12,20 @@ export function readRoute(): Route {
   const path = window.location.pathname;
   const locator = searchParam('locator');
   if (path === '/findings' || path === '/findings/alimentos') {
+    if (locator === undefined) {
+      return { name: 'findings', work: 'foods' };
+    }
     return { name: 'findings', work: 'foods', locator };
   }
   if (path.startsWith('/findings/alimentos/')) {
+    const sourceKey = decodeURIComponent(path.slice('/findings/alimentos/'.length));
+    if (locator === undefined) {
+      return { name: 'findings', work: 'foods', sourceKey };
+    }
     return {
       name: 'findings',
       work: 'foods',
-      sourceKey: decodeURIComponent(path.slice('/findings/alimentos/'.length)),
+      sourceKey,
       locator,
     };
   }
