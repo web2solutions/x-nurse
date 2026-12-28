@@ -6,7 +6,7 @@ import OperatorPermission from './coach-scope';
 export type SitePagesOutcome =
   | { status: 'ok' }
   | { status: 'not_found' }
-  | { status: 'conflict'; code: 'running' | 'pages_off' | 'page_failed' | 'site_unavailable' };
+  | { status: 'conflict'; code: 'running' | 'pages_off' | 'page_failed' | 'site_unavailable' | 'cache_unavailable' };
 
 /** The generator of the public pages, which lives in the site. */
 export interface SitePagesGenerator<State> {
@@ -56,8 +56,12 @@ export default class SitePagesDesk<State> {
     target: string,
   ): Promise<SitePagesOutcome | { status: 'denied' }> {
     if (!await this.#allowed(operator, `site-pages:${target}`)) return { status: 'denied' };
-    // A cache that does not answer is not used either, so the run goes on.
-    await this.#clearCache().catch(() => {});
+    try {
+      await this.#clearCache();
+    } catch {
+      // The cache may answer the site again a moment later, with what it kept: no old page is made.
+      return { status: 'conflict', code: 'cache_unavailable' };
+    }
     try {
       return await this.#generator.generate(target);
     } catch {

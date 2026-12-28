@@ -86,8 +86,9 @@ export default class ReadCache {
     this.#loading.set(key, loading);
     try {
       const { text, keep } = await loading;
-      // Not awaited: the visitor does not wait for the store to keep the answer.
-      if (keep) this.#attempt(() => this.#store.set(key, text, seconds)).catch(() => {});
+      // Not awaited: the visitor does not wait for the store to keep the answer. A large answer may
+      // take longer than a read, and that says nothing about the store, so the reads go on.
+      if (keep) this.#store.set(key, text, seconds).catch(() => {});
       return text;
     } finally {
       this.#loading.delete(key);

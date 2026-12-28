@@ -6,7 +6,7 @@ import {
 } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import PageStore from './page-store';
 import { countReadFailure } from './read-failures';
 import StaticPages, { type PageAddress } from './static-pages';
@@ -129,6 +129,10 @@ describe('PageStore (039/FR-001)', () => {
     await store.write('/a/b', Buffer.from('text'));
     expect((await stat(target)).mtimeMs).toBe(mtimeMs);
     expect((await readdir(path.join(folder, 'a'))).sort()).toEqual(['b.html', 'b.html.gz']);
+    // A process that ended between the two files left another page in the compressed one.
+    await writeFile(`${target}.gz`, gzipSync('former'));
+    await store.write('/a/b', Buffer.from('text'));
+    expect(gunzipSync(await readFile(`${target}.gz`)).toString()).toBe('text');
     await store.remove('/a/b');
     expect(await store.addresses()).toEqual([]);
     await store.remove('/..');
@@ -227,6 +231,59 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
     expect(await file('peptideos/tb-500.html')).toBe('tb one');
     expect(await file('index.html')).toBe('home');
+  });
+
+  it('AC-004.1 — a failed read of one page is not the failure of the page beside it', async () => {
+    const pages = await started({ workers: 2 });
+    site.put('/peptideos/bpc-157', 'bpc two');
+    site.put('/peptideos/tb-500', 'tb two');
+    // Both pages are asked at once, and the read of only one of them fails while they are.
+    site.during = async (address) => {
+      if (address === '/peptideos/bpc-157') countReadFailure();
+      await Bun.sleep(5);
+    };
+    await expect(pages.changed(['catalog'])).rejects.toThrow('1 pages failed');
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
+    expect(await file('peptideos/tb-500.html')).toBe('tb two');
+    expect(pages.state().failures.map(({ path: failed }) => failed)).toEqual(['/peptideos/bpc-157']);
+  });
+
+  it('AC-004.2 — a page that moved for good leaves, and any other redirect keeps the file', async () => {
+    const pages = await started();
+    const page = site.pages.get('/peptideos/bpc-157')!;
+    page.status = 307;
+    expect(await pages.one('/peptideos/bpc-157')).toBe('the page answered 307');
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
+    page.status = 308;
+    expect(await pages.one('/peptideos/bpc-157')).toBeNull();
+    expect(await file('peptideos/bpc-157.html')).toBeNull();
+  });
+
+  it('FR-002 — a daily run that does not begin is among the failures, until one does', async () => {
+    let now = new Date('2026-12-28T00:00:00Z');
+    const pages = await started({ retryMs: 5, clock: { now: () => now } });
+    site.listStatus = 503;
+    now = new Date('2026-12-29T00:00:01Z');
+    await Bun.sleep(30);
+    expect(pages.state().failures).toEqual([{
+      path: '/sitemap.xml', reason: 'the run did not begin: the list of pages answered 503',
+    }]);
+    site.listStatus = 200;
+    await Bun.sleep(30);
+    await idle(pages);
+    expect(pages.state().failures).toEqual([]);
+    expect(pages.state().lastFullAt).toBe(now.toISOString());
+  });
+
+  it('035/NFR-002 — does not say that a run began when the disk did not keep it', async () => {
+    const store = new PageStore(folder);
+    const pages = await started({ store });
+    const save = store.save.bind(store);
+    store.save = async (name, value) => {
+      if (name === 'state') throw new Error('no space left');
+      await save(name, value);
+    };
+    await expect(pages.all()).rejects.toThrow('no space left');
   });
 
   it('removes nothing when the list of pages cannot be read', async () => {

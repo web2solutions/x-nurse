@@ -7,7 +7,13 @@ import { catalog } from '../../../lib/catalog';
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = await catalog.publicProduct(slug).catch(() => null);
+  let product;
+  try {
+    product = await catalog.publicProduct(slug);
+  } catch {
+    // An item that is not published gives null. A read that failed keeps the file (039/FR-004).
+    return new Response(null, { status: 503 });
+  }
   const structure = product ? new GuideModel(product.guide).scalar('moleculeStructure') : '';
   if (!structure) return new Response(null, { status: 404 });
   return new Response(structure, {

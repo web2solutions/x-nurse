@@ -1,8 +1,8 @@
 import {
-  access, chmod, mkdir, readdir, readFile, rename, rm, writeFile,
+  chmod, mkdir, readdir, readFile, rename, rm, writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 const asIs = /\.(?:json|xml|txt)$/u;
 
@@ -51,7 +51,8 @@ export default class PageStore {
     if (file === null) throw new Error('the address cannot be a file');
     const target = path.join(this.#root, file);
     const former = await readFile(target).catch(() => null);
-    if (former?.equals(content) && await PageStore.#exists(`${target}.gz`)) return;
+    // A process that ended between the two files left them apart, so both are compared.
+    if (former?.equals(content) && await PageStore.#unpacks(`${target}.gz`, content)) return;
     await this.#folder(path.dirname(target));
     await PageStore.#put(`${target}.gz`, gzipSync(content, { level: 6 }));
     await PageStore.#put(target, content);
@@ -98,8 +99,8 @@ export default class PageStore {
     )));
   }
 
-  static async #exists(file: string): Promise<boolean> {
-    return access(file).then(() => true, () => false);
+  static async #unpacks(file: string, content: Buffer): Promise<boolean> {
+    return readFile(file).then((packed) => gunzipSync(packed).equals(content)).catch(() => false);
   }
 
   static async #put(target: string, content: Buffer): Promise<void> {

@@ -94,6 +94,16 @@ describe('http site caller', () => {
     expect(bodies).toEqual(['{"tags":["catalog","training"]}', '{"generate":"/peptideos"}']);
   });
 
+  it('039/FR-004 makes no page while an instance still keeps the old reads', async () => {
+    const bodies: string[] = [];
+    const caller = new HttpSiteCaller(async (_url, init) => {
+      bodies.push(String(init.body));
+      return new Response(null, { status: 500 });
+    }, ['http://site.test'], secrets, 10_000, ['catalog']);
+    expect(await caller.generate('all')).toEqual({ status: 'conflict', code: 'site_unavailable' });
+    expect(bodies).toEqual(['{"tags":["catalog"]}']);
+  });
+
   it('refuses to exist without an address, which would confirm a refresh nobody received', () => {
     expect(() => new HttpSiteCaller(async () => new Response(null), [], secrets))
       .toThrow('at least one site address');

@@ -26,7 +26,7 @@ function failureText(failure: unknown, t: Translate): string {
     pages_off: t('Aqui o site monta cada página na hora, então não há o que gerar.', 'Here the site makes each page on request, so there is nothing to generate.'),
     page_failed: t('A página não pôde ser gerada, e a anterior continua no ar. O motivo está nas falhas.', 'The page could not be made, and the former one is still public. The reason is among the failures.'),
     site_unavailable: t('O site não respondeu. As páginas no ar continuam. Tente de novo.', 'The site did not answer. The public pages stay. Try again.'),
-    cache_unavailable: t('O cache não respondeu. Enquanto isso, as leituras vêm do banco.', 'The cache did not answer. Meanwhile, the reads come from the database.'),
+    cache_unavailable: t('O cache não respondeu, e nada foi feito. Enquanto isso, as leituras vêm do banco. Tente de novo.', 'The cache did not answer, and nothing was done. Meanwhile, the reads come from the database. Try again.'),
     role_denied: t('Só o super admin e o editor de catálogo geram o site.', 'Only the super admin and the catalog editor generate the site.'),
     session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
   };

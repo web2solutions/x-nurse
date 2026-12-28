@@ -72,6 +72,22 @@ describe('039/FR-001 the pages of the site, from the live API to the files', () 
     }
   }, 60_000);
 
+  test('FR-004 — a structure whose read fails is not an item without one', async () => {
+    const { GET: molecule } = await import('./app/molecula/[slug]/route');
+    const ask = (slug: string) => molecule(new Request(api.origin), {
+      params: Promise.resolve({ slug }),
+    });
+    const found = await ask('bpc-157');
+    expect(found.headers.get('cache-control')).toBe('no-cache');
+    expect((await ask('not-published')).status).toBe(404);
+    const read = spyOn(catalog, 'publicProduct').mockRejectedValueOnce(new Error('no answer'));
+    try {
+      expect((await ask('bpc-157')).status).toBe(503);
+    } finally {
+      read.mockRestore();
+    }
+  }, 60_000);
+
   test('FR-005 — gives the search one index of every published item', async () => {
     const answer = await searchIndex();
     // Outside a request there is no language, so the index is the English one.

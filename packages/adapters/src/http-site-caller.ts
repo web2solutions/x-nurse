@@ -81,7 +81,8 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
   /** Makes `all` pages, or one (039/FR-003). */
   async generate(target: string): Promise<SitePagesOutcome> {
     // The operator asks because something is old, so no read that was kept answers now.
-    await this.#forget(this.#groups);
+    const failures = await this.#forget(this.#groups);
+    if (failures.length > 0) return { status: 'conflict', code: 'site_unavailable' };
     const answer = await this.#send(this.#origins[0]!, { generate: target }, 60_000);
     if (answer.status === 202 || answer.status === 204) return { status: 'ok' };
     if (answer.status === 404) return { status: 'not_found' };

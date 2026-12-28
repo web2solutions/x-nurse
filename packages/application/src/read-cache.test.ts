@@ -129,6 +129,19 @@ describe('ReadCache (039/FR-006 to FR-008, T-001)', () => {
     expect(await cache.read(['catalog'], '/a', kept('four'))).toBe('three');
   });
 
+  it('AC-006.1 — a large answer that is slow to keep does not stop the next reads', async () => {
+    const store = new MemoryStore();
+    const cache = new ReadCache(store, { seconds: 300, waitMs: 5 });
+    const keep = store.set.bind(store);
+    store.set = async (key, value, seconds) => {
+      await Bun.sleep(20);
+      await keep(key, value, seconds);
+    };
+    await cache.read(['catalog'], '/large', kept('one'));
+    await Bun.sleep(40);
+    expect(await cache.read(['catalog'], '/large', kept('two'))).toBe('one');
+  });
+
   it('NFR-003 — waits at most 50 ms for a store that does not answer', async () => {
     const store = new MemoryStore();
     store.silent = true;

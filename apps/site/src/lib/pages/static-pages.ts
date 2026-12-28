@@ -98,6 +98,11 @@ export default class StaticPages {
 
   readonly #making = new Map<string, Promise<void>>();
 
+  /** The pages being asked beside others, and the end of the last one that is asked alone. */
+  readonly #together = new Set<Promise<string | null>>();
+
+  #alone: Promise<void> = Promise.resolve();
+
   /** Who waits for a page, by its path. */
   readonly #waiting = new Map<string, Waiter[]>();
 
@@ -152,7 +157,13 @@ export default class StaticPages {
     state?.failures.forEach(({ path, reason }) => this.#failures.set(path, reason));
     if (list) this.#learn(list);
     (await this.#store.addresses()).filter(isComparison).forEach((path) => this.#kept.add(path));
-    const tick = () => { this.#tick().catch(() => {}); };
+    const tick = () => {
+      // The list of the pages itself failed. The next turn tries again, and the reason is shown.
+      this.#tick().catch((error: unknown) => {
+        this.#failures.set('/sitemap.xml', `the run did not begin: ${textOf(error).slice(0, 170)}`);
+        this.#save(true).catch(() => {});
+      });
+    };
     this.#timer = setInterval(tick, this.#retryMs);
     this.#timer.unref?.();
     await this.#tick();
@@ -346,13 +357,35 @@ export default class StaticPages {
     // The ones who came after this page began wait for the next one.
     const waiting = this.#waiting.get(path) ?? [];
     this.#waiting.delete(path);
-    // A dropped connection is not worth a failure: the second try answers for the page.
-    let reason = await this.#write(path);
-    if (reason !== null) reason = await this.#write(path);
+    // A dropped connection is not worth a failure: the second try answers for the page. It is made
+    // alone, because the count of failed reads belongs to the process, and not to one page.
+    let reason = await this.#beside(path);
+    if (reason !== null) reason = await this.#apart(path);
     if (reason === null) this.#failures.delete(path);
     else this.#failures.set(path, reason);
     if (this.#run) this.#run.done += 1;
     waiting.forEach((resolve) => resolve(reason));
+  }
+
+  async #beside(path: string): Promise<string | null> {
+    let last;
+    do {
+      last = this.#alone;
+      // eslint-disable-next-line no-await-in-loop
+      await last;
+    } while (last !== this.#alone);
+    const writing = this.#write(path);
+    this.#together.add(writing);
+    return writing.finally(() => this.#together.delete(writing));
+  }
+
+  async #apart(path: string): Promise<string | null> {
+    const former = this.#alone;
+    let end = () => {};
+    this.#alone = new Promise((resolve) => { end = resolve; });
+    await former;
+    await Promise.all(this.#together);
+    return this.#write(path).finally(end);
   }
 
   /** Null when the file is right, or the reason why the former one stayed. */
@@ -362,7 +395,8 @@ export default class StaticPages {
       const answer = await this.#ask(path);
       const content = Buffer.from(await answer.arrayBuffer());
       if (readFailures() !== before) return 'a read of the API failed';
-      if (answer.status === 404 || (answer.status >= 300 && answer.status < 400)) {
+      // Unpublished, or moved for good. Any other redirect says nothing about the content.
+      if ([404, 410, 301, 308].includes(answer.status)) {
         this.#kept.delete(path);
         await this.#store.remove(path);
         return null;
@@ -395,14 +429,16 @@ export default class StaticPages {
     this.#save(true).catch(() => {});
   }
 
-  /** The state on disk is for the readers outside this process; twice a second is enough. */
+  /**
+   * The state on disk is for the readers outside this process; twice a second is enough. It throws
+   * when the disk refuses it: whoever promises that a run is on disk must know.
+   */
   #save(atOnce: boolean): Promise<void> {
     const now = this.#clock.now().getTime();
     if (!atOnce && now - this.#savedAt < 500) return this.#saving;
     this.#savedAt = now;
-    this.#saving = this.#saving
-      .then(() => this.#store.save('state', this.state()))
-      .catch(() => {});
-    return this.#saving;
+    const saved = this.#saving.then(() => this.#store.save('state', this.state()));
+    this.#saving = saved.catch(() => {});
+    return saved;
   }
 }
