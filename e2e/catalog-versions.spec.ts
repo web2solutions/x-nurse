@@ -334,9 +334,26 @@ test('003/FR-009, 009/FR-019 restored preparation becomes the next saved baselin
   await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo para restaurar.');
   await page.getByLabel('Resumo (EN)').fill('Summary to restore.');
-  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
-  await confirmOfficeWrite(page);
-  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  let releaseInitialRead = () => {};
+  const initialRead = new Promise<void>((resolve) => { releaseInitialRead = resolve; });
+  await page.route('**/v1/admin/catalog/products/*', async (route) => {
+    if (route.request().method() === 'GET') await initialRead;
+    await route.continue();
+  });
+  try {
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await expect(page).toHaveURL(/\/catalogo\/[0-9a-f-]+$/u);
+    await expect(page.getByTestId('panel-skeleton').filter({ hasText: 'Carregando a ficha' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    releaseInitialRead();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`E2E Peptide ${suffix}`);
+    await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+    await expect.poll(() => page.evaluate(() => window.history.state?.usr ?? null)).toBeNull();
+  } finally {
+    releaseInitialRead();
+  }
   const fixture = await db();
   let originalGuide: unknown;
   try {
@@ -368,6 +385,7 @@ test('003/FR-009, 009/FR-019 restored preparation becomes the next saved baselin
   }
   await page.reload();
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`E2E Peptide ${suffix}`);
+  await expect(page.getByRole('status')).toHaveCount(0);
   await publish(page, request, 1);
   await openSheetTab(page, 'Frasco, reconstituição e dose');
   await fillPreparation(page, '4', '20');

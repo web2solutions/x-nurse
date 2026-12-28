@@ -258,6 +258,9 @@ function ProductEditor() {
   const presetType = productTypes.find((type) => type === search.get('tipo')) ?? '';
   const go = useNavigate();
   const location = useLocation();
+  const navigationState: unknown = location.state;
+  const savedReceipt = typeof navigationState === 'object' && navigationState !== null
+    && Reflect.get(navigationState, 'savedProductId') === id;
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
@@ -471,6 +474,13 @@ function ProductEditor() {
     hydrateGuide(product);
   }, [product]);
 
+  // Only the success receipt crosses a create redirect; the record still comes from the API.
+  useEffect(() => {
+    if (!savedReceipt || !product) return;
+    setMessage({ tone: 'success', text: t('Rascunho salvo.', 'Draft saved.') });
+    go(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
+  }, [savedReceipt, product?.id, go, location.pathname, location.search, location.hash, t]);
+
   // Unsaved edits block in-app navigation and warn on tab close or reload.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => (
     dirtyRef.current && currentLocation.pathname !== nextLocation.pathname
@@ -579,7 +589,7 @@ function ProductEditor() {
         setMessage({ tone: 'success', text: typeof done === 'function' ? done(saved) : done });
       }
       if (creating) {
-        go(`/catalogo/${saved.id}`, { replace: true });
+        go(`/catalogo/${saved.id}`, { replace: true, state: { savedProductId: saved.id } });
       }
     } catch (failure) {
       if (!activeEditor.current) return;
