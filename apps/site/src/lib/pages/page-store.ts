@@ -54,8 +54,11 @@ export default class PageStore {
     // A process that ended between the two files left them apart, so both are compared.
     if (former?.equals(content) && await PageStore.#unpacks(`${target}.gz`, content)) return;
     await this.#folder(path.dirname(target));
-    await PageStore.#put(`${target}.gz`, gzipSync(content, { level: 6 }));
-    await PageStore.#put(target, content);
+    // Both are ready before either moves: only two renames stand between the old page and the new.
+    const packed = await PageStore.#beside(`${target}.gz`, gzipSync(content, { level: 6 }));
+    const plain = await PageStore.#beside(target, content);
+    await rename(packed, `${target}.gz`);
+    await rename(plain, target);
   }
 
   async remove(address: string): Promise<void> {
@@ -104,10 +107,15 @@ export default class PageStore {
   }
 
   static async #put(target: string, content: Buffer): Promise<void> {
+    await rename(await PageStore.#beside(target, content), target);
+  }
+
+  /** Writes the content beside its place, and gives the name it has there. */
+  static async #beside(target: string, content: Buffer): Promise<string> {
     // One process writes, and one page at a time for each address, so the name is free.
     const beside = path.join(path.dirname(target), `.${path.basename(target)}.new`);
     await writeFile(beside, content);
     await chmod(beside, 0o644);
-    await rename(beside, target);
+    return beside;
   }
 }

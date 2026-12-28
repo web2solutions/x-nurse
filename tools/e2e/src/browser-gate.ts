@@ -10,6 +10,9 @@ type Summary = { cases: number; retries: number; skipped: number };
 const isolated = ['site-cache', 'guide-seed', 'empty-catalog', 'catalog-ac', 'development'];
 const main = ['main-0', 'main-1', 'main-2', 'main-3'];
 const legal = 'e2e/legal-acceptance.spec.ts';
+// It only takes pictures for a review, by hand, and playwright.config.ts leaves it out of every
+// lane. It is the one spec file without a lane: any other one still fails the comparison below.
+const proofCapture = 'e2e/clinic-proof-capture.spec.ts';
 // XNU-135 is the only local proof without a shared database on CircleCI.
 const localOnly = 'ef6db21e76dabf1be598-04386cbe16c2b43ffab0';
 const filePattern = /^e2e\/(?:[\w-]+\/)?[\w.-]+\.spec\.ts$/u;
@@ -166,7 +169,8 @@ export default class BrowserGate {
     });
     const found = new Set(expected.values());
     const all = readdirSync(path.join(this.root, 'e2e'), { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.spec.ts')).map((file) => `e2e/${file}`);
+      .filter((file) => file.endsWith('.spec.ts')).map((file) => `e2e/${file}`)
+      .filter((file) => file !== proofCapture);
     if (all.length !== found.size || all.some((file) => !found.has(file))) {
       throw new Error('Browser discovery and on-disk spec files differ.');
     }

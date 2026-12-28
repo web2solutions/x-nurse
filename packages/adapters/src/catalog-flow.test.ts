@@ -141,6 +141,11 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     if (created.status !== 'ok') throw new Error('expected a product');
     await catalog.publish(editor, created.value.id);
     await database.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
+    // Without a guide, and without a mechanism of the operator, there is nothing to search in.
+    const bare = (await store.publicView().publishedProducts())[0];
+    expect(bare).toHaveProperty('slug', 'guide-read');
+    expect(bare).not.toHaveProperty('hasGuide');
+    expect(bare).not.toHaveProperty('searchIndex');
     const guide = {
       scalars: { molarMass: 0, synonyms: 'Alias', aminoAcidSequence: 'Trp-Ala' },
       texts: { mechanism: { pt: null, en: 'Acts on receptors.' } },

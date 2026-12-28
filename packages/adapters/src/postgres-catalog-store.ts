@@ -93,8 +93,10 @@ const operatorMechanismEn = `(SELECT body FROM product_texts WHERE product_texts
     AND kind = 'mechanism' AND language = 'en' LIMIT 1)`;
 // Each `->` on a stored guide opens the whole document again, so a row opens it once. Reading it
 // sixteen times took a second for the list of the site. `OFFSET 0` stops the planner undoing it.
+// A product without a guide gets the JSON value `null` from the object, so NULLIF makes it NULL.
 const sheetJoin = `CROSS JOIN LATERAL (
-  SELECT jsonb_build_object('guide', products.guide)->'guide' AS guide OFFSET 0) sheet`;
+  SELECT NULLIF(jsonb_build_object('guide', products.guide)->'guide', 'null'::jsonb) AS guide
+  OFFSET 0) sheet`;
 const searchIndexColumn = `CASE WHEN sheet.guide IS NULL AND NOT EXISTS
     (SELECT 1 FROM product_texts WHERE product_texts.product_id = products.id AND kind = 'mechanism')
     THEN NULL ELSE jsonb_build_object(
