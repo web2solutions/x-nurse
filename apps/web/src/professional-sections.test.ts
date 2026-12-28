@@ -346,7 +346,7 @@ const meOf = (status: ProfessionalMe['status'], extra: Partial<ProfessionalMe> =
 });
 
 describe('033 professional registration request', () => {
-  test('033/AC-009.1 shows every status and maps request failures', async () => {
+  test('032/FR-001 shows every registration status and maps request failures', async () => {
     FrontEndCoverage.ensureDom();
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
     const { default: FormatLocale } = await import('./format');

@@ -17,6 +17,10 @@ const SEGMENTS: Record<string, string> = {
   privacidade: 'privacy',
   stacks: 'stacks',
   'em-breve': 'coming-soon',
+  reconstituicao: 'reconstitution',
+  comparar: 'compare',
+  protocolo: 'protocol',
+  agenda: 'calendar',
   molecula: 'molecule',
   sarms: 'sarms',
 };

@@ -47,9 +47,9 @@ const done: ApiResponse = { status: 204, body: null };
 const accepted: ApiResponse = { status: 202, body: { status: 'link_sent' } };
 
 /**
- * The professional account (021/FR-020, FR-021, FR-023, FR-024, FR-028). It has its own session,
- * so a customer token opens nothing here and a professional token opens nothing elsewhere. There
- * writes granted nutrition sections under the same grant gate as reads (033/FR-009).
+ * The professional registration on the customer session (021/FR-020, FR-021, FR-023, FR-024,
+ * FR-028). Approved professionals write granted nutrition sections under the same grant gate
+ * as reads (033/FR-009).
  */
 export default class ProfessionalController {
   readonly #deps: ProfessionalControllerDeps;

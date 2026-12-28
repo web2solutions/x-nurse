@@ -39,6 +39,7 @@ test('the compare tray collects published products and opens the side-by-side pa
   }
 });
 
+// 032/AC-006.1: preserve the required baseline title while strengthening guide metadata proof.
 test('guide pages and the glossary replace their coming-soon links', async ({ page, request }) => {
   test.setTimeout(90_000);
   // XNU-154: the glossary reads the editorial API. The guide address follows the published
@@ -46,7 +47,17 @@ test('guide pages and the glossary replace their coming-soon links', async ({ pa
   await page.goto(ptSite(site, '/'));
   const footer = page.locator('footer');
   await expect(footer.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', ptPublicPath('/glossario'));
-  await page.goto(`${ptSite(site, '/guia')}/reconstituicao`);
+  const readGuide = async (locale: 'en' | 'pt') => {
+    const path = `/${locale}/guide/reconstitution`;
+    const response = await page.goto(`${site}${path}`);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${path}$`, 'u'));
+    const other = locale === 'en' ? 'pt' : 'en';
+    await expect(page.locator(`link[rel="alternate"][hreflang="${other}"]`))
+      .toHaveAttribute('href', new RegExp(`/${other}/guide/reconstitution$`, 'u'));
+  };
+  await readGuide('en');
+  await readGuide('pt');
   await page.getByRole('button', { name: 'Iniciar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
   await page.goto(`${ptSite(site, '/glossario')}`);

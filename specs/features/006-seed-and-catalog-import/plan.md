@@ -1,9 +1,34 @@
 # Plan 006: Seed and catalog import
 
-- **Spec:** [spec.md](spec.md) (Approved)
+- **Spec:** [spec.md](spec.md) (Implementing; approved on 2026-12-06)
 - **Status:** Approved
 - **Author:** Claude for Eduardo Almeida
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-28 (XNU-231 evidence reconciliation)
+
+## Current implementation boundary
+
+This remains the approved design, not a claim that every component below exists.
+The current command is `bun run seed`, using the pinned Bun runtime of spec 010;
+the `pnpm` and Node 22 examples below describe the original 2026-12-06 plan and
+are not current setup commands. Use the root scripts and `.bun-version` for execution.
+
+The approved 006/FR-021 and 006/FR-022 amendment permits the compound and food files;
+006/FR-024 adds the SARM, supply and stack files. The compound and food stages commit
+separately and recover by an idempotent re-run under 006/FR-021. That exception does
+not prove whole-run atomicity for every other step or retire the remaining source,
+image, checklist, force, password and preflight requirements. Their concrete closing
+work and evidence remain in tasks.md under XNU-231.
+
+The original production refusal is subject to the later explicit own-server demo
+exception in 006/FR-023 and 035/FR-004. Production without `DEMO_PASSWORD` omits
+demo accounts; that separate server password must never be the fixed local password.
+No production invocation or runtime change is part of this documentation audit.
+
+The current glossary CLI imports Portuguese definitions and leaves English names
+empty. It is partial evidence for glossary persistence, not the complete bilingual
+vocabulary seeder of 006/FR-019. The current import-run test proves status/counts and
+an audit record; equal start/end timestamps do not measure elapsed duration. Keep
+006/T-019, 006/T-020 and 006/T-025–T-027 open until their stated verification passes.
 
 This plan describes how the approved seed and catalog import spec is built. It adds no behavior the spec does not ask for. Code follows decision 0005: object-oriented classes outside React, SOLID, interfaces only at hexagonal ports, OWASP ASVS level 2.
 
