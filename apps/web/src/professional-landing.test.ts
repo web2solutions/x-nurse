@@ -15,7 +15,7 @@ const me = (status: ProfessionalMe['status']): ProfessionalMe => ({
 });
 
 describe('033 professional landing after a customer sign-in', () => {
-  test('033/AC-009.1 opens the dashboard only when the registration is approved', async () => {
+  test('021/FR-021 opens the dashboard only when the registration is approved', async () => {
     const original = api.professionalMe.bind(api);
     try {
       api.professionalMe = async () => me('approved');

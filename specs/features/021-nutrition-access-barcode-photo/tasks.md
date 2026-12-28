@@ -15,7 +15,7 @@
 | T-007 | Migration, store, contract, and routes of the meal photo | FR-013, FR-015 | T-006 | `postgres-meal-photo-store.test.ts`, `nutrition-routes.test.ts` |
 | T-008 | Notice, photo, and review in the logger | FR-010–FR-016, NFR-003 | T-007 | `e2e/nutrition-meal-photo.spec.ts` |
 | T-009 | Migration with the role, the grants, and the history | FR-022–FR-026, NFR-001 | T-008 | `postgres-granted-reading-store.test.ts` |
-| T-010 | Account, password link, second factor, and check by the operator | FR-020, FR-021 | T-009 | `professional-routes.test.ts` |
+| T-010 | Customer session, registration, and check by the operator | FR-020, FR-021 | T-009 | `professional-routes.test.ts` |
 | T-011 | Grants of the member and reads of the professional, with export and deletion | FR-022–FR-027, NFR-004 | T-009 | `postgres-granted-reading-store.test.ts`, `professional-routes.test.ts` |
 | T-012 | Page Acesso profissional of the member | FR-022, FR-023, FR-025, FR-026 | T-011 | `e2e/nutrition-professional.spec.ts` |
 | T-013 | Professional area | FR-020, FR-023, FR-024, FR-028, NFR-003 | T-010, T-011 | `e2e/nutrition-professional.spec.ts` |
@@ -23,9 +23,11 @@
 | T-015 | Claude reader, free reader, and the order between them (XNU-254) | FR-010, FR-012, FR-014, FR-017 | T-008 | `meal-readers.test.ts`, `api-config.test.ts`, `e2e/nutrition-meal-photo.spec.ts` |
 | T-016 | English copy for the added screens and the professional mails (XNU-245) | NFR-005 | T-014 | `e2e/nutrition-professional.spec.ts`, `e2e/nutrition-barcode.spec.ts`, `e2e/nutrition-meal-photo.spec.ts`, `format.test.ts` |
 | T-017 | Existing attendance refuses the next professional read after suspension, ended access, or expiry (XNU-281) | FR-021, AC-021.2, FR-025, AC-025.1, AC-025.2 | T-013 | `postgres-attendance-store.test.ts`, `e2e/session-021.spec.ts` |
+| T-018 | Remove the obsolete professional `OperatorStore` implementation, check deletion against customer credentials only, and refuse legacy factor/password writes even on old rows (XNU-522, PR #355) | FR-020, AC-020.1 | T-010 | `postgres-professional-store.test.ts`, `professional-routes.test.ts`, `e2e/professional-clinic.spec.ts` |
 
 ## Progress
 
+- [ ] T-018
 - [x] T-001
 - [x] T-002
 - [x] T-003

@@ -215,10 +215,11 @@ async function ListColumns({
 /** P1: published products side by side, read from the API on every request. */
 /** Tab title with the published names; an unknown slug stays as typed. */
 export async function compareTitle(pair: string): Promise<string> {
+  const locale = await requestLocale();
   const slugs = compareSlugs(pair) ?? [];
   const names = await Promise.all(slugs.map(async (slug) => (
     (await catalog.publicProduct(slug).catch(() => null))?.name ?? slug)));
-  return `Comparar ${names.join(' × ')}`;
+  return `${siteSay(locale, 'Comparar produtos')} ${names.join(' × ')}`;
 }
 
 export async function ComparePage({
