@@ -254,9 +254,14 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-059 — Models of a man and of a woman, and the body with skin for outer effects (FR-036,
   AC-036.4, AC-036.5, 023/FR-023, decision 0051, XNU-329). Verified by
   `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.
-- [ ] T-060 — Opening of the peptide list (XNU-448, FR-029, AC-029.4, AC-029.7 to AC-029.11). Verified by
+- [x] T-060 — Opening of the peptide list (XNU-448, FR-029, AC-029.4, AC-029.7 to AC-029.11). Verified by
   `peptide-list.test.ts`, `peptide-words.test.ts`, `peptide-hero.test.ts`, `pack-pieces.test.tsx`, and
   `e2e/peptide-hero.spec.ts`.
+
+Final review follow-up (032/FR-004): extend the English facts regression with a
+decimal storage temperature and the real browser opening with focused facts and
+table half-life/route assertions. Retain published qualifiers and the existing
+Portuguese formatting; verify tests fail before the locale rendering correction.
 
 Final review regression coverage (005/AC-029.8, 032/FR-003/FR-004): regulatory
 priority reads the stored status independently of its complete display sentence.
@@ -268,3 +273,27 @@ Final review verification: 138 tests across 15 files passed with 2,457 assertion
 including the production dependency regression from dev. The rebuilt production
 site passed all 29 food, peptide and language cases in 2.1 minutes, including the
 English regulatory ordering, complete fixed copy and accessible instructions.
+
+- [x] XNU-522 final review maintenance (FR-002, FR-029, AC-029.8–AC-029.11):
+  prove sort reset/default validation, removable unique statuses, shared native
+  initial selection, an empty result after focus, complete focus navigation
+  names, and untimed timeline rows outside the numeric axis. Preserve canonical
+  query values and all existing real browser cases.
+
+Technical implementation proof for T-060: the complete production food, peptide,
+language, editorial and public-layout-v3-w7 suites passed 38 cases (1.9m). The
+extended existing peptide search case then passed Right Arrow completion from a
+unique prefix before the original ArrowDown/Enter selection. The separate
+AC-029.4 band cases in list-tools passed for steroids, stacks and programs (T-044);
+they are not attributed to the peptide tests. Additional real peptide and food
+cases verify native initial selection with JavaScript disabled, complete long
+names without clipping or page overflow on desktop and phone, retained mostrar,
+and focus-to-empty transitions without browser errors. The mixed timed/untimed
+English reading preserves its full source text and has no invented coordinate.
+
+Both complete native Bun shards passed locally before incorporating PR 350:
+3520 tests across exactly 626/626 files, no omissions or duplicates; unchanged
+CoveragePolicy accepted 132156/133309 lines (99.14%). These local proofs mark
+implementation complete, not provider CI or integration. Same-SHA checks/e2e/
+zap-baseline and independent review remain merge gates. Global owner layout
+acceptance T-034 and the broader spec status remain unchanged.

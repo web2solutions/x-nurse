@@ -231,15 +231,20 @@ function TimelineStage({
         style={{ gap: `${0.25 * zoom}rem` }}
       >
         {stations.map((station, index) => {
-          const row = chart.rows[index] ?? { from: chart.start, to: chart.start, mark: true };
-          const left = ((row.from - chart.start) / span) * 100;
-          const raw = ((row.to - row.from) / span) * 100;
-          const width = row.mark ? 0 : Math.max(raw, 8);
+          const row = chart.rows[index] ?? { kind: 'untimed' as const };
+          const left = row.kind === 'span' ? ((row.from - chart.start) / span) * 100 : 0;
+          const raw = row.kind === 'span' ? ((row.to - row.from) / span) * 100 : 0;
+          const width = row.kind === 'span' && !row.mark ? Math.max(raw, 8) : 0;
           const tipLeft = `min(${Math.min(Math.max(left, 0), 42)}%, max(0px, calc(100% - min(26rem, 100%))))`;
           const open = tip === index;
+          const pick = () => {
+            setTip(index);
+            onPick(index === chosen ? null : index);
+          };
           return (
             <li
               key={`${station.label}-${station.text}`}
+              data-timeline-timing={row.kind}
               className={cn(
                 'relative grid items-center gap-2 border-l-2 py-0.5 pl-2',
                 columns,
@@ -248,22 +253,32 @@ function TimelineStage({
               onMouseEnter={() => setTip(index)}
               onMouseLeave={() => setTip((current) => (current === index ? null : current))}
             >
-              {station.label ? (
-                <span className="whitespace-nowrap text-sm font-medium leading-none">
+              {station.label || row.kind === 'untimed' ? (
+                <span data-timeline-label className="flex items-center gap-2 whitespace-nowrap text-sm font-medium leading-none">
                   {station.label}
+                  {row.kind === 'untimed' ? (
+                    <button
+                      type="button"
+                      data-timeline-untimed
+                      className="grid size-7 shrink-0 place-items-center rounded-full"
+                      aria-pressed={index === chosen}
+                      aria-label={station.label || say('Prazo publicado')}
+                      onClick={pick}
+                      onFocus={() => setTip(index)}
+                    >
+                      <span className="size-2 rounded-full" style={{ background: color }} />
+                    </button>
+                  ) : null}
                 </span>
               ) : <span />}
-              <div className="relative min-w-0">
-                <button
+              <div className="relative min-w-0" data-timeline-axis={row.kind === 'span' ? '' : undefined}>
+                {row.kind === 'span' ? <button
                   type="button"
                   className="relative block w-full rounded-full bg-[#243044]"
                   style={{ height: bar * zoom }}
                   aria-pressed={index === chosen}
                   aria-label={station.label || say('Prazo publicado')}
-                  onClick={() => {
-                    setTip(index);
-                    onPick(index === chosen ? null : index);
-                  }}
+                  onClick={pick}
                   onFocus={() => setTip(index)}
                 >
                   {row.mark ? (
@@ -287,7 +302,7 @@ function TimelineStage({
                       }}
                     />
                   )}
-                </button>
+                </button> : null}
                 {open && !compact ? (
                   <SpanTip
                     label={station.label}
@@ -303,10 +318,7 @@ function TimelineStage({
                 className="grid size-7 place-items-center rounded-full text-muted"
                 aria-label={`${say('Texto de')} ${station.label || say('prazo publicado')}`}
                 aria-expanded={open}
-                onClick={() => {
-                  setTip(index);
-                  onPick(index === chosen ? null : index);
-                }}
+                onClick={pick}
               >
                 <Info className="size-3.5" aria-hidden />
               </button>

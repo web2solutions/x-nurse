@@ -214,3 +214,12 @@ a caramel in low carb and lard in detox. Each food was read in this order:
 | Some foods divide the guides, or change with the maker | They do not fit, and `doubts` in the file says why. The owner may reverse each one |
 | The classification was written by an agent, by kind of food | The criteria are above, the file is reviewed data, and the screen says that the portion counts too |
 | An operator may create a food, and a new import may add one | `foods.diets` is null, and the screen says that it has no classification |
+
+## PR 351 final review maintenance (XNU-522)
+
+For FR-002, preserve the current same-result expansion when the food opening
+pages, focuses or returns to its list; a filter change still resets expansion.
+Native initial selection reaches nested opening consumers. Leaving focus for
+an empty result cannot access an unmounted root, and focus navigation keeps
+complete published names readable without page overflow. Verify these edges
+with focused regressions and the real food opening against API/PostgreSQL.

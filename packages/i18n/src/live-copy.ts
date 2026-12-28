@@ -8126,6 +8126,8 @@ export const liveCopy: Record<string, Record<Locale, string>> = {
   'Clear all': { en: 'Clear all', pt: 'Limpar tudo' },
   'Composição de macronutrientes não publicada.': { en: 'Macronutrient composition not published.', pt: 'Composição de macronutrientes não publicada.' },
   'Macronutrient composition not published.': { en: 'Macronutrient composition not published.', pt: 'Composição de macronutrientes não publicada.' },
+  'Como guardar': { en: 'How to store', pt: 'Como guardar' },
+  'How to store': { en: 'How to store', pt: 'Como guardar' },
   'Depois de pôr a água': { en: 'After adding water', pt: 'Depois de pôr a água' },
   'After adding water': { en: 'After adding water', pt: 'Depois de pôr a água' },
   Iniciar: { en: 'Start', pt: 'Iniciar' },

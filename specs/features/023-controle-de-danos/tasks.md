@@ -104,3 +104,14 @@ during the first read stops the camera and sends no offer. Verified by
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.
 - [x] Owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment.
+
+- [x] XNU-522 maintenance of FR-002: preserve mostrar on same-result board
+  navigation, native initial selection, safe focus-to-empty transitions and
+  complete names. Keep filter-change resets and the real browser acceptance.
+
+Local production proof: food-hero passed with the real API and PostgreSQL,
+including a JavaScript-disabled marked GET for page/focus, the existing real
+native POST filter cases, mostrar through page/focus/return, complete long
+published names on desktop and phone, and focus-to-empty without page errors.
+Same-SHA provider CI and integration remain pending gates; this does not finish
+the broader spec or its global visual acceptance.

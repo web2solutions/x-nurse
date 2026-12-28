@@ -124,12 +124,10 @@ const inUnit = (span: TimelineSpan, unit: TimelineUnit): TimelineSpan => {
   return { from: span.from * scale, to: span.to * scale, unit };
 };
 
-/** One row of the Gantt: a bar when the span has numbers, otherwise a mark. */
-export type GanttRow = {
-  from: number;
-  to: number;
-  mark: boolean;
-};
+/** A numbered span has an axis position; an untimed mark has no invented coordinate. */
+export type GanttRow =
+  | { kind: 'span'; from: number; to: number; mark: boolean }
+  | { kind: 'untimed' };
 
 /** The axis and the rows of a Gantt, from the published spans only. */
 export function ganttOf(stations: readonly TimelineStation[]): {
@@ -146,11 +144,11 @@ export function ganttOf(stations: readonly TimelineStation[]): {
   const bounds = numbered.flatMap((span) => (span ? [span.from, span.to] : []));
   const start = bounds.length ? Math.min(...bounds) : 0;
   const end = bounds.length ? Math.max(...bounds) : 0;
-  const rows = numbered.map((span) => {
-    if (span) return { from: span.from, to: span.to, mark: span.from === span.to };
-    // A span with no number is a mark. It takes no place on the numbered axis.
-    return { from: start, to: start, mark: true };
-  });
+  const rows = numbered.map((span): GanttRow => (span
+    ? {
+      kind: 'span', from: span.from, to: span.to, mark: span.from === span.to,
+    }
+    : { kind: 'untimed' }));
   return {
     unit, start, end: end === start ? start + 1 : end, rows,
   };

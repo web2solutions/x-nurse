@@ -5,7 +5,8 @@ import {
   categoriesOf, goalOf, goalsOf, ofGoal,
 } from './peptide-goals';
 import {
-  hiddenFilters, inPurposeOrder, peptideFrontHref, peptideHref, peptideOptions, peptidePageHref,
+  askedOrder, hiddenFilters, inPurposeOrder, peptideFrontHref, peptideHref, peptideOptions,
+  peptidePageHref,
   peptideParams,
   peptideRow, peptideStart, peptideSuggestions, peptidesOf, suggestPeptides,
 } from './peptide-list';
@@ -320,6 +321,7 @@ test('032/FR-004 English facts and suggestions keep their published qualifiers',
       primaryRoute: 'subcutaneous',
       vialSize: '10 mg per vial',
       halfLife: '2 hours (adults); 9 hours (rats, IV)',
+      storageTemperature: '2.5–8.5 °C; protect from light',
       regulatoryStatus: 'FDA-approved for a different presentation',
       reconstitutedShelfDays: 28,
       evidenceGrade: 'B',
@@ -330,6 +332,9 @@ test('032/FR-004 English facts and suggestions keep their published qualifiers',
   expect(row.amount).toBe(product.facts.vialSize!);
   expect(row.status).toBe(product.facts.regulatoryStatus!);
   expect(row.life?.text).toBe(product.facts.halfLife!);
+  expect(row.storage).toBe(product.facts.storageTemperature!);
+  expect(row.facts).toContainEqual(['How to store', product.facts.storageTemperature!]);
+  expect(peptideRow(product, categories, 'pt').storage).toBe('2,5–8,5 °C; protect from light');
   expect(row.facts).toContainEqual(['After adding water', 'Lasts 28 days']);
   expect(row.facts).toContainEqual(['Evidence', 'Grade B']);
   expect(peptideSuggestions([product], categories, 'en')[0]?.detail)
@@ -389,4 +394,25 @@ test('032/FR-004 hidden peptide filters localize interface words and category na
     readQuery({ categoria: 'new-purpose' }),
   ).find(({ key }) => key === 'categoria')?.label)
     .toBe('EN category');
+});
+
+test('005/AC-029.8 only known explicit sorts override the purpose order', () => {
+  expect(askedOrder('invented')).toBe('');
+  expect(askedOrder('toString')).toBe('');
+  expect(askedOrder(['evidencia', 'invented'])).toBe('evidencia');
+  expect(askedOrder('nome')).toBe('nome');
+});
+
+test('005/AC-029.8 a unique active regulatory status has a removable chip', () => {
+  const product = peptide('Only status', { facts: { regulatoryStatus: 'Unique published status' } });
+  const query = read({ q: 'Only', status: 'Unique published status' });
+  const uniqueSource = {
+    products: [product], categories, locale: 'en' as const, summaryOf: ({ name }: Product) => name,
+  };
+  expect(peptideOptions(uniqueSource, query).statuses).toHaveLength(1);
+  const chip = hiddenFilters(uniqueSource, query).find(({ key }) => key === 'status');
+  expect(chip?.label).toBe('Unique published status');
+  const url = new URL(chip!.href, 'http://site');
+  expect(url.searchParams.has('status')).toBe(false);
+  expect(url.searchParams.get('q')).toBe('Only');
 });

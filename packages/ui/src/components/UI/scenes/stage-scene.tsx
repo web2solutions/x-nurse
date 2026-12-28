@@ -725,30 +725,34 @@ export default class StageScene {
       ));
       // The axis numbers stay in HTML, beside the stage.
     }
-    stations.forEach((station, index) => {
+    stations.forEach((_station, index) => {
       const y = top - index * row;
-      const place = chart.rows[index] ?? { from: chart.start, to: chart.start, mark: true };
-      const from = xOf(place.from);
-      const to = xOf(place.to);
-      const track = part(
-        new THREE.BoxGeometry(width, 0.016, 0.016),
-        solid('#243044'),
-        { at: [left + width / 2, y, 0] },
-      );
-      this.#root.add(track);
-      if (!place.mark) {
-        const bar = part(
-          new THREE.BoxGeometry(Math.max(to - from, 0.1), Math.min(0.14, row * 0.42), 0.06),
-          solid(color),
-          { at: [(from + to) / 2, y, 0.03] },
-        );
-        bar.userData.index = index;
-        this.#root.add(bar);
-      }
+      const place = chart.rows[index] ?? { kind: 'untimed' as const };
       const seat = new THREE.Group();
-      seat.position.set(place.mark ? from : (from + to) / 2, y, 0.08);
       seat.userData.index = index;
-      if (place.mark) {
+      if (place.kind === 'span') {
+        const from = xOf(place.from);
+        const to = xOf(place.to);
+        this.#root.add(part(
+          new THREE.BoxGeometry(width, 0.016, 0.016),
+          solid('#243044'),
+          { at: [left + width / 2, y, 0] },
+        ));
+        if (!place.mark) {
+          const bar = part(
+            new THREE.BoxGeometry(Math.max(to - from, 0.1), Math.min(0.14, row * 0.42), 0.06),
+            solid(color),
+            { at: [(from + to) / 2, y, 0.03] },
+          );
+          bar.userData.index = index;
+          this.#root.add(bar);
+        }
+        seat.position.set(place.mark ? from : (from + to) / 2, y, 0.08);
+      } else {
+        // An untimed mark sits in the label gutter, outside every numbered track.
+        seat.position.set(left - 0.25, y, 0.08);
+      }
+      if (place.kind === 'untimed' || place.mark) {
         const bead = part(new THREE.SphereGeometry(0.055, 16, 12), solid(color));
         bead.userData.index = index;
         seat.add(bead);
@@ -764,7 +768,8 @@ export default class StageScene {
     const row = Math.min(0.36, 1.9 / rows);
     const tall = ((rows - 1) / 2) * row + row * 0.85 + 0.28;
     // The chart is 3.2 wide. The camera fills the stage and keeps both ends and the axis in view.
-    const distance = Math.max((tall + 0.08) / HALF, 1.68 / wide);
+    const halfWidth = stations.some((station) => !station.span) ? 1.98 : 1.68;
+    const distance = Math.max((tall + 0.08) / HALF, halfWidth / wide);
     const rowSpan = Math.min(0.36, 1.9 / rows);
     if (this.#selected === null) {
       return { look: new THREE.Vector3(0, -rowSpan * 0.42, 0), distance };

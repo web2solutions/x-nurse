@@ -1,6 +1,7 @@
 import {
   describe, expect, spyOn, test,
 } from 'bun:test';
+import * as THREE from 'three';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import StageScene from './components/UI/scenes/stage-scene';
 import type { BodyPlace, SceneSpec } from './scene-layout';
@@ -194,6 +195,51 @@ describe('024/FR-006 stage scene', () => {
     expect(host.querySelector('canvas')).not.toBeNull();
     line.dispose();
     host.remove();
+  });
+
+  test('005/AC-029.10 keeps untimed marks outside numbered tracks without dropping a station', () => {
+    FrontEndCoverage.ensureDom();
+    const host = hostBox();
+    const added = spyOn(THREE.Object3D.prototype, 'add');
+    try {
+      const scene = new StageScene(host, {
+        kind: 'timeline',
+        color: '#f59e0b',
+        stations: [
+          { label: 'poucos dias', text: 'Sem prazo numérico publicado.' },
+          { label: '4 semanas', text: 'Um ponto publicado.', span: { from: 4, to: 4, unit: 'semana' } },
+          { label: '4–6 semanas', text: 'Um intervalo publicado.', span: { from: 4, to: 6, unit: 'semana' } },
+        ],
+      }, null, {
+        onPick: () => undefined,
+        onOpen: () => undefined,
+        onHover: () => undefined,
+        onLost: () => undefined,
+      });
+      try {
+        const objects = added.mock.calls.flat();
+        const stations = objects.filter((object) => (
+          object instanceof THREE.Group && typeof object.userData.index === 'number'
+        ));
+        expect(stations.map((station) => station.userData.index)).toEqual([0, 1, 2]);
+        const untimed = stations.find((station) => station.userData.index === 0)!;
+        const firstTime = stations.find((station) => station.userData.index === 1)!;
+        expect(untimed.position.x).toBeLessThan(firstTime.position.x);
+        const tracks = objects.filter((object) => (
+          object instanceof THREE.Mesh && object.geometry instanceof THREE.BoxGeometry
+          && object.geometry.parameters.height === 0.016
+        ));
+        expect(tracks).toHaveLength(2);
+        scene.select(0);
+        scene.select(2);
+        expect(host.querySelector('canvas')).not.toBeNull();
+      } finally {
+        scene.dispose();
+      }
+    } finally {
+      added.mockRestore();
+      host.remove();
+    }
   });
 
   test('the body opens on the side of the chosen place, and turns to the next one (023/AC-022.3)', async () => {

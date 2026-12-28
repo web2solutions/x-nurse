@@ -6,7 +6,7 @@ import {
   localText, publicProductHref, type Category, type Product,
 } from './catalog';
 import {
-  applyQuery, queryHref, routeLabel, type CatalogQuery,
+  applyQuery, queryHref, routeLabel, sortLabels, type CatalogQuery,
 } from './catalog-query';
 import type { FoodOption } from './food-list';
 import type { ItemFact } from './item-facts';
@@ -79,7 +79,7 @@ function factsOf(product: Product, locale: Locale): ItemFact[] {
     ['Meia-vida', locale === 'en' ? facts.halfLife : halfLifeLabel(facts.halfLife)],
     ['Via', locale === 'en' ? facts.primaryRoute : routeLabel(facts.primaryRoute)],
     ['Situação', locale === 'en' ? facts.regulatoryStatus : statusLabel(facts.regulatoryStatus)],
-    ['Como guardar', storageLabel(facts.storageTemperature)],
+    ['Como guardar', locale === 'en' ? facts.storageTemperature : storageLabel(facts.storageTemperature)],
     ['Depois de pôr a água', days ? shelf : null],
     ['Apresentação', locale === 'en' ? facts.vialSize : vialLabel(facts.vialSize)],
     ['Evidência', facts.evidenceGrade ? `${siteSay(locale, 'Grau')} ${facts.evidenceGrade}` : null],
@@ -113,7 +113,7 @@ export function peptideRow(
     formLabel: form === null ? '' : siteSay(locale, formLabels[form]),
     status: locale === 'en' ? product.facts.regulatoryStatus ?? '' : statusLabel(product.facts.regulatoryStatus),
     statusNote: locale === 'en' ? product.facts.regulatoryStatus ?? '' : statusNote(product.facts.regulatoryStatus),
-    storage: storageLabel(product.facts.storageTemperature) ?? '',
+    storage: (locale === 'en' ? product.facts.storageTemperature : storageLabel(product.facts.storageTemperature)) ?? '',
     about: placeholder.test(summary) ? '' : summary,
     sequence: readableChain(product.index?.sequence) ? product.index!.sequence : null,
     facts: factsOf(product, locale),
@@ -126,7 +126,8 @@ const askedOf = (value: string | string[] | undefined): string => (
 
 /** The order the address asked for. An empty value means the purpose order. */
 export function askedOrder(value: string | string[] | undefined): string {
-  return askedOf(value);
+  const asked = askedOf(value);
+  return Object.hasOwn(sortLabels, asked) ? asked : '';
 }
 
 /** The list address after a change. A filter, a search, or a new order clears focus and front. */
@@ -344,7 +345,14 @@ export function hiddenFilters(
   const goals = goalsOf(products, categories);
   const category = goals.some(({ key }) => key === query.categoria)
     ? undefined : categories.find(({ slug }) => slug === query.categoria);
+  const status = statusLabel(query.status);
+  const shownStatuses = shared(products.map(({ facts }) => statusLabel(facts.regulatoryStatus)));
+  const originalStatus = products.find(({ facts }) => (
+    statusLabel(facts.regulatoryStatus) === status
+  ))?.facts.regulatoryStatus;
+  const statusText = locale === 'en' ? originalStatus ?? query.status : status;
   const all: [string, string, Partial<CatalogQuery>][] = [
+    ['status', query.status && !shownStatuses.includes(status) ? statusText : '', { status: '' }],
     ['q', query.q && `“${query.q}”`, { q: '' }],
     ['categoria', (locale === 'en' ? category?.nameEn : category?.namePt) ?? '', { categoria: '' }],
     ['evidencia', query.evidencia && `${siteSay(locale, 'Evidência')} ${query.evidencia}`, { evidencia: '' }],

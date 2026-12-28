@@ -231,6 +231,12 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     await press(button(desktop, 'Linha do tempo'));
     expect(desktop.querySelector('[data-stage="timeline"]')).not.toBeNull();
     expect(desktop.querySelector('[data-stage="effects"]')).toBeNull();
+    const untimed = desktop.querySelector('[data-timeline-timing="untimed"]');
+    expect(untimed).not.toBeNull();
+    expect(untimed?.querySelector('[data-timeline-label] [data-timeline-untimed]')).not.toBeNull();
+    expect(untimed?.querySelector('[data-timeline-axis]')).toBeNull();
+    await press(untimed?.querySelector('[data-timeline-untimed]'));
+    expect(untimed?.querySelector('[role="tooltip"]')?.textContent).toContain('Poucos dias.');
     expect(desktop.querySelector('[data-view="linha"]')?.textContent)
       .toContain('Os efeitos podem ser observados em 4 a 6 semanas.');
     expect(desktop.querySelector('[data-view="linha"]')?.textContent).toContain('4');
@@ -398,5 +404,25 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     await key('ArrowDown');
     await key('Enter');
     expect(pushed).toEqual(['/pt/peptides?evidencia=A&item=p-1']);
+  });
+
+  test('005/AC-029.9 leaving focus for an empty result never reads an unmounted root', async () => {
+    const { PeptideBoard } = await import('./components/guides/peptide-board');
+    function ChangingResult() {
+      const current = useSyncExternalStore(
+        (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        () => address,
+      );
+      return createElement(PeptideBoard, {
+        rows: current.includes('q=missing') ? [] : rows,
+        query: readQuery({}, '/peptideos'),
+        searched: null,
+      });
+    }
+    move('/pt/peptides?item=p-1');
+    const host = await mount(createElement(ChangingResult));
+    expect(host.querySelector('[data-focused="true"]')).not.toBeNull();
+    await act(async () => move('/pt/peptides?q=missing'));
+    expect(host.querySelector('[data-testid="peptide-board"]')).toBeNull();
   });
 });

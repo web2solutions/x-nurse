@@ -118,7 +118,16 @@ describe('the body (005/FR-036)', () => {
     ]);
     expect(chart.start).toBe(4);
     expect(chart.end).toBe(6);
-    expect(chart.rows[1]).toEqual({ from: 4, to: 4, mark: true });
+    expect(chart.rows[0]).toEqual({
+      kind: 'span', from: 4, to: 6, mark: false,
+    });
+    expect(chart.rows[1]).toEqual({ kind: 'untimed' });
+    expect(ganttOf([{ label: 'primeira semana', text: 'Sem número.' }]).rows)
+      .toEqual([{ kind: 'untimed' }]);
+    expect(ganttOf([{ label: '4 semanas', text: 'Um ponto.', span: { from: 4, to: 4, unit: 'semana' } }]).rows)
+      .toEqual([{
+        kind: 'span', from: 4, to: 4, mark: true,
+      }]);
   });
 
   it('draws each training group on the side it is seen from', () => {

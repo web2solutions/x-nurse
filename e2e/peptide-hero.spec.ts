@@ -93,14 +93,19 @@ async function together(products: Peptide[]): Promise<string> {
 }
 
 /** Puts a peptide of the opening in focus. A press made before React starts is lost. */
-async function focusPeptide(page: Page, name: string, version: 'desktop' | 'phone' = 'desktop') {
+async function focusPeptide(page: Page, name: string, version: 'desktop' | 'phone' = 'desktop', locale: 'pt' | 'en' = 'pt') {
   await expect(async () => {
     if (await root(page).getAttribute('data-focused') === 'true') {
       await expect(board(page, version)).toContainText(name, { timeout: 1_000 });
       return;
     }
-    await places(page, version).getByRole('button', { name: new RegExp(name, 'u') }).click({ timeout: 1_000 });
-    await board(page, version).getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
+    const list = board(page, version).getByRole('list', {
+      name: locale === 'en' ? 'Peptides' : 'Peptídeos', exact: true,
+    });
+    await list.getByRole('button', { name: new RegExp(name, 'u') }).click({ timeout: 1_000 });
+    await board(page, version).getByRole('button', {
+      name: locale === 'en' ? 'Open' : 'Abrir', exact: true,
+    }).click({ timeout: 1_000 });
     await expect(root(page)).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
   }).toPass();
 }
@@ -126,12 +131,16 @@ test('005/AC-029.7 the search suggests a peptide with its purpose, focuses it, a
   await withPeptides(request, [{}], async ([one]) => {
     await page.goto(`${site}/pt/peptides?via=Nasal`);
     const field = page.getByRole('search').getByRole('combobox', { name: 'Buscar peptídeo' });
+    const prefix = one!.name.slice(0, -4);
     await expect(async () => {
       await field.fill('');
-      await field.pressSequentially(one!.name);
+      await field.pressSequentially(prefix);
       await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1, { timeout: 1_000 });
     }).toPass();
     await expect(page.getByRole('option')).toContainText('Categoria');
+    // 005/AC-029.7: the real field accepts the published completion with Right Arrow.
+    await field.press('ArrowRight');
+    await expect(field).toHaveValue(one!.name);
     await field.press('ArrowDown');
     await field.press('Enter');
     // The filters leave this item out of the list, and stay as they were.
@@ -318,7 +327,13 @@ test('005/AC-029.11, FR-032 the opening fits a laptop and a phone, and passes ax
 });
 
 test('032/FR-004, 005/FR-029 the English opening and guide keep their language', async ({ page, request }) => {
-  await withPeptides(request, [{}], async ([one]) => {
+  await withPeptides(request, [{
+    facts: {
+      halfLife: '2.5 hours (adults); 9 hours (rats, IV)',
+      primaryRoute: 'subcutaneous',
+      storageTemperature: '2.5–8.5 °C; protect from light',
+    },
+  }], async ([one]) => {
     await page.goto(`${site}/en/peptides?q=${encodeURIComponent(one!.name)}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('peptide');
     await expect(page.locator('[data-list-opening]')).toContainText('Choose a goal');
@@ -326,6 +341,13 @@ test('032/FR-004, 005/FR-029 the English opening and guide keep their language',
       .toHaveAttribute('href', '/en/guide/peptides');
     await expect(page.getByRole('search').getByRole('combobox', { name: 'Search peptide' })).toBeVisible();
     await expect(page.locator('[data-controls="desktop"]').getByRole('navigation', { name: 'Goal' })).toBeVisible();
+    await focusPeptide(page, one!.name, 'desktop', 'en');
+    const panel = board(page).getByTestId('item-panel');
+    await expect(panel).toContainText('2.5–8.5 °C; protect from light');
+    await page.goto(`${site}/en/peptides?q=${encodeURIComponent(one!.name)}&vista=tabela`);
+    const row = page.getByRole('row').filter({ hasText: one!.name });
+    await expect(row).toContainText('2.5 hours (adults); 9 hours (rats, IV)');
+    await expect(row).toContainText('subcutaneous');
   });
 });
 
@@ -334,7 +356,7 @@ test('005/AC-029.8, 032/FR-003 English ordering and opening chrome retain publis
     {
       facts: { regulatoryStatus: 'cosmetic ingredient, not a drug', evidenceGrade: 'D', vialSize: '10 mg per vial' },
       benefits: JSON.stringify(['Skin texture improves.', 'Hair thickens.']),
-      timeline: '2-4 weeks: Skin texture improves.',
+      timeline: '2-4 weeks: Skin texture improves.\nFirst week: The published observation has no numeric time.',
     },
     { facts: { regulatoryStatus: 'Not an FDA-approved drug', evidenceGrade: 'A' } },
   ], async ([cosmetic, research]) => {
@@ -356,6 +378,11 @@ test('005/AC-029.8, 032/FR-003 English ordering and opening chrome retain publis
     await expect(front.getByRole('button', { name: 'Effect 1 of 2', exact: true })).toBeVisible();
     await front.getByRole('tab', { name: 'Timeline', exact: true }).click();
     await expect(front.getByRole('button', { name: 'Text for 2-4 weeks', exact: true })).toBeVisible();
+    const untimed = front.locator('[data-timeline-timing="untimed"]');
+    await expect(untimed).toContainText('First week');
+    await expect(untimed.locator('[data-timeline-axis]')).toHaveCount(0);
+    await untimed.locator('[data-timeline-label]').getByRole('button', { name: 'First week', exact: true }).click();
+    await expect(untimed.getByRole('tooltip')).toContainText('The published observation has no numeric time.');
     const search = page.getByRole('search').getByRole('combobox', { name: 'Search peptide' });
     await search.fill(cosmetic!.name);
     await expect(page.getByRole('listbox', { name: 'Suggested peptides' })).toBeVisible();
@@ -364,5 +391,83 @@ test('005/AC-029.8, 032/FR-003 English ordering and opening chrome retain publis
     await page.goto(`${site}/en/peptides?categoria=${category}&evidencia=A`);
     await expect(page.getByRole('list', { name: 'Active filters' })
       .getByRole('link', { name: 'Remove filter: Evidence A', exact: true })).toBeVisible();
+    await page.goto(`${site}/en/peptides?categoria=${category}&ordem=evidencia`);
+    await expect(rows.getByRole('listitem').first()).toContainText(research!.name);
+    const purpose = order.getByRole('link', { name: 'Goal', exact: true });
+    await expect(purpose).not.toHaveAttribute('href', /ordem=/u);
+    await purpose.click();
+    await expect(purpose).toHaveAttribute('aria-current', 'true');
+    await expect(rows.getByRole('listitem').first()).toContainText(cosmetic!.name);
+    await page.goto(`${site}/en/peptides?categoria=${category}&ordem=unknown`);
+    await expect(purpose).toHaveAttribute('aria-current', 'true');
+    await expect(rows.getByRole('listitem').first()).toContainText(cosmetic!.name);
+    const status = encodeURIComponent('Ingrediente cosmético, não é medicamento');
+    await page.goto(`${site}/en/peptides?categoria=${category}&status=${status}`);
+    await expect(rows.getByRole('listitem')).toHaveCount(1);
+    const statusChip = page.getByRole('link', {
+      name: 'Remove filter: cosmetic ingredient, not a drug', exact: true,
+    });
+    await statusChip.click();
+    await expect(page).not.toHaveURL(/status=/u);
+    await expect(rows.getByRole('listitem')).toHaveCount(2);
+  });
+});
+
+test('039/AC-005.2, 005/AC-029.9 native peptide state reaches the opening and its controls', async ({ browser, request }) => {
+  await withPeptides(request, Array.from({ length: 12 }, () => ({})), async (items) => {
+    const category = await together(items);
+    const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      const base = `${site}/pt/peptides?sem_scripts=1&categoria=${category}&ordem=nome`;
+      await page.goto(`${base}&inicio=11&frente=${sorted[10]!.slug}&palco=evidencia`);
+      await expect(places(page).getByRole('listitem')).toHaveCount(2);
+      await expect(board(page).locator(`[data-front="${sorted[10]!.slug}"]`)).toContainText(sorted[10]!.name);
+      await expect(page.locator('[data-controls="desktop"]').getByRole('navigation', {
+        name: 'Objetivo', exact: true,
+      }).getByRole('link').first()).toHaveAttribute('href', /palco=evidencia/u);
+      await page.goto(`${base}&item=${sorted[5]!.slug}&palco=evidencia`);
+      await expect(root(page)).toHaveAttribute('data-focused', 'true');
+      await expect(board(page).locator('[data-name-strip] [aria-current="true"]'))
+        .toHaveText(sorted[5]!.name);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test('005/AC-029.9 long focus names remain complete before an empty peptide result', async ({ page, request }) => {
+  await withPeptides(request, [{}], async ([one]) => {
+    const name = `Peptídeo com o nome publicado completo e qualificador que distingue a apresentação e a finalidade documentadas ${one!.slug}`;
+    const client = await db();
+    try {
+      await client.query('UPDATE products SET name = $2 WHERE slug = $1', [one!.slug, name]);
+    } finally {
+      await client.end();
+    }
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize(wide);
+    await page.goto(`${site}/pt/peptides?q=${encodeURIComponent(name)}`);
+    await focusPeptide(page, name);
+    await ([['desktop', wide], ['phone', phone]] as const).reduce(async (chain, [version, viewport]) => {
+      await chain;
+      await page.setViewportSize(viewport);
+      const selected = board(page, version).locator('[data-name-strip] [aria-current="true"]');
+      await expect(selected).toHaveText(name);
+      expect(await selected.evaluate((node) => (
+        getComputedStyle(node).textOverflow !== 'ellipsis'
+        && node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1
+      ))).toBe(true);
+      expect(await page.evaluate(() => (
+        document.documentElement.scrollWidth - document.documentElement.clientWidth
+      ))).toBeLessThanOrEqual(1);
+    }, Promise.resolve());
+    const search = page.getByRole('search').getByRole('combobox', { name: 'Buscar peptídeo' });
+    await search.fill(`missing-${one!.slug}`);
+    await search.press('Enter');
+    await expect(root(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 });

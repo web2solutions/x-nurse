@@ -31,6 +31,7 @@ export function NameStrip({
   const at = items.findIndex(({ id }) => id === chosen);
   const [start, setStart] = useState(Math.max(0, at));
   const [fit, setFit] = useState(6);
+  const [height, setHeight] = useState(44);
   // An item chosen outside the row brings the row to it.
   const [followed, setFollowed] = useState(chosen);
   if (followed !== chosen) {
@@ -52,9 +53,9 @@ export function NameStrip({
       }
       if (from !== start) { setStart(from); return; }
       const names = [...row.children] as HTMLElement[];
-      setFit(Math.max(1, names.filter((name) => (
-        name.offsetTop - row.offsetTop < row.clientHeight
-      )).length));
+      const firstRow = names.filter((name) => name.offsetTop === names[0]?.offsetTop);
+      setFit(Math.max(1, firstRow.length));
+      setHeight(Math.max(44, ...firstRow.map((name) => name.offsetHeight)));
     };
     const resize = new ResizeObserver(measure);
     resize.observe(row);
@@ -78,7 +79,7 @@ export function NameStrip({
       >
         <ChevronLeft className="size-4" aria-hidden />
       </button>
-      <ul ref={list} className="flex h-11 min-w-0 flex-1 flex-wrap content-start gap-1.5 overflow-hidden">
+      <ul ref={list} style={{ height }} className="flex min-h-11 min-w-0 flex-1 flex-wrap content-start gap-1.5 overflow-hidden">
         {items.slice(start, start + most).map((item, index) => (
           // A list that fits whole keeps the width of its names.
           <li key={item.id} inert={index >= fit} className={cn('min-w-0 max-w-full', (start > 0 || end < items.length) && 'flex-auto')}>
@@ -87,7 +88,7 @@ export function NameStrip({
               aria-current={item.id === chosen ? 'true' : undefined}
               onClick={() => onChoose(item.id)}
               className={cn(
-                'h-11 w-full truncate rounded-full border px-3 text-sm',
+                'min-h-11 w-full whitespace-normal break-words rounded-full border px-3 py-2 text-sm',
                 item.id === chosen
                   ? 'border-[var(--domain)] bg-[color-mix(in_srgb,var(--domain)_16%,transparent)] font-semibold'
                   : 'border-border text-muted hover:border-[var(--domain)] hover:text-foreground',

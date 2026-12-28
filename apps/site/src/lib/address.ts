@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useSyncExternalStore } from 'react';
+import {
+  createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode,
+} from 'react';
 
 /**
  * The address of the page, read in the browser (039/FR-005). A page is one file for every visitor,
@@ -8,6 +10,14 @@ import { useMemo, useSyncExternalStore } from 'react';
  * selection of the address follows at once.
  */
 const changed = 'x-address';
+const initialSelection = createContext<Record<string, string>>({});
+
+/** The approved native response shares its initial address with every nested list control. */
+export function AddressSelection({ selection, children }: {
+  selection: Record<string, string>; children: ReactNode;
+}) {
+  return createElement(initialSelection.Provider, { value: selection }, children);
+}
 
 const subscribe = (listener: () => void) => {
   window.addEventListener('popstate', listener);
@@ -21,11 +31,13 @@ const subscribe = (listener: () => void) => {
 };
 
 /** The parameters of the address; the first value of a name that comes twice. */
-export function useAddress(initial: Record<string, string> = {}): Record<string, string> {
+export function useAddress(initial?: Record<string, string>): Record<string, string> {
+  const inherited = useContext(initialSelection);
+  const first = initial ?? inherited;
   const search = useSyncExternalStore(
     subscribe,
     () => window.location.search,
-    () => new URLSearchParams(initial).toString(),
+    () => new URLSearchParams(first).toString(),
   );
   return useMemo(() => Object.fromEntries(
     [...new URLSearchParams(search)].reverse(),

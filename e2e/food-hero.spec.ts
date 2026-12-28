@@ -543,3 +543,68 @@ test('032/FR-004 the English food opening keeps its guide and controls in Englis
     await expect(page.getByRole('option', { name: 'No food with this name.', exact: true })).toBeVisible();
   });
 });
+
+test('039/AC-005.2, 023/FR-002 native food state and expanded navigation share one selection', async ({ page, browser }) => {
+  await withRanking(async (tag, ids) => {
+    const base = `${ptSite(site, '/alimentos')}?q=${tag}&mostrar=48`;
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const native = await context.newPage();
+      await native.goto(`${base}&sem_scripts=1&inicio=11`);
+      await expect(places(native).getByRole('listitem')).toHaveCount(2);
+      await expect(places(native).getByRole('listitem').first()).toContainText(`Corte11 ${tag}`);
+      await native.goto(`${base}&sem_scripts=1&alimento=${ids[10]}`);
+      await expect(native.getByTestId('food-board')).toHaveAttribute('data-focused', 'true');
+      await expect(board(native).locator('[data-name-strip] [aria-current="true"]'))
+        .toHaveText(`Corte11 ${tag}`);
+    } finally {
+      await context.close();
+    }
+    await page.goto(base);
+    await board(page).getByRole('button', { name: 'Próximos alimentos', exact: true }).click();
+    await expect(page).toHaveURL(/mostrar=48/u);
+    await focusFood(page, `Corte11 ${tag}`);
+    await expect(page).toHaveURL(/mostrar=48/u);
+    await board(page).getByRole('button', { name: 'Voltar à lista', exact: true }).click();
+    await expect(page).toHaveURL(/mostrar=48/u);
+  });
+});
+
+test('023/FR-002 focus names stay complete and an empty result safely replaces focus', async ({ page }) => {
+  await withFoods(async (tag, ids) => {
+    const name = `Alimento com o nome publicado completo e qualificador que distingue a composição e a apresentação disponível ${tag}`;
+    const client = await db();
+    try {
+      await client.query('UPDATE foods SET name_pt = $2 WHERE id = $1', [ids[0], name]);
+    } finally {
+      await client.end();
+    }
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize(wide);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${tag}`);
+    await focusFood(page, name);
+    const selected = board(page).locator('[data-name-strip] [aria-current="true"]');
+    await expect(selected).toHaveText(name);
+    const readable = () => selected.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return style.textOverflow !== 'ellipsis'
+        && node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1;
+    });
+    expect(await readable()).toBe(true);
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+    await page.setViewportSize(phone);
+    const selectedPhone = board(page, 'phone').locator('[data-name-strip] [aria-current="true"]');
+    await expect(selectedPhone).toHaveText(name);
+    expect(await selectedPhone.evaluate((node) => (
+      getComputedStyle(node).textOverflow !== 'ellipsis'
+      && node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1
+    ))).toBe(true);
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+    const search = page.getByRole('combobox', { name: 'Buscar alimento', exact: true });
+    await search.fill(`missing-${tag}`);
+    await search.press('Enter');
+    await expect(page.getByTestId('food-board')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});

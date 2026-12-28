@@ -132,8 +132,8 @@ function ResultsTable({
                   </th>
                   <td className="px-4 py-3 text-muted">{categoryName(categories, p.categoryId, locale) || '—'}</td>
                   <td className="px-4 py-3">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>{p.facts.evidenceGrade}</Badge> : <span className="text-muted">—</span>}</td>
-                  <td className="px-4 py-3 text-muted">{halfLifeLabel(p.facts.halfLife) ?? '—'}</td>
-                  <td className="px-4 py-3 text-muted">{routeLabel(p.facts.primaryRoute) || '—'}</td>
+                  <td className="px-4 py-3 text-muted">{(locale === 'en' ? p.facts.halfLife : halfLifeLabel(p.facts.halfLife)) ?? '—'}</td>
+                  <td className="px-4 py-3 text-muted">{(locale === 'en' ? p.facts.primaryRoute : routeLabel(p.facts.primaryRoute)) || '—'}</td>
                   <td className="px-4 py-3 text-right font-mono text-muted">{mass ? siteNumber(locale, mass, 2) : '—'}</td>
                 </tr>
               );
@@ -446,7 +446,7 @@ export function CatalogList({
                 <ArrowDownAZ className="size-4 text-muted" aria-hidden />
                 {peptide ? (
                   <Link
-                    href={publicHref(peptideHref(query))}
+                    href={publicHref(peptideHref({ ...query, ordem: 'nome' }))}
                     className={chip(!orderAsked)}
                     aria-current={!orderAsked ? 'true' : undefined}
                   >

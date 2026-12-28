@@ -52,14 +52,16 @@ export function PeptideBoard({
     if (before.current === alone) return;
     before.current = alone;
     // The pressed item may have left the screen, and the keyboard goes on from what replaced it.
+    const { current } = root;
+    if (!current) return;
     const held = document.activeElement as HTMLElement | null;
     if (!held?.offsetParent) {
-      [...root.current!.querySelectorAll<HTMLElement>('[data-lands]')]
+      [...current.querySelectorAll<HTMLElement>('[data-lands]')]
         .find((item) => item.offsetParent !== null)?.focus({ preventScroll: true });
     }
     // A list below the scene, on phones, leaves the peptide above the screen.
-    if (root.current!.getBoundingClientRect().top < 0) {
-      root.current!.scrollIntoView({ block: 'start' });
+    if (current.getBoundingClientRect().top < 0) {
+      current.scrollIntoView({ block: 'start' });
     }
   }, [alone]);
   const row = chosen ?? rows.find(({ id }) => id === seen) ?? rows[start];

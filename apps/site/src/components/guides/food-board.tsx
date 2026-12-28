@@ -275,14 +275,16 @@ export function FoodBoard({
     if (before.current === alone) return;
     before.current = alone;
     // The pressed item may have left the screen, and the keyboard goes on from what replaced it.
+    const { current } = root;
+    if (!current) return;
     const held = document.activeElement as HTMLElement | null;
     if (!held?.offsetParent) {
-      [...root.current!.querySelectorAll<HTMLElement>('[data-lands]')]
+      [...current.querySelectorAll<HTMLElement>('[data-lands]')]
         .find((item) => item.offsetParent !== null)?.focus({ preventScroll: true });
     }
     // A list below the plate, on phones, leaves the food above the screen.
-    if (root.current!.getBoundingClientRect().top < 0) {
-      root.current!.scrollIntoView({ block: 'start' });
+    if (current.getBoundingClientRect().top < 0) {
+      current.scrollIntoView({ block: 'start' });
     }
   }, [alone]);
   const food = chosen ?? find(plated.id) ?? foods[0];
@@ -303,13 +305,14 @@ export function FoodBoard({
     failed,
     retry,
     start: Math.min(listStart(params), Math.max(0, foods.length - 1)),
-    turn: (next) => go(pageHref(query, next)),
+    turn: (next) => go(pageHref(query, next, params)),
     focused: alone,
-    focus: (id) => { if (!alone || id !== food.id) go(plateHref(query, id)); },
+    focus: (id) => { if (!alone || id !== food.id) go(plateHref(query, id, params)); },
     // The list opens on the page of the food that was in focus.
     explore: () => go(pageHref(
       query,
       Math.max(0, Math.floor(foods.findIndex(({ id }) => id === food.id) / 5) * 5),
+      params,
     )),
   };
   return (

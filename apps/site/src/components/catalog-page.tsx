@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { AddressSelection } from '../lib/address';
 import { catalog, forBrowser, type ProductType } from '../lib/catalog';
 import { suggestedPairs } from '../lib/editorial';
 import { harmCatalog } from '../lib/harm-control';
@@ -24,13 +25,15 @@ export async function CatalogPage({ type, selection = {} }: {
       .map(async ({ slug }) => [slug, await suggestedPairs(slug)] as const),
   ));
   return (
-    <CatalogList selection={selection}
-      type={type}
-      domain={domain && { ...domain, items: forBrowser(domain.items) }}
-      products={forBrowser(products)}
-      categories={categories}
-      stacks={stacks}
-      pairs={pairs}
-    />
+    <AddressSelection selection={selection}>
+      <CatalogList selection={selection}
+        type={type}
+        domain={domain && { ...domain, items: forBrowser(domain.items) }}
+        products={forBrowser(products)}
+        categories={categories}
+        stacks={stacks}
+        pairs={pairs}
+      />
+    </AddressSelection>
   );
 }

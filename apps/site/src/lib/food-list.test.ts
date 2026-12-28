@@ -231,3 +231,12 @@ it('032/FR-004 the displayed English name also determines the alphabetic order',
   expect(narrowFoods(rows, query).map((row) => row.namePt)).toEqual(['Abacate', 'Beterraba']);
   expect(narrowFoods(rows, query, 'en').map((row) => row.nameEn)).toEqual(['Apple', 'Zucchini']);
 });
+
+it('023/FR-002 same-result board navigation preserves expanded foods', () => {
+  const query = readFoodQuery({ q: 'rice', vista: 'tabela' });
+  expect(pageHref(query, 10, { mostrar: '72' })).toContain('mostrar=72');
+  expect(pageHref(query, 0, { mostrar: '72' })).toContain('mostrar=72');
+  expect(plateHref(query, 'food-1', { mostrar: '72' })).toContain('mostrar=72');
+  expect(plateHref(query, 'food-1', { mostrar: 'invalid' })).not.toContain('mostrar');
+  expect(foodHref(query, { q: 'beans' })).not.toContain('mostrar');
+});

@@ -8,6 +8,9 @@ the published collection in the browser, and `PeptideOpening` consumes that
 selection. Navigation retains the locale and the existing history entry.
 
 Published amount, half-life, storage and regulatory sentences remain complete.
+English rows, focused facts and table cells retain the published half-life, route
+and storage text, including decimal points and all qualifiers (032/FR-004).
+Portuguese presentation retains its existing labels and decimal formatting.
 Purpose membership comes from published categories, never an item slug. A form is
 drawn only when the published presentation names it; a missing form leaves the
 facts and reading available without an invented package. The on-demand reading
@@ -415,3 +418,15 @@ The complete production editorial-site and public-layout-v3-w7 suites passed
 (6/6), including the canonical curated-pair href, two real product selections,
 the comparison tray, side-by-side result, browser Back, clearing the selection,
 guide timer, glossary and sitemap. Existing baseline identities are preserved.
+
+## Final review state and readability maintenance (XNU-522)
+
+Under FR-002, FR-029 and AC-029.8–AC-029.11, validate an explicit sort against
+the existing sort keys; the purpose choice clears another sort. Every active
+status not represented by an option remains a removable chip. Native initial
+selection reaches all nested address consumers, and leaving focus for an empty
+result never reads an unmounted ref. Focus navigation keeps complete published
+names readable inside its row without page overflow. Untimed published timeline
+stations stay explicitly outside the numeric axis; retain their complete words.
+Canonical route/status query values remain stable across locales; only visible
+and accessible copy follows the page language.

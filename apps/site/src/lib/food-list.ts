@@ -117,17 +117,25 @@ export function listStart(params: FoodParams): number {
   return Number.isSafeInteger(place) && place > 1 ? place - 1 : 0;
 }
 
+/** Same-result board navigation retains the visitor's existing card expansion. */
+const boardHref = (query: FoodQuery, params: FoodParams, extra: [string, string][]): string => {
+  const shown = shownFoods(params);
+  const search = new URLSearchParams([
+    ...foodParams(query),
+    ...(shown > batch ? [['mostrar', String(shown)] as [string, string]] : []),
+    ...extra,
+  ]).toString();
+  return `/alimentos${search ? `?${search}` : ''}`;
+};
+
 /** The same list, open on the page that starts after `start` foods. */
-export function pageHref(query: FoodQuery, start: number): string {
-  if (start <= 0) return foodHref(query);
-  const search = new URLSearchParams([...foodParams(query), ['inicio', String(start + 1)]]);
-  return `/alimentos?${search.toString()}`;
+export function pageHref(query: FoodQuery, start: number, params: FoodParams = {}): string {
+  return boardHref(query, params, start > 0 ? [['inicio', String(start + 1)]] : []);
 }
 
 /** The same list with one food on the plate of the opening. */
-export function plateHref(query: FoodQuery, id: string): string {
-  const search = new URLSearchParams([...foodParams(query), ['alimento', id]]);
-  return `/alimentos?${search.toString()}`;
+export function plateHref(query: FoodQuery, id: string, params: FoodParams = {}): string {
+  return boardHref(query, params, [['alimento', id]]);
 }
 
 /** Portuguese name, else English, else the placeholder for a row with neither. */

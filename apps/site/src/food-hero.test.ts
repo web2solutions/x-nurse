@@ -338,4 +338,29 @@ describe('the opening of the food list (023/FR-002)', () => {
     });
     expect([panel.style.left, panel.style.top]).toEqual(['8px', '248px']);
   });
+
+  test('023/FR-002 leaving focus for an empty result never reads an unmounted root', async () => {
+    const { FoodBoard } = await import('./components/guides/food-board');
+    const { foodMeasure } = await import('./lib/food-reading');
+    function ChangingResult() {
+      const current = useSyncExternalStore(
+        (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        () => address,
+      );
+      return createElement(FoodBoard, {
+        foods: current.includes('q=missing') ? [] : foods,
+        measure: foodMeasure('proteina'),
+        color: '#7ddc5a',
+        cut: current,
+        query,
+        searched: null,
+        micronutrients: {},
+      });
+    }
+    move('/pt/foods?alimento=food-1');
+    const host = await mount(createElement(ChangingResult));
+    expect(host.querySelector('[data-focused="true"]')).not.toBeNull();
+    await act(async () => move('/pt/foods?q=missing'));
+    expect(host.querySelector('[data-testid="food-board"]')).toBeNull();
+  });
 });

@@ -7,6 +7,7 @@ import {
 } from '@x-nurse/ui';
 import type { FoodMacros, FoodPage, PublicFoodSummary } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
+import { AddressSelection } from '../lib/address';
 import Link from './page-link';
 import { siteLower, siteNumber, siteSay } from '../lib/site-say';
 import { catalog } from '../lib/catalog';
@@ -228,7 +229,9 @@ export async function NutritionFoodIndex({ selection = {} }: {
   ]);
   if (bank.length === 0) notFound();
   return (
-    <FoodList selection={selection} bank={bank} notes={notes.value} notesFailed={notes.failed} />
+    <AddressSelection selection={selection}>
+      <FoodList selection={selection} bank={bank} notes={notes.value} notesFailed={notes.failed} />
+    </AddressSelection>
   );
 }
 
