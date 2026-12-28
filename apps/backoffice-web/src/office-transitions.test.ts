@@ -332,10 +332,13 @@ describe('003/T-121 operator state changes against the isolated API', () => {
     let release: () => void = () => { throw new Error('Missing response gate'); };
     const gate = new Promise<void>((resolve) => { release = resolve; });
     const delayed: Promise<Response>[] = [];
-    let hold = true;
+    let hold = false;
+    const otherPath = productPath.replace(/802$/u, '806');
     const deliver = (input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input);
-      if (!hold || !path.includes('00000000-0000-4000-8000-000000000802')) return send(input, init);
+      const mainRead = path.endsWith(productPath.replace('/catalogo/', '/v1/admin/catalog/products/'));
+      if (!hold || !path.includes('00000000-0000-4000-8000-000000000802')
+        || (state === 'active' && mainRead)) return send(input, init);
       const headers = new Headers(init?.headers);
       if (state === 'expired') headers.set('authorization', 'Bearer expired');
       const answer = send(input, { ...init, headers }).then(async (response) => {
@@ -352,38 +355,40 @@ describe('003/T-121 operator state changes against the isolated API', () => {
         'section',
         null,
         createElement(Link, { to: productPath }, 'Abrir produto'),
+        createElement(Link, { to: otherPath }, 'Abrir outro produto'),
         createElement(LanguageSwitch),
         createElement(ProductEditorPage),
       );
       await visit(page, async (host) => {
-        if (state === 'initial') {
-          await waitFor(host, '[data-testid=product-status]');
-          await click(host, 'a');
-        }
-        expect(delayed.length).toBeGreaterThanOrEqual(4);
-        hold = false;
-        if (state !== 'initial') {
-          await press(host, 'English');
-          await waitFor(host, '[data-testid=product-status]');
-        }
-        const field = await fill(host, '[role=tabpanel] textarea', 'Texto local');
-        await act(async () => {
-          release();
-          await Promise.all(delayed);
-        });
-        await FrontEndCoverage.waitUntilSettled(host, act);
         await waitFor(host, '[data-testid=product-status]');
+        hold = true;
+        await click(host, `a[href="${productPath}"]`);
+        expect(delayed.length).toBeGreaterThanOrEqual(state === 'active' ? 3 : 4);
         if (state === 'initial') {
+          // A different record cannot expose the previous record's editable fields while loading.
+          expect(host.querySelector('input[name=name]')).toBeNull();
+          hold = false;
+          await act(async () => { release(); await Promise.all(delayed); });
+          await waitFor(host, '[data-testid=product-status]');
           await waitText(host, /BPC-157/u);
-          const product = await client.adminProduct(api.operatorToken, productPath.slice('/catalogo/'.length));
-          expect(product.texts.mechanism?.pt).not.toBe('Texto local');
-        } else {
-          expect(field.value).toBe('Texto local');
-          const visible = host.querySelector<HTMLTextAreaElement>('[role=tabpanel] textarea');
-          expect(visible?.value).toBe('Texto local');
-        }
+        } else if (state === 'expired') {
+          // An expired old-record response must not replace the next record or its local edits.
+          hold = false;
+          await click(host, `a[href="${otherPath}"]`);
+          await waitFor(host, '[data-testid=product-status]');
+        } else await waitFor(host, '[data-testid=product-status]');
+        const field = await fill(host, '[role=tabpanel] textarea', 'Texto local');
+        await press(host, 'English');
+        hold = false;
+        await act(async () => { release(); await Promise.all(delayed); });
+        await FrontEndCoverage.waitUntilSettled(host, act);
+        expect(field.value).toBe('Texto local');
+        const visible = host.querySelector<HTMLTextAreaElement>('[role=tabpanel] textarea');
+        expect(visible?.value).toBe('Texto local');
         expect(host.querySelectorAll('[role=alert]')).toHaveLength(0);
-      }, api.operatorToken, state === 'initial' ? productPath.replace(/802$/u, '806') : productPath);
+        const saved = await client.adminProduct(api.operatorToken, (state === 'expired' ? otherPath : productPath).slice('/catalogo/'.length));
+        expect(saved.texts.mechanism?.pt).not.toBe('Texto local');
+      }, api.operatorToken, otherPath);
     } finally {
       globalThis.fetch = send;
       release();

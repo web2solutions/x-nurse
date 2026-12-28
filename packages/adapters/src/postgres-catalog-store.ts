@@ -789,14 +789,29 @@ export default class PostgresCatalogStore implements CatalogStore {
       { id },
     ) as { guide: unknown }[];
     const current = rows[0]?.guide;
-    const guide = typeof current === 'object' && current !== null && !Array.isArray(current)
-      ? { ...current }
-      : {};
+    // Operator-created preparation needs the same structural envelope as an imported guide.
+    // Empty collections/nulls name absent sections; existing facts and source fields survive.
+    const guide = {
+      scalars: {},
+      texts: {},
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: [],
+      ...(typeof current === 'object' && current !== null && !Array.isArray(current) ? current : {}),
+    };
     if (draft.reconstitution !== undefined) {
       Object.assign(guide, { reconstitution: draft.reconstitution });
     }
     if (draft.syringe !== undefined) {
-      Object.assign(guide, { syringe: draft.syringe });
+      const stored = Reflect.get(guide, 'syringe');
+      const previous = typeof stored === 'object' && stored !== null && !Array.isArray(stored)
+        ? stored
+        : {};
+      Object.assign(guide, {
+        syringe: draft.syringe === null ? null : { ...previous, ...draft.syringe },
+      });
     }
     await this.#query(
       transaction,

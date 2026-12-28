@@ -251,7 +251,9 @@ test('009/AC-030.9 stored editorial, account, and feedback text stay whole', asy
 
   // 009/FR-022: support reads facts and their state, without a writer-only provenance action.
   await page.goto(`${backoffice}/farmacologia/peptideos?q=BPC-157`);
-  const supportRow = page.getByTestId('catalog-table').getByRole('row').filter({ hasText: 'BPC-157' });
+  const supportRow = page.getByTestId('catalog-table').getByRole('row').filter({
+    has: page.getByRole('link', { name: 'BPC-157', exact: true }),
+  });
   const supportRoute = supportRow.getByRole('cell').filter({ hasText: 'Subcutânea' });
   await expect(supportRoute).toContainText('valor em uso');
   await expect(supportRoute.getByRole('button')).toHaveCount(0);
@@ -336,6 +338,7 @@ test('009/FR-019, 009/FR-030 unchecking refrigeration persists and an identity e
   await expect(refrigeration).not.toBeChecked();
 
   await page.goto(`${backoffice}/farmacologia/peptideos?q=${encodeURIComponent(name)}`);
+  await page.getByLabel('Buscar neste catálogo').fill(name);
   const row = page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) });
   await row.getByRole('button', { name: 'Abrir linha' }).click();
   await page.getByRole('tab', { name: 'Edição', exact: true }).click();
@@ -430,6 +433,7 @@ test('009/FR-019, 009/AC-019.13 an edit can assign an unused category and exclud
     }, Promise.resolve());
     await signInEditor(page);
     await page.goto(`${backoffice}/farmacologia/esteroides?q=${encodeURIComponent(name)}`);
+    await page.getByLabel('Buscar neste catálogo').fill(name);
     await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Abrir linha' }).click();
     await page.getByRole('tab', { name: 'Edição', exact: true }).click();
     const category = page.getByLabel('Categoria', { exact: true });

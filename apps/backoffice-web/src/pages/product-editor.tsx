@@ -251,7 +251,7 @@ function fieldError(
 }
 
 /** Creates and edits a product, then publishes or archives it (003/FR-006 to FR-008). */
-export function ProductEditorPage() {
+function ProductEditor() {
   const { id = 'novo' } = useParams();
   const creating = id === 'novo';
   const [search] = useSearchParams();
@@ -274,6 +274,7 @@ export function ProductEditorPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[] | null>(null);
   const [categoryUsageFailure, setCategoryUsageFailure] = useState<unknown>(null);
+  const [sheetReadFailure, setSheetReadFailure] = useState<unknown>(null);
   const [chosenType, setChosenType] = useState<ProductType | ''>('');
   const [prepRows, setPrepRows] = useState<PrepRow[]>(prepRowsOf(null));
   const prepChanged = useRef(false);
@@ -283,6 +284,11 @@ export function ProductEditorPage() {
   const [busy, setBusy] = useState(false);
   const [reloadFailed, setReloadFailed] = useState(false);
   const reloadGeneration = useRef(0);
+  const activeEditor = useRef(true);
+  useEffect(() => {
+    activeEditor.current = true;
+    return () => { activeEditor.current = false; };
+  }, []);
   const [sitePending, setSitePending] = useState(false);
   const sitePendingRef = useRef(false);
   const sitePendingTextRef = useRef<string | null>(null);
@@ -342,50 +348,56 @@ export function ProductEditorPage() {
     writeGuide(saved, savedGuide(saved));
   };
 
+  const replacePreparation = (saved: Product) => {
+    setPrepRows(prepRowsOf(saved));
+    setSyringe(syringeOf(saved));
+    prepChanged.current = false;
+    syringeChanged.current = false;
+  };
+
   useEffect(() => {
     if (!session) {
-      return;
+      return undefined;
     }
-    void api.adminCategories(session.token).then(setCategories, (failure: unknown) => {
-      setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+    let live = true;
+    setSheetReadFailure(null);
+    const generation = reloadGeneration.current + 1;
+    reloadGeneration.current = generation;
+    void api.adminCategories(session.token).then((rows) => {
+      if (live) setCategories(rows);
+    }, (failure: unknown) => {
+      if (live) setSheetReadFailure(failure);
     });
     if (!creating) {
-      if (dirtyRef.current) {
-        reloadGeneration.current += 1;
-        return;
+      if (!dirtyRef.current) {
+        void api.adminProduct(session.token, id).then((saved) => {
+          if (generation !== reloadGeneration.current || dirtyRef.current) {
+            return;
+          }
+          setProduct(saved);
+          replacePreparation(saved);
+          hydrateGuide(saved);
+        }, (failure: unknown) => {
+          if (generation !== reloadGeneration.current) {
+            return;
+          }
+          setSheetReadFailure(failure);
+        });
       }
-      const generation = reloadGeneration.current + 1;
-      reloadGeneration.current = generation;
-      void api.adminProduct(session.token, id).then((saved) => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setProduct(saved);
-        setPrepRows(prepRowsOf(saved));
-        prepChanged.current = false;
-        syringeChanged.current = false;
-        setSyringe(syringeOf(saved));
-        hydrateGuide(saved);
-      }, (failure: unknown) => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-      });
       setCitations(null);
       setCitationsReading(true);
       void api.adminProductCitations(session.token, id).then((rows) => {
-        if (generation !== reloadGeneration.current) {
+        if (!live) {
           return;
         }
         setCitations(rows);
         setCitationsReading(false);
       }, (failure: unknown) => {
-        if (generation !== reloadGeneration.current) {
+        if (!live) {
           return;
         }
         setCitationsReading(false);
-        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+        setSheetReadFailure(failure);
       });
       if (canWriteCatalog(session.roles)) {
         setProvenanceReady(false);
@@ -400,13 +412,12 @@ export function ProductEditorPage() {
             setProvenanceReading(false);
           }, (failure: unknown) => {
             if (generation !== reloadGeneration.current) {
-              setProvenanceReading(false);
               return;
             }
             setProvenance({ values: [], fields: [], identityPairs: [] });
             setProvenanceReady(true);
             setProvenanceReading(false);
-            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            setSheetReadFailure(failure);
           });
       } else {
         setProvenanceReady(true);
@@ -424,10 +435,14 @@ export function ProductEditorPage() {
           return;
         }
         setHistoryReading(false);
-        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+        setSheetReadFailure(failure);
       });
     }
-  }, [session, id, creating, t, language]);
+    return () => {
+      live = false;
+      reloadGeneration.current += 1;
+    };
+  }, [session, id, creating]);
 
   useEffect(() => {
     if (!session) return undefined;
@@ -488,6 +503,7 @@ export function ProductEditorPage() {
         return saved;
       }
       setProduct(saved);
+      replacePreparation(saved);
       hydrateGuide(saved);
       if (view) {
         setProvenance(view);
@@ -511,7 +527,9 @@ export function ProductEditorPage() {
     setMessage(null);
     try {
       const saved = await work();
+      if (!activeEditor.current) return;
       setProduct(saved);
+      replacePreparation(saved);
       setInvalid([]);
       setFailureCode(null);
       setDirty(false);
@@ -529,7 +547,9 @@ export function ProductEditorPage() {
         if (canWriteCatalog(session?.roles ?? [])) {
           try {
             await reloadSaved(session!.token, saved.id);
+            if (!activeEditor.current) return;
           } catch (failure) {
+            if (!activeEditor.current) return;
             setReloadFailed(true);
             if (!pendingText) {
               setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
@@ -562,6 +582,7 @@ export function ProductEditorPage() {
         go(`/catalogo/${saved.id}`, { replace: true });
       }
     } catch (failure) {
+      if (!activeEditor.current) return;
       const code = failure instanceof ApiFailure ? failure.code : null;
       setFailureCode(code);
       if (failure instanceof ApiFailure && (code === 'translation_missing' || code === 'validation_failed')) {
@@ -587,14 +608,15 @@ export function ProductEditorPage() {
           : catalogFailure(failure, t),
       });
     } finally {
-      setBusy(false);
+      if (activeEditor.current) setBusy(false);
     }
   };
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input = read(event.currentTarget, guideValues, product);
-    if ((product?.type ?? chosenType ?? presetType) === 'peptide') {
+    const savedType = product?.type ?? (chosenType || presetType);
+    if (savedType === 'peptide') {
       const nextPrep = reconstitutionPayload(prepRows);
       const storedPrep = product?.guide && typeof product.guide === 'object'
         ? Reflect.get(product.guide, 'reconstitution')
@@ -605,7 +627,6 @@ export function ProductEditorPage() {
       }
       if (creating || syringeChanged.current) input.syringe = syringePayload(syringe);
     }
-    const savedType = product?.type ?? chosenType ?? presetType;
     const data = new FormData(event.currentTarget);
     if (data.has('doseFrequency')) {
       input.doseFrequency = String(data.get('doseFrequency') ?? '').trim() || null;
@@ -729,8 +750,9 @@ export function ProductEditorPage() {
     : null);
 
   if (!creating && !product) {
-    return message
-      ? <p role="alert" className="text-sm text-muted">{message.text}</p>
+    const failure = sheetReadFailure !== null ? catalogFailure(sheetReadFailure, t) : message?.text;
+    return failure
+      ? <p role="alert" className="text-sm text-muted">{failure}</p>
       : <PanelSkeleton label={t('Carregando a ficha', 'Loading the sheet')} />;
   }
   const status = product
@@ -891,6 +913,11 @@ export function ProductEditorPage() {
       />
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
+      ) : null}
+      {sheetReadFailure !== null ? (
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          {catalogFailure(sheetReadFailure, t)}
+        </p>
       ) : null}
       {categoryUsageFailure !== null ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
@@ -1646,4 +1673,10 @@ export function ProductEditorPage() {
       </Dialog>
     </div>
   );
+}
+
+/** A working copy belongs to one record, including after confirmed SPA navigation. */
+export function ProductEditorPage() {
+  const { id = 'novo' } = useParams();
+  return <ProductEditor key={id} />;
 }

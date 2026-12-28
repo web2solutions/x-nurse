@@ -130,16 +130,81 @@ test('009/AC-022.1 the peptide desk shows the list and not the provenance queue'
 });
 
 test('009/AC-022.2 the provenance tab names each open fact under its product', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `desk-provenance-${suffix}`;
+  const name = `Desk provenance ${suffix}`;
+  const category = {
+    slug: `desk-provenance-${suffix}`,
+    nameEn: `Desk ${suffix}`,
+    namePt: `Mesa ${suffix}`,
+    color: null,
+  };
+  // Own both actual source contributions. Other browser files legitimately edit BPC-157.
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('e2e/apply-snapshot.mjs'), {
+    env: {
+      ...process.env,
+      SNAPSHOT_DRAFT: JSON.stringify({
+        slug,
+        name,
+        type: 'peptide',
+        categorySlug: category.slug,
+        categoryNameEn: category.nameEn,
+        categoryNamePt: category.namePt,
+        primaryRoute: 'SubQ',
+        texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+      }),
+      SNAPSHOT_SOURCE: '',
+      SNAPSHOT_PAIRS: '',
+    },
+    stdio: 'pipe',
+  });
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('e2e/guide-attach.mjs'), {
+    env: {
+      ...process.env,
+      GUIDE_ATTACH_ID: randomUUID(),
+      GUIDE_ATTACH: JSON.stringify({
+        slug,
+        name,
+        published: true,
+        category,
+        document: {
+          scalars: { primaryRoute: 'subcutaneous' },
+          texts: {},
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: [],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: null,
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'subcutaneous',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      }),
+    },
+    stdio: 'pipe',
+  });
   await signInEditor(page);
-  await page.goto(`${backoffice}/farmacologia/peptideos?aba=proveniencia`);
+  await page.goto(`${backoffice}/farmacologia/peptideos?aba=proveniencia&q=${encodeURIComponent(name)}`);
   const issues = page.getByTestId('catalog-open-issues');
   await expect(issues).toBeVisible();
-  const bpc = issues.getByRole('button').filter({ hasText: 'BPC-157' });
+  const bpc = issues.getByRole('button').filter({ hasText: name });
   await expect(bpc).toContainText('Via principal');
   await expect(bpc).toContainText('em conflito');
   await bpc.click();
   const panel = page.getByTestId('product-fact-panel');
-  await expect(panel).toContainText('BPC-157 · Via principal');
+  await expect(panel).toContainText(`${name} · Via principal`);
   await expect(panel).toContainText('SubQ');
   await expect(panel).toContainText('subcutaneous');
   await expect(panel).toContainText('imported-snapshot');

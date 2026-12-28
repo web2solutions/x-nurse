@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { peptideGuideSchema, productSchema } from '../packages/contracts/src/catalog';
 import confirmOfficeWrite from './office-write';
 import { origins, ptSite } from './origins';
 import { createOperator, openSheetTab, operatorPassword } from './support';
@@ -41,6 +43,18 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
   await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
+}
+
+/** T-032: controlled preparation fields must follow the accepted stored snapshot. */
+async function fillPreparation(page: Page, ml: string, units: string) {
+  await page.locator('input[name="reconstitution-0-vial"]').fill('5 mg');
+  await page.locator('input[name="reconstitution-0-ml"]').fill(ml);
+  await page.locator('input[name="reconstitution-0-concentration"]').fill('2500 mcg/ml');
+  await page.getByLabel('Frasco da seringa').fill('5 mg');
+  await page.getByLabel('Volume (ml)', { exact: true }).fill(ml);
+  await page.getByLabel('Unidades', { exact: true }).fill(units);
+  await page.getByLabel('Concentração da seringa').fill('2500 mcg/ml');
+  await page.getByLabel('Dose de exemplo (mcg)').fill('250');
 }
 
 /** Confirms the dialog and waits for the version notice (or the settled pending refresh). */
@@ -255,4 +269,305 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
   await expect(page).toHaveURL(/\/farmacologia\/blends$/u);
   await page.getByLabel('Buscar neste catálogo').fill(`Product blend ${suffix}`);
   await expect(page.getByTestId('catalog-table').getByRole('link')).toHaveText([`Product blend ${suffix}`]);
+});
+
+test('003/FR-006, 009/FR-019 domain-preset creates retain preparation and cycle values', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const client = await db();
+  try {
+    await signIn(page, createOperator('catalog editor'));
+    await ['peptide', 'steroid', 'SARM'].reduce(async (previous, type) => {
+      await previous;
+      const categoryId = randomUUID();
+      await client.query(
+        'INSERT INTO product_categories (id, slug, name_pt, name_en) VALUES ($1, $2, $3, $3)',
+        [categoryId, `preset-${type.toLowerCase()}-${suffix}`, `Preset ${type} ${suffix}`],
+      );
+      const slug = `preset-${type.toLowerCase()}-${suffix}`;
+      await page.goto(`${backoffice}/catalogo/novo?tipo=${type}`);
+      await page.getByLabel('Nome', { exact: true }).fill(`Preset ${type} ${suffix}`);
+      await page.getByLabel('Slug', { exact: true }).fill(slug);
+      await page.getByLabel('Categoria', { exact: true }).selectOption(categoryId);
+      await openSheetTab(page, type === 'peptide' ? 'Frasco, reconstituição e dose' : 'Simulador');
+      if (type === 'peptide') await fillPreparation(page, '2', '10');
+      else {
+        await page.getByLabel('Ciclo mínimo (semanas)').fill('6');
+        await page.getByLabel('Ciclo máximo (semanas)').fill('12');
+      }
+      await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+      await confirmOfficeWrite(page);
+      await expect(page).toHaveURL(/\/catalogo\/[0-9a-f-]+$/u);
+      const stored = await client.query<{
+        guide: { reconstitution?: { ml: string }[]; syringe?: { units: string } } | null;
+        cycle_min_weeks: number | null; cycle_max_weeks: number | null;
+      }>(`SELECT p.guide, i.cycle_min_weeks, i.cycle_max_weeks
+          FROM products p LEFT JOIN product_import_profiles i ON i.product_id = p.id
+         WHERE p.slug = $1`, [slug]);
+      if (type === 'peptide') {
+        expect(stored.rows[0]?.guide?.reconstitution).toMatchObject([{ ml: '2' }]);
+        expect(stored.rows[0]?.guide?.syringe).toMatchObject({ units: '10' });
+        const reloaded = page.waitForResponse((answer) => answer.request().method() === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+$/u.test(new URL(answer.url()).pathname));
+        await page.reload();
+        const read = productSchema.parse(await (await reloaded).json());
+        const guide = peptideGuideSchema.parse(read.guide);
+        expect(guide.reconstitution).toMatchObject([{ ml: '2' }]);
+        expect(guide.syringe).toMatchObject({ units: '10' });
+        await openSheetTab(page, 'Frasco, reconstituição e dose');
+        await expect(page.locator('input[name="reconstitution-0-ml"]')).toHaveValue('2');
+        await expect(page.getByLabel('Unidades', { exact: true })).toHaveValue('10');
+      } else expect(stored.rows[0]).toMatchObject({ cycle_min_weeks: 6, cycle_max_weeks: 12 });
+    }, Promise.resolve());
+  } finally {
+    await client.end();
+  }
+});
+
+test('003/FR-009, 009/FR-019 restored preparation becomes the next saved baseline', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `e2e-peptide-${suffix}`;
+  await signIn(page, createOperator('catalog editor'));
+  await startProduct(page, suffix);
+  await fillPreparation(page, '2', '10');
+  await openSheetTab(page, 'Textos');
+  await page.getByLabel('Resumo (PT)').fill('Resumo para restaurar.');
+  await page.getByLabel('Resumo (EN)').fill('Summary to restore.');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
+  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  const fixture = await db();
+  let originalGuide: unknown;
+  try {
+    const rich = {
+      scalars: { aminoAcidSequence: 'Gly-Pro' },
+      syringe: {
+        vial: '5 mg',
+        ml: '2',
+        concentration: '2500 mcg/ml',
+        units: '10',
+        targetMcg: '250',
+        targetUnit: 'mcg',
+        dosesPerVial: 20,
+      },
+      texts: { mechanism: { pt: 'Texto da fonte.', en: 'Source text.' } },
+      protocolTiers: [{ name: 'Stored protocol', dose: '250 mcg' }],
+      blendComponents: [{ slug: 'stored-component', name: 'Stored component' }],
+      gaps: ['Stored gap'],
+      source: { importId: `source-${suffix}`, citation: 'Stored source citation' },
+    };
+    const stored = await fixture.query<{ guide: unknown }>(
+      'UPDATE products SET guide = guide || $1::jsonb WHERE slug = $2 RETURNING guide',
+      [JSON.stringify(rich), slug],
+    );
+    originalGuide = stored.rows[0]?.guide;
+    expect(originalGuide).toMatchObject(rich);
+  } finally {
+    await fixture.end();
+  }
+  await page.reload();
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`E2E Peptide ${suffix}`);
+  await publish(page, request, 1);
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
+  await fillPreparation(page, '4', '20');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
+  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  const editedRead = page.waitForResponse((answer) => answer.request().method() === 'GET'
+    && /\/v1\/admin\/catalog\/products\/[^/?]+$/u.test(new URL(answer.url()).pathname));
+  await page.reload();
+  const editedProduct = productSchema.parse(await (await editedRead).json());
+  const editedGuide = peptideGuideSchema.parse(editedProduct.guide);
+  expect(editedGuide.syringe).toMatchObject({ units: '20', targetUnit: 'mcg', dosesPerVial: 20 });
+  await publish(page, request, 2);
+  await openSheetTab(page, 'Proveniência');
+  await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
+  await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
+  await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
+  await expect(page.locator('input[name="reconstitution-0-ml"]')).toHaveValue('2');
+  await expect(page.getByLabel('Unidades', { exact: true })).toHaveValue('10');
+  await openSheetTab(page, 'Identidade');
+  await page.getByLabel('Nome', { exact: true }).fill(`Restored baseline ${suffix}`);
+  const writeRequest = page.waitForRequest((sent) => sent.method() === 'PUT'
+    && /\/v1\/admin\/catalog\/products\/[^/?]+$/u.test(new URL(sent.url()).pathname));
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
+  const submitted: unknown = (await writeRequest).postDataJSON();
+  expect(submitted).not.toHaveProperty('reconstitution');
+  expect(submitted).not.toHaveProperty('syringe');
+  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  const client = await db();
+  try {
+    const stored = await client.query<{ guide: unknown }>('SELECT guide FROM products WHERE slug = $1', [slug]);
+    expect(stored.rows[0]?.guide).toEqual(originalGuide);
+    const guide = peptideGuideSchema.parse(stored.rows[0]?.guide);
+    expect(guide.reconstitution).toMatchObject([{ ml: '2' }]);
+    expect(guide.syringe).toMatchObject({ units: '10', targetUnit: 'mcg', dosesPerVial: 20 });
+    expect(guide.scalars.aminoAcidSequence).toBe('Gly-Pro');
+    expect(guide.protocolTiers).toMatchObject([{ name: 'Stored protocol' }]);
+  } finally {
+    await client.end();
+  }
+});
+
+test('003/FR-006, FR-023 edited sheets finish delayed evidence reads after a language switch', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  await signIn(page, createOperator('catalog editor'));
+  await startProduct(page, suffix);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
+  await expect(page).toHaveURL(/\/catalogo\/[0-9a-f-]+$/u);
+  const address = page.url();
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => { release = resolve; });
+  let releaseCitations = () => {};
+  const delayedCitations = new Promise<void>((resolve) => { releaseCitations = resolve; });
+  const pending = new Set<string>();
+  await page.route('**/v1/admin/**/products/*/*', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (/\/(citations|provenance|history)$/u.test(path)) {
+      pending.add(path);
+      if (path.endsWith('/citations')) await delayedCitations;
+      else await delayed;
+    }
+    await route.continue();
+  });
+  try {
+    await page.goto(address);
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`E2E Peptide ${suffix}`);
+    await expect.poll(() => pending.size).toBe(3);
+    await page.getByLabel('Nome', { exact: true }).fill(`Unsaved ${suffix}`);
+    await page.getByTestId('language-switch').click();
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue(`Unsaved ${suffix}`);
+    release();
+    await openSheetTab(page, 'Provenance');
+    await expect(page.getByTestId('product-provenance').getByTestId('panel-skeleton')).toHaveCount(0);
+    await expect(page.getByTestId('product-citations-skeleton')).toHaveCount(1);
+    await expect(page.getByTestId('product-history-skeleton')).toHaveCount(0);
+    await expect(page.getByText('Not published yet.', { exact: true })).toBeVisible();
+    await openSheetTab(page, 'Identity');
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue(`Unsaved ${suffix}`);
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await confirmOfficeWrite(page);
+    await expect(page.getByRole('status')).toHaveText('Draft saved.');
+    releaseCitations();
+    await openSheetTab(page, 'Provenance');
+    await expect(page.getByTestId('product-citations-skeleton')).toHaveCount(0);
+    await expect(page.getByText('No citation for this compound.', { exact: false })).toBeVisible();
+    const client = await db();
+    try {
+      const stored = await client.query<{ name: string }>('SELECT name FROM products WHERE slug = $1', [`e2e-peptide-${suffix}`]);
+      expect(stored.rows[0]?.name).toBe(`Unsaved ${suffix}`);
+    } finally {
+      await client.end();
+    }
+  } finally {
+    release();
+    releaseCitations();
+  }
+});
+
+test('003/FR-006, 009/FR-019 cancelling a record leave preserves the draft and discard loads the destination', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const firstId = randomUUID();
+  const secondId = randomUUID();
+  const client = await db();
+  let release = () => {};
+  try {
+    await [firstId, secondId].reduce(async (previous, id, index) => {
+      await previous;
+      const inserted = await client.query(
+        `INSERT INTO products SELECT (jsonb_populate_record(NULL::products, to_jsonb(p)
+         || jsonb_build_object('id', $1::text, 'slug', $2::text, 'name', $3::text,
+            'lifecycle', 'draft', 'published_at', NULL))).*
+         FROM products p WHERE p.type = 'peptide' LIMIT 1 RETURNING id`,
+        [id, `record-${index}-${suffix}`, `Record ${index} ${suffix}`],
+      );
+      expect(inserted.rows).toHaveLength(1);
+    }, Promise.resolve());
+    await signIn(page, createOperator('catalog editor'));
+    await page.goto(`${backoffice}/catalogo/${secondId}`);
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`Record 1 ${suffix}`);
+    // Establish the native same-document history entry; subsequent back/cancel/discard
+    // uses the real router blocker, screen, API and Postgres without replacing a response.
+    await page.evaluate((path) => {
+      const state = { ...window.history.state, idx: Number(window.history.state?.idx ?? 0) + 1 };
+      window.history.pushState(state, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    }, `/catalogo/${firstId}`);
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`Record 0 ${suffix}`);
+    await page.getByLabel('Nome', { exact: true }).fill(`Unsaved record ${suffix}`);
+    await page.evaluate(() => window.history.back());
+    await expect(page.getByRole('dialog', { name: 'Sair sem salvar?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`Unsaved record ${suffix}`);
+    const delayed = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(`**/v1/admin/catalog/products/${secondId}`, async (route) => {
+      if (route.request().method() === 'GET') await delayed;
+      await route.continue();
+    });
+    await page.evaluate(() => window.history.back());
+    await expect(page.getByRole('dialog', { name: 'Sair sem salvar?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sair sem salvar', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/catalogo/${secondId}$`, 'u'));
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveCount(0);
+    release();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`Record 1 ${suffix}`);
+    await page.getByLabel('Nome', { exact: true }).fill(`Saved destination ${suffix}`);
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+    const stored = await client.query<{ id: string; name: string }>('SELECT id, name FROM products WHERE id = ANY($1::uuid[])', [[firstId, secondId]]);
+    expect(stored.rows).toContainEqual({ id: firstId, name: `Record 0 ${suffix}` });
+    expect(stored.rows).toContainEqual({ id: secondId, name: `Saved destination ${suffix}` });
+  } finally {
+    release();
+    await client.end();
+  }
+});
+
+test('003/FR-006, 009/FR-019 leaving a pending create keeps the destination after the real write finishes', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  await signIn(page, createOperator('catalog editor'));
+  await startProduct(page, suffix);
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => { release = resolve; });
+  let submitted = false;
+  await page.route('**/v1/admin/catalog/products', async (route) => {
+    if (route.request().method() === 'POST') {
+      submitted = true;
+      await delayed;
+    }
+    await route.continue();
+  });
+  try {
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await expect.poll(() => submitted).toBe(true);
+    await openSheetTab(page, 'Identidade');
+    await expect(page.getByLabel('Nome', { exact: true })).toBeDisabled();
+    await page.getByRole('link', { name: 'Peptídeos', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Sair sem salvar', exact: true }).click();
+    await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
+    const accepted = page.waitForResponse((answer) => answer.request().method() === 'POST'
+      && new URL(answer.url()).pathname === '/v1/admin/catalog/products');
+    release();
+    expect((await accepted).status()).toBe(201);
+    const client = await db();
+    try {
+      const stored = await client.query<{ name: string }>('SELECT name FROM products WHERE slug = $1', [`e2e-peptide-${suffix}`]);
+      expect(stored.rows[0]?.name).toBe(`E2E Peptide ${suffix}`);
+    } finally {
+      await client.end();
+    }
+    await expect(page.getByTestId('catalog-table')).toBeVisible();
+    await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
+  } finally {
+    release();
+  }
 });
