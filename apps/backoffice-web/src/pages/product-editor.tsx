@@ -1736,7 +1736,16 @@ function ProductEditor() {
         footer={(
           <>
             <Button variant="ghost" onClick={() => blocker.reset?.()}>{t('Continuar editando', 'Keep editing')}</Button>
-            <Button variant="destructive" onClick={() => blocker.proceed?.()}>{t('Sair sem salvar', 'Leave without saving')}</Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (blocker.state !== 'blocked') return;
+                activeEditor.current = false;
+                blocker.proceed();
+              }}
+            >
+              {t('Sair sem salvar', 'Leave without saving')}
+            </Button>
           </>
         )}
       >

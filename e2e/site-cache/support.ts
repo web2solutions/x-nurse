@@ -34,6 +34,8 @@ export const draftSaved = /^(Rascunho salvo\.|Draft saved\.)$/u;
 
 /** Signs in a catalog editor and lands on the catalog screen. */
 export async function signIn(page: Page, email: string) {
+  // API setup through page.request can leave another operator's renewal cookie.
+  await page.context().clearCookies();
   await page.goto(`${backoffice}/entrar`);
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel(/^(Senha|Password)$/u).fill(operatorPassword);
@@ -46,11 +48,15 @@ export async function signIn(page: Page, email: string) {
 /** Creates the category the product needs and fills the new-product form up to the summaries. */
 export async function startProduct(page: Page, suffix: string) {
   await page.getByRole('link', { name: /^(Categorias|Categories)$/u }).first().click();
-  await page.getByLabel('Nome da categoria (PT)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
-  await page.getByRole('button', { name: /^(Criar categoria|Create category)$/u }).click();
+  await page.getByRole('button', { name: /^(Nova categoria|New category)$/u }).click();
+  const form = page.getByRole('dialog', { name: /^(Nova categoria|New category)$/u });
+  await form.getByLabel(/^(Nome em português|Portuguese name)$/u).fill(`Cache ${suffix}`);
+  await form.getByLabel(/^(Nome em inglês|English name)$/u).fill(`Cache ${suffix}`);
+  await form.getByLabel(/^(Identificador|Identifier)$/u).fill(`cache-${suffix}`);
+  await form.getByRole('button', { name: /^(Salvar categoria|Save category)$/u }).click();
   await confirmOfficeWrite(page);
+  await expect(page.getByRole('status').filter({ hasText: `Cache ${suffix}` }))
+    .toContainText(/criada|created/u);
   await page.getByRole('link', { name: 'Peptídeos' }).first().click();
   await page.getByRole('link', { name: /^(Novo produto|New product)$/u }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);

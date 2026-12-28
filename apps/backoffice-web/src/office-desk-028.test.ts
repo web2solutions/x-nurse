@@ -32,7 +32,7 @@ function Operator({ children }: { children?: ReactNode }) {
 async function visit(
   path: string,
   page: ReactElement,
-  exercise: (host: HTMLElement) => Promise<void>,
+  exercise: (host: HTMLElement, router: ReturnType<typeof createMemoryRouter>) => Promise<void>,
 ) {
   const { createRoot } = await import('react-dom/client');
   const host = document.createElement('div');
@@ -50,7 +50,7 @@ async function visit(
         createElement(Operator, null, createElement(RouterProvider, { router })),
       )));
     });
-    await exercise(host);
+    await exercise(host, router);
   } finally {
     await act(async () => root.unmount());
     router.dispose();
@@ -87,6 +87,55 @@ describe('009/FR-028 one-fact provenance panel', () => {
   }, 300_000);
 
   afterAll(async () => api.stop());
+
+  (['success', 'failure'] as const).forEach((outcome) => {
+    test(`009/T-040 a late peptide ${outcome} cannot replace the blend domain`, async () => {
+      const source = await client.adminProduct(api.operatorToken, '00000000-0000-4000-8000-000000000802');
+      if (!source.categoryId) throw new Error('Missing stored source category');
+      const blend = await client.adminCreateProduct(api.operatorToken, {
+        name: `Scoped blend ${outcome}`,
+        slug: `scoped-blend-${outcome}`,
+        type: 'blend',
+        categoryId: source.categoryId,
+        facts: source.facts,
+        texts: {},
+      });
+      const original = globalThis.fetch;
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      let waiting = 0;
+      const deliver = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const response = await original(input, init);
+        const address = input instanceof Request ? input.url : String(input);
+        const url = new URL(address, window.location.href);
+        if (url.pathname === '/v1/admin/catalog/products' && url.searchParams.get('type') === 'peptide') {
+          waiting += 1;
+          await gate;
+          if (outcome === 'failure') throw new TypeError('Expected delayed transport failure');
+        }
+        return response;
+      };
+      globalThis.fetch = Object.assign(deliver, { preconnect: original.preconnect });
+      try {
+        await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host, router) => {
+          for (let attempt = 0; attempt < 100 && waiting === 0; attempt += 1) {
+            // eslint-disable-next-line no-await-in-loop
+            await act(async () => FrontEndCoverage.pause(10));
+          }
+          expect(waiting).toBeGreaterThan(0);
+          await act(async () => { await router.navigate('/farmacologia/blends'); });
+          await waitText(host, new RegExp(blend.name, 'u'));
+          await search(host, blend.name);
+          await act(async () => { release(); await FrontEndCoverage.pause(60); });
+          expect(rowOf(host, blend.name).textContent).toContain(blend.name);
+          expect(host.querySelector('[role="alert"]')).toBeNull();
+        });
+      } finally {
+        release();
+        globalThis.fetch = original;
+      }
+    });
+  });
 
   test('009/AC-028.1 opens the missing glycemic fact outside the scrolling table', async () => {
     const foods = await client.adminNutritionFoods(api.operatorToken);

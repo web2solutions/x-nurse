@@ -1,5 +1,6 @@
 import {
-  type FormEvent, useCallback, useEffect, useMemo, useState, type ReactNode,
+  type FormEvent, useCallback, useEffect, useLayoutEffect, useMemo,
+  useRef, useState, type ReactNode,
 } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { PackageOpen, Plus } from 'lucide-react';
@@ -35,6 +36,10 @@ import {
 } from './desk-labels';
 
 type Translate = (pt: string, en: string) => string;
+
+type CatalogSnapshot<T> = {
+  domain: CatalogDomain['type']; operator: string; value: T;
+};
 
 export { catalogDomains, domainOf, domainPath } from './catalog-domains';
 export type { CatalogDomain } from './catalog-domains';
@@ -436,48 +441,83 @@ export function CatalogDomainPage() {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
   const writer = canWriteCatalog(session?.roles ?? []);
-  const [products, setProducts] = useState<Product[] | null>(null);
+  const operatorEmail = session?.email;
+  const sessionNow = useRef(session);
+  useLayoutEffect(() => { sessionNow.current = session; }, [session]);
+  const [productSnapshot, setProductSnapshot] = useState<CatalogSnapshot<Product[]> | null>(null);
   const [allProducts, setAllProducts] = useState<Product[] | null>(null);
-  const [reading, setReading] = useState(true);
+  const [readingSnapshot, setReadingSnapshot] = useState<CatalogSnapshot<boolean> | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [stockIds, setStockIds] = useState<Set<string> | null>(null);
+  const [stockSnapshot, setStockSnapshot] = useState<CatalogSnapshot<Set<string>> | null>(null);
   const [text, setText] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failureSnapshot, setFailureSnapshot] = useState<CatalogSnapshot<unknown> | null>(null);
+  function owned<T>(snapshot: CatalogSnapshot<T> | null): CatalogSnapshot<T> | null {
+    return snapshot?.domain === domain?.type && snapshot?.operator === operatorEmail
+      ? snapshot : null;
+  }
+  const products = owned(productSnapshot)?.value ?? null;
+  const stockIds = owned(stockSnapshot)?.value ?? null;
+  const reading = owned(readingSnapshot)?.value ?? true;
+  const failure = owned(failureSnapshot);
+  const error = failure ? catalogFailure(failure.value, t) : null;
 
+  // Translation and token renewal keep this domain alive; another domain or operator does not.
+  const readScope = useMemo(() => ({
+    operatorEmail, domain, active: true, generation: 0,
+  }), [operatorEmail, domain]);
   const load = useCallback(async () => {
-    if (!session || !domain) return;
-    setReading(true);
+    const owner = sessionNow.current;
+    const { domain: selected } = readScope;
+    if (!readScope.active || !owner || owner.email !== readScope.operatorEmail || !selected) return;
+    readScope.generation += 1;
+    const { generation } = readScope;
+    const current = () => readScope.active && generation === readScope.generation;
+    const domainType = selected.type;
+    const operator = owner.email;
+    function snapshot<T>(value: T): CatalogSnapshot<T> {
+      return { domain: domainType, operator, value };
+    }
+    setReadingSnapshot(snapshot(true));
     try {
       const [list, known] = await Promise.all([
-        api.adminProducts(session.token, { type: domain.type }),
-        api.adminCategories(session.token),
+        api.adminProducts(owner.token, { type: selected.type }),
+        api.adminCategories(owner.token),
       ]);
-      setProducts(list);
+      if (!current()) return;
+      setProductSnapshot(snapshot(list));
       setCategories(known);
       // Domain ownership is not a category field. Existing usage excludes only categories
       // already assigned exclusively to another domain; a failed read keeps the saved choice.
       try {
-        setAllProducts(await api.adminProducts(session.token));
+        const all = await api.adminProducts(owner.token);
+        if (!current()) return;
+        setAllProducts(all);
       } catch {
+        if (!current()) return;
         setAllProducts(null);
       }
-      if (domain.type === 'supply') {
-        const bi = await api.adminBiHarm(session.token);
-        setStockIds(new Set(bi.stock.map((row) => row.productId)));
-      } else {
-        const bi = await api.adminBiPharmacology(session.token);
-        setStockIds(new Set(bi.stock.map((row) => row.productId)));
-      }
-      setError(null);
-    } catch (failure) {
-      setError(catalogFailure(failure, t));
+      const bi = selected.type === 'supply'
+        ? await api.adminBiHarm(owner.token)
+        : await api.adminBiPharmacology(owner.token);
+      if (!current()) return;
+      setStockSnapshot(snapshot(new Set(bi.stock.map((row) => row.productId))));
+      setFailureSnapshot(null);
+    } catch (readFailure) {
+      if (current()) setFailureSnapshot(snapshot(readFailure));
     } finally {
-      setReading(false);
+      if (current()) setReadingSnapshot(snapshot(false));
     }
-  }, [session, domain, t]);
+  }, [readScope]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    readScope.active = true;
+    void load();
+    return () => {
+      readScope.active = false;
+      readScope.generation += 1;
+    };
+  }, [load, readScope]);
 
   const categoryName = useCallback((id: string | null) => {
     const match = categories.find((category) => category.id === id);
