@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedDietCatalog } from './diet-catalog-seed';
 import {
-  createOperator, db, holdRecipeCatalog, logMeal, member, openLogger, pickFood, ptSite,
-  resetAttempts, seedFood, signInCatalogEditorUi, signInMemberUi, site,
+  createOperator, db, findFood, holdRecipeCatalog, logMeal, member, openFoodRow, openLogger,
+  pickFood, ptSite, resetAttempts, seedFood, signInCatalogEditorUi, signInMemberUi, site,
 } from './nutrition-support';
 
 // 008/T-035 (NFR-004): the automated half of the WCAG 2.1 AA check of the nutrition screens —
@@ -135,6 +135,8 @@ test('WCAG automated check of the nutrition screens', async ({ page, request }) 
   const operator = createOperator('catalog editor');
   await signInCatalogEditorUi(page, operator);
   await assertChrome(page);
+  await findFood(page, 'Acessibilidade e2e', foodId);
+  await openFoodRow(page, foodId);
   await page.getByTestId(`provenance-${foodId}`).click();
   await expect(page.getByTestId(`provenance-panel-${foodId}`)).toBeVisible();
   await assertChrome(page);

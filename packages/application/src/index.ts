@@ -390,6 +390,10 @@ export type { AccountSupportResult } from './account-support';
 export { accountQueryMaxLength, accountSearchPageSize } from './account-search';
 export type { AccountSearchResult } from './account-search';
 export { default as DashboardSummary } from './dashboard-summary';
+export { default as DomainBi } from './domain-bi';
+export type {
+  DomainBiResult, DomainBiStore, HarmBi, NutritionBi, PharmacologyBi, SportsBi, StockUse,
+} from './domain-bi';
 export { dashboardSeriesDays } from './dashboard-summary';
 export type { DashboardResult } from './dashboard-summary';
 export type {

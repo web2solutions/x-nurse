@@ -1,19 +1,24 @@
 import {
-  type FormEvent, useCallback, useEffect, useMemo, useState,
+  useCallback, useEffect, useMemo, useState,
 } from 'react';
-import { Link } from 'react-router';
-import { PackageOpen, Plus, Search } from 'lucide-react';
+import { Navigate, useSearchParams } from 'react-router';
 import {
-  Badge, Button, DataTable, Field, FilterBar, FilterField, Input, PageHeader, Panel, Select,
-  StatusBadge, buttonVariants, type Column,
+  Button, Panel,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, productTypes, type Category, type Lifecycle, type Product, type ProductType,
+  ApiFailure, type Lifecycle, type Product, type ProductType,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import type { CatalogDomain } from './catalog-domains';
+import {
+  firstOpenFact, ProductFactList, ProductFactPanel, provenanceFieldLabel, storedFact,
+} from './fact-panel';
+import { DeskSkeleton, PanelSkeleton } from '../load-state';
+
+export { provenanceFieldLabel, sourceClassLabel } from './fact-panel';
 
 export const productStatusTones = {
   published: 'success',
@@ -46,7 +51,7 @@ export function typeName(type: ProductType, language: OfficeLanguage): string {
     steroid: { pt: 'Esteroide', en: 'Steroid' },
     SARM: { pt: 'SARM', en: 'SARM' },
     supplement: { pt: 'Suplemento', en: 'Supplement' },
-    supply: { pt: 'Insumo', en: 'Supply' },
+    supply: { pt: 'Fármaco', en: 'Drug' },
     blend: { pt: 'Blend', en: 'Blend' },
   };
   return names[type][language];
@@ -56,51 +61,16 @@ export function typeName(type: ProductType, language: OfficeLanguage): string {
 export function catalogFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    role_denied: t('Seu papel não permite esta ação no catálogo.', 'Your role does not allow this action in the catalog.'),
+    role_denied: t('Seu papel não permite esta ação no catálogo. Abra outra mesa ou peça acesso.', 'Your role does not allow this action in the catalog. Open another desk or request access.'),
     session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
     slug_taken: t('Este slug já está em uso.', 'This slug is already in use.'),
     category_missing: t('Escolha uma categoria existente.', 'Choose an existing category.'),
     validation_failed: t('Revise os campos destacados.', 'Review the highlighted fields.'),
     not_found: t('Item não encontrado.', 'Item not found.'),
   };
-  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
-}
-
-function NewCategory({ onCreated, count }: { onCreated: () => void; count: number }) {
-  const { session } = useOfficeSession();
-  const { t } = useLanguage();
-  const { confirmWrite, writeDialog } = useConfirmWrite();
-  const [error, setError] = useState<string | null>(null);
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    if (!await confirmWrite(t('Criar categoria?', 'Create category?'), String(data.get(t('namePt', 'nameEn')) ?? ''))) return;
-    setError(null);
-    try {
-      await api.adminCreateCategory(session!.token, {
-        slug: String(data.get('slug') ?? ''),
-        namePt: String(data.get('namePt') ?? ''),
-        nameEn: String(data.get('nameEn') ?? ''),
-        color: null,
-      });
-      form.reset();
-      onCreated();
-    } catch (failure) {
-      setError(catalogFailure(failure, t));
-    }
-  };
-  return (
-    <Panel title={t('Nova categoria', 'New category')} description={t(`${count} categorias no catálogo. O nome aparece no site em português e em inglês.`, `${count} categories in the catalog. The name shows on the site in Portuguese and in English.`)}>
-      {writeDialog}
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-        <Field label={t('Nome da categoria (PT)', 'Category name (PT)')}>{(id) => <Input id={id} name="namePt" required maxLength={120} />}</Field>
-        <Field label={t('Nome da categoria (EN)', 'Category name (EN)')}>{(id) => <Input id={id} name="nameEn" required maxLength={120} />}</Field>
-        <Field label={t('Slug da categoria', 'Category slug')}>{(id) => <Input id={id} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" />}</Field>
-        <Button type="submit" variant="secondary"><Plus /> {t('Criar categoria', 'Create category')}</Button>
-      </form>
-      {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
-    </Panel>
+  return messages[code] ?? t(
+    'O catálogo não respondeu. Tente de novo. O menu continua disponível.',
+    'The catalog did not answer. Try again. The menu stays available.',
   );
 }
 
@@ -200,234 +170,284 @@ export function GroupProductReview({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-/** The product catalog (003/FR-006): filters, a paged sortable table, and the editors' actions. */
-export function CatalogPage() {
+type OpenIssue = Awaited<ReturnType<typeof api.adminProvenanceIssues>>[number];
+type ProductProvenance = Awaited<ReturnType<typeof api.adminProductProvenance>>;
+
+function issueKey(issue: OpenIssue): string {
+  return `${issue.kind}-${issue.slug ?? ''}-${issue.field ?? ''}-${issue.leftSlug ?? ''}-${issue.rightSlug ?? ''}`;
+}
+
+/** Provenance follow-up or import runs for one domain desk (003/FR-030, FR-031, 009/FR-022). */
+export function CatalogFollowUp({
+  products, section, domain, onChanged,
+}: {
+  products: readonly Product[];
+  section: 'provenance' | 'imports' | 'fact';
+  domain: CatalogDomain;
+  onChanged?: () => void;
+}) {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
-  const writer = canWriteCatalog(session?.roles ?? []);
-  const [type, setType] = useState<ProductType | ''>('');
-  const [categoryId, setCategoryId] = useState('');
-  const [lifecycle, setLifecycle] = useState<Lifecycle | ''>('');
-  const [text, setText] = useState('');
-  const [products, setProducts] = useState<Product[] | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [importRuns, setImportRuns] = useState<Awaited<ReturnType<typeof api.adminImportRuns>>>([]);
-  const [openIssues, setOpenIssues] = useState<
-  Awaited<ReturnType<typeof api.adminProvenanceIssues>>
-  >([]);
+  const [openIssues, setOpenIssues] = useState<OpenIssue[]>([]);
+  const [issuesReady, setIssuesReady] = useState(false);
+  const [provenanceById, setProvenanceById] = useState<Record<string, ProductProvenance>>({});
+  const [error, setError] = useState<string | null>(null);
+  const { confirmWrite, writeDialog } = useConfirmWrite();
+  const [params, setParams] = useSearchParams();
+  const [needle, setNeedle] = useState('');
+  const ids = useMemo(() => new Set(products.map((product) => product.id)), [products]);
+  const slugs = useMemo(() => new Set(products.map((product) => product.slug)), [products]);
 
-  const load = useCallback(async () => {
-    if (!session) {
+  useEffect(() => {
+    if (!session || !canWriteCatalog(session.roles)) {
       return;
     }
-    try {
-      const filter = { ...(type ? { type } : {}), ...(lifecycle ? { lifecycle } : {}) };
-      const [list, known] = await Promise.all([
-        api.adminProducts(session.token, filter),
-        api.adminCategories(session.token),
-      ]);
-      setProducts(list);
-      setCategories(known);
-      if (canWriteCatalog(session.roles)) {
-        setImportRuns(await api.adminImportRuns(session.token));
-        setOpenIssues(await api.adminProvenanceIssues(session.token));
-      }
+    void Promise.all([
+      api.adminImportRuns(session.token),
+      api.adminProvenanceIssues(session.token),
+    ]).then(async ([runs, issues]) => {
+      setImportRuns(runs);
+      setOpenIssues(issues);
+      const productIds = [...new Set(issues.flatMap((issue) => (
+        issue.productId && ids.has(issue.productId) ? [issue.productId] : []
+      )))];
+      const rows = await Promise.all(productIds.map(async (productId) => (
+        [productId, await api.adminProductProvenance(session.token, productId)] as const
+      )));
+      setProvenanceById(Object.fromEntries(rows));
+      setIssuesReady(true);
       setError(null);
-    } catch (failure) {
+    }).catch((failure: unknown) => {
       setError(catalogFailure(failure, t));
-    }
-  }, [session, type, lifecycle, t]);
+    });
+  }, [session, t, ids]);
 
-  useEffect(() => { void load(); }, [load]);
+  const selectedId = params.get('produto');
+  useEffect(() => {
+    if (!session || !selectedId || provenanceById[selectedId]) return;
+    void api.adminProductProvenance(session.token, selectedId).then((row) => {
+      setProvenanceById((current) => ({ ...current, [selectedId]: row }));
+    }, (failure: unknown) => {
+      setError(catalogFailure(failure, t));
+    });
+  }, [session, selectedId, provenanceById, t]);
 
-  const categoryName = useCallback((id: string | null) => {
-    if (!id) return t('Não consta no guia', 'Not in the guide');
-    const match = categories.find((category) => category.id === id);
-    return match ? t(match.namePt, match.nameEn) : '—';
-  }, [categories, t]);
-
-  const needle = text.trim().toLocaleLowerCase('pt-BR');
-  const rows = useMemo(() => (products ?? []).filter((product) => (
-    (categoryId === '' || product.categoryId === categoryId)
-    && (needle === '' || product.name.toLocaleLowerCase('pt-BR').includes(needle) || product.slug.includes(needle))
-  )), [products, categoryId, needle]);
-
-  const columns = useMemo<Column<Product>[]>(() => [
-    {
-      key: 'name',
-      header: t('Produto', 'Product'),
-      sortValue: (product) => product.name,
-      cell: (product) => (
-        <span className="block min-w-0">
-          <Link to={`/catalogo/${product.id}`} className="font-medium hover:text-primary-text focus-visible:outline-2 focus-visible:outline-focus">{product.name}</Link>
-          <span className="block font-mono text-[11px] text-subtle">{`/${product.slug}`}</span>
-        </span>
-      ),
-    },
-    {
-      key: 'type', header: t('Tipo', 'Type'), sortValue: (product) => typeName(product.type, language), cell: (product) => typeName(product.type, language),
-    },
-    {
-      key: 'category',
-      header: t('Categoria', 'Category'),
-      hideBelow: 'lg',
-      className: 'max-w-64 truncate text-muted',
-      sortValue: (product) => categoryName(product.categoryId),
-      cell: (product) => categoryName(product.categoryId),
-    },
-    {
-      key: 'evidence',
-      header: t('Evidência', 'Evidence'),
-      hideBelow: 'xl',
-      sortValue: (product) => product.facts.evidenceGrade,
-      cell: (product) => (product.facts.evidenceGrade ? <Badge variant="outline">{product.facts.evidenceGrade}</Badge> : <span className="text-subtle">—</span>),
-    },
-    {
-      key: 'status',
-      header: t('Status', 'Status'),
-      sortValue: (product) => product.lifecycle,
-      cell: (product) => (
-        <StatusBadge tone={productStatusTones[product.lifecycle]}>
-          {productStatusLabel(product.lifecycle, t)}
-        </StatusBadge>
-      ),
-    },
-    {
-      key: 'updated',
-      header: t('Atualizado', 'Updated'),
-      hideBelow: 'md',
-      sortValue: (product) => new Date(product.updatedAt),
-      cell: (product) => <span className="tabular-nums text-muted">{new Date(product.updatedAt).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR')}</span>,
-    },
-  ], [categoryName, language, t]);
-
-  const counts = useMemo(() => ({
-    draft: rows.filter((product) => product.lifecycle === 'draft').length,
-    published: rows.filter((product) => product.lifecycle === 'published').length,
-  }), [rows]);
-
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title={t('Catálogo', 'Catalog')}
-        description={products ? t(`${rows.length} produtos neste filtro`, `${rows.length} products in this filter`) : t('Carregando…', 'Loading…')}
-        actions={writer ? <Link to="/catalogo/novo" className={buttonVariants()}><Plus /> {t('Novo produto', 'New product')}</Link> : null}
-      />
-      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      {writer ? <GroupProductReview onChanged={() => { void load(); }} /> : null}
-      {writer ? (
-        <Panel title={t('Importações', 'Import runs')} description={t('Cada execução do snapshot, com as contagens.', 'Each snapshot run, with its counts.')}>
+  if (!canWriteCatalog(session?.roles ?? [])) {
+    return error ? <p role="alert" className="text-sm text-danger">{error}</p> : null;
+  }
+  const issues = openIssues.filter((issue) => (
+    issue.kind === 'identity'
+      ? slugs.has(issue.leftSlug ?? '') || slugs.has(issue.rightSlug ?? '')
+      : ids.has(issue.productId ?? '')
+  ));
+  const groups = new Map<string, OpenIssue[]>();
+  issues.forEach((issue) => {
+    const key = issue.kind === 'identity'
+      ? `pair:${issue.leftSlug ?? ''}:${issue.rightSlug ?? ''}`
+      : (issue.productId ?? issue.name ?? issueKey(issue));
+    const current = groups.get(key) ?? [];
+    current.push(issue);
+    groups.set(key, current);
+  });
+  if (section === 'imports') {
+    return (
+      <div className="space-y-4">
+        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+        <Panel title={t('Importações', 'Import runs')} description={t('Cada execução do snapshot do catálogo, com as contagens. A mesma execução aparece em cada mesa de produto.', 'Each catalog snapshot run, with its counts. The same run appears on every product desk.')}>
           <ul className="space-y-2 text-sm" data-testid="import-runs">
             {importRuns.length === 0 ? (
               <li>{t('Nenhuma importação registrada.', 'No import run recorded.')}</li>
             ) : importRuns.map((run) => (
-              <li key={run.id}>
-                {new Date(run.startedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
-                {' · '}
-                {{ running: t('Em execução', 'Running'), succeeded: t('Concluída', 'Succeeded'), failed: t('Falhou', 'Failed') }[run.status]}
-                {' · '}
-                {t(
-                  `${run.createdCount} criados, ${run.updatedCount} atualizados, ${run.skippedCount} pulados, ${run.failedCount} falhos`,
-                  `${run.createdCount} created, ${run.updatedCount} updated, ${run.skippedCount} skipped, ${run.failedCount} failed`,
-                )}
+              <li key={run.id} data-testid={`import-run-${run.id}`} className="rounded-lg border border-border p-3">
+                <p>
+                  {t('Início', 'Start')}
+                  {': '}
+                  {new Date(run.startedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
+                </p>
+                <p>
+                  {t('Término', 'Finish')}
+                  {': '}
+                  {run.finishedAt
+                    ? new Date(run.finishedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')
+                    : t('Em execução', 'Running')}
+                </p>
+                <p>
+                  {t('Situação', 'State')}
+                  {': '}
+                  {{ running: t('Em execução', 'Running'), succeeded: t('Concluída', 'Succeeded'), failed: t('Falhou', 'Failed') }[run.status]}
+                </p>
+                <p>
+                  {t(`${run.createdCount} criados`, `${run.createdCount} created`)}
+                  {' · '}
+                  {t(`${run.updatedCount} atualizados`, `${run.updatedCount} updated`)}
+                  {' · '}
+                  {t(`${run.skippedCount} pulados`, `${run.skippedCount} skipped`)}
+                  {' · '}
+                  {t(`${run.failedCount} falhos`, `${run.failedCount} failed`)}
+                </p>
               </li>
             ))}
           </ul>
         </Panel>
+      </div>
+    );
+  }
+  const confirmValue = async (
+    productId: string,
+    name: string,
+    field: string,
+    valueId: string,
+    revision: number,
+  ) => {
+    if (!session) return;
+    const label = `${name} · ${provenanceFieldLabel(field, t)}`;
+    if (!await confirmWrite(t('Usar este valor?', 'Use this value?'), label)) return;
+    try {
+      const next = await api.adminConfirmProductField(
+        session.token,
+        productId,
+        { field, valueId, revision },
+      );
+      setProvenanceById((current) => ({ ...current, [productId]: next }));
+      setOpenIssues(await api.adminProvenanceIssues(session.token));
+      onChanged?.();
+      setError(null);
+    } catch (failure) {
+      setError(catalogFailure(failure, t));
+    }
+  };
+  const wanted = needle.trim().toLocaleLowerCase('pt-BR');
+  const productRows = [...groups.entries()].flatMap(([key, rows]) => {
+    const first = rows[0];
+    if (!first || first.kind === 'identity' || !first.productId) return [];
+    const name = first.name ?? key;
+    if (wanted !== '' && !name.toLocaleLowerCase('pt-BR').includes(wanted)) return [];
+    const conflict = rows.some((issue) => issue.kind === 'conflict');
+    const fields = [...new Set(rows.flatMap((issue) => (issue.field ? [issue.field] : [])))];
+    return [{
+      id: first.productId,
+      name,
+      count: rows.length,
+      facts: fields.map((field) => provenanceFieldLabel(field, t)).join(', '),
+      state: conflict ? t('em conflito', 'in conflict') : t('sem dado', 'no data'),
+      field: rows.find((issue) => issue.kind === 'conflict')?.field
+        ?? rows[0]?.field
+        ?? 'name',
+    }];
+  });
+  const pairs = issues.filter((issue) => issue.kind === 'identity');
+  const selected = products.find((product) => product.id === selectedId) ?? null;
+  const selectedProvenance = selected ? provenanceById[selected.id] : undefined;
+  const selectedFact = params.get('fato')
+    ?? (selectedProvenance ? firstOpenFact(selectedProvenance) : null);
+  const openProduct = (productId: string, field: string) => {
+    const copy = new URLSearchParams(params);
+    if (section === 'fact') copy.delete('aba');
+    else copy.set('aba', 'proveniencia');
+    copy.set('produto', productId);
+    copy.set('fato', field);
+    setParams(copy, { replace: true });
+  };
+  return (
+    <div className="space-y-4">
+      {writeDialog}
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      {selected && !selectedProvenance && !error ? (
+        <PanelSkeleton label={t('Carregando proveniência', 'Loading provenance')} />
       ) : null}
-      {writer ? (
-        <Panel
-          title={t('Conflitos, lacunas e pares incertos', 'Conflicts, gaps, and uncertain pairs')}
-          description={t(
-            'A lista junta cada conflito, lacuna e par de identidade ainda aberto.',
-            'The list collects every open conflict, gap, and uncertain identity pair.',
-          )}
-        >
-          <ul className="space-y-2 text-sm" data-testid="catalog-open-issues">
-            {openIssues.length === 0 ? (
-              <li>{t('Nenhum conflito, lacuna ou par incerto aberto.', 'No open conflict, gap, or uncertain pair.')}</li>
-            ) : openIssues.map((issue) => (
-              <li key={`${issue.kind}-${issue.slug ?? ''}-${issue.field ?? ''}-${issue.leftSlug ?? ''}-${issue.rightSlug ?? ''}`}>
-                {issue.kind === 'identity'
-                  ? t(
-                    `Par incerto: ${issue.leftSlug} e ${issue.rightSlug}`,
-                    `Uncertain pair: ${issue.leftSlug} and ${issue.rightSlug}`,
-                  )
-                  : (
-                    <Link to={`/catalogo/${issue.productId}`} className="hover:text-primary-text">
-                      {issue.kind === 'gap'
-                        ? t(`Lacuna em ${issue.field} · ${issue.name}`, `Gap on ${issue.field} · ${issue.name}`)
-                        : t(`Conflito em ${issue.field} · ${issue.name}`, `Conflict on ${issue.field} · ${issue.name}`)}
-                    </Link>
-                  )}
-              </li>
-            ))}
-          </ul>
-        </Panel>
+      {selected && selectedProvenance && selectedFact ? (
+        <div className="space-y-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const copy = new URLSearchParams(params);
+              copy.delete('produto');
+              copy.delete('fato');
+              setParams(copy, { replace: true });
+            }}
+          >
+            {t(`Voltar aos ${domain.title[0].toLocaleLowerCase('pt-BR')}`, `Back to ${domain.title[1].toLocaleLowerCase('en-US')}`)}
+          </Button>
+          <ProductFactList
+            provenance={selectedProvenance}
+            selected={selectedFact}
+            t={t}
+            onSelect={(field) => openProduct(selected.id, field)}
+          />
+          <ProductFactPanel
+            productName={selected.name}
+            field={selectedFact}
+            provenance={selectedProvenance}
+            stored={storedFact(selected, selectedFact)}
+            language={language}
+            t={t}
+            canConfirm
+            dirty={false}
+            onConfirm={(valueId, revision) => {
+              void confirmValue(selected.id, selected.name, selectedFact, valueId, revision);
+            }}
+          />
+        </div>
       ) : null}
-      <FilterBar label={t('Filtros do catálogo', 'Catalog filters')}>
-        <FilterField label={t('Buscar por nome ou slug', 'Search by name or slug')} grow>
-          {(id) => (
-            <span className="relative block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-              <Input id={id} type="search" className="h-9 pl-9" value={text} onChange={(event) => setText(event.target.value)} placeholder={t('ex.: bpc-157', 'e.g. bpc-157')} />
-            </span>
-          )}
-        </FilterField>
-        <FilterField label={t('Tipo', 'Type')}>
-          {(id) => (
-            <Select id={id} className="h-9" value={type} onChange={(event) => setType(event.target.value as ProductType | '')}>
-              <option value="">{t('Todos os tipos', 'All types')}</option>
-              {productTypes.map((value) => (
-                <option key={value} value={value}>{typeName(value, language)}</option>
-              ))}
-            </Select>
-          )}
-        </FilterField>
-        <FilterField label={t('Status', 'Status')}>
-          {(id) => (
-            <Select id={id} className="h-9" value={lifecycle} onChange={(event) => setLifecycle(event.target.value as Lifecycle | '')}>
-              <option value="">{t('Todos os status', 'All statuses')}</option>
-              {(['published', 'draft', 'archived'] as Lifecycle[]).map((value) => (
-                <option key={value} value={value}>{productStatusLabel(value, t)}</option>
-              ))}
-            </Select>
-          )}
-        </FilterField>
-        <FilterField label={t('Filtrar por categoria', 'Filter by category')}>
-          {(id) => (
-            <Select id={id} className="h-9" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-              <option value="">{t('Todas as categorias', 'All categories')}</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {t(category.namePt, category.nameEn)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FilterField>
-        {products ? (
-          <p className="ml-auto self-center text-xs text-muted" data-testid="catalog-counts">
-            {t(`${counts.published} publicados · ${counts.draft} rascunhos`, `${counts.published} published · ${counts.draft} drafts`)}
-          </p>
-        ) : null}
-      </FilterBar>
-      <DataTable
-        caption={t('Produtos do catálogo', 'Catalog products')}
-        columns={columns}
-        rows={rows}
-        rowKey={(product) => product.id}
-        pageSize={25}
-        testId="catalog-table"
-        empty={{
-          icon: <PackageOpen />,
-          title: products ? t('Nenhum produto', 'No product') : t('Carregando…', 'Loading…'),
-          description: products ? t('Nenhum produto neste filtro. Ajuste os filtros ou crie um produto.', 'No product in this filter. Adjust the filters or create a product.') : undefined,
-          action: products && writer ? <Link to="/catalogo/novo" className={buttonVariants({ variant: 'outline' })}><Plus /> {t('Novo produto', 'New product')}</Link> : undefined,
-        }}
-      />
-      {writer ? <NewCategory count={categories.length} onCreated={() => { void load(); }} /> : null}
+      {issuesReady || error ? null : <DeskSkeleton label={t('Carregando proveniência', 'Loading provenance')} />}
+      {section !== 'fact' && issuesReady && !selectedId ? <Panel
+        title={t('O que falta conferir', 'What still needs a check')}
+        description={t(
+          `${productRows.length} produtos com fato aberto neste catálogo. Abrir o produto mostra o fato.`,
+          `${productRows.length} products with an open fact in this catalog. Opening the product shows the fact.`,
+        )}
+      >
+        <label className="mb-3 block max-w-md text-sm">
+          <span className="mb-1 block text-xs text-muted">{t('Buscar produto', 'Search product')}</span>
+          <input
+            type="search"
+            className="h-9 w-full rounded-md border border-border bg-background px-3"
+            value={needle}
+            onChange={(event) => setNeedle(event.target.value)}
+            aria-label={t('Buscar produto', 'Search product')}
+          />
+        </label>
+        <ul className="space-y-2 text-sm" data-testid="catalog-open-issues">
+          {productRows.length === 0 && pairs.length === 0 ? (
+            <li>{t('Nada falta conferir neste catálogo.', 'Nothing in this catalog still needs a check.')}</li>
+          ) : productRows.map((row) => (
+            <li key={row.id}>
+              <button
+                type="button"
+                data-testid={`provenance-product-${row.id}`}
+                className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-left hover:bg-elevated focus-visible:outline-2 focus-visible:outline-focus"
+                onClick={() => openProduct(row.id, row.field ?? 'name')}
+              >
+                <span className="font-medium">{row.name}</span>
+                <span className="text-muted">
+                  {row.facts}
+                  {' · '}
+                  {row.count === 1
+                    ? t('1 fato aberto', '1 open fact')
+                    : t(`${row.count} fatos abertos`, `${row.count} open facts`)}
+                  {' · '}
+                  {row.state}
+                </span>
+              </button>
+            </li>
+          ))}
+          {pairs.map((issue) => (
+            <li key={issueKey(issue)} className="rounded-lg border border-border p-3">
+              {t(
+                `Par incerto: ${issue.leftSlug} e ${issue.rightSlug}`,
+                `Uncertain pair: ${issue.leftSlug} and ${issue.rightSlug}`,
+              )}
+            </li>
+          ))}
+        </ul>
+      </Panel> : null}
     </div>
   );
+}
+
+/** `/catalogo` is not a work screen. Each domain has its own catalog (009/FR-019). */
+export function CatalogPage() {
+  return <Navigate to="/farmacologia/peptideos" replace />;
 }

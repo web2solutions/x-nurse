@@ -1,0 +1,246 @@
+import {
+  afterAll, beforeAll, describe, expect, test,
+} from 'bun:test';
+import {
+  act, createElement, useEffect, type ReactElement, type ReactNode,
+} from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
+import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
+import { api as client } from './api';
+import { LanguageProvider } from './language';
+import { CatalogDomainPage } from './pages/catalog-domain';
+import { NutritionAdminPage } from './pages/nutrition';
+import { ProductEditorPage } from './pages/product-editor';
+import { OfficeSessionProvider, useOfficeSession } from './session';
+
+const api = new LiveCoverageApi();
+
+function Operator({ children }: { children?: ReactNode }) {
+  const { session, start } = useOfficeSession();
+  useEffect(() => {
+    start({
+      status: 'signed_in',
+      token: api.operatorToken,
+      email: 'root@example.test',
+      roles: ['super admin'],
+    });
+  }, [start]);
+  return session ? children : null;
+}
+
+async function visit(
+  path: string,
+  page: ReactElement,
+  exercise: (host: HTMLElement) => Promise<void>,
+) {
+  const { createRoot } = await import('react-dom/client');
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const router = createMemoryRouter([
+    { path: '/catalogo/:id', element: page },
+    { path: '*', element: page },
+  ], { initialEntries: [path] });
+  try {
+    await act(async () => {
+      root.render(createElement(LanguageProvider, null, createElement(
+        OfficeSessionProvider,
+        null,
+        createElement(Operator, null, createElement(RouterProvider, { router })),
+      )));
+    });
+    await exercise(host);
+  } finally {
+    await act(async () => root.unmount());
+    router.dispose();
+    host.remove();
+  }
+}
+
+async function search(host: HTMLElement, value: string) {
+  const field = host.querySelector('input[type="search"]');
+  if (!(field instanceof HTMLInputElement)) throw new Error('Missing search.');
+  await act(async () => FrontEndCoverage.writeField(field, value));
+}
+
+const waitFor = (host: HTMLElement, selector: string) => (
+  FrontEndCoverage.waitUntilSelector(host, act, selector)
+);
+const waitText = (host: HTMLElement, pattern: RegExp) => (
+  FrontEndCoverage.waitUntilText(host, act, pattern)
+);
+
+function rowOf(host: HTMLElement, name: string): HTMLTableRowElement {
+  const row = [...host.querySelectorAll('tr')].find((item) => item.textContent?.includes(name));
+  if (!(row instanceof HTMLTableRowElement)) throw new Error(`Missing the ${name} row.`);
+  return row;
+}
+
+describe('009/FR-028 one-fact provenance panel', () => {
+  beforeAll(async () => {
+    FrontEndCoverage.ensureDom();
+    await api.start();
+    api.connectBrowser();
+    await api.seedCatalogCoverageLists();
+    await api.seedOfficeHistory();
+  }, 300_000);
+
+  afterAll(async () => api.stop());
+
+  test('009/AC-028.1 opens the missing glycemic fact outside the scrolling table', async () => {
+    const foods = await client.adminNutritionFoods(api.operatorToken);
+    const food = foods.find((item) => item.namePt === 'Abacate')
+      ?? foods.find((item) => item.glycemicIndex === null)
+      ?? foods.find((item) => item.namePt === 'Arroz branco');
+    if (!food) throw new Error('Missing food.');
+    const name = food.namePt || food.nameEn || '';
+    await visit(`/nutricao/alimentos?q=${encodeURIComponent(name)}`, createElement(NutritionAdminPage), async (host) => {
+      await waitText(host, new RegExp(name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+      const row = rowOf(host, name);
+      const state = [...row.querySelectorAll('button')].find((item) => item.textContent === 'sem dado');
+      if (food.glycemicIndex === null) {
+        if (!(state instanceof HTMLElement)) throw new Error('Missing the glycemic gap state.');
+        await act(async () => state.click());
+      } else {
+        const calorie = [...row.querySelectorAll('button')].at(-1);
+        if (!(calorie instanceof HTMLElement)) throw new Error('Missing the datum state.');
+        await act(async () => calorie.click());
+      }
+      await waitFor(host, '[data-testid^="provenance-panel-"]');
+      const panel = host.querySelector('[data-testid^="provenance-panel-"]');
+      const table = host.querySelector('table');
+      expect(panel).not.toBeNull();
+      expect(table?.contains(panel ?? null)).toBe(false);
+      if (food.glycemicIndex === null) {
+        expect(host.textContent).toContain(`${name} · Índice glicêmico`);
+        expect(host.textContent).toContain('sem dado');
+        expect(host.textContent).toContain('Falta o índice glicêmico');
+        const provenance = await client.adminFoodProvenance(api.operatorToken, food.id);
+        if ((provenance.glycemicOptions ?? []).length === 0) {
+          expect(host.textContent).toContain('Nenhuma fonte trouxe este dado.');
+        }
+      }
+    });
+  });
+
+  test('009/AC-028.2 opens the calorie fact without an estimate', async () => {
+    const foods = await client.adminNutritionFoods(api.operatorToken);
+    const food = foods.find((item) => item.namePt === 'Abacate')
+      ?? foods.find((item) => item.namePt === 'Arroz branco');
+    if (!food) throw new Error('Missing food.');
+    const name = food.namePt || food.nameEn || '';
+    await visit(`/nutricao/alimentos?q=${encodeURIComponent(name)}`, createElement(NutritionAdminPage), async (host) => {
+      await waitText(host, new RegExp(name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+      const row = rowOf(host, name);
+      const calories = [...row.querySelectorAll('td')]
+        .find((cell) => cell.textContent?.includes('kcal'));
+      const state = calories?.querySelector('button');
+      if (!(state instanceof HTMLElement)) throw new Error('Missing the calorie state.');
+      await act(async () => state.click());
+      await waitFor(host, '[data-testid="prov-field-calories"]');
+      expect(host.textContent).toContain(`${name} · Calorias`);
+      if (food.working.calories !== null && food.working.calories !== undefined) {
+        expect(host.textContent).toContain(`${food.working.calories} kcal`);
+      }
+      expect(host.querySelector('[data-testid^="estimate-value-"]')).toBeNull();
+      expect(host.querySelector('[data-testid="prov-field-protein"]')).toBeNull();
+    });
+  });
+
+  test('009/AC-028.3 opens the BPC-157 route conflict from the list state', async () => {
+    const products = await client.adminProducts(api.operatorToken, { type: 'peptide' });
+    const product = products.find((item) => item.name === 'BPC-157');
+    if (!product) throw new Error('Missing BPC-157.');
+    const provenance = await client.adminProductProvenance(api.operatorToken, product.id);
+    const values = provenance.values.filter((value) => value.field === 'primaryRoute');
+    await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host) => {
+      await waitFor(host, 'input[type="search"]');
+      await search(host, 'BPC-157');
+      await waitText(host, /BPC-157/u);
+      const row = rowOf(host, product.name);
+      const route = [...row.querySelectorAll('td')]
+        .find((cell) => cell.textContent?.includes('Subcutânea') || cell.textContent?.includes('Sem via'));
+      const state = route?.querySelector('button');
+      if (!(state instanceof HTMLElement)) throw new Error('Missing the route state.');
+      await act(async () => state.click());
+      await waitFor(host, '[data-testid="product-fact-panel"]');
+      expect(host.textContent).toContain(`${product.name} · Via principal`);
+      expect(host.querySelector('[data-testid="catalog-table"]')).not.toBeNull();
+      expect(host.querySelector('[data-testid="catalog-table"]')?.contains(row)).toBe(true);
+      if (product.facts.primaryRoute) {
+        expect(row.textContent).toContain('Subcutânea');
+      }
+      values.forEach((value) => {
+        expect(host.textContent).toContain(value.value);
+        expect(host.textContent).toContain(value.sourceKey);
+      });
+      if (values.length > 1) {
+        expect(host.textContent).toContain('cópia importada');
+        expect(host.textContent).toContain('em uso');
+        expect(host.textContent).toContain('outra fonte');
+      }
+      if (!product.facts.primaryRoute) {
+        expect(host.textContent).toContain('Falta a via');
+      }
+    });
+  });
+
+  test('009/AC-028.4 opens the full BPC-157 half-life fact', async () => {
+    const products = await client.adminProducts(api.operatorToken, { type: 'peptide' });
+    const product = products.find((item) => item.name === 'BPC-157');
+    if (!product) throw new Error('Missing BPC-157.');
+    await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host) => {
+      await waitFor(host, 'input[type="search"]');
+      await search(host, 'BPC-157');
+      await waitText(host, /BPC-157/u);
+      const row = rowOf(host, product.name);
+      const half = [...row.querySelectorAll('td')]
+        .find((cell) => (
+          (product.facts.halfLife !== null
+            && cell.textContent?.includes(product.facts.halfLife))
+          || cell.textContent?.includes('Sem meia-vida')
+        ));
+      const state = half?.querySelector('button');
+      if (!(state instanceof HTMLElement)) throw new Error('Missing the half-life state.');
+      await act(async () => state.click());
+      await waitFor(host, '[data-testid="product-fact-panel"]');
+      if (product.facts.halfLife) expect(host.textContent).toContain(product.facts.halfLife);
+      else expect(host.textContent).toContain('Falta a meia-vida');
+    });
+  });
+
+  test('009/AC-028.5 lists products on the peptide provenance tab', async () => {
+    await visit('/farmacologia/peptideos?aba=proveniencia', createElement(CatalogDomainPage), async (host) => {
+      await waitFor(host, '[data-testid^="provenance-product-"]');
+      expect(host.querySelector('[data-testid="product-fact-panel"]')).toBeNull();
+      const rows = host.querySelectorAll('[data-testid^="provenance-product-"]');
+      expect(rows.length).toBeGreaterThan(0);
+      const first = rows[0];
+      if (!(first instanceof HTMLElement)) throw new Error('Missing a provenance product.');
+      const name = first.textContent?.trim().split(' ')[0] ?? '';
+      const find = host.querySelector('input[aria-label="Buscar produto"]');
+      if (!(find instanceof HTMLInputElement)) throw new Error('Missing product search.');
+      await act(async () => FrontEndCoverage.writeField(find, name));
+      await waitText(host, new RegExp(name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+    });
+  });
+
+  test('009/AC-028.6 shows one sheet fact and keeps save off the provenance tab', async () => {
+    await visit('/catalogo/00000000-0000-4000-8000-000000000802', createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[data-testid="product-status"]');
+      await waitText(host, /Proveniência/u);
+      const tab = [...host.querySelectorAll('[role="tab"]')]
+        .find((item) => item.textContent?.trim() === 'Proveniência');
+      if (!(tab instanceof HTMLElement)) throw new Error('Missing Proveniência.');
+      await act(async () => tab.click());
+      await waitFor(host, '[data-testid="product-provenance"]');
+      await waitFor(host, '[data-testid="product-fact-panel"]');
+      expect(host.querySelectorAll('[data-testid="product-fact-panel"]')).toHaveLength(1);
+      expect(host.querySelector('[data-testid="product-fact-list"]')).not.toBeNull();
+      expect(host.textContent).toContain('Citações');
+      expect(host.textContent).toContain('Histórico de publicações');
+      expect(host.textContent).not.toContain('Salvar rascunho');
+    });
+  });
+});

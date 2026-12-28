@@ -1,9 +1,10 @@
 import {
   type FormEvent, useCallback, useEffect, useState,
 } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { Archive, Check, Rocket } from 'lucide-react';
 import {
-  Badge, Button, Field, Input, PageHeader, Panel, TBody, TD, TH, THead, TR, Table,
+  Badge, Button, CrudGrid, Field, Input, PageHeader, Panel, Tabs, type Column,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type AdminExercise, type AdminProgram,
@@ -11,12 +12,22 @@ import {
 import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
+import { useOfficeTrailLabel } from '../office-trail';
 import { useOfficeSession } from '../session';
 import { canWriteCatalog } from './catalog';
+import { DeskCounts } from './desk-grid';
+import { DeskSkeleton, LoadBar } from '../load-state';
+import { equipmentLabel, muscleLabel } from './training-labels';
 
 type Translate = (pt: string, en: string) => string;
 
 const confirmable = ['title', 'days'] as const;
+
+function confirmedLabel(field: string, t: Translate): string {
+  if (field === 'title') return t('título', 'title');
+  if (field === 'days') return t('estrutura', 'structure');
+  return field;
+}
 
 /** The badge label for the public training launch state, in the interface language. */
 function launchLabel(launched: boolean | null, t: Translate): string {
@@ -155,7 +166,7 @@ function LaunchSwitchCard({ onError, writer }: {
   );
 }
 
-function ProgramRow({
+function ProgramDetail({
   program, onChanged, onError, writer,
 }: {
   writer: boolean;
@@ -166,7 +177,9 @@ function ProgramRow({
   const { session } = useOfficeSession();
   const { t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
+  const [tab, setTab] = useState<'view' | 'edit'>('view');
   const [title, setTitle] = useState(program.title);
+  useEffect(() => { setTitle(program.title); }, [program.title]);
   const run = async (label: string, action: () => Promise<unknown>, destructive = false) => {
     if (!await confirmWrite(label, program.title, destructive)) return;
     try {
@@ -189,82 +202,106 @@ function ProgramRow({
   };
 
   return (
-    <TR data-testid={`admin-program-${program.id}`}>
+    <div className="space-y-3">
       {writeDialog}
-      <TD>
-        <Input
-          aria-label={t('Título do programa', 'Program title')}
-          readOnly={!writer}
-          data-testid={`program-title-${program.id}`}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-        <p className="mt-1 font-mono text-xs text-subtle">
-          {program.sourceKey} · {program.externalId}
-        </p>
-      </TD>
-      <TD className="text-muted">{t(`${program.days.length} dias`, `${program.days.length} days`)}</TD>
-      <TD>
-        <div className="flex flex-col gap-1 text-xs">
-          {confirmable.map((field) => (
-            <label key={field} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                data-testid={`confirm-${field}-${program.id}`}
-                checked={program.confirmedFields.includes(field)}
-                disabled={!writer}
-                onChange={(event) => toggleField(field, event.target.checked)}
-              />
-              {field === 'title' ? t('título confirmado', 'title confirmed') : t('estrutura confirmada', 'structure confirmed')}
-            </label>
+      <Tabs
+        label={t('Linha do programa', 'Program row')}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'view', label: t('Dados', 'Data') },
+          { id: 'edit', label: t('Edição', 'Edit') },
+        ]}
+      />
+      {tab === 'view' ? (
+        <div className="space-y-3">
+          <p className="font-mono text-xs text-subtle">{program.sourceKey} · {program.externalId}</p>
+          {program.days.map((day) => (
+            <div key={day.id}>
+              <p className="font-medium">{day.label}</p>
+              <ul className="mt-1 space-y-1 text-sm">
+                {day.lines.map((line) => (
+                  <li key={line.id}>
+                    {line.exerciseName}
+                    {' · '}
+                    {t(`${line.setCount} séries`, `${line.setCount} sets`)}
+                    {' · '}
+                    {line.repLow === line.repHigh
+                      ? t(`${line.repLow} repetições`, `${line.repLow} reps`)
+                      : t(`${line.repLow}–${line.repHigh} repetições`, `${line.repLow}–${line.repHigh} reps`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
-      </TD>
-      <TD>
-        {program.retiredAt
-          ? <Badge variant="secondary">{t('aposentado', 'retired')}</Badge>
-          : <Badge variant="success">{t('ativo', 'active')}</Badge>}
-        {program.operatorEditedAt ? <Badge variant="info">{t('editado', 'edited')}</Badge> : null}
-      </TD>
-      {writer ? (
-      <TD>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            data-testid={`save-program-${program.id}`}
-            disabled={title === program.title || !title.trim() || program.retiredAt !== null}
-            aria-label={t(`Salvar ${program.title}`, `Save ${program.title}`)}
-            onClick={() => void run(
-              t('Salvar programa?', 'Save program?'),
-              () => api.adminEditTrainingProgram(session!.token, program.id, { title }),
+      ) : (
+        <div className="space-y-3">
+          <Field label={t('Título do programa', 'Program title')}>
+            {(id) => (
+              <Input
+                id={id}
+                aria-label={t('Título do programa', 'Program title')}
+                readOnly={!writer}
+                data-testid={`program-title-${program.id}`}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+              />
             )}
-          >
-            <Check /> {t('Salvar', 'Save')}
-          </Button>
-          {program.retiredAt === null ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              data-testid={`retire-program-${program.id}`}
-              aria-label={t(`Aposentar ${program.title}`, `Retire ${program.title}`)}
-              onClick={() => void run(
-                t('Aposentar programa?', 'Retire program?'),
-                () => api.adminRetireTrainingProgram(session!.token, program.id),
-                true,
-              )}
-            >
-              <Archive /> {t('Aposentar', 'Retire')}
-            </Button>
+          </Field>
+          <div className="flex flex-col gap-1 text-xs">
+            {confirmable.map((field) => (
+              <label key={field} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  data-testid={`confirm-${field}-${program.id}`}
+                  checked={program.confirmedFields.includes(field)}
+                  disabled={!writer}
+                  onChange={(event) => toggleField(field, event.target.checked)}
+                />
+                {field === 'title' ? t('título confirmado', 'title confirmed') : t('estrutura confirmada', 'structure confirmed')}
+              </label>
+            ))}
+          </div>
+          {writer ? (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid={`save-program-${program.id}`}
+                disabled={title === program.title || !title.trim() || program.retiredAt !== null}
+                aria-label={t(`Salvar ${program.title}`, `Save ${program.title}`)}
+                onClick={() => void run(
+                  t('Salvar programa?', 'Save program?'),
+                  () => api.adminEditTrainingProgram(session!.token, program.id, { title }),
+                )}
+              >
+                <Check /> {t('Salvar', 'Save')}
+              </Button>
+              {program.retiredAt === null ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  data-testid={`retire-program-${program.id}`}
+                  aria-label={t(`Aposentar ${program.title}`, `Retire ${program.title}`)}
+                  onClick={() => void run(
+                    t('Aposentar programa?', 'Retire program?'),
+                    () => api.adminRetireTrainingProgram(session!.token, program.id),
+                    true,
+                  )}
+                >
+                  <Archive /> {t('Aposentar', 'Retire')}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
-      </TD>
-      ) : null}
-    </TR>
+      )}
+    </div>
   );
 }
 
-function ExerciseRow({
+function ExerciseDetail({
   exercise, onChanged, onError, writer,
 }: {
   writer: boolean;
@@ -275,6 +312,7 @@ function ExerciseRow({
   const { session } = useOfficeSession();
   const { t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
+  const [tab, setTab] = useState<'view' | 'edit'>('view');
   const [muscle, setMuscle] = useState(exercise.primaryMuscle ?? '');
   const [equipment, setEquipment] = useState(exercise.equipment ?? '');
   const run = async (label: string, action: () => Promise<unknown>, destructive = false) => {
@@ -289,116 +327,102 @@ function ExerciseRow({
   };
 
   return (
-    <TR data-testid={`admin-exercise-${exercise.id}`}>
+    <div className="space-y-3">
       {writeDialog}
-      <TD>
-        <p className="font-medium">{exercise.name}</p>
-        <p className="font-mono text-xs text-subtle">{exercise.normalizedName}</p>
-      </TD>
-      <TD>
-        <Input
-          aria-label={t('Músculo principal', 'Primary muscle')}
-          readOnly={!writer}
-          data-testid={`muscle-${exercise.id}`}
-          value={muscle}
-          onChange={(event) => setMuscle(event.target.value)}
-        />
-        <div className="mt-1 flex gap-1">
-          {exercise.muscleConfirmed ? <Badge variant="success">{t('confirmado', 'confirmed')}</Badge> : null}
-          {exercise.conflictingMuscle ? (
-            <Badge variant="warning">{t('conflito', 'conflict')}: {exercise.conflictingMuscle}</Badge>
+      <Tabs
+        label={t('Linha do exercício', 'Exercise row')}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'view', label: t('Dados', 'Data') },
+          { id: 'edit', label: t('Edição', 'Edit') },
+        ]}
+      />
+      {tab === 'view' ? (
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <div><dt className="text-xs text-muted">{t('Exercício', 'Exercise')}</dt><dd>{exercise.name}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Nome normalizado', 'Normalized name')}</dt><dd className="font-mono text-xs">{exercise.normalizedName}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Músculo principal', 'Primary muscle')}</dt><dd>{muscleLabel(exercise.primaryMuscle, t)}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Chave do músculo', 'Muscle key')}</dt><dd className="font-mono text-xs">{exercise.primaryMuscle || t('Sem músculo gravado', 'No stored muscle')}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Equipamento', 'Equipment')}</dt><dd>{equipmentLabel(exercise.equipment, t)}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Chave do equipamento', 'Equipment key')}</dt><dd className="font-mono text-xs">{exercise.equipment || t('Sem equipamento gravado', 'No stored equipment')}</dd></div>
+          <div>
+            <dt className="text-xs text-muted">{t('Confirmação', 'Confirmation')}</dt>
+            <dd>{exercise.muscleConfirmed ? t('Confirmado', 'Confirmed') : t('Não confirmado', 'Not confirmed')}</dd>
+          </div>
+        </dl>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t('Músculo principal', 'Primary muscle')} hint={t('A chave gravada. A lista mostra o nome em português.', 'The stored key. The list shows the Portuguese name.')}>
+            {(id) => (
+              <Input
+                id={id}
+                aria-label={t('Músculo principal', 'Primary muscle')}
+                readOnly={!writer}
+                data-testid={`muscle-${exercise.id}`}
+                value={muscle}
+                onChange={(event) => setMuscle(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t('Equipamento', 'Equipment')} hint={t('A chave gravada. A lista mostra o nome em português.', 'The stored key. The list shows the Portuguese name.')}>
+            {(id) => (
+              <Input
+                id={id}
+                aria-label={t('Equipamento', 'Equipment')}
+                readOnly={!writer}
+                data-testid={`equipment-${exercise.id}`}
+                value={equipment}
+                onChange={(event) => setEquipment(event.target.value)}
+              />
+            )}
+          </Field>
+          {writer ? (
+            <div className="flex gap-2 sm:col-span-2">
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid={`save-exercise-${exercise.id}`}
+                disabled={exercise.retiredAt !== null}
+                aria-label={t(`Salvar ${exercise.name}`, `Save ${exercise.name}`)}
+                onClick={() => void run(t('Salvar exercício?', 'Save exercise?'), () => api.adminEditTrainingExercise(
+                  session!.token,
+                  exercise.id,
+                  {
+                    primaryMuscle: muscle.trim() || null,
+                    equipment: equipment.trim() || null,
+                  },
+                ))}
+              >
+                <Check /> {t('Salvar', 'Save')}
+              </Button>
+              {exercise.retiredAt === null ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  data-testid={`retire-exercise-${exercise.id}`}
+                  aria-label={t(`Aposentar ${exercise.name}`, `Retire ${exercise.name}`)}
+                  onClick={() => void run(
+                    t('Aposentar exercício?', 'Retire exercise?'),
+                    () => api.adminRetireTrainingExercise(session!.token, exercise.id),
+                    true,
+                  )}
+                >
+                  <Archive /> {t('Aposentar', 'Retire')}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
-      </TD>
-      <TD>
-        <Input
-          aria-label={t('Equipamento', 'Equipment')}
-          readOnly={!writer}
-          data-testid={`equipment-${exercise.id}`}
-          value={equipment}
-          onChange={(event) => setEquipment(event.target.value)}
-        />
-      </TD>
-      <TD>
-        {exercise.retiredAt
-          ? <Badge variant="secondary">{t('aposentado', 'retired')}</Badge>
-          : <Badge variant="success">{t('ativo', 'active')}</Badge>}
-      </TD>
-      {writer ? (
-      <TD>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            data-testid={`save-exercise-${exercise.id}`}
-            disabled={exercise.retiredAt !== null}
-            aria-label={t(`Salvar ${exercise.name}`, `Save ${exercise.name}`)}
-            onClick={() => void run(t('Salvar exercício?', 'Save exercise?'), () => api.adminEditTrainingExercise(
-              session!.token,
-              exercise.id,
-              {
-                primaryMuscle: muscle.trim() || null,
-                equipment: equipment.trim() || null,
-              },
-            ))}
-          >
-            <Check /> {t('Salvar', 'Save')}
-          </Button>
-          {exercise.retiredAt === null ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              data-testid={`retire-exercise-${exercise.id}`}
-              aria-label={t(`Aposentar ${exercise.name}`, `Retire ${exercise.name}`)}
-              onClick={() => void run(
-                t('Aposentar exercício?', 'Retire exercise?'),
-                () => api.adminRetireTrainingExercise(session!.token, exercise.id),
-                true,
-              )}
-            >
-              <Archive /> {t('Aposentar', 'Retire')}
-            </Button>
-          ) : null}
-        </div>
-      </TD>
-      ) : null}
-    </TR>
+      )}
+    </div>
   );
 }
 
-/** Training backoffice (007): program/exercise provenance, confirmations, and the launch switch. */
-export function TrainingAdminPage() {
-  const { session } = useOfficeSession();
+function TrainingNotice({ error, writer }: { error: string | null; writer: boolean }) {
   const { t } = useLanguage();
-  const [programs, setPrograms] = useState<AdminProgram[] | null>(null);
-  const [exercises, setExercises] = useState<AdminExercise[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!session) {
-      return;
-    }
-    try {
-      const [programList, exerciseList] = await Promise.all([
-        api.adminTrainingPrograms(session.token),
-        api.adminTrainingExercises(session.token),
-      ]);
-      setPrograms(programList);
-      setExercises(exerciseList);
-      setError(null);
-    } catch (failure) {
-      setError(trainingFailure(failure, t));
-    }
-  }, [session, t]);
-  useEffect(() => { void load(); }, [load]);
-
-  const writer = canWriteCatalog(session?.roles ?? []);
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t('Treinos', 'Training')}
-        description={t('Programas e exercícios importados, confirmação de campos e publicação.', 'Imported programs and exercises, field confirmation, and publishing.')}
-      />
+    <>
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
           {error}
@@ -409,61 +433,310 @@ export function TrainingAdminPage() {
           {t('Seu papel lê os treinos, mas não os altera.', 'Your role reads the training data but does not change it.')}
         </p>
       )}
+    </>
+  );
+}
+
+/** Exercise library the member plan copies (007, 009/FR-019). */
+export function TrainingExercisesPage() {
+  const { session } = useOfficeSession();
+  const { t } = useLanguage();
+  const [exercises, setExercises] = useState<AdminExercise[] | null>(null);
+  const [reading, setReading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    setReading(true);
+    try {
+      setExercises(await api.adminTrainingExercises(session.token));
+      setError(null);
+    } catch (failure) {
+      setError(trainingFailure(failure, t));
+    } finally {
+      setReading(false);
+    }
+  }, [session, t]);
+  useEffect(() => { void load(); }, [load]);
+  useOfficeTrailLabel([t('Medicina esportiva', 'Sports medicine'), t('Exercícios', 'Exercises')]);
+
+  const writer = canWriteCatalog(session?.roles ?? []);
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? '');
+  const muscleGap = params.get('lacuna') === 'musculo';
+  const muscle = params.get('musculo');
+  const equipment = params.get('equipamento');
+  const query = search.trim().toLocaleLowerCase('pt-BR');
+  const uso = params.get('uso');
+  const [sessionNames, setSessionNames] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!session || uso !== 'fora') return;
+    void api.adminBiSports(session.token).then((bi) => {
+      setSessionNames(new Set(bi.exercises.map((row) => row.name)));
+    }).catch((failure: unknown) => setError(trainingFailure(failure, t)));
+  }, [session, uso, t]);
+  const shown = (exercises ?? []).filter((exercise) => (
+    (!muscleGap || !exercise.muscleConfirmed)
+    && (!muscle || exercise.primaryMuscle === muscle)
+    && (!equipment || exercise.equipment === equipment)
+    && (!query || exercise.name.toLocaleLowerCase('pt-BR').includes(query))
+    && (uso !== 'fora' || (sessionNames !== null && !sessionNames.has(exercise.name)))
+  ));
+  const columns: Column<AdminExercise>[] = [
+    {
+      key: 'name',
+      header: t('Exercício', 'Exercise'),
+      sortValue: (exercise) => exercise.name,
+      cell: (exercise) => (
+        <span className="font-medium">{exercise.name}</span>
+      ),
+    },
+    {
+      key: 'muscle',
+      header: t('Músculo principal', 'Primary muscle'),
+      sortValue: (exercise) => exercise.primaryMuscle,
+      cell: (exercise) => (
+        <span>
+          <span className="block">{muscleLabel(exercise.primaryMuscle, t)}</span>
+          {exercise.conflictingMuscle ? (
+            <Badge variant="warning">{t('Conflito', 'Conflict')}</Badge>
+          ) : null}
+          {!exercise.muscleConfirmed && !exercise.conflictingMuscle ? (
+            <Badge variant="warning">{t('Sem confirmação', 'Unconfirmed')}</Badge>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      key: 'equipment',
+      header: t('Equipamento', 'Equipment'),
+      sortValue: (exercise) => exercise.equipment,
+      cell: (exercise) => equipmentLabel(exercise.equipment, t),
+    },
+    ...(shown.some((exercise) => exercise.retiredAt) ? [{
+      key: 'state',
+      header: t('Estado', 'State'),
+      sortValue: (exercise: AdminExercise) => exercise.retiredAt,
+      cell: (exercise: AdminExercise) => (exercise.retiredAt
+        ? <Badge variant="secondary">{t('aposentado', 'retired')}</Badge>
+        : null),
+    }] : []),
+  ];
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={t('Medicina esportiva', 'Sports medicine')}
+        title={t('Exercícios', 'Exercises')}
+        description={t(
+          'Papel: o plano do membro copia este exercício. Músculo, equipamento e confirmação decidem o que a página pública mostra. O operador não edita a sessão do membro.',
+          'Role: the member plan copies this exercise. Muscle, equipment, and confirmation decide what the public page shows. The operator does not edit the member session.',
+        )}
+      />
+      <TrainingNotice error={error} writer={writer} />
+      <Tabs
+        label={t('Seções de exercícios', 'Exercise sections')}
+        value={params.get('aba') === 'lancamento' ? 'lancamento' : 'biblioteca'}
+        onChange={(next) => {
+          const copy = new URLSearchParams(params);
+          if (next === 'biblioteca') copy.delete('aba');
+          else copy.set('aba', next);
+          setParams(copy, { replace: true });
+        }}
+        tabs={[
+          { id: 'biblioteca', label: t('Biblioteca', 'Library') },
+          { id: 'lancamento', label: t('Lançamento', 'Launch') },
+        ]}
+      />
+      {params.get('aba') === 'lancamento' ? <LaunchSwitchCard onError={setError} writer={writer} /> : null}
+      {params.get('aba') === 'lancamento' ? null : (
+      <>
+      {exercises ? (
+        <DeskCounts items={[
+          { href: '/medicina-esportiva/exercicios', label: t(`${exercises.length} exercícios`, `${exercises.length} exercises`) },
+          {
+            href: '/medicina-esportiva/exercicios?lacuna=musculo',
+            label: t(
+              `${exercises.filter((exercise) => !exercise.muscleConfirmed).length} sem músculo confirmado`,
+              `${exercises.filter((exercise) => !exercise.muscleConfirmed).length} without a confirmed muscle`,
+            ),
+          },
+        ]} />
+      ) : null}
+      {muscleGap || muscle || equipment || params.get('q') || uso ? (
+        <p className="text-sm">
+          {muscleGap || muscle || equipment || uso
+            ? t('Lista filtrada pelo painel do domínio.', 'List filtered by the domain dashboard.')
+            : t('Lista filtrada.', 'Filtered list.')}
+          {' '}
+          <Link to="/medicina-esportiva/exercicios" className="text-primary-text hover:underline">
+            {t('Limpar filtro', 'Clear filter')}
+          </Link>
+        </p>
+      ) : null}
+      <Field label={t('Buscar exercício', 'Search exercise')}>
+        {(id) => <Input id={id} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />}
+      </Field>
+      {!exercises && reading ? <DeskSkeleton label={t('Carregando exercícios', 'Loading exercises')} /> : null}
+      {exercises && reading ? <LoadBar label={t('Carregando exercícios', 'Loading exercises')} /> : null}
+      {exercises ? <CrudGrid
+        caption={t('Biblioteca de exercícios', 'Exercise library')}
+        columns={columns}
+        rows={shown}
+        rowKey={(exercise) => exercise.id}
+        rowTestId={(exercise) => `admin-exercise-${exercise.id}`}
+        expandedKey={expanded}
+        onExpandedChange={setExpanded}
+        pageSize={200}
+        testId="exercise-table"
+        detail={(exercise) => (
+          <ExerciseDetail
+            key={`${exercise.id}-${exercise.retiredAt ?? 'ativo'}`}
+            exercise={exercise}
+            onChanged={() => { void load(); }}
+            onError={setError}
+            writer={writer}
+          />
+        )}
+        empty={{
+          title: exercises?.length === 0
+            ? t('Nenhum exercício importado ainda.', 'No exercise imported yet.')
+            : t('Nenhum exercício com esse nome.', 'No exercise with that name.'),
+        }}
+      /> : null}
+      </>
+      )}
+    </div>
+  );
+}
+
+/** Imported programs the member plan copies (007, 009/FR-019). */
+export function TrainingProgramsPage() {
+  const { session } = useOfficeSession();
+  const { t } = useLanguage();
+  const [programs, setPrograms] = useState<AdminProgram[] | null>(null);
+  const [reading, setReading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? '');
+
+  const load = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    setReading(true);
+    try {
+      setPrograms(await api.adminTrainingPrograms(session.token));
+      setError(null);
+    } catch (failure) {
+      setError(trainingFailure(failure, t));
+    } finally {
+      setReading(false);
+    }
+  }, [session, t]);
+  useEffect(() => { void load(); }, [load]);
+  useOfficeTrailLabel([t('Medicina esportiva', 'Sports medicine'), t('Programas', 'Programs')]);
+
+  const writer = canWriteCatalog(session?.roles ?? []);
+  const unconfirmed = params.get('lacuna') === 'confirmacao';
+  const query = search.trim().toLocaleLowerCase('pt-BR');
+  const shown = (programs ?? []).filter((program) => (
+    (!unconfirmed || program.confirmedFields.length === 0)
+    && (query === '' || program.title.toLocaleLowerCase('pt-BR').includes(query))
+  ));
+  const columns: Column<AdminProgram>[] = [
+    {
+      key: 'title',
+      header: t('Programa', 'Program'),
+      sortValue: (program) => program.title,
+      cell: (program) => (
+        <span className="font-medium">{program.title}</span>
+      ),
+    },
+    {
+      key: 'days',
+      header: t('Estrutura', 'Structure'),
+      sortValue: (program) => program.days.length,
+      cell: (program) => t(`${program.days.length} dias`, `${program.days.length} days`),
+    },
+    {
+      key: 'confirmed',
+      header: t('Confirmações', 'Confirmations'),
+      sortValue: (program) => program.confirmedFields.length,
+      cell: (program) => (program.confirmedFields.length === 0
+        ? t('Sem campo confirmado', 'No confirmed field')
+        : program.confirmedFields.map((field) => confirmedLabel(field, t)).join(', ')),
+    },
+    ...(shown.some((program) => program.retiredAt || program.operatorEditedAt) ? [{
+      key: 'state',
+      header: t('Estado', 'State'),
+      sortValue: (program: AdminProgram) => program.retiredAt,
+      cell: (program: AdminProgram) => (
+        <span className="flex flex-wrap gap-1">
+          {program.retiredAt
+            ? <Badge variant="secondary">{t('aposentado', 'retired')}</Badge>
+            : null}
+          {program.operatorEditedAt ? <Badge variant="info">{t('editado', 'edited')}</Badge> : null}
+        </span>
+      ),
+    }] : []),
+  ];
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={t('Medicina esportiva', 'Sports medicine')}
+        title={t('Programas', 'Programs')}
+        description={t(
+          'Papel: o plano do membro copia este programa, com dias e confirmação. O operador não edita a sessão do membro.',
+          'Role: the member plan copies this program, with days and confirmation. The operator does not edit the member session.',
+        )}
+      />
+      <TrainingNotice error={error} writer={writer} />
       <LaunchSwitchCard onError={setError} writer={writer} />
-      <Panel title={t('Programas importados', 'Imported programs')}>
-        <Table>
-          <THead>
-            <TR>
-              <TH>{t('Programa', 'Program')}</TH>
-              <TH>{t('Estrutura', 'Structure')}</TH>
-              <TH>{t('Confirmações', 'Confirmations')}</TH>
-              <TH>{t('Estado', 'State')}</TH>
-              {writer ? <TH>{t('Ações', 'Actions')}</TH> : null}
-            </TR>
-          </THead>
-          <TBody>
-            {(programs ?? []).map((program) => (
-              <ProgramRow
-                key={`${program.id}-${program.operatorEditedAt ?? 'base'}-${program.confirmedFields.join()}`}
-                program={program}
-                onChanged={() => { void load(); }}
-                onError={setError}
-                writer={writer}
-              />
-            ))}
-          </TBody>
-        </Table>
-        {programs?.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-subtle">{t('Nenhum programa importado ainda.', 'No program imported yet.')}</p>
-        ) : null}
-      </Panel>
-      <Panel title={t('Biblioteca de exercícios', 'Exercise library')}>
-        <Table>
-          <THead>
-            <TR>
-              <TH>{t('Exercício', 'Exercise')}</TH>
-              <TH>{t('Músculo principal', 'Primary muscle')}</TH>
-              <TH>{t('Equipamento', 'Equipment')}</TH>
-              <TH>{t('Estado', 'State')}</TH>
-              {writer ? <TH>{t('Ações', 'Actions')}</TH> : null}
-            </TR>
-          </THead>
-          <TBody>
-            {(exercises ?? []).map((exercise) => (
-              <ExerciseRow
-                key={`${exercise.id}-${exercise.retiredAt ?? 'ativo'}`}
-                exercise={exercise}
-                onChanged={() => { void load(); }}
-                onError={setError}
-                writer={writer}
-              />
-            ))}
-          </TBody>
-        </Table>
-        {exercises?.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-subtle">{t('Nenhum exercício importado ainda.', 'No exercise imported yet.')}</p>
-        ) : null}
-      </Panel>
+      {unconfirmed || params.get('q') ? (
+        <p className="text-sm">
+          {unconfirmed
+            ? t('Lista filtrada pelo painel do domínio.', 'List filtered by the domain dashboard.')
+            : t('Lista filtrada.', 'Filtered list.')}
+          {' '}
+          <Link to="/medicina-esportiva/programas" className="text-primary-text hover:underline">
+            {t('Limpar filtro', 'Clear filter')}
+          </Link>
+        </p>
+      ) : null}
+      <Field label={t('Buscar programa', 'Search program')}>
+        {(id) => <Input id={id} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />}
+      </Field>
+      {!programs && reading ? <DeskSkeleton label={t('Carregando programas', 'Loading programs')} /> : null}
+      {programs && reading ? <LoadBar label={t('Carregando programas', 'Loading programs')} /> : null}
+      {programs ? <CrudGrid
+        caption={t('Programas importados', 'Imported programs')}
+        columns={columns}
+        rows={shown}
+        rowKey={(program) => program.id}
+        rowTestId={(program) => `admin-program-${program.id}`}
+        expandedKey={expanded}
+        onExpandedChange={setExpanded}
+        pageSize={50}
+        testId="program-table"
+        detail={(program) => (
+          <ProgramDetail
+            key={program.id}
+            program={program}
+            onChanged={() => { void load(); }}
+            onError={setError}
+            writer={writer}
+          />
+        )}
+        empty={{
+          title: programs?.length === 0
+            ? t('Nenhum programa importado ainda.', 'No program imported yet.')
+            : t('Nenhum programa com esse nome.', 'No program with that name.'),
+        }}
+      /> : null}
     </div>
   );
 }

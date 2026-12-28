@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  AccountSummary, BackofficeReadStore, DashboardNumbers, DayCount, GroupMemberSummary,
+  AccountSummary, BackofficeReadStore, DashboardNumbers, DayCount, DomainBiStore,
+  GroupMemberSummary, HarmBi, NutritionBi, PharmacologyBi, SportsBi, StockUse,
 } from '@x-nurse/application';
 import { sanitizeAuditEvent, type AuditRow } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -40,7 +41,7 @@ function dayText(value: unknown): string {
  * open per-table policies only mirror what the catalog already grants that role. Aggregates
  * count granted columns, so count(id) — never count(*) — is the idiom here.
  */
-export default class PostgresBackofficeReadStore implements BackofficeReadStore {
+export default class PostgresBackofficeReadStore implements BackofficeReadStore, DomainBiStore {
   readonly #sequelize: Sequelize;
 
   constructor(sequelize: Sequelize) {
@@ -163,6 +164,132 @@ export default class PostgresBackofficeReadStore implements BackofficeReadStore 
         confirmedDosesPerDay: PostgresBackofficeReadStore.#series(doseRows, 14),
       };
     });
+  }
+
+  async nutrition(): Promise<NutritionBi> {
+    return this.#asOperator(async (transaction) => {
+      const totals = await this.#query(
+        transaction,
+        'SELECT records, accounts, days FROM bi_nutrition_totals()',
+        {},
+      ) as { records: number; accounts: number; days: number }[];
+      const foods = await this.#query(
+        transaction,
+        'SELECT id, records FROM bi_nutrition_foods()',
+        {},
+      ) as { id: string; records: number }[];
+      const row = totals[0];
+      return {
+        diaryRecords: row?.records ?? 0,
+        diaryAccounts: row?.accounts ?? 0,
+        diaryDays: row?.days ?? 0,
+        foods: foods.map((food) => ({ id: String(food.id), records: food.records })),
+      };
+    });
+  }
+
+  async pharmacology(): Promise<PharmacologyBi> {
+    return this.#asOperator(async (transaction) => {
+      const stock = await this.#stock(transaction, null);
+      const one = async (sql: string): Promise<number> => {
+        const rows = await this.#query(transaction, sql, {}) as CountRow[];
+        return rows[0]?.n ?? 0;
+      };
+      const doses = await this.#query(
+        transaction,
+        `SELECT d.state, count(d.id)::int AS n
+         FROM scheduled_doses d
+         JOIN protocols pr ON pr.id = d.protocol_id
+         JOIN products p ON p.id = pr.product_id
+         WHERE p.type = 'peptide'
+         GROUP BY d.state`,
+        {},
+      ) as { state: string; n: number }[];
+      const dose = (state: string) => doses.find((row) => row.state === state)?.n ?? 0;
+      return {
+        stock,
+        publishedPeptides: await one(
+          "SELECT count(id)::int AS n FROM products WHERE type = 'peptide' AND lifecycle = 'published'",
+        ),
+        peptidesInStock: stock.filter((row) => row.type === 'peptide').length,
+        reconstitutions: await one('SELECT bi_peptide_reconstitutions() AS n'),
+        activePeptideProtocols: await one(
+          `SELECT count(pr.id)::int AS n
+           FROM protocols pr JOIN products p ON p.id = pr.product_id
+           WHERE p.type = 'peptide' AND pr.state = 'active'`,
+        ),
+        peptideDosesTaken: dose('taken'),
+        peptideDosesPending: dose('pending'),
+        peptideDosesRejected: dose('rejected'),
+      };
+    });
+  }
+
+  async sports(): Promise<SportsBi> {
+    return this.#asOperator(async (transaction) => {
+      const exercises = await this.#query(
+        transaction,
+        'SELECT name, sets FROM bi_sports_exercises()',
+        {},
+      ) as { name: string; sets: number }[];
+      const totals = await this.#query(
+        transaction,
+        'SELECT completed, routines, programs, sets FROM bi_sports_totals()',
+        {},
+      ) as { completed: number; routines: number; programs: number; sets: number }[];
+      const row = totals[0];
+      return {
+        completedSessions: row?.completed ?? 0,
+        routines: row?.routines ?? 0,
+        programsStarted: row?.programs ?? 0,
+        sets: row?.sets ?? 0,
+        exercises: exercises.map((item) => ({ name: item.name, sets: item.sets })),
+      };
+    });
+  }
+
+  async harm(): Promise<HarmBi> {
+    return this.#asOperator(async (transaction) => ({
+      stock: (await this.#stock(transaction, null)).filter((row) => (
+        row.type !== 'steroid' && row.type !== 'SARM'
+      )),
+    }));
+  }
+
+  async #stock(
+    transaction: Transaction,
+    type: string | null,
+  ): Promise<StockUse[]> {
+    const items = await this.#query(
+      transaction,
+      `SELECT p.id AS "productId", p.name, p.slug, p.type,
+         count(DISTINCT i.group_id)::int AS houses,
+         count(i.id)::int AS items
+       FROM inventory_items i
+       JOIN products p ON p.id = i.product_id
+       WHERE (:type IS NULL OR p.type = :type)
+       GROUP BY p.id, p.name, p.slug, p.type
+       ORDER BY p.name`,
+      { type },
+    ) as StockUse[];
+    const protocols = await this.#query(
+      transaction,
+      `SELECT pr.product_id AS "productId", count(pr.id)::int AS "activeProtocols"
+       FROM protocols pr
+       WHERE pr.state = 'active' AND pr.product_id IS NOT NULL
+       GROUP BY pr.product_id`,
+      {},
+    ) as { productId: string; activeProtocols: number }[];
+    const active = new Map(protocols.map((row) => [String(row.productId), row.activeProtocols]));
+    return items.map((row) => ({
+      productId: String(row.productId),
+      name: row.name,
+      slug: row.slug,
+      type: row.type,
+      houses: row.houses,
+      items: row.items,
+      activeProtocols: active.get(String(row.productId)) ?? 0,
+    }));
   }
 
   async audit(row: AuditRow): Promise<void> {

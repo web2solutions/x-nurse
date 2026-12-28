@@ -10,6 +10,9 @@ import { z } from 'zod';
  */
 export const csrfCookieName = '__Host-xn_csrf';
 
+/** Readable marker for the backoffice renewal cookie (003/FR-033, 002/FR-026). */
+export const operatorCsrfCookieName = '__Host-xn_op_csrf';
+
 export const csrfHeaderName = 'x-csrf-token';
 
 export const signUpRequestSchema = z.object({

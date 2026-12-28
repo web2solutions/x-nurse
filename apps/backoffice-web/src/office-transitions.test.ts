@@ -17,7 +17,7 @@ import { OperatorAttendancePage } from './pages/attendance';
 import { AuditPage } from './pages/audit';
 import { RatesPage } from './pages/operations';
 import { OperatorsPage } from './pages/operators';
-import { TrainingAdminPage } from './pages/training';
+import { TrainingExercisesPage } from './pages/training';
 import { DashboardPage } from './pages/dashboard';
 import { FeedbackPage } from './pages/feedback';
 import { AccountsPage } from './pages/accounts';
@@ -30,6 +30,13 @@ import { ProductEditorPage } from './pages/product-editor';
 const api = new LiveCoverageApi();
 const client = new ApiClient('', (input, init) => fetch(input, init));
 const productPath = '/catalogo/00000000-0000-4000-8000-000000000802';
+
+const waitFor = (host: HTMLElement, selector: string) => (
+  FrontEndCoverage.waitUntilSelector(host, act, selector, 15000)
+);
+const waitText = (host: HTMLElement, text: RegExp) => (
+  FrontEndCoverage.waitUntilText(host, act, text, 15000)
+);
 
 function Session({ children, token }: { children?: ReactNode; token: string | null }) {
   const { start } = useOfficeSession();
@@ -64,6 +71,10 @@ async function visit(
         createElement(OfficeSessionProvider, null, outlet),
       ));
     });
+    if (token === null && host.querySelector('input[name=email], input[name=password]') === null
+      && /Abrindo a sessão|Opening the session/u.test(host.textContent ?? '')) {
+      await waitFor(host, 'input[name=email], input[name=password]');
+    }
     await exercise(host);
   } finally {
     await act(async () => root.unmount());
@@ -71,13 +82,6 @@ async function visit(
     host.remove();
   }
 }
-
-const waitText = (host: HTMLElement, text: RegExp) => (
-  FrontEndCoverage.waitUntilText(host, act, text, 15000)
-);
-const waitFor = (host: HTMLElement, selector: string) => (
-  FrontEndCoverage.waitUntilSelector(host, act, selector, 15000)
-);
 
 function find(host: HTMLElement, selector: string) {
   const target = host.querySelector(selector);
@@ -478,11 +482,12 @@ describe('003/T-121 operator state changes against the isolated API', () => {
       await waitText(host, /Automática/u);
       expect(find(host, '[data-testid=rates-history]').textContent).toContain('Automática');
     });
-    await visit(createElement(TrainingAdminPage), async (host) => {
+    await visit(createElement(TrainingExercisesPage), async (host) => {
       await waitText(host, /Flexão fechada/u);
       const row = [...host.querySelectorAll('tr')].find((n) => n.textContent?.includes('Flexão fechada'));
-      expect(row?.textContent).toContain('conflito: tríceps');
-      expect(row?.textContent).toContain('ativo');
+      expect(row?.textContent).toContain('Conflito');
+      expect(row?.textContent).not.toContain('ativo');
+      expect(row?.textContent).not.toContain('flexao fechada');
     });
   });
 

@@ -12,6 +12,7 @@ import {
 import { api } from '../api';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'danger';
 
@@ -55,8 +56,8 @@ export function deletionFailure(failure: unknown, t: Translate): string {
 }
 
 function when(value: string | null, language: OfficeLanguage): string {
-  return value === null ? '—'
-    : new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  if (value === null) return language === 'en' ? 'No stored date' : 'Sem data gravada';
+  return new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 /**
@@ -105,9 +106,9 @@ export function DeletionsPage() {
       sortValue: (request) => request.memberName ?? request.accountEmail ?? request.accountId,
       cell: (request) => (
         <span className="min-w-0">
-          <span className="block truncate font-medium">{request.memberName ?? request.accountEmail ?? t('Dados apagados', 'Data erased')}</span>
+          <span className="block font-medium">{request.memberName ?? request.accountEmail ?? t('Dados apagados', 'Data erased')}</span>
           {request.memberName !== null ? (
-            <span className="block truncate text-[11px] text-muted">{request.accountEmail}</span>
+            <span className="block text-[11px] text-muted">{request.accountEmail}</span>
           ) : null}
           <span className="block font-mono text-[11px] text-subtle">{`ID ${request.accountId.slice(0, 8)}`}</span>
         </span>
@@ -125,25 +126,22 @@ export function DeletionsPage() {
     {
       key: 'by',
       header: t('Pedido por', 'Requested by'),
-      hideBelow: 'md',
       sortValue: (request) => request.requestedByOperatorEmail ?? '',
       cell: (request) => (
-        <span className="text-muted">{request.requestedVia === 'app' ? t('A própria conta', 'The account itself') : request.requestedByOperatorEmail ?? '—'}</span>
+        <span className="text-muted">{request.requestedVia === 'app' ? t('A própria conta', 'The account itself') : request.requestedByOperatorEmail ?? t('Sem operador gravado', 'No stored operator')}</span>
       ),
     },
     {
       key: 'requested',
       header: t('Pedido em', 'Requested at'),
-      hideBelow: 'lg',
       sortValue: (request) => request.requestedAt,
       cell: (request) => <span className="tabular-nums text-muted">{when(request.requestedAt, language)}</span>,
     },
     {
       key: 'expires',
       header: t('Expira', 'Expires'),
-      hideBelow: 'xl',
       sortValue: (request) => request.expiresAt,
-      cell: (request) => <span className="tabular-nums text-muted">{request.state === 'pending_confirmation' ? when(request.expiresAt, language) : '—'}</span>,
+      cell: (request) => <span className="tabular-nums text-muted">{request.state === 'pending_confirmation' ? when(request.expiresAt, language) : t('Sem expiração', 'No expiration')}</span>,
     },
   ];
 
@@ -174,7 +172,7 @@ export function DeletionsPage() {
 
   const open = selected !== null && (selected.state === 'pending_confirmation' || selected.state === 'confirmed');
   const shown = requests === null
-    ? t('Carregando…', 'Loading…')
+    ? t('Carregando exclusões', 'Loading deletions')
     : t(`${requests.length} ${requests.length === 1 ? 'pedido' : 'pedidos'}`, `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`);
 
   return (
@@ -195,7 +193,8 @@ export function DeletionsPage() {
         </FilterField>
         <Button type="submit" variant="secondary" size="sm" className="h-9">{t('Atualizar', 'Refresh')}</Button>
       </FilterBar>
-      <DataTable
+      {requests === null && !error ? <DeskSkeleton label={t('Carregando exclusões', 'Loading deletions')} /> : null}
+      {requests === null ? null : <DataTable
         caption={t('Pedidos de exclusão de conta', 'Account deletion requests')}
         columns={columns}
         rows={rows}
@@ -207,9 +206,9 @@ export function DeletionsPage() {
         empty={{
           icon: <Trash2 />,
           title: t('Nenhum pedido', 'No request'),
-          description: requests === null ? t('Carregando…', 'Loading…') : t('Peça uma exclusão pela tela Contas.', 'Request a deletion from the Accounts screen.'),
+          description: t('Peça uma exclusão pela tela Contas.', 'Request a deletion from the Accounts screen.'),
         }}
-      />
+      />}
       <DetailDrawer
         open={selected !== null}
         onClose={() => setSelected(null)}
@@ -228,7 +227,7 @@ export function DeletionsPage() {
                   ? [{ label: t('Membro', 'Member'), value: selected.memberName }]
                   : []),
                 { label: t('Motivo', 'Reason'), value: selected.reason },
-                { label: t('Pedido por', 'Requested by'), value: selected.requestedVia === 'app' ? t('A própria conta', 'The account itself') : selected.requestedByOperatorEmail ?? '—' },
+                { label: t('Pedido por', 'Requested by'), value: selected.requestedVia === 'app' ? t('A própria conta', 'The account itself') : selected.requestedByOperatorEmail ?? t('Sem operador gravado', 'No stored operator') },
                 { label: t('Pedido em', 'Requested at'), value: when(selected.requestedAt, language) },
                 { label: t('Expira', 'Expires'), value: when(selected.expiresAt, language) },
                 { label: t('Confirmado em', 'Confirmed at'), value: when(selected.confirmedAt, language) },

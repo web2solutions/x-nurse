@@ -164,6 +164,7 @@ test('AC-009.5 the launch switch needs the current password and the change is au
   await withLaunchState(false, async () => {
     const operator = createOperator('super admin');
     await signInSuperAdminUi(page, operator);
+    await page.getByRole('tab', { name: 'Lançamento', exact: true }).click();
     await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
 
     await page.getByTestId('launch-password').fill('senha errada mas longa');
@@ -200,6 +201,7 @@ test('XNU-125 the launch switch explains it governs training and food pages and 
   await withLaunchState(false, async () => {
     const operator = createOperator('super admin');
     await signInSuperAdminUi(page, operator);
+    await page.getByRole('tab', { name: 'Lançamento', exact: true }).click();
     await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
 
     await expect(page.getByTestId('launch-scope')).toContainText('exercícios e programas de treino');

@@ -148,7 +148,9 @@ XNU-143 maintains T-102's 003/FR-002 and 003/AC-002.3 proof. Write and reproduce
 real-stack session feedback-loop regression before stabilizing the provider callbacks.
 Retain route verification and legitimate activity renewal; assert bounded idle requests,
 renewal from an actual catalog action, and server-expired 401/sign-in behavior in
-`e2e/operator-session.spec.ts`. Existing TOTP, reload and sign-out tests remain required.
+`e2e/operator-session.spec.ts`. Existing TOTP and sign-out tests remain required. Reload
+now keeps a live session (003/FR-033, XNU-320): `e2e/operator-auth.spec.ts` reloads and
+stays on the signed-in screen, then signs out before the reused-code check.
 For XNU-229, before backdating the session, match each catalog load to successful
 import-run and provenance-issue reads, including repeated mounts. Exercise both the
 initial and filtered loads. T-129 also checks the import list and scientific citation

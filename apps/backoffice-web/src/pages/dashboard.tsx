@@ -14,6 +14,7 @@ import { useOfficeSession } from '../session';
 import { roleLabels, roleLabelsEn } from '../areas';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { actionName, formatWhen } from './audit-names';
+import { DeskSkeleton } from '../load-state';
 
 function dayLabel(day: string): string {
   return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
@@ -89,14 +90,14 @@ const activityColumns = (
     header: t('Operador', 'Operator'),
     cell: (entry) => (
       <span className="flex min-w-0 flex-col">
-        <span className="truncate">{entry.operatorEmail ?? entry.operatorId}</span>
-        <span className="truncate text-[11px] text-subtle">{entry.roles.map((role) => labels[role] ?? role).join(', ')}</span>
+        <span>{entry.operatorEmail ?? entry.operatorId}</span>
+        <span className="text-[11px] text-subtle">{entry.roles.map((role) => labels[role] ?? role).join(', ')}</span>
       </span>
     ),
   },
   { key: 'action', header: t('Ação', 'Action'), cell: (entry) => actionName(entry.action, language) },
   {
-    key: 'target', header: t('Alvo', 'Target'), hideBelow: 'lg', className: 'max-w-56 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
+    key: 'target', header: t('Alvo', 'Target'), className: 'font-mono text-xs text-muted', cell: (entry) => entry.target,
   },
   {
     key: 'result',
@@ -144,7 +145,7 @@ export function DashboardPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const count = (value: number | undefined) => (value === undefined ? '—' : value.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR'));
+  const count = (value: number | undefined) => (value === undefined ? t('Ainda sem leitura', 'Not read yet') : value.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR'));
 
   return (
     <div className="space-y-6">
@@ -155,8 +156,9 @@ export function DashboardPage() {
             `Números agregados, sem dado de cliente · ${count(dashboard.accounts)} contas no total`,
             `Aggregate numbers, no customer data · ${count(dashboard.accounts)} accounts in total`,
           )
-          : t('Carregando…', 'Loading…')}
+          : t('Carregando o painel', 'Loading the dashboard')}
       />
+      {dashboard || error ? null : <DeskSkeleton label={t('Carregando o painel', 'Loading the dashboard')} />}
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3 [overflow-wrap:anywhere]">
         <StatCard label={t('Contas', 'Accounts')} value={count(dashboard?.accounts)} icon={<Users />} />
@@ -201,15 +203,17 @@ export function DashboardPage() {
           </div>
           <Link to="/auditoria" className={buttonVariants({ variant: 'outline', size: 'sm' })}>{t('Ver auditoria', 'Open audit')}</Link>
         </div>
+        {activity ? (
         <DataTable
           caption={t('Atividade recente', 'Recent activity')}
           columns={activityColumns(t, language === 'en' ? roleLabelsEn : roleLabels, language)}
-          rows={activity ?? []}
+          rows={activity}
           rowKey={(entry) => entry.id}
           pageSize={10}
           testId="recent-activity"
-          empty={{ icon: <ScrollText />, title: activity ? t('Nenhuma alteração ainda.', 'No changes yet.') : t('Carregando…', 'Loading…') }}
+          empty={{ icon: <ScrollText />, title: t('Nenhuma alteração ainda.', 'No changes yet.') }}
         />
+        ) : null}
       </section>
     </div>
   );

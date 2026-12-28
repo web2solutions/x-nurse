@@ -101,12 +101,13 @@ test('AC-018.1 the super admin filters the audit by one operator and only that o
   const editor = createOperator('catalog editor');
   await signInWithPassword(page, editor);
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
   // The read must land before the sign-out: the catalog screen fetches on mount, and a
   // session ended mid-flight answers 401 without auditing a catalog:read row — on a loaded
   // runner the sign-out otherwise wins the race and the trail below stays empty.
-  await expect(page.getByText(/^\d+ produtos neste filtro$/u)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Peptídeos' })).toBeVisible();
+  await expect(page.getByTestId('catalog-table')).toBeVisible();
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
 

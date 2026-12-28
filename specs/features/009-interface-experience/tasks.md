@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
 
 Linear is the task source of truth. These tasks trace the specification; do not duplicate the
 existing S0–S5 and training/nutrition milestones. Write meaningful acceptance tests before the
@@ -20,6 +20,22 @@ uses the real UI, API, and Postgres, per AGENTS.md section 9. No runtime fixture
 | T-007 | Test and implement training and nutrition compositions with their approved domain milestones. | FR-007, FR-009, FR-010; NFR-004 | Current integrated 007/008 baseline, XNU-84, XNU-85 and current domain owners | AC-007.1, AC-007.2, AC-009.1, AC-009.2 and governing e2e pass. |
 | T-008 | Verify model canvas behavior and retain any changed shared presentation without altering 004 behavior. | FR-011 | T-003 | AC-011.1 and 004 canvas regression checks pass. |
 | T-009 | Complete bilingual, responsive, keyboard, screen-reader, media-rights, SSR, and visual reviews across delivered surfaces. | FR-001 to FR-012; NFR-001 to NFR-005 | T-004 to T-008 | Real-stack e2e and documented manual reviews pass; each 009 AC maps to proof. |
+| T-010 | Give each catalog domain its own menu, list, sheet, and form from the stored record the member uses. | FR-019; AC-019.1 to AC-019.15 | Owner approval of the domain sheets, XNU-444 | Domain desk, sheet, and form checks pass; unshown facts survive save. |
+| T-011 | Group the operator menu by Nutrição, Farmacologia, Medicina esportiva, and Controle de danos, with a specialized desk per subdomain, and redirect the previous addresses. | FR-019; AC-019.1, AC-019.12, AC-019.16 to AC-019.19 | Owner approval of the domain groups, XNU-444 | Menu, trail, redirect, training split, and harm-control split checks pass. |
+| T-012 | Give each product domain a BI dashboard that opens with the catalog records the household already uses, then the catalog outside that use, and open the record or the filtered desk from the dashboard. | FR-020; AC-020.1 to AC-020.14 | Owner approval of the domain BI dashboards, XNU-447 | Domain BI, role, in-use record, gap, filter, illustration, and privacy checks pass. |
+| T-013 | Add an Error Provider so a screen failure shows a clear message and leaves the rest of the backoffice usable. | FR-021; AC-021.1, AC-021.2 | Owner request for an Error Provider | Render failure keeps the menu; the message names the failure and the next action. |
+| T-014 | Divide long backoffice screens into tabs, and group provenance issues under the product instead of a raw list under the catalog. | FR-022; AC-022.1 to AC-022.6 | Owner request for tabs and against magic widgets | Desk, dashboard, product sheet, and harm-control tab checks pass; provenance and import runs stay reachable. |
+| T-015 | List the catalog records outside household use on each domain dashboard. A count alone does not stand in for that list. | FR-020; AC-020.15 | Owner rejection of outside-stock counts with no record | Outside-use tab lists named records; the name opens the record. |
+| T-016 | List the catalog records behind each dashboard gap. A count alone does not stand in for that list. A monograph is not a gap. | FR-020, FR-022; AC-020.16 | Owner rejection of the gap panel with no record, XNU-457 | Lacunas tab lists named records; the name opens the record. |
+| T-017 | Show the peptide vial use on the peptide list, and split pharmacology stock by the use of each type. | FR-019, FR-020; AC-019.20, AC-020.17 | Owner score 40/100, XNU-458 | Peptide list shows reconstitution; stock tables do not mix unused columns. |
+| T-018 | Show the stored provenance values, name each domain form by the use, and give exercises, programs, and contexts the rich grid. | FR-023; AC-023.1 to AC-023.8 | Owner audit of every domain, XNU-460 | Provenance values, example dose, food fiber, exercise labels, program days, and context product name checks pass. |
+| T-019 | Give each desk one work shell, one rich grid, and plain Portuguese for the fact, the route, the gap, and the provenance value. | FR-024; AC-024.1 to AC-024.6 | Owner approval of the desk shell and language, XNU-463 | BPC-157 route, Abacate gap, provenance wording, exercise launch tab, and context table checks pass. |
+| T-020 | Give each desk list the approved cell: unit, short gap, stored key on the open row, and no normal state on the list. | FR-025; AC-025.1 to AC-025.6 | Owner approval of the desk cells, XNU-468 | Abacate, BPC-157, Oxandrolone, Levantamento terra, and Atorvastatin cell checks pass. |
+| T-021 | Fit each desk table to the work area: food use columns on the screen, open row on Dados, class and half-life on one line. | FR-026; AC-026.1 to AC-026.5 | Owner approval of the fitted table, XNU-470 | Abacate fit, Dados, Oxandrolone line, and BPC-157 half-life checks pass. |
+| T-022 | Show every stored text in full and the state of each use datum. A click on the state opens provenance. | FR-027; AC-027.1 to AC-027.5 | Owner approval that no datum is hidden, XNU-471 | Abacate state, provenance click, Oxandrolone full text, and BPC-157 half-life checks pass. |
+| T-023 | Open the panel of the clicked fact, outside the scrolling table. The catalog provenance tab lists products. The product sheet shows one fact at a time. | FR-028; AC-028.1 to AC-028.7 | Owner approval of the one-fact provenance panel, XNU-475 | Abacate glycemic and calorie panels, BPC-157 route and half-life panels, catalog product list, and sheet fact checks pass. |
+| T-024 | Show the skeleton of the coming layout and a progress bar that names the read, with no invented percent. | FR-029; AC-029.1 to AC-029.6 | Owner approval of the loading skeleton and progress bar, XNU-482 | Food, peptide, provenance, sheet, and session loading checks pass. |
+| T-025 | Show the stored record of each backoffice desk: named gaps, full text, context facts, stack facts, and the open provenance fact. | FR-030; AC-030.1 to AC-030.10 | Owner approval of the domain redesign, XNU-489 | Atorvastatin, stack, Clascoterone, Abacate, BPC-157, Agachamento, and uncut list checks pass. |
 
 ## Progress
 
@@ -140,3 +156,18 @@ empty-catalog server mode; latest-head CI remains the completion gate.
 - [ ] The owner has reviewed the public visual experience.
 - [ ] The owner has reviewed the finished visual experience.
 - [ ] Spec status is `Done` and the spec index is updated.
+
+## PR 350 review completion (XNU-522)
+
+- [x] T-026 — Reconcile the approved FR-027 and spec 037 rules, integrate the current dev baseline, and retain static-site operator controls. Verify type checks and desk navigation.
+- [x] T-027 — Repair explicit false and omission-preserving saves, single frequency input, stored fact panels, complete domain record views, and finite paging (009/FR-019, FR-020, FR-023, FR-028, FR-030). Verify unit regressions plus real-screen writes, reloads, and stored reads.
+- [ ] T-028 — Replace weak desk acceptance assertions with named real-API/Postgres records, verify operator renewal and errors, and rerun required checks (009/NFR-005, 003/FR-033, 002/FR-026). CI retains the 99% gate and complete real-Postgres browser coverage.
+
+PR 350 local verification (2026-12-28): 114 tests passed across the fourteen selected
+operator/API/store suites. The one dashboard readiness race was corrected and its
+real-API test then passed independently. The desk browser run passed thirteen existing
+acceptance cases; the three added regressions passed after the row-save fix. They drive
+the real API and the isolated Postgres database. The local focused runner starts only
+the API and backoffice; the committed CI configuration and its full browser lanes stay
+unchanged. T-028 remains open until the final same-provider CI gates and independent
+review confirm this commit. Spec 009 stays Implementing pending owner acceptance.

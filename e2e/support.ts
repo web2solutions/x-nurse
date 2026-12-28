@@ -12,6 +12,11 @@ export const { api } = origins;
 const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
 export const operatorPassword = 'operator long password';
 
+/** Opens one product-sheet tab. The sheet shows one section at a time (009/FR-022). */
+export async function openSheetTab(page: Page, name: string) {
+  await page.getByRole('tab', { name, exact: true }).click();
+}
+
 /**
  * The newest link to `path` (confirmar, recuperar-senha, convite) in the real e-mail Mailpit
  * received for `email`.

@@ -64,6 +64,21 @@ describe('CycleBoard (022)', () => {
     expect(body.compounds[0]?.vialChoices).toEqual(['2 mg', '5 mg', '10 mg', '20 mg']);
     expect(body.compounds[0]?.levels[0]?.durationText).toBe('4 weeks');
     expect(body.protocols[0]?.durationText).toBe('28 days');
+    const dated = CycleBoard.body({
+      compounds: [],
+      stacks: [],
+      protocols: [{
+        id: 'r1',
+        name: 'BPC',
+        product_id: 'p1',
+        dose_mg: 0.5,
+        frequency: 'daily',
+        started_on: new Date('2026-12-01T00:00:00Z'),
+        planned_end: new Date('2026-12-28T00:00:00Z'),
+        total_mg: 10,
+      }],
+    });
+    expect(dated.protocols[0]?.durationText).toBe('28 days');
     expect(body.protocols[0]?.stockMg).toBe(10);
     expect(body.stacks[0]?.members[0]?.doseText).toBe('250-500 mcg');
     expect(body.stacks[0]?.members[0]?.frequencyText).toBe('diária');

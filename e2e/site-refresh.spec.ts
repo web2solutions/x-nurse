@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
 import { origins, ports, ptSite } from './origins';
-import { createOperator, operatorPassword } from './support';
+import { createOperator, openSheetTab, operatorPassword } from './support';
 import { db } from './training-support';
 
 // 002/FR-024, 003/FR-029 (XNU-156): a publish the public site does not confirm stays published
@@ -23,22 +23,25 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
 /** Creates the category the product needs and fills the new-product form up to the summaries. */
 async function startProduct(page: Page, suffix: string) {
-  await page.getByLabel('Nome da categoria (PT)').fill(`Recuperação ${suffix}`);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
-  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await page.getByRole('link', { name: 'Categorias', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  await page.getByLabel('Nome em português').fill(`Recuperação ${suffix}`);
+  await page.getByLabel('Nome em inglês').fill(`Recovery ${suffix}`);
+  await page.getByLabel('Identificador').fill(`recuperacao-${suffix}`);
+  await page.getByRole('button', { name: 'Salvar categoria' }).click();
   await confirmOfficeWrite(page);
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
@@ -109,6 +112,7 @@ test('AC-024.1, AC-029.1 a publish the site does not confirm stays published, re
   await signIn(page, createOperator('catalog editor'));
   await startProduct(page, suffix);
 
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
@@ -128,6 +132,7 @@ test('AC-024.1, AC-029.1 a publish the site does not confirm stays published, re
   const pid = sitePid();
   execFileSync('kill', ['-STOP', String(pid)]);
   try {
+    await openSheetTab(page, 'Textos');
     await page.getByLabel('Resumo (PT)').fill('Resumo revisto com o site fora do ar.');
     await page.getByLabel('Resumo (EN)').fill('Summary revised while the site was down.');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
