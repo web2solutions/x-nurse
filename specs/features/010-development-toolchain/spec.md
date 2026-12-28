@@ -3,7 +3,7 @@
 - **Status:** Implementing (approved by Eduardo Almeida on 2026-12-12)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-11
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-28
 - **Related:** 001/NFR-006; 002/NFR-007; constitution XII; decisions 0001, 0005, 0018 and 0021 and 0049; Linear XNU-160, XNU-223, XNU-224, XNU-361
 
 ## 1. Problem
@@ -150,3 +150,4 @@ defaults on 2026-12-12 and instructed implementation in one PR, originally retai
 | 2026-12-24 | Owner amended FR-008: the gate runs on the active provider of spec 026 (XNU-325, decision 0042). | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Owner amended FR-006 for Bun in production and requested affected priority in Actions (XNU-361). | Eduardo Almeida / Codex |
 | 2026-12-27 | Status header aligned to `Implementing` to match the README index after implementation merged (PR #126, PR #322); T-003, T-012, T-015, T-016, T-017, T-018 and T-361a–d reconciled against merged evidence and local re-runs (XNU-223). Approval of 2026-12-12 unchanged. | Kimi |
+| 2026-12-28 | Distinguished historical migration evidence from current pre-push, active-provider and branch rules in plan.md and tasks.md; no requirement or runtime change (XNU-223). | Codex |

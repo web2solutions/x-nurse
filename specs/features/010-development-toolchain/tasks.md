@@ -4,10 +4,15 @@
 > The current production contract is 010/FR-006, decision 0049 and the XNU-361 section
 > at the end of this document. Earlier entries describe the original toolchain migration.
 
+> Checked migration tasks cite historical delivery evidence. They do not say that this
+> documentation PR ran a fresh full release gate. Current pre-push/CI separation follows
+> 010/AC-007.1 and spec 024; current provider verification follows 026/FR-006. New work
+> starts from `origin/dev` and targets `dev`, as AGENTS.md requires.
+
 
 - **Spec:** [spec.md](spec.md), Implementing (approved by the owner on 2026-12-12)
 - **Plan:** [plan.md](plan.md), Approved
-- **Last updated:** 2026-12-27 (XNU-223 traceability reconciliation)
+- **Last updated:** 2026-12-28 (XNU-223 traceability reconciliation)
 - **Backlog/owner:** XNU-160, Codex; this table is requirement traceability, not a second backlog
 
 The owner approved the specification, plan and ADR0021 on 2026-12-12.
@@ -48,7 +53,7 @@ one PR; no intermediate cutover reaches main.
 - [x] T-009
 - [x] T-010
 - [x] T-011
-- [x] T-012 (PR #126 / XNU-160: `.husky/pre-commit`, `.husky/commit-msg` and `.husky/pre-push` run the guard, lint, architecture and full gates through Bun; the pre-push hook consumes stdin once; `.circleci/config.yml` `checks` and `e2e` run Bun tooling with real Postgres; `circleci-parity.test.ts`, `pre-push-parity.test.ts` and `engineering-process.test.ts` re-run green 2026-12-27 on dev head `79aa2b18`)
+- [x] T-012 (PR #126 / XNU-160 migrated the hooks and CI to Bun and preserved pre-push stdin draining. The current `.husky/pre-push` runs toolchain, name guard, lint, typing and secrets; spec 024 moved complete coverage to CI. Historical parity evidence: `tools/tooling/src/circleci-parity.test.ts`, `pre-push-parity.test.ts` and `engineering-process.test.ts` re-run green 2026-12-27 on dev head `79aa2b18`. This is not a claim that pre-push still runs the entire test suite.)
 - [x] T-013
 - [x] T-014 (XNU-233, paired medians and inventory in verification.md)
 - [x] T-015 (PR #126 / XNU-160: rebased head `215d9bfe` preserved main's additions; independent W2 review approved with no must-fix; CircleCI and GitHub Actions checks/e2e green on the head; one implementation PR naming XNU-160 and the qualified 010 requirements)
@@ -73,8 +78,8 @@ because a research probe or document exists.
 
 ## XNU-361 · Bun production and Actions priority
 
-- [x] T-361a (FR-006, AC-006.1 — PR #322 / XNU-361, merge `51045508`: production API and Next start on the pinned Bun, `application-runtime.cjs` enforces the `.bun-version` pin, browser acceptance passed on the real build; `runtime-guard.test.ts` re-run green 2026-12-27 on dev head `79aa2b18`)
-- [x] T-361b (FR-006, AC-006.2 — PR #322: CI bootstrap, seed checks, ZAP service launches and Vercel deploy evidence run on Bun; production verification recorded on XNU-361 Done 2026-12-25)
+- [ ] T-361a — Partial production-host evidence (FR-006, AC-006.1): PR #322 / XNU-361, merge `51045508`, migrated API and Next starts to the pinned Bun; `application-runtime.cjs` and `tools/toolchain/src/runtime-guard.test.ts` enforce that runtime. Main/isolated CI set `E2E_SITE_PRODUCTION=1`, while `playwright.config.ts` still serves the customer and backoffice through Vite. The historical browser claim does not establish every authenticated path against built front ends. Retain the complete production-artifact acceptance proof under XNU-223 before closing this audit row.
+- [ ] T-361b — Partial release evidence (FR-006, AC-006.2): CI bootstrap and `.circleci/zap-baseline.sh` launch API/Next on Bun and ZAP serves built static customer/backoffice files. This is distinct from authenticated browser acceptance; hosted verification was recorded on XNU-361 in 2026-12-25. Bind the required runtime, hosted configuration and browser/security receipts to the release being accepted before closing; source configuration or an issue status alone is not that receipt.
 - [x] T-361c (FR-007, AC-007.3, 024/AC-011.2 — PR #322: cross-branch timing restore validated against revision, Bun build, lockfile and measured inventory; wrong branch, fork, failed run, wrong revision, expired or oversized data fail closed; frozen shared coverage order keeps every gate mandatory; `actions-timings.test.ts` and `tools/affected` suites re-run green 2026-12-27)
 - [x] T-361d (FR-008, AC-008.1 — PR #322: toolchain policy inverted to require Bun for production starts and reject Node engine declarations in app sources; `toolchain-policy.test.ts`, `provider-parity.test.ts` and `engineering-process.test.ts` re-run green 2026-12-27)
 

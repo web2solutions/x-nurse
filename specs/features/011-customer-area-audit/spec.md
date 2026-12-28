@@ -3,11 +3,27 @@
 - **Status:** Implementing (approved by the owner's direct order of 2026-12-12)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-12
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-28
 - **Related:** 001-mvp-domain, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition, 009-interface-experience; decision 0005; XNU-223
 
 > Approved by the owner's direct order of 2026-12-12 (audit the logged customer area page
 > by page, fix everything found, enrich the demo seed, re-audit, single pull request).
+
+### Current scope and evidence (XNU-223)
+
+This audit retains its acceptance criteria and remains Implementing. The Portuguese
+screen cases below are read alongside the later approved language contract in
+032/FR-001–003: other account languages keep their own copy and formatting. The
+twelve customer accounts of 006/FR-023 replace the original five-account baseline.
+The ordinary production seed omits demo data; the explicit own-server demo exception
+is governed by 006/FR-023 and 035/FR-004, using its separate `DEMO_PASSWORD`.
+
+`e2e/customer-area-audit.spec.ts` contains screen/API/database assertions for
+011/AC-001.1–AC-006.1. It creates its own test records and does not prove that a fresh
+demo seed satisfies 011/FR-007–008 or 011/AC-007.1–AC-008.1. Seed integration counts
+and the writing API regression are separate evidence; their remaining browser proof
+stays open in [tasks.md](tasks.md) under XNU-223. This reconciliation changes no
+runtime behavior and does not close this specification.
 
 ## 1. Problem
 
@@ -26,7 +42,7 @@ weight history, group) empty, so the product demo looks broken.
 - The nutrition diary shows useful detail: relevant nutrients, in the account language,
   with correct units, without noise.
 - The mobile experience has a working bottom navigation and readable tables.
-- The local demo seed fills the customer screens with realistic history for the five demo
+- The local demo seed fills the customer screens with realistic history for the twelve demo
   accounts, so every screen shows real content.
 
 ## 3. Non-goals
@@ -114,7 +130,7 @@ weight history, group) empty, so the product demo looks broken.
 | ID | Requirement | Measure |
 | --- | --- | --- |
 | NFR-001 | The seed stays idempotent: a second run changes nothing. | Seed CLI test |
-| NFR-002 | Production never creates demo data. | Existing guard in the seed, unchanged |
+| NFR-002 | Ordinary production seeding creates no demo data. The later approved own-server demo exception follows 006/FR-023 and 035/FR-004 with a separate server password. | Production-default refusal and explicit-demo guard tests |
 | NFR-003 | Changed screens keep the e2e proof of AGENTS.md section 9: real screen, real API, real database. | Playwright specs on PGlite/Postgres |
 
 ## 8. Domain terms and data
@@ -122,14 +138,16 @@ weight history, group) empty, so the product demo looks broken.
 | Term | Meaning |
 | --- | --- |
 | Secondary nutrient | Any nutrient that is not calories, protein, carbohydrate or fat |
-| Demo customer | One of the five `cliente*@x-nurse.test` local accounts (006/FR-023) |
+| Demo customer | One of the twelve `cliente*@x-nurse.test` accounts of 006/FR-023; the local and explicit own-server password rules remain separate |
 
 ## 9. Health data and privacy
 
 - **Data involved:** the same health and training data the app already stores; the seed
   writes fabricated demo values for fictitious local accounts only.
-- **Who can see it:** unchanged — the account's group, per the existing rules.
-- **Retention and deletion:** unchanged; the seed never runs in production.
+- **Who can see it:** the existing access rules of each record apply; writing remains
+  requester-only under FR-010.
+- **Retention and deletion:** demo records follow their environment. Ordinary production
+  seeding omits them; the approved own-server demo exception follows 035/FR-004.
 
 ## 10. Edge cases and errors
 
@@ -146,4 +164,5 @@ None. The owner ordered the audit, the fixes and the seed enrichment directly.
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-12 | Created from the customer-area audit | Kimi (audit agent) |
-| 2026-12-27 | Status header aligned to `Implementing` to match the README index: the audit fixes and the denser demo seed are merged and proven by `e2e/customer-area-audit.spec.ts` with the pass-2 finding tables recorded in `tasks.md`; the spec is not closed (XNU-223). | Kimi |
+| 2026-12-27 | Status header aligned to `Implementing` to match the README index. The named browser suite covers AC-001.1–AC-006.1; seed density and writing isolation require their separate evidence. The spec is not closed (XNU-223). | Kimi |
+| 2026-12-28 | Corrected the evidence scope and recorded the existing 006/FR-023, 032/FR-001–003 and 035/FR-004 precedence. Kept seed and writing browser acceptance open in tasks.md (XNU-223). | Codex |
