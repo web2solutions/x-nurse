@@ -16,9 +16,16 @@ export default class RedisCacheStore implements CacheStore {
 
   readonly #newVersion: () => string;
 
+  readonly #deadlineMs: number;
+
   #connecting: Promise<void> | undefined;
 
-  constructor(redis: RedisCommands, newVersion: () => string = randomUUID) {
+  constructor(
+    redis: RedisCommands,
+    newVersion: () => string = randomUUID,
+    deadlineMs = 2_000,
+  ) {
+    this.#deadlineMs = deadlineMs;
     this.#redis = redis;
     this.#newVersion = newVersion;
   }
@@ -72,7 +79,14 @@ export default class RedisCacheStore implements CacheStore {
       this.#connecting ??= this.#redis.connect().finally(() => { this.#connecting = undefined; });
       await this.#connecting;
     }
-    return this.#redis.send(command, args);
+    // The commands share one connection, so one without an answer holds every one after it. Closing
+    // it refuses them all, and the next command opens another.
+    const deadline = setTimeout(() => this.#redis.close(), this.#deadlineMs);
+    try {
+      return await this.#redis.send(command, args);
+    } finally {
+      clearTimeout(deadline);
+    }
   }
 
   static #versionKey(group: string): string {

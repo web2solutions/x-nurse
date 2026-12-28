@@ -282,6 +282,36 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     expect(pages.state().lastFullAt).toBe(now.toISOString());
   });
 
+  it('AC-002.1 — a change that comes before the start is compared with the pages on disk', async () => {
+    await started();
+    site.put('/peptideos/bpc-157', 'bpc two');
+    // The site answers before the generator of the new process starts.
+    const pages = generator();
+    const change = pages.changed(['catalog']);
+    const start = pages.start();
+    await change;
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc two');
+    expect(site.asked).toContain('/peptideos/bpc-157');
+    await start;
+    await idle(pages);
+    expect(pages.state().failures).toEqual([]);
+  });
+
+  it('035/NFR-002 — a run goes on when a page without an address cannot be removed', async () => {
+    const store = new PageStore(folder);
+    const pages = await started({ store });
+    const remove = store.remove.bind(store);
+    store.remove = async () => { throw new Error('read-only disk'); };
+    site.pages.delete('/peptideos/tb-500');
+    expect(await pages.all()).toBe(true);
+    await idle(pages);
+    expect(pages.state().last).toMatchObject({ reason: 'all' });
+    expect(pages.state().failures).toEqual([{ path: '/peptideos/tb-500', reason: 'read-only disk' }]);
+    store.remove = remove;
+    expect(await pages.one('/peptideos/tb-500')).toBeNull();
+    expect(await file('peptideos/tb-500.html')).toBeNull();
+  });
+
   it('FR-002 — a first run that does not begin is on disk with its reason', async () => {
     site.listStatus = 503;
     const pages = generator();

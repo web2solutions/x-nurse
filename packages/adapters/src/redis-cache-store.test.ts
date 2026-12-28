@@ -72,6 +72,25 @@ describe('RedisCacheStore (039/FR-006, T-001)', () => {
     expect(redis.connections).toBe(2);
   });
 
+  it('NFR-003 — leaves a connection that does not answer, and the next command opens another', async () => {
+    const redis = new FakeRedis();
+    const store = new RedisCacheStore(redis, numbered(), 10);
+    const answer = redis.send.bind(redis);
+    let refuse: ((error: Error) => void)[] = [];
+    redis.send = () => new Promise((_resolve, reject) => { refuse.push(reject); });
+    redis.close = () => {
+      redis.connected = false;
+      refuse.forEach((reject) => reject(new Error('Connection closed')));
+      refuse = [];
+    };
+    const answers = await Promise.allSettled([store.set('a', 'one', 300), store.get('a')]);
+    expect(answers.map(({ status }) => status)).toEqual(['rejected', 'rejected']);
+    redis.send = answer;
+    await store.set('a', 'two', 300);
+    expect(await store.get('a')).toBe('two');
+    expect(redis.connections).toBe(2);
+  });
+
   it('opens the address without a connection until the first command', () => {
     expect(() => RedisCacheStore.open('redis://127.0.0.1:1').close()).not.toThrow();
   });

@@ -135,6 +135,8 @@ export default class StaticPages {
 
   #timer: ReturnType<typeof setInterval> | undefined;
 
+  #loaded: Promise<void> | undefined;
+
   constructor(options: StaticPagesOptions) {
     this.#store = options.store;
     this.#ask = options.ask;
@@ -147,6 +149,23 @@ export default class StaticPages {
 
   /** Reads what is on disk. Without a complete set, or after one day, every page is made. */
   async start(): Promise<void> {
+    await this.#load();
+    const tick = () => { this.#turn().catch(() => {}); };
+    this.#timer = setInterval(tick, this.#retryMs);
+    this.#timer.unref?.();
+    await this.#turn();
+  }
+
+  /**
+   * What the process before this one left. Once, and before any plan: the site answers before the
+   * start, so a change may come first, and it must be compared with these pages.
+   */
+  #load(): Promise<void> {
+    this.#loaded ??= this.#readDisk();
+    return this.#loaded;
+  }
+
+  async #readDisk(): Promise<void> {
     const [state, list] = await Promise.all([
       this.#store.read<PagesState>('state'), this.#store.read<PageList>('list'),
     ]);
@@ -160,10 +179,6 @@ export default class StaticPages {
     state?.failures.forEach(({ path, reason }) => this.#failures.set(path, reason));
     if (list) this.#learn(list);
     (await this.#store.addresses()).filter(isComparison).forEach((path) => this.#kept.add(path));
-    const tick = () => { this.#turn().catch(() => {}); };
-    this.#timer = setInterval(tick, this.#retryMs);
-    this.#timer.unref?.();
-    await this.#turn();
   }
 
   /**
@@ -230,11 +245,14 @@ export default class StaticPages {
       // The comparisons of a day ago leave their place to the ones that are asked now.
       const chosen = new Set(this.#known.keys());
       const orphans = (await this.#store.addresses()).filter((path) => !chosen.has(path));
-      await Promise.all(orphans.map((path) => this.#store.remove(path)));
       this.#kept.clear();
       // Together, because a run without a page in line would end at once.
       this.#begin(reason, true);
       this.#put(this.#later, [...chosen]);
+      // A page that could not leave is among the failures, so it is asked again, and leaves then.
+      await Promise.all(orphans.map((path) => this.#store.remove(path).catch((error: unknown) => {
+        this.#failures.set(path, textOf(error).slice(0, 200));
+      })));
       return true;
     }).finally(() => { this.#beginning = false; });
   }
@@ -324,7 +342,8 @@ export default class StaticPages {
   }
 
   #plan<T>(work: () => Promise<T>): Promise<T> {
-    const next = this.#planning.then(work, work);
+    const ready = () => this.#load().then(work);
+    const next = this.#planning.then(ready, ready);
     this.#planning = next.catch(() => {});
     return next;
   }
