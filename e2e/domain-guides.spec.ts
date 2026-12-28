@@ -134,6 +134,10 @@ test('AC-029.1 the list shows its own results, opens one with Enter, and keeps i
   const row = page.getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('button');
   await expect(row).toHaveCount(1);
   await expect(page.getByRole('link', { name: new RegExp(long.name, 'u') })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Modo de exibição' }).getByRole('link', { name: 'Grade' })).toHaveCount(0);
+  await open(page, `/peptideos?q=${encodeURIComponent(short.name)}&vista=grade`);
+  await expect(page.getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('button')).toHaveCount(1);
+  await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
   await expect(async () => {
     await row.press('Enter', { timeout: 1_000 });
     await page.getByRole('button', { name: 'Abrir', exact: true }).press('Enter', { timeout: 1_000 });

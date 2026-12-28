@@ -468,14 +468,16 @@ export async function CatalogPage({ type, params }: {
                     {siteSay(locale, 'Lista')}
                   </Link>
                 ) : null}
-                <Link
-                  href={to({ vista: 'grade' })}
-                  className={chip(query.vista === 'grade')}
-                  aria-current={query.vista === 'grade' ? 'true' : undefined}
-                >
-                  <LayoutGrid className="size-3.5" aria-hidden />
-                  {siteSay(locale, 'Grade')}
-                </Link>
+                {peptide ? null : (
+                  <Link
+                    href={to({ vista: 'grade' })}
+                    className={chip(query.vista === 'grade')}
+                    aria-current={query.vista === 'grade' ? 'true' : undefined}
+                  >
+                    <LayoutGrid className="size-3.5" aria-hidden />
+                    {siteSay(locale, 'Grade')}
+                  </Link>
+                )}
                 <Link
                   href={to({ vista: 'tabela' })}
                   className={chip(query.vista === 'tabela')}
@@ -490,7 +492,7 @@ export async function CatalogPage({ type, params }: {
           {query.vista === 'colateral' && band ? <CollateralGroups signals={collaterals} stacks={stacks} /> : null}
           {query.vista === 'colateral' && !band && collaterals.length ? <CollateralIndex signals={collaterals} hrefOf={groupHref} locale={locale} /> : null}
           {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} scope={type} classes={classes} locale={locale} /> : null}
-          {list.length && query.vista === 'grade' ? (
+          {list.length && query.vista === 'grade' && !peptide ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => (
               <div key={p.id} className="relative flex">
                 <ProductCard

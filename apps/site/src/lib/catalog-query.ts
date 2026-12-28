@@ -104,6 +104,15 @@ const first = (value: string | string[] | undefined): string => (
 
 const isSort = (value: string): value is SortKey => Object.hasOwn(sortLabels, value);
 
+/** The peptide list keeps the purpose list. A grade address of that list stays on it. */
+const viewOf = (base: string, vista: string, own: View): View => {
+  const path = base.split('?')[0] ?? base;
+  const peptide = path === peptideBase || path.endsWith('/peptideos') || path.endsWith('/peptides');
+  if (peptide && vista === 'grade') return own;
+  if (vista === 'grade' || vista === 'tabela' || vista === own) return vista;
+  return own;
+};
+
 /**
  * Reads the URL search parameters into a query, dropping unknown sort and view values. `base` is
  * the address of the list, which decides its first view.
@@ -126,7 +135,7 @@ export function readQuery(params: CatalogParams, base = ''): CatalogQuery {
     uso: first(params.uso),
     tipo: isKind(tipo) ? tipo : '',
     ordem: isSort(ordem) ? ordem : 'nome',
-    vista: vista === 'grade' || vista === 'tabela' || vista === own ? vista : own,
+    vista: viewOf(base, vista, own),
     item: first(params.item),
     frente: first(params.frente),
     palco: first(params.palco),
