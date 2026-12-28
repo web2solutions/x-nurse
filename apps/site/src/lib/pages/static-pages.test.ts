@@ -53,13 +53,18 @@ let running: StaticPages[];
 const file = (name: string) => readFile(path.join(folder, name), 'utf8').catch(() => null);
 
 async function idle(pages: StaticPages): Promise<void> {
-  if (pages.state().running === null) {
-    // The state reaches the disk a moment later.
-    await Bun.sleep(20);
+  if (pages.state().running !== null) {
+    await Bun.sleep(2);
+    await idle(pages);
     return;
   }
-  await Bun.sleep(2);
-  await idle(pages);
+  // The state reaches the disk a moment later, and later still on a busy machine.
+  const written = async (tries: number): Promise<void> => {
+    if (tries === 0 || await file('.state.json') === JSON.stringify(pages.state())) return;
+    await Bun.sleep(5);
+    await written(tries - 1);
+  };
+  await written(100);
 }
 
 function generator(options: Partial<ConstructorParameters<typeof StaticPages>[0]> = {}) {
@@ -281,9 +286,9 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     const held = new Promise<void>((resolve) => { release = resolve; });
     site.asked = [];
     site.during = () => held;
-    // The state on disk is written at most twice a second.
-    await Bun.sleep(520);
+    // At once after the run before it: the new run is on disk when the answer comes.
     expect(await pages.all()).toBe(true);
+    expect(JSON.parse((await file('.state.json'))!)).toMatchObject({ running: { reason: 'all' } });
     const one = pages.one('/peptideos/tb-500');
     await Bun.sleep(20);
     pages.stop();

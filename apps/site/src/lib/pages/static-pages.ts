@@ -110,6 +110,9 @@ export default class StaticPages {
 
   #savedAt = 0;
 
+  /** The state is written once at a time, because every write uses the same file beside it. */
+  #saving: Promise<void> = Promise.resolve();
+
   #stopped = false;
 
   /** One change is planned at a time: the list of pages must not be read twice at once. */
@@ -196,8 +199,9 @@ export default class StaticPages {
       this.#put(this.#first, urgent);
       this.#put(this.#later, later);
       // In an object, because the next change must not wait for these pages to be planned.
-      return { waiting };
+      return { waiting, saved: this.#save(true) };
     });
+    await first.saved;
     const failed = (await first.waiting).filter((reason) => reason !== null);
     if (failed.length > 0) throw new Error(`${failed.length} pages failed: ${failed[0]}`);
   }
@@ -205,8 +209,8 @@ export default class StaticPages {
   /** Makes every page again. It answers when the run began; false when one is already going. */
   async all(reason = 'all'): Promise<boolean> {
     if (this.#run?.full) return false;
-    return this.#plan(async () => {
-      if (this.#run?.full) return false;
+    const begun = await this.#plan(async () => {
+      if (this.#run?.full) return null;
       await this.#read();
       // The comparisons of a day ago leave their place to the ones that are asked now.
       const chosen = new Set(this.#known.keys());
@@ -215,9 +219,11 @@ export default class StaticPages {
       this.#begin(reason, true);
       await Promise.all(orphans.map((path) => this.#store.remove(path)));
       this.#put(this.#later, [...chosen]);
-      this.#work();
-      return true;
+      return { saved: this.#save(true) };
     });
+    // Before the answer: a process that ends now leaves the run on disk for the next one.
+    await begun?.saved;
+    return begun !== null;
   }
 
   /** Makes one page, and says why when it could not. */
@@ -325,7 +331,7 @@ export default class StaticPages {
     if (this.#run && !this.#stopped) {
       this.#run.total = this.#run.done + this.#active + this.#first.size + this.#later.size;
       if (this.#run.total === this.#run.done) this.#end();
-      else this.#save(false);
+      else this.#save(false).catch(() => {});
     }
   }
 
@@ -379,14 +385,17 @@ export default class StaticPages {
       },
       lastFullAt: run.full && !this.#trial ? now.toISOString() : this.#state.lastFullAt,
     };
-    this.#save(true);
+    this.#save(true).catch(() => {});
   }
 
   /** The state on disk is for the readers outside this process; twice a second is enough. */
-  #save(atOnce: boolean): void {
+  #save(atOnce: boolean): Promise<void> {
     const now = this.#clock.now().getTime();
-    if (!atOnce && now - this.#savedAt < 500) return;
+    if (!atOnce && now - this.#savedAt < 500) return this.#saving;
     this.#savedAt = now;
-    this.#store.save('state', this.state()).catch(() => {});
+    this.#saving = this.#saving
+      .then(() => this.#store.save('state', this.state()))
+      .catch(() => {});
+    return this.#saving;
   }
 }
