@@ -142,7 +142,7 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
       </div>
       {missing.length === 0 ? null : (
         <p className="text-xs text-muted">
-          {`${say('Para ver quanto isto cobre do seu dia, falta: ')}${missing.map((key) => missingNames[key] ?? key).join(' e ')}. `}
+          {`${say('Para ver quanto isto cobre do seu dia, falta: ')}${missing.map((key) => missingNames[key] ?? key).join(say(' e '))}. `}
           <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">{say('Completar ficha')}</Link>
         </p>
       )}

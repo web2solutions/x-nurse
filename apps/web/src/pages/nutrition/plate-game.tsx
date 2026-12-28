@@ -71,7 +71,7 @@ export function PlateGame({
   const [failure, setFailure] = useState<string | null>(null);
   const [fate, setFate] = useState<Fate>('vazio');
   const [openedDay, setOpenedDay] = useState<string | null>(null);
-  const avoided = new Set(shelf?.avoided.map(({ foodId }) => foodId));
+  const avoided = new Set((shelf?.avoided ?? []).map(({ foodId }) => foodId));
   const items = picked.filter(({ food }) => !avoided.has(food.foodId));
   const left = picked.filter(({ food }) => avoided.has(food.foodId)).map(({ food }) => food.name);
   const foods = roundOf(tray, round, avoided);

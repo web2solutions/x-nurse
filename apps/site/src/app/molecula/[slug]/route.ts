@@ -13,7 +13,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   return new Response(structure, {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
-      'cache-control': 'public, max-age=60, stale-while-revalidate=600',
+      // The browser asks each time, so a published change shows on the next load (005/AC-019.1).
+      'cache-control': 'no-cache',
       'x-robots-tag': 'noindex',
     },
   });

@@ -232,8 +232,7 @@ test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, r
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByTestId('language-selector')).toBeVisible();
-  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).focus();
-  await page.keyboard.press('Enter');
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await scan(page);
@@ -241,10 +240,9 @@ test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, r
   await page.goto(`${site}/pt/peptides`);
   await page.setViewportSize({ width: 375, height: 812 });
   // On a phone the site keeps the selector in its menu (005/FR-035).
-  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.getByRole('button', { name: /^(Abrir menu|Open menu)$/u }).press('Enter');
   await expect(page.getByTestId('language-selector-menu')).toBeVisible();
-  await page.getByTestId('language-selector-menu').getByRole('link', { name: 'EN' }).focus();
-  await page.keyboard.press('Enter');
+  await page.getByTestId('language-selector-menu').getByRole('link', { name: 'EN' }).press('Enter');
   await expect(page).toHaveURL(/\/en\/peptides/u);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await scan(page);

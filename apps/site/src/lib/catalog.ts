@@ -18,7 +18,11 @@ export function cacheTagsFor(input: string): readonly string[] {
   return contentReadOf(new URL(input).pathname)?.groups ?? [];
 }
 
-/** The FR-019 self-refresh bound: a page a refresh missed re-fetches on its own after this. */
+/**
+ * How long a read stays in the data cache of the site (005/AC-019.2, spec 039). A page is a file,
+ * and is made again after each publication. This only keeps a refresh that was lost from making
+ * the next file with an old answer.
+ */
 export const SELF_REVALIDATE_SECONDS = 60;
 
 /**

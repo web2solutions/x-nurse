@@ -123,6 +123,19 @@ try {
   await shot(page, 'overview');
   pass('the overview shows every app with its address, and the uptime of every service');
 
+  // 040/AC-001.1: this page stays open for the whole drill, beside the one that works.
+  const quiet = await context.newPage();
+  const quietAsked: string[] = [];
+  let quietNews = 0;
+  quiet.on('websocket', (socket) => socket.on('framereceived', () => { quietNews = Date.now(); }));
+  await quiet.goto(url);
+  await expect(quiet.locator('#stream')).toHaveText('Ao vivo');
+  await expect(quiet.getByRole('article', { name: 'nginx', exact: true })).toContainText('100%', patient);
+  await quiet.waitForLoadState('networkidle');
+  quiet.on('request', (request) => quietAsked.push(request.url()));
+  const quietSince = Date.now();
+  await page.bringToFront();
+
   const asked: string[] = [];
   page.on('request', (request) => asked.push(request.url()));
   const load = card('Uso do servidor');
@@ -292,7 +305,7 @@ try {
   await card('Endereços').getByLabel(/Manutenção/u).first().check();
   await shot(page, 'nginx');
   await act(apply, 'Valores do nginx salvos e em uso.');
-  expect(visit('x-coach.app')).toBe('503');
+  expect(visit('x-coach.app', '/en')).toBe('503');
   expect(visit('api.x-coach.app')).toBe('404');
   await expect(card('Endereços')).toContainText('Manutenção', patient);
   pass('one name shows the maintenance page, and the others go on');
@@ -312,7 +325,9 @@ try {
   await press('Descartar');
   await card('Endereços').getByLabel(/Manutenção/u).first().uncheck();
   await act(apply, 'Valores do nginx salvos e em uso.');
-  expect(visit('x-coach.app')).toBe('200');
+  // The first address only sends to a language (032/FR-005), so a page is asked.
+  // The notice of the former change has the same words, and nginx replaces its workers one by one.
+  await expect.poll(() => visit('x-coach.app', '/en'), patient).toBe('200');
   await press('Ver', card('Arquivos em uso'));
   await page.getByText('xnurse-limits.conf').click();
   await expect(card('Arquivos em uso')).toContainText('keepalive_timeout 45s;', patient);
@@ -329,9 +344,9 @@ try {
       return 'closed';
     }
   };
-  expect(attack('/')).toBe('200');
+  expect(attack('/en')).toBe('200');
   expect([attack('/.env'), attack('/wp-login.php')]).toEqual(['404', '404']);
-  await expect.poll(() => attack('/'), patient).toBe('closed');
+  await expect.poll(() => attack('/en'), patient).toBe('closed');
   await view('Acessos');
   const attacks = card('Ataques');
   await expect(attacks).toContainText('/.env', patient);
@@ -343,7 +358,7 @@ try {
   await press('Abrir de novo', dialog);
   await expect(notice).toContainText('pode conectar de novo', patient);
   await press('Fechar', dialog);
-  expect(attack('/')).toBe('200');
+  expect(attack('/en')).toBe('200');
   pass('who looks for secrets is closed by the firewall, and the owner can open it again');
   expect(visit('api.x-coach.app', '/v1/broken')).toBe('500');
   const requests = card('Pedidos');
@@ -362,6 +377,20 @@ try {
   await expect(dialog).toContainText('falhou: 57014');
   await shot(page, 'trace');
   await press('Fechar', dialog);
+  // 038/AC-015.1: the owner types the code of an answer, and only that request is left.
+  const answered = server('bash', '-c', 'curl -sk -D - -o /dev/null --resolve api.x-coach.app:443:127.0.0.1 https://api.x-coach.app/v1/broken');
+  const requestCode = /^x-request-code: ([\w-]+)/imu.exec(answered)![1]!;
+  await requests.getByRole('searchbox', { name: 'Procurar' }).fill(requestCode);
+  await page.keyboard.press('Enter');
+  const only = requests.getByRole('button', { name: /\/v1\/broken/u });
+  await expect(async () => {
+    await press('Buscar os mais novos', requests);
+    await expect(only).toHaveCount(1, { timeout: 2000 });
+  }).toPass(patient);
+  await only.click();
+  await expect(dialog).toContainText('falhou: 57014', patient);
+  await press('Fechar', dialog);
+  pass('the code of an answer finds its request and its steps');
   pass('an error opens its request, step by step, with the one that failed');
 
   await view('Logs');
@@ -481,6 +510,16 @@ try {
     }
   }
   pass('every screen meets WCAG 2.1 AA, and 390 px has no sideways scroll');
+
+  // The rest of the ten minutes, when the drill was faster.
+  await quiet.bringToFront();
+  await quiet.waitForTimeout(Math.max(0, quietSince + 600_000 - Date.now()));
+  await expect(quiet.locator('#stream')).toHaveText('Ao vivo');
+  expect(quietAsked).toEqual([]);
+  expect(Date.now() - quietNews).toBeLessThan(15_000);
+  await quiet.close();
+  await page.bringToFront();
+  pass(`a page open for ${Math.round((Date.now() - quietSince) / 60_000)} minutes asked nothing more, and its numbers are new`);
 
   await page.getByRole('link', { name: 'Minha conta' }).click();
   await page.getByLabel('E-mail').fill('new@example.test');

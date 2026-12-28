@@ -118,7 +118,7 @@ export function BodyPart({
           {say('Fotos, medidas e gordura corporal aparecem aqui.')}
           {' '}
           {record}
-          {' ou '}
+          {say(' ou ')}
           <Link to="/progresso" className={linkStyle}>{say('adicionar uma foto')}</Link>
           .
         </Nothing>

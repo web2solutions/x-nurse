@@ -8014,4 +8014,8 @@ export const liveCopy: Record<string, Record<Locale, string>> = {
   'A busca não respondeu. Digite de novo para tentar.': { en: 'The search did not answer. Type again to retry.', pt: 'A busca não respondeu. Digite de novo para tentar.' },
   ' a ': { en: ' to ', pt: ' a ' },
   'Acrescente uma palavra para afunilar.': { en: 'Add a word to narrow it down.', pt: 'Acrescente uma palavra para afunilar.' },
+  ' ou ': { en: ' or ', pt: ' ou ' },
+  ' e ': { en: ' and ', pt: ' e ' },
+  'X-Coach: peptídeos, SARMs, esteroides, suplementos, treino e nutrição': { en: 'X-Coach: peptides, SARMs, steroids, supplements, training, and nutrition', pt: 'X-Coach: peptídeos, SARMs, esteroides, suplementos, treino e nutrição' },
+  'Catálogos abertos de compostos, calculadoras, alimentos e exercícios, e um app grátis para protocolos, estoque, treinos, refeições e progresso.': { en: 'Open catalogs of compounds, calculators, foods, and exercises, and a free app for protocols, stock, training, meals, and progress.', pt: 'Catálogos abertos de compostos, calculadoras, alimentos e exercícios, e um app grátis para protocolos, estoque, treinos, refeições e progresso.' },
 };

@@ -82,7 +82,7 @@ export function windowNote(
   if (lowDays.length < 2) {
     return say('No 5:2, marque dois dias de menor energia. O cardápio do dia de alimentação não vale nesses dias. O diário não trava.');
   }
-  const names = lowDays.map((day) => weekdayNames[day]).join(' e ');
+  const names = lowDays.map((day) => weekdayNames[day]).join(say(' e '));
   return `${say('No 5:2 os dias de menor energia marcados são ')}${names}${say('. O cardápio do dia de alimentação não vale nesses dias, e não há outro no lugar.')}`;
 }
 

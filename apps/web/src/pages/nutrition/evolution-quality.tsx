@@ -88,7 +88,7 @@ export function QualityPart({ view, chosen, day }: PartProps & {
   const compared = lines.filter(({ reference }) => reference !== null);
   const others = lines.filter(({ reference }) => reference === null);
   const shown = compared.length === 0 || all ? lines : compared;
-  const missing = view.referenceMissing.map((key) => missingNames[key] ?? key).join(' e ');
+  const missing = view.referenceMissing.map((key) => missingNames[key] ?? key).join(say(' e '));
   const { groups } = view.variety;
   const top = Math.max(1, ...groups.map(({ entries }) => entries));
   return (

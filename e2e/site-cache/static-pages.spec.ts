@@ -3,8 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { RedisClient } from 'bun';
 // eslint-disable-next-line import/no-relative-packages
 import { catalogPaths } from '../../packages/contracts/src/catalog';
+// eslint-disable-next-line import/no-relative-packages
+import { operationsPaths } from '../../packages/contracts/src/operations';
 import { origins } from '../origins';
-import { createOperator, publishProduct } from '../support';
+import { createOperator, operatorSession, publishProduct } from '../support';
 import { db } from '../training-support';
 import {
   pageFile, publishSummary, signIn, startProduct, visitorOfFiles,
@@ -152,14 +154,27 @@ test('AC-003.1, AC-006.1 the backoffice clears the cache and makes one page or a
   await expect(page.getByTestId('site-last')).toContainText('Última geração', { timeout: 120_000 });
   await expect(page.getByTestId('site-failures')).toContainText('Nenhuma falha');
 
+  // Any other role is refused, on the state and on each action.
+  const headers = await operatorSession(page.request, 'affiliate finance');
+  const desk = `${api}${operationsPaths.adminSitePages}`;
+  expect((await page.request.get(desk, { headers })).status()).toBe(403);
+  // eslint-disable-next-line no-restricted-syntax
+  for (const data of [{ scope: 'cache' }, { scope: 'all' }, { scope: 'page', path: '/pt/peptides' }]) {
+    // eslint-disable-next-line no-await-in-loop
+    expect((await page.request.post(desk, { headers, data })).status()).toBe(403);
+  }
+
   const client = await db();
   try {
+    // The audit names the operator of each action (AC-003.1).
     const { rows } = await client.query<{ target: string }>(
       `SELECT DISTINCT target FROM audit_events
-         WHERE target LIKE 'site-pages:%' OR target = 'read-cache'`,
+         WHERE operator_id = (SELECT id::text FROM operators WHERE email = $1) AND result = 'allowed'
+           AND (target LIKE 'site-pages:%' OR target = 'read-cache')`,
+      [email],
     );
-    expect(rows.map(({ target }) => target)).toEqual(
-      expect.arrayContaining(['read-cache', 'site-pages:all', 'site-pages:/pt/peptides']),
+    expect(rows.map(({ target }) => target).sort()).toEqual(
+      ['read-cache', 'site-pages:/nao-existe', 'site-pages:/pt/peptides', 'site-pages:all'],
     );
   } finally {
     await client.end();
