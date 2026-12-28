@@ -177,7 +177,8 @@ test('029/FR-005 an own food that was created, changed, or deleted goes back wit
   await foodsPage(page);
   const undo = async () => {
     await page.getByRole('button', { name: 'Desfazer' }).click();
-    await expect(page.getByText('Desfeito')).toBeVisible();
+    // The notice of the undo before this one can still be on the screen.
+    await expect(page.getByText('Desfeito').last()).toBeVisible();
   };
 
   // A new food that took the code: the food leaves, and the code returns to its first food.
