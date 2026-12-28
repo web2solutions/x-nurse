@@ -31,7 +31,7 @@ export function PeptideTexts({ slug }: { slug: string }) {
       {parts.map(([title, text]) => (text ? (
         <div key={title}>
           <dt className="text-sm font-semibold">{title}</dt>
-          <dd className="mt-0.5 line-clamp-4 text-sm leading-relaxed text-muted">{text}</dd>
+          <dd className="mt-0.5 text-sm leading-relaxed text-muted">{text}</dd>
         </div>
       ) : null))}
     </dl>

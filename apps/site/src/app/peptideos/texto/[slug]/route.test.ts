@@ -16,6 +16,9 @@ const places = [
     },
   },
 ];
+mock.module('../../../../lib/site-request-locale', () => ({
+  requestLocale: async () => 'pt' as const,
+}));
 mock.module('../../../../lib/catalog', () => ({
   catalog: {
     publicProduct: async (slug: string) => {

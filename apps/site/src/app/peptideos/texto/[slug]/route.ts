@@ -1,5 +1,6 @@
 import { catalog } from '../../../../lib/catalog';
 import { peptideReading } from '../../../../lib/peptide-reading';
+import { requestLocale } from '../../../../lib/site-request-locale';
 
 /**
  * The published reading of one peptide (005/FR-029, AC-029.11).
@@ -13,7 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     const product = await catalog.publicProduct(slug);
     if (!product || product.type !== 'peptide') return new Response(null, { status: 404 });
     const places = await catalog.publicCollaterals().then((known) => known.places, () => []);
-    return Response.json(peptideReading(product, places), {
+    return Response.json(peptideReading(product, places, await requestLocale()), {
       headers: {
         'cache-control': 'public, max-age=60, stale-while-revalidate=600',
         'x-robots-tag': 'noindex',

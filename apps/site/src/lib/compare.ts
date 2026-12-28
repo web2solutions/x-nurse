@@ -29,16 +29,21 @@ export function scalarText(guide: Guide | undefined, key: string): string | null
   return text || null;
 }
 
-/** A guide text in Portuguese, else English. */
-export function guideText(guide: Guide | undefined, key: string): string | null {
+/** A guide text in the page language, else the other language. */
+export function guideText(
+  guide: Guide | undefined,
+  key: string,
+  locale: Locale = 'pt',
+): string | null {
   const text = guide?.texts[key];
-  const value = (text?.pt ?? text?.en ?? '').trim();
+  const chosen = locale === 'en' ? (text?.en ?? text?.pt) : (text?.pt ?? text?.en);
+  const value = (chosen ?? '').trim();
   return value || null;
 }
 
 /** A guide text stored as a JSON array of strings, or an empty list. */
-export function guideList(guide: Guide | undefined, key: string): string[] {
-  const value = guideText(guide, key);
+export function guideList(guide: Guide | undefined, key: string, locale: Locale = 'pt'): string[] {
+  const value = guideText(guide, key, locale);
   if (!value?.startsWith('[')) return [];
   try {
     const parsed: unknown = JSON.parse(value);

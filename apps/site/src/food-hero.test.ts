@@ -51,7 +51,7 @@ const foods: PlateFood[] = Array.from({ length: 12 }, (_, index) => ({
   id: `food-${index + 1}`,
   name: `Corte ${index + 1}`,
   category: 'Carnes',
-  href: `/alimentos/food-${index + 1}`,
+  href: `/pt/foods/food-${index + 1}`,
   macros: {
     calories: 100, protein: 24 - index, carbohydrate: 1, fat: 3,
   },
@@ -145,7 +145,7 @@ describe('the opening of the food list (023/FR-002)', () => {
     expect(host.querySelector('[data-focused]')?.getAttribute('data-focused')).toBe('true');
     expect(desktop.querySelectorAll('[data-need]')).toHaveLength(23);
     expect(desktop.querySelector('[data-need="vitaminC"]')?.textContent).toContain('9 / 90 mg');
-    expect(desktop.querySelector('a[href="/alimentos/food-3"]')?.textContent).toContain('Abrir ficha completa');
+    expect(desktop.querySelector('a[href="/pt/foods/food-3"]')?.textContent).toContain('Abrir ficha completa');
 
     await press(button(desktop, 'Voltar à lista'));
     expect(address).toBe('/pt/foods?categoria=Carnes');
@@ -250,23 +250,23 @@ describe('the opening of the food list (023/FR-002)', () => {
       host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
     await send();
-    expect(pushed).toEqual(['/alimentos?categoria=Carnes&alimento=b']);
+    expect(pushed).toEqual(['/pt/foods?categoria=Carnes&alimento=b']);
     await type(field, ' pão ');
     await send();
-    expect(pushed.at(-1)).toBe('/alimentos?q=p%C3%A3o&categoria=Carnes');
+    expect(pushed.at(-1)).toBe('/pt/foods?q=p%C3%A3o&categoria=Carnes');
     await type(field, 'nada disso');
     expect(names()).toEqual(['Nenhum alimento com esse nome.']);
     await key(field, 'Escape');
     expect(names()).toEqual([]);
     await type(field, 'miniq');
     await press(host.querySelector('[role="option"]'));
-    expect(pushed.at(-1)).toBe('/alimentos?categoria=Carnes&alimento=c');
+    expect(pushed.at(-1)).toBe('/pt/foods?categoria=Carnes&alimento=c');
   });
 
   test('AC-002.1 a choice opens, moves over what is free, and leads to the counted address', async () => {
     const { ListChoice } = await import('./components/guides/list-choice');
     const option = (value: string, count: number | null, chosen = false): FoodOption => ({
-      value, label: value || 'Todos', count, href: `/alimentos?categoria=${value}`, chosen,
+      value, label: value || 'Todos', count, href: `/pt/foods?categoria=${value}`, chosen,
     });
     const host = await mount(createElement(ListChoice, {
       name: 'categoria',
@@ -298,7 +298,7 @@ describe('the opening of the food list (023/FR-002)', () => {
     expect(expanded()).toBe('false');
     await key(field, 'b');
     await key(field, 'Enter');
-    expect(pushed).toEqual(['/alimentos?categoria=Bebidas']);
+    expect(pushed).toEqual(['/pt/foods?categoria=Bebidas']);
     await press(field);
     await press(host.querySelectorAll('[role="option"]')[0]);
     expect(pushed).toHaveLength(1);

@@ -284,6 +284,13 @@ test('005/AC-029.11, FR-032 the opening fits a laptop and a phone, and passes ax
     await expect(board(page).getByTestId('peptide-front')).toBeVisible();
     const listed = await bottom();
     expect(listed, `opening bottom ${listed}`).toBeLessThanOrEqual(wide.height);
+    const rows = board(page).getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('listitem');
+    await expect(rows).toHaveCount(10);
+    const rowBottoms = await rows.evaluateAll((items) => (
+      items.map((item) => item.getBoundingClientRect().bottom)
+    ));
+    const lowest = Math.max(...rowBottoms);
+    expect(lowest, `row bottom ${lowest}`).toBeLessThanOrEqual(wide.height);
     await page.goto(`${site}/peptideos?q=${encodeURIComponent(one!.name)}`);
     await expect(board(page).getByText('A pele do rosto fica mais firme.')).toBeVisible();
     await expectAccessible(page);

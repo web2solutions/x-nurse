@@ -10,8 +10,8 @@ import {
 import type { FoodMacros, FoodPage, PublicFoodSummary } from '@x-nurse/contracts';
 import { PropArt } from '@x-nurse/ui/scenes';
 import type { Locale } from '@x-nurse/i18n';
-import { siteLower, siteNumber, siteSay } from '../lib/site-say';
 import { isDrink, plateShapeOf, vesselOf } from '@x-nurse/ui/plate';
+import { siteLower, siteNumber, siteSay } from '../lib/site-say';
 import { catalog } from '../lib/catalog';
 import { requestLocale } from '../lib/site-request-locale';
 import SiteLocale from '../lib/site-locale';
@@ -125,7 +125,9 @@ function DietMark({ slug, locale }: { slug: string; locale: Locale }) {
  * The diets a food fits (023/FR-004). A food without a review says so: it is never read as a fit.
  * `first` is the diet the list is narrowed to, so the card shows why it is there.
  */
-function DietMarks({ diets, first = '', limit = Infinity, locale }: {
+function DietMarks({
+  diets, first = '', limit = Infinity, locale,
+}: {
   diets: readonly string[] | null; first?: string; limit?: number; locale: Locale;
 }) {
   if (diets === null || diets.length === 0) {
@@ -458,7 +460,10 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
   const matched = query.q ? await catalog.publicFoods(query.q) : bank;
   const list = narrowFoods(matched, query);
   const { groups, diets, glycemic } = foodOptions(bank, matched, query);
-  const filters = activeFoodFilters(query);
+  const filters = activeFoodFilters(query).map((filter) => ({
+    ...filter,
+    href: SiteLocale.publicHref(locale, filter.href),
+  }));
   const clear = clearFoodFilters(query);
   const noun = list.length === 1 ? 'alimento' : 'alimentos';
   const served = plateFoods(list, locale);
@@ -502,7 +507,14 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
         <FoodListBar
           query={query}
           choices={[
-            { name: 'glicemia' as const, label: 'Índice glicêmico', options: glycemic },
+            {
+              name: 'glicemia' as const,
+              label: 'Índice glicêmico',
+              options: glycemic.map((option) => ({
+                ...option,
+                href: SiteLocale.publicHref(locale, option.href),
+              })),
+            },
           ].filter(({ options }) => options.length > 0)}
         />
         {query.dieta ? <p className="text-sm text-muted">{siteSay(locale, portionNote)}</p> : null}
@@ -518,7 +530,13 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
         {list.length > 0 && query.vista === 'grade' ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((food) => (
-              <FoodCard key={food.id} food={food} rank={bestRank(food, list)} diet={query.dieta} locale={locale} />
+              <FoodCard
+                key={food.id}
+                food={food}
+                rank={bestRank(food, list)}
+                diet={query.dieta}
+                locale={locale}
+              />
             ))}
           </div>
         ) : null}

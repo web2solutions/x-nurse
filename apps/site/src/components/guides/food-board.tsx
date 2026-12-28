@@ -7,10 +7,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import SiteLocale from '../../lib/site-locale';
-import { useSiteLocale, useSiteNumber, useSiteSay } from '../site-locale-provider';
 import { isDrink, plateShapeOf, vesselOf } from '@x-nurse/ui/plate';
 import type { Prop } from '@x-nurse/ui/scene-layout';
+import SiteLocale from '../../lib/site-locale';
+import { useSiteLocale, useSiteNumber, useSiteSay } from '../site-locale-provider';
 import {
   chosenFood, listStart, pageHref, plateHref, type FoodQuery,
 } from '../../lib/food-list';
@@ -58,8 +58,17 @@ type Board = {
 /** The only way from the plate to the page of the food. */
 function SheetButton({ food, className = '' }: { food: PlateFood; className?: string }) {
   const say = useSiteSay();
+  const locale = useSiteLocale();
   return (
-    <Link href={food.href} className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--domain)] px-4 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]', className)}>
+    <Link
+      href={SiteLocale.publicHref(locale, food.href)}
+      className={cn(
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-full',
+        'border border-[var(--domain)] px-4 text-sm font-semibold',
+        'hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]',
+        className,
+      )}
+    >
       {say('Abrir ficha completa')}
       <ArrowRight className="size-4" aria-hidden />
     </Link>

@@ -5,6 +5,8 @@ import {
 } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { CatalogQuery } from '../../lib/catalog-query';
+import SiteLocale from '../../lib/site-locale';
+import { useSiteLocale } from '../site-locale-provider';
 import {
   peptideFrontHref, peptideHref, peptidePageHref, peptideStage, peptideStageHref, peptideStart,
   type PeptideRow, type PeptideStage,
@@ -29,7 +31,8 @@ export function PeptideBoard({
   // The address holds the whole state, so the browser goes back and forward step by step, and
   // these steps do not ask the server for the page again.
   const params = Object.fromEntries(useSearchParams());
-  const go = (href: string) => window.history.pushState(null, '', href);
+  const locale = useSiteLocale();
+  const go = (href: string) => window.history.pushState(null, '', SiteLocale.publicHref(locale, href));
   const find = (id: string) => rows.find((one) => one.id === id)
     ?? (searched?.id === id ? searched : undefined);
   const chosen = find(params.item ?? '');

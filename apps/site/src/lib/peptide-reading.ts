@@ -1,4 +1,5 @@
 import type { BodyPlace, Product } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
 import { localText } from './catalog';
 import { guideList, guideText } from './compare';
 
@@ -137,10 +138,10 @@ const momentsOf = (raw: string): PeptideMoment[] => {
   return labelled.length ? labelled : proseOf(raw);
 };
 
-const textsOf = (product: Product): string[] => {
-  const listed = guideList(product.guide, 'benefits');
+const textsOf = (product: Product, locale: Locale): string[] => {
+  const listed = guideList(product.guide, 'benefits', locale);
   if (listed.length) return listed;
-  const raw = guideText(product.guide, 'benefits') ?? '';
+  const raw = guideText(product.guide, 'benefits', locale) ?? '';
   if (raw.startsWith('[')) return [];
   return raw.split(/\n+|(?:^|\s)[•·]\s+/u)
     .map((item) => item.replace(/^[-*]\s+/u, '').trim())
@@ -167,19 +168,18 @@ export const systemOf = (
 export function peptideReading(
   product: Product,
   places: readonly BodyPlace[] = [],
+  locale: Locale = 'pt',
 ): PeptideReading {
-  const summary = localText(product.texts, 'summary');
-  const expectation = guideText(product.guide, 'expectationTimeline')
-    || guideText(product.guide, 'timeline')
+  const summary = localText(product.texts, 'summary', locale);
+  const expectation = guideText(product.guide, 'expectationTimeline', locale)
+    || guideText(product.guide, 'timeline', locale)
     || '';
   const timeline = momentsOf(expectation);
   const known = new Map(places.map((place) => [place.slug, place]));
   return {
     what: placeholder.test(summary) ? '' : summary,
-    how: product.guide?.texts.mechanism?.pt?.trim()
-      || product.guide?.texts.mechanism?.en?.trim()
-      || '',
-    effects: textsOf(product).map((text) => {
+    how: guideText(product.guide, 'mechanism', locale) ?? '',
+    effects: textsOf(product, locale).map((text) => {
       const place = known.get(placeSlugOf(text) ?? '') ?? null;
       return { text, place, system: systemOf(text, place) };
     }),

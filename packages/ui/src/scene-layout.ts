@@ -144,16 +144,12 @@ export function ganttOf(stations: readonly TimelineStation[]): {
     station.span && unit ? inUnit(station.span, unit) : null
   ));
   const bounds = numbered.flatMap((span) => (span ? [span.from, span.to] : []));
-  const start = bounds.length ? Math.min(0, ...bounds) : 0;
+  const start = bounds.length ? Math.min(...bounds) : 0;
   const end = bounds.length ? Math.max(...bounds) : 0;
-  const rows = numbered.map((span, index) => {
+  const rows = numbered.map((span) => {
     if (span) return { from: span.from, to: span.to, mark: span.from === span.to };
-    const before = numbered.slice(0, index).reverse().find((one) => one);
-    const after = numbered.slice(index + 1).find((one) => one);
-    let at = start;
-    if (before && after) at = (before.to + after.from) / 2;
-    else if (before) at = end;
-    return { from: at, to: at, mark: true };
+    // A span with no number is a mark. It takes no place on the numbered axis.
+    return { from: start, to: start, mark: true };
   });
   return {
     unit, start, end: end === start ? start + 1 : end, rows,

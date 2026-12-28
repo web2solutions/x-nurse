@@ -8,7 +8,7 @@ import { useMemo, type ReactNode } from 'react';
 /** One object to turn and zoom, or the peptides of a page for the camera to walk (005/FR-029). */
 export function PropStage({
   prop, props, selected = 0, label, close = false, className, onPick, onOpen, nameOf,
-  layout = 'domains', poster,
+  layout = 'domains', poster, controls = 'overlay',
 }: {
   prop?: Prop;
   /** The figures of a page. When this is set, `prop` is the poster of the one in front. */
@@ -17,6 +17,8 @@ export function PropStage({
   label: string;
   close?: boolean;
   className: string;
+  /** Overlay keeps the camera on the drawing. Below puts it under the stage. */
+  controls?: 'overlay' | 'below';
   onPick?: (index: number | null) => void;
   onOpen?: (index: number) => void;
   nameOf?: (index: number) => string | undefined;
@@ -54,6 +56,7 @@ export function PropStage({
         onPick={onPick ?? (() => {})}
         onOpen={onOpen}
         nameOf={nameOf}
+        controls={controls}
         className={className}
         fade={!figures.some((figure) => (
           figure.kind === 'piece' || figure.kind === 'seal' || figure.kind === 'molecule'

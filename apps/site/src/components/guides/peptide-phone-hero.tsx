@@ -15,11 +15,6 @@ import { PeptideTexts } from './peptide-texts';
 import { PropStage } from './prop-stage';
 
 const round = 'grid size-11 shrink-0 place-items-center rounded-full border border-border bg-background/60 hover:border-[var(--domain)] disabled:pointer-events-none disabled:opacity-40';
-const underCamera = [
-  'overflow-visible',
-  '[&>[role=group]]:bottom-auto [&>[role=group]]:right-0',
-  '[&>[role=group]]:-top-12 [&>[role=group]]:translate-x-0',
-].join(' ');
 const openChip = [
   'inline-flex min-h-11 items-center justify-center rounded-full',
   'border border-[var(--domain)] px-4 text-sm font-semibold',
@@ -163,7 +158,8 @@ export function PeptidePhoneHero(board: PeptideHero) {
             prop={board.prop}
             close
             label={sceneLabel({ ...board, row, prop: board.prop })}
-            className={cn('h-[19rem]', underCamera)}
+            className="h-[19rem]"
+            controls="below"
           />
         </div>
       ) : null}
@@ -175,7 +171,8 @@ export function PeptidePhoneHero(board: PeptideHero) {
             prop={packOf(row, false)}
             close
             label={formLabel(row)}
-            className={cn('h-20', underCamera)}
+            className="h-20"
+            controls="below"
           />
           <div className="mt-1">
             <Facts row={row} />

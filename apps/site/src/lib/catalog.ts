@@ -64,9 +64,14 @@ const readCatalog = async (input: string, init?: RequestInit): Promise<Response>
 
 export const catalog = new ApiClient(API_ORIGIN, readCatalog);
 
-/** The Portuguese text when present, else the English one. */
-export function localText(texts: Product['texts'], kind: 'summary' | 'description'): string {
-  return texts[kind]?.pt ?? texts[kind]?.en ?? '';
+/** The text of the page language when present, else the other language. */
+export function localText(
+  texts: Product['texts'],
+  kind: 'summary' | 'description',
+  locale: Locale = 'pt',
+): string {
+  const own = texts[kind];
+  return locale === 'en' ? (own?.en ?? own?.pt ?? '') : (own?.pt ?? own?.en ?? '');
 }
 
 /** The category name in the page language, or the explicit gap when the guide states none. */

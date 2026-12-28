@@ -1,7 +1,8 @@
 import { readableChain } from '@x-nurse/ui/residues';
 import type { PackForm } from '@x-nurse/ui/scene-layout';
+import type { Locale } from '@x-nurse/i18n';
 import {
-  localText, productHref, type Category, type Product,
+  localText, publicProductHref, type Category, type Product,
 } from './catalog';
 import {
   applyQuery, queryHref, routeLabel, type CatalogQuery,
@@ -81,12 +82,17 @@ function factsOf(product: Product): ItemFact[] {
   return all.filter((fact): fact is ItemFact => Boolean(fact[1]));
 }
 
-export function peptideRow(product: Product, categories: readonly Category[]): PeptideRow {
+export function peptideRow(
+  product: Product,
+  categories: readonly Category[],
+  locale: Locale = 'pt',
+): PeptideRow {
   const goal = goalOf(product, categories);
+  const summary = localText(product.texts, 'summary', locale);
   return {
     id: product.slug,
     name: product.name,
-    href: productHref(product),
+    href: publicProductHref(locale, product),
     goal,
     route: routeLabel(product.facts.primaryRoute),
     amount: amountLabel(product.facts.vialSize),
@@ -98,7 +104,7 @@ export function peptideRow(product: Product, categories: readonly Category[]): P
     status: statusLabel(product.facts.regulatoryStatus),
     statusNote: statusNote(product.facts.regulatoryStatus),
     storage: storageLabel(product.facts.storageTemperature) ?? '',
-    about: placeholder.test(localText(product.texts, 'summary')) ? '' : localText(product.texts, 'summary'),
+    about: placeholder.test(summary) ? '' : summary,
     sequence: readableChain(product.index?.sequence) ? product.index!.sequence : null,
     facts: factsOf(product),
   };

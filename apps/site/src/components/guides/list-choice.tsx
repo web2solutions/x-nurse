@@ -8,6 +8,8 @@ import { Check, ChevronDown } from 'lucide-react';
 import { Select, cn } from '@x-nurse/ui';
 import { fold } from '../../lib/search';
 import type { FoodOption } from '../../lib/food-list';
+import SiteLocale from '../../lib/site-locale';
+import { useSiteLocale } from '../site-locale-provider';
 
 export type Choice = {
   name: string;
@@ -24,6 +26,7 @@ export function ListChoice({
   name, label, options, compact = false,
 }: Choice & { compact?: boolean }) {
   const router = useRouter();
+  const locale = useSiteLocale();
   const id = useId();
   const chosen = Math.max(0, options.findIndex((option) => option.chosen));
   const [open, setOpen] = useState(false);
@@ -53,7 +56,9 @@ export function ListChoice({
     if (!free(index)) return;
     setOpen(false);
     if (index === chosen) return;
-    startTransition(() => router.push(options[index]!.href, { scroll: false }));
+    startTransition(() => {
+      router.push(SiteLocale.publicHref(locale, options[index]!.href), { scroll: false });
+    });
   };
   const usable = options.flatMap((_, index) => (free(index) ? [index] : []));
   const keys: Record<string, () => void> = {

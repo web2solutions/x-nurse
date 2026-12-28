@@ -177,8 +177,12 @@ const pages: Partial<Record<ProductType, {
 };
 
 /** The comparisons the backoffice curated for the category in view, up to six (005/FR-008). */
-function SuggestedPairs({ pairs, base, locale, inline = false }: {
-  pairs: Awaited<ReturnType<typeof suggestedPairs>>; base: string; locale: Locale;
+function SuggestedPairs({
+  pairs, base, locale, inline = false,
+}: {
+  pairs: Awaited<ReturnType<typeof suggestedPairs>>;
+  base: string;
+  locale: Locale;
   /** Side by side above the results, and not one under the other beside them. */
   inline?: boolean;
 }) {
@@ -232,7 +236,7 @@ export async function CatalogPage({ type, params }: {
   // 005/FR-008: the pairs the backoffice curated for the selected category, up to six.
   const paired = peptide ? categoriesOf(query.categoria, categories) : [selected ?? []].flat();
   const pairs = (await Promise.all(paired.map(({ slug }) => suggestedPairs(slug)))).flat();
-  const summaryOf = (p: Product) => localText(p.texts, 'summary');
+  const summaryOf = (p: Product) => localText(p.texts, 'summary', locale);
   const found = peptide ? peptidesOf({ products, categories, summaryOf }, query)
     : applyQuery(products, query, selected?.id ?? null, summaryOf);
   // An item of harm control is a drug, a peptide, a plant, or a supplement (023/FR-007).
@@ -418,7 +422,9 @@ export async function CatalogPage({ type, params }: {
           ) : null}
         </aside>)}
         <section id="resultados" aria-label={siteSay(locale, 'Resultados')} className="min-w-0 scroll-mt-28">
-          {peptide ? <SuggestedPairs pairs={pairs} base={publicBase} locale={locale} inline /> : null}
+          {peptide ? (
+            <SuggestedPairs pairs={pairs} base={publicBase} locale={locale} inline />
+          ) : null}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">{list.length} {siteSay(locale, list.length === 1 ? 'item' : 'itens')}</p>
             <div className="flex flex-wrap items-center gap-3">

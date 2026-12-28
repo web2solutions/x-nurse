@@ -6,6 +6,8 @@ import { Button, cn } from '@x-nurse/ui';
 import {
   foodHref, foodParams, type ActiveFoodFilter, type FoodQuery,
 } from '../../lib/food-list';
+import SiteLocale from '../../lib/site-locale';
+import { useSiteLocale } from '../site-locale-provider';
 import { FilterTags } from './filter-tags';
 import { ListChoice, type Choice } from './list-choice';
 
@@ -13,9 +15,14 @@ const views = [['grade', 'Grade', LayoutGrid], ['tabela', 'Tabela', Table2]] as 
 
 /** Glycemic index and view of the food list, in one place (023/FR-002). */
 export function FoodListBar({ query, choices }: { query: FoodQuery; choices: Choice[] }) {
+  const locale = useSiteLocale();
   const own = new Set<string>(choices.map(({ name }) => name));
   return (
-    <form action="/alimentos" className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap" aria-label="Opções da lista">
+    <form
+      action={SiteLocale.publicPath(locale, '/alimentos')}
+      className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap"
+      aria-label="Opções da lista"
+    >
       {foodParams(query).filter(([name]) => !own.has(name)).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -25,7 +32,7 @@ export function FoodListBar({ query, choices }: { query: FoodQuery; choices: Cho
         {views.map(([vista, label, Icon]) => (
           <Link
             key={vista}
-            href={foodHref(query, { vista })}
+            href={SiteLocale.publicHref(locale, foodHref(query, { vista }))}
             scroll={false}
             aria-current={query.vista === vista ? 'true' : undefined}
             className={cn(

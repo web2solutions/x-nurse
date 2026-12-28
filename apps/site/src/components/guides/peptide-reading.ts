@@ -1,6 +1,7 @@
 import type {
   PeptideEffect, PeptideMoment, PeptideReading,
 } from '../../lib/peptide-reading';
+import SiteLocale from '../../lib/site-locale';
 
 export type { PeptideEffect, PeptideMoment, PeptideReading };
 
@@ -28,7 +29,10 @@ const effectOf = (item: unknown): PeptideEffect | null => {
 
 /** The published reading of one peptide, asked from the site, never from the catalog API. */
 export const readPeptide = async (slug: string): Promise<PeptideReading | null> => {
-  const response = await fetch(`/peptideos/texto/${encodeURIComponent(slug)}`);
+  const locale = SiteLocale.localeOf(window.location.pathname)
+    ?? (document.documentElement.lang === 'en' ? 'en' : 'pt');
+  const path = SiteLocale.publicPath(locale, `/peptideos/texto/${encodeURIComponent(slug)}`);
+  const response = await fetch(path);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('texto');
   const body = await response.json() as Partial<PeptideReading> & { effects?: unknown };

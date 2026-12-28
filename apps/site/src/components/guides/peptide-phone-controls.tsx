@@ -5,6 +5,8 @@ import { Button } from '@x-nurse/ui';
 import type { CatalogQuery } from '../../lib/catalog-query';
 import type { FoodOption } from '../../lib/food-list';
 import { peptideParams, type PeptideSuggestion } from '../../lib/peptide-list';
+import SiteLocale from '../../lib/site-locale';
+import { useSiteLocale } from '../site-locale-provider';
 import { ListChoice } from './list-choice';
 import { PeptidePurpose } from './peptide-purpose';
 import { PeptideSearch } from './peptide-search';
@@ -26,6 +28,7 @@ export function PeptidePhoneControls({
   goals: FoodOption[];
   rows: ChoiceRow[];
 }) {
+  const locale = useSiteLocale();
   const own = new Set(rows.map(({ name }) => name));
   const band = useRef<HTMLElement>(null);
   const columns = Array.from(
@@ -56,7 +59,11 @@ export function PeptidePhoneControls({
       <div className="grid gap-2">
         <PeptideSearch query={query} asked={asked} peptides={peptides} />
         {rows.length ? (
-          <form action="/peptideos" aria-label="Via e situação" className="grid grid-cols-2 items-center gap-2">
+          <form
+            action={SiteLocale.publicPath(locale, '/peptideos')}
+            aria-label="Via e situação"
+            className="grid grid-cols-2 items-center gap-2"
+          >
             {peptideParams(query, asked).filter(([name]) => !own.has(name)).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}

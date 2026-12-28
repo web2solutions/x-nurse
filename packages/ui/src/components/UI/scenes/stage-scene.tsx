@@ -441,9 +441,9 @@ export default class StageScene {
     if (!drag) return;
     if (!drag.moved) {
       const index = this.#hit(event.clientX, event.clientY);
-      // A tap on a mark chooses that effect. A tap on the body that hits no mark chooses none.
+      // A tap on a mark chooses that effect. A tap on the body that hits no mark leaves the view.
       if (this.#spec.kind === 'effects') {
-        if (index !== null) this.handlers.onPick(index);
+        this.handlers.onPick(index);
         return;
       }
       if (index !== null || this.#spec.kind !== 'domains') this.handlers.onPick(index);
@@ -451,9 +451,10 @@ export default class StageScene {
     }
     // A pointer that rested before it left throws nothing.
     const speed = event.timeStamp - drag.time > 90 ? 0 : THREE.MathUtils.clamp(drag.speed, -7, 7);
-    // The effects body turns under the pointer. The stations stay, and the drag chooses none.
+    // The effects body turns under the pointer. The stations stay, and the drag leaves the view.
     if (this.#spec.kind === 'effects') {
       this.#speed = 0;
+      this.handlers.onPick(null);
       return;
     }
     if (this.#count === 0) {

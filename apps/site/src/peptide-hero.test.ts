@@ -5,6 +5,7 @@ import {
   act, createElement, useSyncExternalStore, type ReactNode,
 } from 'react';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
+import { SiteLocaleProvider } from './components/site-locale-provider';
 import { readQuery } from './lib/catalog-query';
 import type { FoodOption } from './lib/food-list';
 import type { PeptideRow } from './lib/peptide-list';
@@ -13,7 +14,7 @@ import type { PeptideRow } from './lib/peptide-list';
 
 const pushed: string[] = [];
 const listeners = new Set<() => void>();
-let address = '/peptideos';
+let address = '/pt/peptides';
 const move = (href: string) => {
   address = href;
   listeners.forEach((listener) => listener());
@@ -21,7 +22,7 @@ const move = (href: string) => {
 
 mock.module('next/navigation', () => ({
   useRouter: () => ({ push: (href: string) => { pushed.push(href); } }),
-  usePathname: () => '/peptideos',
+  usePathname: () => '/pt/peptides',
   useSearchParams: () => new URLSearchParams(useSyncExternalStore(
     (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     () => address,
@@ -53,7 +54,8 @@ const pageOf = (
 const blankPage = pageOf('');
 const fetched = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL) => {
-  const slug = /\/peptideos\/texto\/([\w-]+)$/u.exec(String(input))?.[1];
+  const slug = /\/(?:peptideos|peptides)\/texto\/([\w-]+)$/u.exec(String(input))?.[1]
+    ?? /\/peptides\/texto\/([\w-]+)$/u.exec(String(input))?.[1];
   if (!slug) return fetched(input);
   asked.push(slug);
   const page = pages.has(slug) ? pages.get(slug) : blankPage;
@@ -65,7 +67,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const row = (at: number, change: Partial<PeptideRow> = {}): PeptideRow => ({
   id: `p-${at}`,
   name: `Peptídeo ${at}`,
-  href: `/peptideos/p-${at}`,
+  href: `/pt/peptides/p-${at}`,
   goal: { key: 'recuperacao', label: 'Recuperação e lesões', color: '#34d399' },
   route: 'Subcutânea',
   amount: '10 mg',
@@ -90,7 +92,9 @@ async function mount(view: ReactNode): Promise<HTMLElement> {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
-  await act(async () => { root.render(view); });
+  await act(async () => {
+    root.render(createElement(SiteLocaleProvider, { locale: 'pt', children: view }));
+  });
   open.push(async () => {
     await act(async () => { root.unmount(); });
     host.remove();
@@ -121,7 +125,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     pushed.length = 0;
     asked.length = 0;
     pages.clear();
-    address = '/peptideos';
+    address = '/pt/peptides';
   });
 
   const board = async (
@@ -130,7 +134,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     params: Record<string, string> = {},
   ) => {
     const { PeptideBoard } = await import('./components/guides/peptide-board');
-    const query = readQuery(params, '/peptideos');
+    const query = readQuery(params, '/pt/peptides');
     const host = await mount(createElement(PeptideBoard, { rows: list, query, searched }));
     return {
       host,
@@ -191,6 +195,12 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     });
     expect(desktop.querySelector('[data-view="efeitos"]')?.textContent)
       .toContain('O coração trabalha com menos esforço.');
+    await press(button(desktop.querySelector('[data-view="efeitos"]')!, 'Voltar a câmera'));
+    expect(desktop.querySelector('[data-view="efeitos"]')?.textContent)
+      .not.toContain('O coração trabalha com menos esforço.');
+    await press(button(desktop, 'Efeito 1 de 2'));
+    expect(desktop.querySelector('[data-view="efeitos"]')?.textContent)
+      .toContain('Perda de gordura');
     expect(desktop.querySelector('[data-view="linha"]')).toBeNull();
     expect(desktop.querySelector('[data-stage="effects"]')).not.toBeNull();
     expect(desktop.querySelector('[data-stage="timeline"]')).toBeNull();
@@ -206,6 +216,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     expect(desktop.querySelector('[data-stage="effects"]')).toBeNull();
     expect(desktop.querySelector('[data-view="linha"]')?.textContent)
       .toContain('Os efeitos podem ser observados em 4 a 6 semanas.');
+    expect(desktop.querySelector('[data-view="linha"]')?.textContent).toContain('4');
     expect(desktop.querySelector('[data-view="linha"]')?.textContent).toContain('6');
     await press(button(desktop, 'Texto de 4 a 6 semanas'));
     expect(desktop.querySelector('[data-view="linha"] [role="tooltip"]')?.textContent)
@@ -224,7 +235,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     expect(phoneStage?.querySelector('[aria-label="Câmera"]')).not.toBeNull();
 
     await press(button(desktop.querySelector('ol[aria-label="Peptídeos"]')!, 'Peptídeo 2'));
-    expect(address).toBe('/peptideos?frente=p-2');
+    expect(address).toBe('/pt/peptides?frente=p-2');
     expect(desktop.querySelector('[data-front]')?.getAttribute('data-front')).toBe('p-2');
     expect(host.querySelector('[data-focused]')?.getAttribute('data-focused')).toBe('false');
     expect(desktop.querySelectorAll('ol[aria-label="Peptídeos"] > li')).toHaveLength(10);
@@ -234,32 +245,32 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     await press(button(desktop, 'Efeitos esperados'));
     expect(desktop.querySelector('[data-view="efeitos"]')?.textContent).toContain('Menos dor');
     await press(button(desktop, 'Abrir'));
-    expect(address).toBe('/peptideos?item=p-2');
+    expect(address).toBe('/pt/peptides?item=p-2');
     expect(desktop.querySelector('[data-packs]')?.getAttribute('data-packs')).toBe('1');
     await press(button(desktop, 'Voltar à lista'));
-    expect(address).toBe('/peptideos?frente=p-2');
+    expect(address).toBe('/pt/peptides?frente=p-2');
     expect(desktop.querySelector('[data-packs]')?.getAttribute('data-packs')).toBe('10');
 
     await press(button(desktop, 'Próximos peptídeos'));
-    expect(address).toBe('/peptideos?inicio=11');
+    expect(address).toBe('/pt/peptides?inicio=11');
     expect(desktop.querySelectorAll('ol[aria-label="Peptídeos"] > li')).toHaveLength(2);
     expect(desktop.querySelector('[data-packs]')?.getAttribute('data-packs')).toBe('2');
     expect(desktop.querySelector('[data-front]')?.getAttribute('data-front')).toBe('p-11');
     await press(button(desktop, 'Peptídeos anteriores'));
-    expect(address).toBe('/peptideos');
+    expect(address).toBe('/pt/peptides');
 
     await press(button(desktop.querySelector('ol[aria-label="Peptídeos"]')!, 'Peptídeo 7'));
-    expect(address).toBe('/peptideos?frente=p-7');
+    expect(address).toBe('/pt/peptides?frente=p-7');
     await press(button(desktop, 'Abrir'));
-    expect(address).toBe('/peptideos?item=p-7');
+    expect(address).toBe('/pt/peptides?item=p-7');
     expect(host.querySelector('[data-focused]')?.getAttribute('data-focused')).toBe('true');
     expect(desktop.querySelector('ol')).toBeNull();
     expect(desktop.textContent).toContain('Peptídeo de teste.');
     expect(desktop.textContent).toContain('Liga ao receptor.');
-    expect(desktop.querySelector('a[href="/peptideos/p-7"]')?.textContent).toContain('Abrir ficha completa');
+    expect(desktop.querySelector('a[href="/pt/peptides/p-7"]')?.textContent).toContain('Abrir ficha completa');
 
     await press(button(phone, 'Voltar à lista'));
-    expect(address).toBe('/peptideos?frente=p-7&inicio=6');
+    expect(address).toBe('/pt/peptides?frente=p-7&inicio=6');
     expect(phone.querySelector('ol [aria-current="true"]')?.textContent).toContain('Peptídeo 7');
   });
 
@@ -291,11 +302,11 @@ describe('the opening of the peptide list (005/FR-029)', () => {
   });
 
   test('AC-029.9 changes the peptide from the row, also when the filters leave it out', async () => {
-    address = '/peptideos?item=fora';
+    address = '/pt/peptides?item=fora';
     const { desktop } = await board(rows, row(99, { id: 'fora', name: 'De fora' }));
     expect(desktop.textContent).toContain('De fora');
     await press(button(desktop.querySelector('[aria-label="Peptídeos da lista"]')!, 'Peptídeo 1'));
-    expect(address).toBe('/peptideos?item=p-1');
+    expect(address).toBe('/pt/peptides?item=p-1');
   });
 
   test('AC-029.10 says what is not published, and draws no bar for it', async () => {
@@ -331,7 +342,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
   test('an empty result has no board', async () => {
     const { PeptideBoard } = await import('./components/guides/peptide-board');
     const host = await mount(createElement(PeptideBoard, {
-      rows: [], query: readQuery({}, '/peptideos'), searched: null,
+      rows: [], query: readQuery({}, '/pt/peptides'), searched: null,
     }));
     expect(host.children).toHaveLength(0);
   });
@@ -339,10 +350,10 @@ describe('the opening of the peptide list (005/FR-029)', () => {
   test('AC-029.7, AC-029.8 the controls search, choose, and keep the other filters', async () => {
     const { PeptideControls } = await import('./components/guides/peptide-controls');
     const option = (value: string, label: string): FoodOption => ({
-      value, label, count: value ? 1 : null, href: `/peptideos?via=${value}`, chosen: !value,
+      value, label, count: value ? 1 : null, href: `/pt/peptides?via=${value}`, chosen: !value,
     });
     const host = await mount(createElement(PeptideControls, {
-      query: readQuery({ evidencia: 'A' }, '/peptideos'),
+      query: readQuery({ evidencia: 'A' }, '/pt/peptides'),
       peptides: [{
         id: 'p-1', name: 'Peptídeo 1', group: 'Pele e estética', keywords: '', detail: '',
       }],
@@ -354,7 +365,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     expect([...host.querySelectorAll('[role="combobox"]')].map((one) => (
       one.getAttribute('aria-label') ?? one.textContent
     )).join()).not.toContain('Situação');
-    const purpose = host.querySelector('[aria-label="Objetivo"] a[href="/peptideos?via=pele"]');
+    const purpose = host.querySelector('[aria-label="Objetivo"] a[href="/pt/peptides?via=pele"]');
     expect(purpose?.textContent).toContain('Pele e estética');
     expect(purpose?.textContent).toContain('1');
     expect(host.querySelectorAll('[data-controls] input[type="hidden"][name="evidencia"]'))
@@ -369,6 +380,6 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     });
     await key('ArrowDown');
     await key('Enter');
-    expect(pushed).toEqual(['/peptideos?evidencia=A&item=p-1']);
+    expect(pushed).toEqual(['/pt/peptides?evidencia=A&item=p-1']);
   });
 });

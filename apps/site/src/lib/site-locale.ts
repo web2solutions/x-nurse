@@ -73,6 +73,13 @@ export default class SiteLocale {
     return english === '/' ? `/${locale}` : `/${locale}${english}`;
   }
 
+  /** The public address of an internal list href, keeping its query. */
+  static publicHref(locale: Locale, href: string): string {
+    const [path, search] = href.split('?');
+    const prefixed = SiteLocale.publicPath(locale, path ?? '/');
+    return search ? `${prefixed}?${search}` : prefixed;
+  }
+
   static switchPath(pathname: string, next: Locale): string {
     return SiteLocale.publicPath(next, pathname);
   }

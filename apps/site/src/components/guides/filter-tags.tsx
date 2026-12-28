@@ -10,9 +10,16 @@ export function FilterTags({ filters, clear }: {
   filters: readonly { key: string; label: string; href: string }[]; clear: string;
 }) {
   const palco = peptideStage(useSearchParams().get('palco') ?? '', 'grade');
-  const kept = (href: string) => (
-    href.startsWith('/peptideos') ? peptideStageHref(href, palco) : href
-  );
+  const kept = (href: string) => {
+    const [path, search] = href.split('?');
+    const peptide = path === '/peptideos'
+      || path?.endsWith('/peptideos')
+      || path?.endsWith('/peptides');
+    if (!peptide) return href;
+    const staged = peptideStageHref(`/peptideos${search ? `?${search}` : ''}`, palco);
+    const [, stagedSearch] = staged.split('?');
+    return stagedSearch ? `${path}?${stagedSearch}` : path ?? href;
+  };
   return (
     <ul aria-label="Filtros ativos" className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
       {filters.map(({ key, label, href }) => (

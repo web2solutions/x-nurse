@@ -154,6 +154,24 @@ describe('the published reading of a peptide (005/FR-029)', () => {
     expect(reading.expectation).toBe('');
   });
 
+  test('reads the English page from the English published text', () => {
+    const reading = peptideReading({
+      type: 'peptide',
+      texts: { summary: { pt: 'Resumo em português.', en: 'English summary.' } },
+      guide: {
+        texts: {
+          mechanism: { pt: 'Age no receptor.', en: 'It acts on the receptor.' },
+          benefits: { pt: '["Menos dor"]', en: '["Less pain"]' },
+          expectationTimeline: { pt: 'Em 2 semanas.', en: 'In 2 weeks.' },
+        },
+      },
+    } as unknown as Product, [], 'en');
+    expect(reading.what).toBe('English summary.');
+    expect(reading.how).toBe('It acts on the receptor.');
+    expect(reading.effects.map(({ text }) => text)).toEqual(['Less pain']);
+    expect(reading.timeline[0]?.text).toContain('In 2 weeks.');
+  });
+
   test('keeps prose without a span as one station', () => {
     const reading = peptideReading(product(
       '[]',

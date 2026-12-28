@@ -466,12 +466,6 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
 <path d="M-29-10q9 14 0 32M-12-18q11 18 3 42M7-19q10 17 4 41M25-16q8 13 1 33" stroke="#d9c6a3" strokeWidth="2.4" fill="none" strokeLinecap={'round'} />
     ),
   ),
-  shellfish: (size) => each(5, 26, size, () => (
-    <>
-      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#d9603c" strokeWidth="11" fill="none" strokeLinecap={'round'} />
-      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#ff9a72" strokeWidth="7" fill="none" strokeLinecap={'round'} strokeDasharray="5 2.4" />
-    </>
-  )),
   chicken: (size) => fillet(size, '#ecbd78', '#b57a34', grill('#8a5423')),
   beef: (size) => fillet(size, '#96503a', '#5b2a1d', grill('#4a2016')),
   egg: (size) => each(1, 24, Math.max(1, size), () => (

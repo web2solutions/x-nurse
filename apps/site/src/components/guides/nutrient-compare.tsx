@@ -62,7 +62,11 @@ function reviewOf(fields: Fields, key: string, locale: Locale): string | null {
   return siteSay(locale, kindText[value.kind] ?? value.kind);
 }
 
-function Meter({ plot, fields, tall, locale }: { plot: OpenPlot; fields: Fields; tall?: boolean; locale: Locale }) {
+function Meter({
+  plot, fields, tall, locale,
+}: {
+  plot: OpenPlot; fields: Fields; tall?: boolean; locale: Locale;
+}) {
   const row = dailyReference[plot.key];
   if (!row) {
     return null;
@@ -96,7 +100,11 @@ function Meter({ plot, fields, tall, locale }: { plot: OpenPlot; fields: Fields;
   );
 }
 
-function ConflictRow({ plot, locale }: { plot: Extract<Plot, { conflict: true }>; locale: Locale }) {
+function ConflictRow({
+  plot, locale,
+}: {
+  plot: Extract<Plot, { conflict: true }>; locale: Locale;
+}) {
   const row = dailyReference[plot.key];
   if (!row) {
     return null;
@@ -228,7 +236,9 @@ export function FoodReadingStrip({
       </div>
       {top.length === 0 ? null : (
         <ol className="mt-2 grid gap-4 sm:grid-cols-3">
-            {top.map((plot) => <Meter key={plot.key} plot={plot} fields={fields} locale={locale} />)}
+            {top.map((plot) => (
+              <Meter key={plot.key} plot={plot} fields={fields} locale={locale} />
+            ))}
         </ol>
       )}
     </div>

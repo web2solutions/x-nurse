@@ -1,5 +1,7 @@
 import { localText, type Category, type Product } from '../../lib/catalog';
 import type { CatalogQuery } from '../../lib/catalog-query';
+import { requestLocale } from '../../lib/site-request-locale';
+import SiteLocale from '../../lib/site-locale';
 import {
   hiddenFilters, peptideOptions, peptideRow, peptideSuggestions,
 } from '../../lib/peptide-list';
@@ -9,7 +11,7 @@ import { PeptideBoard } from './peptide-board';
 import { PeptideControls } from './peptide-controls';
 
 /** The opening of the peptide list: the purpose, the peptides that serve it, and one in front. */
-export function PeptideOpening({
+export async function PeptideOpening({
   products, list, categories, query, asked = '',
 }: {
   products: Product[];
@@ -20,10 +22,11 @@ export function PeptideOpening({
   /** The order the address asked for. An empty value means the purpose order. */
   asked?: string;
 }) {
+  const locale = await requestLocale();
   const source = {
     products,
     categories,
-    summaryOf: (product: Product) => localText(product.texts, 'summary'),
+    summaryOf: (product: Product) => localText(product.texts, 'summary', locale),
     asked,
   };
   const named = products.find(({ slug }) => slug === query.item);
@@ -42,12 +45,20 @@ export function PeptideOpening({
         peptides={peptideSuggestions(products, categories)}
         {...peptideOptions(source, query)}
       />
-      {filters.length ? <FilterTags filters={filters} clear="/peptideos" /> : null}
+      {filters.length ? (
+        <FilterTags
+          filters={filters.map((filter) => ({
+            ...filter,
+            href: SiteLocale.publicHref(locale, filter.href),
+          }))}
+          clear={SiteLocale.publicPath(locale, '/peptideos')}
+        />
+      ) : null}
       <PeptideBoard
-        rows={list.map((product) => peptideRow(product, categories))}
+        rows={list.map((product) => peptideRow(product, categories, locale))}
         query={query}
         asked={asked}
-        searched={named ? peptideRow(named, categories) : null}
+        searched={named ? peptideRow(named, categories, locale) : null}
       />
     </OpeningFrame>
   );

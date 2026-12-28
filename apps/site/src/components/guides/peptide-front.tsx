@@ -76,8 +76,8 @@ function EffectsStage({
   if (!effects.length) {
     return <p className="mt-2 text-sm text-muted">Efeitos esperados não publicados.</p>;
   }
-  const at = chosen ?? 0;
-  const view = viewOf(effects[at], at);
+  const at = chosen;
+  const view = viewOf(at === null ? undefined : effects[at], at);
   const last = effects.length - 1;
   const step = compact ? 'size-11' : 'size-9';
   const stage = (
@@ -85,7 +85,7 @@ function EffectsStage({
       spec={spec}
       label="Efeitos esperados"
       selected={at}
-      onPick={(index) => { if (index !== null) onPick(index); }}
+      onPick={onPick}
       nameOf={() => ''}
       system={view.system}
       framed={view.framed}
@@ -94,11 +94,11 @@ function EffectsStage({
       controls="below"
       className={compact ? 'h-[28rem]' : 'h-full min-h-0'}
       poster={(
-        <EffectsPoster color={color} effects={effects} chosen={at} />
+        <EffectsPoster color={color} effects={effects} chosen={chosen} />
       )}
     />
   );
-  const sentence = (
+  const sentence = at === null ? null : (
     <p className={cn('leading-relaxed', compact ? 'text-base' : 'text-sm')} aria-live="polite">{effects[at]?.text}</p>
   );
   const pager = effects.length > 1 ? (
@@ -108,16 +108,16 @@ function EffectsStage({
       tabIndex={0}
       aria-label="Efeitos publicados"
       onKeyDown={(event) => {
-        if (event.key === 'ArrowLeft' && at > 0) onPick(at - 1);
-        if (event.key === 'ArrowRight' && at < last) onPick(at + 1);
+        if (event.key === 'ArrowLeft' && at !== null && at > 0) onPick(at - 1);
+        if (event.key === 'ArrowRight' && (at === null || at < last)) onPick(at === null ? 0 : at + 1);
       }}
     >
       <button
         type="button"
         className={cn('grid place-items-center rounded-full border border-border', step)}
         aria-label="Efeito anterior"
-        disabled={at === 0}
-        onClick={() => onPick(at - 1)}
+        disabled={at === null || at === 0}
+        onClick={() => { if (at !== null) onPick(at - 1); }}
       >
         <ChevronLeft className="size-4" aria-hidden />
       </button>
@@ -127,7 +127,7 @@ function EffectsStage({
           type="button"
           className={cn('grid place-items-center rounded-full', step)}
           aria-label={`Efeito ${index + 1} de ${effects.length}`}
-          aria-current={index === at ? 'true' : undefined}
+          aria-current={index === chosen ? 'true' : undefined}
           onClick={() => onPick(index)}
         >
           <span
@@ -143,7 +143,7 @@ function EffectsStage({
         className={cn('grid place-items-center rounded-full border border-border', step)}
         aria-label="Próximo efeito"
         disabled={at === last}
-        onClick={() => onPick(at + 1)}
+        onClick={() => onPick(at === null ? 0 : at + 1)}
       >
         <ChevronRight className="size-4" aria-hidden />
       </button>
@@ -370,7 +370,7 @@ function LoadedFront({
   onTab: (tab: Tab) => void;
 }) {
   const stations = stationsOf(value.timeline, value.expectation);
-  const [effectAt, setEffectAt] = useState(0);
+  const [effectAt, setEffectAt] = useState<number | null>(0);
   const [stationAt, setStationAt] = useState<number | null>(null);
   useEffect(() => { setEffectAt(0); setStationAt(null); }, [value]);
   const unpublished = !value.effects.length && !stations.length;
@@ -417,7 +417,7 @@ function LoadedFront({
                 color={color}
                 compact={compact}
                 chosen={effectAt}
-                onPick={(index) => { if (index !== null) setEffectAt(index); }}
+                onPick={setEffectAt}
               />
             </section>
           ) : (

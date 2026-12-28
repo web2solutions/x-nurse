@@ -176,7 +176,7 @@ export function DomainStage({
     '-': () => scene.current?.zoom(1 / 1.2),
     Escape: () => {
       scene.current?.reset();
-      if (spec.kind !== 'domains' && spec.kind !== 'effects') onPick?.(null);
+      if (spec.kind !== 'domains') onPick?.(null);
     },
     ...(onPick && count > 0 ? { Home: () => onPick(shown?.[0] ?? 0), End: () => onPick(shown?.at(-1) ?? count - 1) } : {}),
     ...(onOpen && selected !== null ? { Enter: () => onOpen(selected) } : {}),
@@ -231,7 +231,7 @@ export function DomainStage({
               aria-label={say('Voltar a câmera')}
               onClick={() => {
                 scene.current?.reset();
-                if (spec.kind !== 'domains' && spec.kind !== 'effects') onPick?.(null);
+                if (spec.kind !== 'domains') onPick?.(null);
               }}
             >
               <RotateCcw className="size-4" aria-hidden />
@@ -249,7 +249,7 @@ export function DomainStage({
             aria-label={say('Voltar a câmera')}
             onClick={() => {
               scene.current?.reset();
-              if (spec.kind !== 'domains' && spec.kind !== 'effects') onPick?.(null);
+              if (spec.kind !== 'domains') onPick?.(null);
             }}
           >
             <RotateCcw className="size-4" aria-hidden />

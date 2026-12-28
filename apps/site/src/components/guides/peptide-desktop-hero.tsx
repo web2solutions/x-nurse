@@ -19,10 +19,6 @@ const round = [
   'bg-background/60 hover:border-[var(--domain)]',
   'disabled:pointer-events-none disabled:opacity-40',
 ].join(' ');
-const sideCamera = [
-  '[&>[role=group]]:bottom-auto [&>[role=group]]:left-auto',
-  '[&>[role=group]]:right-3 [&>[role=group]]:top-3 [&>[role=group]]:flex-col',
-].join(' ');
 const openChip = [
   'inline-flex !min-h-9 items-center justify-center rounded-full',
   'border border-[var(--domain)] px-4 text-sm font-semibold',
@@ -99,11 +95,11 @@ function Pages({
           </span>
         ) : null}
       </div>
-      <ol start={first + 1} className="mt-1 flex w-full min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Peptídeos">
+      <ol start={first + 1} className="mt-1 grid w-full min-w-0 grid-cols-5 gap-1" aria-label="Peptídeos">
         {rows.slice(first, last).map((one) => {
           const active = one.id === row.id;
           return (
-            <li key={one.id} className="w-[calc((100%-1.5rem)/4)] shrink-0">
+            <li key={one.id} className="min-w-0">
               <button
                 type="button"
                 data-lands={active || undefined}
@@ -162,7 +158,8 @@ export function PeptideDesktopHero(board: PeptideHero) {
               prop={board.prop}
               close
               label={sceneLabel({ ...board, row, prop: board.prop })}
-              className={cn('h-72', sideCamera)}
+              className="h-72"
+              controls="below"
             />
           ) : (
             <div className="grid gap-2">

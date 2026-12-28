@@ -6,6 +6,8 @@ import type { FoodOption } from '../../lib/food-list';
 import {
   peptideStage, peptideStageHref, type PeptideSuggestion,
 } from '../../lib/peptide-list';
+import SiteLocale from '../../lib/site-locale';
+import { useSiteLocale } from '../site-locale-provider';
 import { PeptideDesktopControls } from './peptide-desktop-controls';
 import { PeptidePhoneControls } from './peptide-phone-controls';
 
@@ -24,6 +26,8 @@ export function PeptideControls({
   goals: FoodOption[]; routes: FoodOption[]; statuses: FoodOption[];
 }) {
   const palco = useSearchParams().get('palco') ?? '';
+  const locale = useSiteLocale();
+  const shown = (href: string) => SiteLocale.publicHref(locale, kept(href, palco));
   const rows = [
     { name: 'via', label: 'Via', options: routes },
     { name: 'status', label: 'Situação', options: statuses },
@@ -34,10 +38,10 @@ export function PeptideControls({
     query,
     asked,
     peptides,
-    goals: goals.map((goal) => ({ ...goal, href: kept(goal.href, palco) })),
+    goals: goals.map((goal) => ({ ...goal, href: shown(goal.href) })),
     rows: rows.map((row) => ({
       ...row,
-      options: row.options.map((option) => ({ ...option, href: kept(option.href, palco) })),
+      options: row.options.map((option) => ({ ...option, href: shown(option.href) })),
     })),
   };
   return (

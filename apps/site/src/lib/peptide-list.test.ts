@@ -242,7 +242,7 @@ describe('one row of the peptide list (005/AC-029.9, AC-029.10)', () => {
     const row = peptideRow(products[0]!, categories);
     expect(row).toMatchObject({
       id: 'bpc-157',
-      href: '/peptideos/bpc-157',
+      href: '/pt/peptides/bpc-157',
       route: 'Subcutânea',
       amount: '10 mg',
       form: 'vial',
