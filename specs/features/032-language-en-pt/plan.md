@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (must be `Approved`)
 - **Status:** Approved
 - **Author:** Cursor for Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-28
 
 ## 1. Constitution check
 
@@ -24,6 +24,12 @@
 `packages/i18n` already holds `en` and `pt`. The customer app gains a locale provider. The shell selector writes the account preference when signed in, and a device preference when signed out. `apps/web/src/format.ts` and the professional `EnglishFormat` read the active locale. `document.documentElement.lang` follows it.
 
 The site restores `/en/...` and `/pt/...`. The header switch replaces the prefix and keeps the rest of the path. First visit without a prefix follows the browser language and falls back to English. No language cookie.
+
+The public path mapper must round-trip the actual filesystem route names. The
+reconstitution guide lives at `/guia/reconstituicao`; both language addresses use
+`/guide/reconstitution`. Regression verification checks the mapper, the real guide
+response, canonical and alternate links, and sitemap entries (032/FR-004, FR-006;
+XNU-522). A typo in either mapping direction must not create a second public path.
 
 Fixed strings move into locale tables. Entered text is rendered as stored.
 
