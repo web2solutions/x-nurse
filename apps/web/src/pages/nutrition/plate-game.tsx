@@ -112,6 +112,11 @@ export function PlateGame({
     }
   };
   const name = plateName(portions.map(({ food }) => food.name));
+  /** Whatever went wrong, the plate is not left as if it were still being saved (029/AC-047.4). */
+  const unsaved = () => {
+    setFailure(say(genericFailure));
+    setFate('completo');
+  };
   const eat = () => {
     if (day === undefined) {
       return;
@@ -144,7 +149,7 @@ export function PlateGame({
       if (reason !== null) {
         setFate('completo');
       }
-    }).catch(() => undefined);
+    }).catch(unsaved);
   };
   const keep = () => {
     setFate('gravando');
@@ -155,7 +160,7 @@ export function PlateGame({
     }, `${name} ${say('guardado')}`)).then((reason) => {
       setFailure(reason);
       setFate(reason === null ? 'guardado' : 'completo');
-    }).catch(() => undefined);
+    }).catch(unsaved);
   };
   const strip = (() => {
     if (fate === 'no-diario') {
