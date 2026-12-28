@@ -94,14 +94,7 @@ describe('professional store sessions and links (021/FR-020, FR-021)', () => {
     expect(await store.findSession(tokenHash)).toMatchObject({ ended: true });
     expect(await store.createSession('c'.repeat(64), operator, later)).toBe(true);
     await store.endAllSessions(id, later);
-    await store.audit({
-      operatorId: id,
-      roles: ['professional'],
-      action: 'operator_sign_out',
-      result: 'allowed',
-      origin: 'test',
-      at: later,
-    });
+    await store.audit();
   });
 
   it('033/AC-009.1 saves a password link only for an existing account', async () => {
