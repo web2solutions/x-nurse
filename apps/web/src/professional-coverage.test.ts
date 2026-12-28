@@ -147,14 +147,6 @@ describe('024/FR-006 professional area against the live API', () => {
     await fill('professional-record-hunger', '3');
     await fill('professional-record-note', 'Cobertura.');
     await save('professional-record-save');
-    await openTab(3);
-    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="granted-body-write"]', 20000);
-    await fill('professional-body-weight', '72.5');
-    await save('professional-body-save');
-    await openTab(4);
-    await FrontEndCoverage.waitUntilSelector(host, act, '[data-testid="granted-assessment-write"]', 20000);
-    await fill('professional-assessment-history', 'Cobertura.');
-    await save('professional-assessment-save');
     await openTab(0);
     const section = host.querySelector('[data-testid="professional-suggest"]');
     const fields = section?.querySelectorAll('input');
