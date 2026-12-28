@@ -215,7 +215,7 @@ test('005/AC-029.9, AC-029.10 a peptide goes in focus with its facts, changes, a
     await page.setViewportSize(wide);
     const asked: string[] = [];
     page.on('request', (sent) => {
-      const slug = /\/(?:peptides|peptideos)\/texto\/([\w-]+)$/u.exec(sent.url())?.[1];
+      const slug = /\/(?:peptides|peptideos)\/texto\/([\w-]+)\.json$/u.exec(sent.url())?.[1];
       if (slug && sent.resourceType() === 'fetch') asked.push(slug);
     });
     const category = await together([drawn!, silent!]);
@@ -265,7 +265,7 @@ test('005/AC-029.9, AC-029.10 a peptide goes in focus with its facts, changes, a
 test('005/AC-029.9 a failed read of the text says so and can be tried again', async ({ page, request }) => {
   await withPeptides(request, [{ mechanism: 'Texto que chega depois.' }], async ([one]) => {
     let down = true;
-    await page.route(/\/(?:peptides|peptideos)\/texto\/[\w-]+$/u, (route) => (down ? route.abort() : route.continue()));
+    await page.route(/\/(?:peptides|peptideos)\/texto\/[\w-]+\.json$/u, (route) => (down ? route.abort() : route.continue()));
     await page.goto(`${site}/pt/peptides?q=${encodeURIComponent(one!.name)}`);
     await focusPeptide(page, one!.name);
     await expect(board(page).getByRole('alert')).toContainText('Não foi possível carregar');

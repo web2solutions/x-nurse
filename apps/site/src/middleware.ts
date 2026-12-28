@@ -41,6 +41,8 @@ async function proxyApi(request: NextRequest): Promise<Response> {
 }
 
 function skipLocale(pathname: string): boolean {
+  // Generated readings carry language, unlike ordinary static assets.
+  if (/^\/(?:en|pt)\/peptides\/texto\/[\w-]+\.json$/u.test(pathname)) return false;
   return pathname.startsWith('/_next')
     || pathname.startsWith('/app')
     || pathname.startsWith('/internal')

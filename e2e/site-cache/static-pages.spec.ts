@@ -52,6 +52,10 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-004.2, AC-005.1 a publication makes its p
   // The confirmation waited for the page, its list, and the index of the search.
   expect(await pageFile(address)).toContain('Primeiro resumo em arquivo.');
   expect(await pageFile('/pt/peptides')).toContain(name);
+  const reading = `/pt/peptides/texto/e2e-peptide-${suffix}.json`;
+  expect(JSON.parse((await pageFile(reading))!)).toMatchObject({
+    what: 'Primeiro resumo em arquivo.',
+  });
   expect(await pageFile('/pt/busca.json')).toContain(`"${address}"`);
   // 032/FR-004: the other language is another file, with its own index.
   const english = address.replace('/pt/', '/en/');
@@ -64,23 +68,29 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-004.2, AC-005.1 a publication makes its p
   await expect(visitor.page.getByTestId('product-summary')).toHaveText('Primeiro resumo em arquivo.');
 
   // The filters, the views, and their shared addresses are the work of the browser.
-  const list = visitor.page.getByRole('region', { name: 'Resultados' });
+  const results = visitor.page.getByRole('region', { name: 'Resultados' });
+  const list = visitor.page.locator('[data-board="desktop"]')
+    .getByRole('list', { name: 'Peptídeos', exact: true });
+  const firstReading = visitor.page.waitForResponse((response) => (
+    new URL(response.url()).pathname === reading
+  ));
   await visitor.page.goto(`${site}/pt/peptides`);
   await expect(list.getByText(other.name).first()).toBeVisible();
-  await visitor.page.getByRole('searchbox', { name: 'Buscar', exact: true })
-    .or(visitor.page.locator('#busca')).first().fill(name);
-  await visitor.page.locator('#busca').press('Enter');
+  const search = visitor.page.getByRole('combobox', { name: 'Buscar peptídeo' });
+  await search.fill(name);
+  await search.press('Enter');
+  expect(await (await firstReading).json()).toMatchObject({ what: 'Primeiro resumo em arquivo.' });
   await expect(list.getByText(other.name)).toHaveCount(0);
   await expect(list.getByText(name).first()).toBeVisible();
   expect(new URL(visitor.page.url()).searchParams.get('q')).toBe(name);
   await visitor.page.getByRole('navigation', { name: 'Modo de exibição' })
     .getByRole('link', { name: 'Tabela' }).click();
-  await expect(list.getByRole('table')).toBeVisible();
+  await expect(results.getByRole('table')).toBeVisible();
   await visitor.page.reload();
-  await expect(list.getByRole('table')).toBeVisible();
-  await expect(list.getByText(other.name)).toHaveCount(0);
+  await expect(results.getByRole('table')).toBeVisible();
+  await expect(results.getByText(other.name)).toHaveCount(0);
   await visitor.page.goBack();
-  await expect(list.getByRole('table')).toHaveCount(0);
+  await expect(results.getByRole('table')).toHaveCount(0);
 
   await visitor.page.goto(`${site}/pt/search?q=${encodeURIComponent(name)}`);
   await visitor.page.getByRole('main').getByRole('link', { name: new RegExp(name, 'u') }).first().click();
@@ -93,15 +103,25 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-004.2, AC-005.1 a publication makes its p
     .or(visitor.page.getByRole('combobox', { name: 'Search the catalog' })).first().fill(name);
   await expect(visitor.page.getByRole('option').filter({ hasText: name }).getByRole('link'))
     .toHaveAttribute('href', english);
+  const englishReading = visitor.page.waitForResponse((response) => (
+    new URL(response.url()).pathname === reading.replace('/pt/', '/en/')
+  ));
+  await visitor.page.goto(`${site}/en/peptides?q=${encodeURIComponent(name)}`);
+  expect(await (await englishReading).json()).toMatchObject({ what: 'EN Primeiro resumo em arquivo.' });
   expect(visitor.missing.filter((asked) => asked !== '/icon.svg')).toEqual([]);
 
   // A newer version replaces the file, and an archived item leaves no page.
   await publishSummary(page, 'Segundo resumo em arquivo.');
   expect(await pageFile(address)).toContain('Segundo resumo em arquivo.');
+  expect(JSON.parse((await pageFile(reading))!)).toMatchObject({
+    what: 'Segundo resumo em arquivo.',
+  });
   const gone = `/pt/peptides/${other.slug}`;
   expect(await pageFile(gone)).toContain(other.name);
   await other.archive();
   expect(await pageFile(gone)).toBeNull();
+  expect(await pageFile(`/pt/peptides/texto/${other.slug}.json`)).toBeNull();
+  expect(await pageFile(`/en/peptides/texto/${other.slug}.json`)).toBeNull();
   expect(await pageFile('/pt/peptides')).not.toContain(other.name);
   expect((await page.request.get(`${site}${gone}`)).status()).toBe(404);
   expect((await productOf(page, other.slug)).status()).toBe(404);

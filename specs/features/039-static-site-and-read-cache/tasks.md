@@ -42,3 +42,17 @@ syntax and generated-file/native-POST routing checks passed. A fresh PostgreSQL
 database applied the final migration sequence and passed the 28-case suite in
 49.9 seconds. The latest-head
 independent review and CI remain the merge gates.
+
+- [x] XNU-522 maintenance of FR-001 / AC-001.1 / AC-001.3: prove the current
+  peptide opening and its lazy published readings work from generated files in
+  both languages, including search, table, reload, Back and publication changes.
+  Use the real production UI/API/PostgreSQL/Redis suite; preserve every baseline
+  title, native filter exception boundary and complete gate.
+
+Validation: 27 focused tests passed, including the initially failing page-list
+and dotted-locale cases. The complete real production site-cache suite passed
+all five cases (1.4m), retaining missing[] and proving JSON reads in both
+languages, republication and archive cleanup. An actual nginx configuration
+smoke served both language files as application/json with no-store and noindex,
+returned 404 for a missing file without an upstream, and passed nginx -t. These
+are local proofs; same-SHA CI remains required.

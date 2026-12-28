@@ -68,8 +68,8 @@ const pageOf = (
 const blankPage = pageOf('');
 const fetched = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL) => {
-  const slug = /\/(?:peptideos|peptides)\/texto\/([\w-]+)$/u.exec(String(input))?.[1]
-    ?? /\/peptides\/texto\/([\w-]+)$/u.exec(String(input))?.[1];
+  const slug = /\/(?:peptideos|peptides)\/texto\/([\w-]+)\.json$/u.exec(String(input))?.[1]
+    ?? /\/peptides\/texto\/([\w-]+)\.json$/u.exec(String(input))?.[1];
   if (!slug) return fetched(input);
   asked.push(slug);
   const page = pages.has(slug) ? pages.get(slug) : blankPage;

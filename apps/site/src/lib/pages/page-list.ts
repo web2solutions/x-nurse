@@ -73,6 +73,11 @@ export default async function readPageList(): Promise<PageList> {
     ...listed.map((product) => ({
       path: productHref(product), groups: compounds, version: versionOf(product),
     })),
+    ...listed.filter(({ type }) => type === 'peptide').map((product) => ({
+      path: `/peptideos/texto/${encodeURIComponent(product.slug)}.json`,
+      groups: ['catalog'],
+      version: versionOf(product),
+    })),
     ...curated.flat().map((path) => ({
       path, groups: ['catalog', 'pairs'], version: versionOf(path),
     })),

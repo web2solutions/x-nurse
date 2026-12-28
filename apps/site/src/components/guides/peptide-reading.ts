@@ -31,7 +31,7 @@ const effectOf = (item: unknown): PeptideEffect | null => {
 export const readPeptide = async (slug: string): Promise<PeptideReading | null> => {
   const locale = SiteLocale.localeOf(window.location.pathname)
     ?? (document.documentElement.lang === 'en' ? 'en' : 'pt');
-  const path = SiteLocale.publicPath(locale, `/peptideos/texto/${encodeURIComponent(slug)}`);
+  const path = SiteLocale.publicPath(locale, `/peptideos/texto/${encodeURIComponent(slug)}.json`);
   const response = await fetch(path, { cache: 'no-store' });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('texto');

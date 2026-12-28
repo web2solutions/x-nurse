@@ -59,7 +59,7 @@ describe('GET /peptideos/texto/[slug]', () => {
         },
       },
     });
-    const response = await ask('aod9604');
+    const response = await ask('aod9604.json');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual({

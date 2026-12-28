@@ -76,3 +76,15 @@ Native forms use a server action so the initial generated page can preserve the 
 Register the new shared public diet read with the nutrition content group (FR-006,
 FR-007, AC-006.1, AC-007.3, AC-008.1). Contract route coverage, API cache reuse and
 nutrition invalidation, and site cache tags verify the same registry on both sides.
+
+## PR 351 static opening integration (XNU-522)
+
+Maintain FR-001, AC-001.1 and AC-001.3 for the peptide opening: the published
+reading requested by the browser is a generated public JSON asset in both
+languages. It participates in the existing catalog page inventory, atomic
+replacement and publication/archive invalidation. Keep lazy front/focus reads
+and no-store semantics; introduce no dynamic public exception beyond the
+approved native filters. Update the stopped-program browser interaction to the
+actual opening while retaining filtering, table, reload, history and zero missing
+file assertions. The generated reading and its atlas credits are part of that
+proof.
