@@ -7,7 +7,8 @@ import {
 
 // 022: catalog dose, protocol and stack suggestions, preview, save, and the saved list.
 // Real browser, real API, real Postgres. This suite imports no guide, so the spec
-// writes the committed BPC-157 phrases and the Wolverine stack into the isolated database.
+// writes the committed phrases of a peptide and a stack into its own products. The real ones are of
+// the seed: a test that comes later in the same database reads them.
 // A price is written only in that database, and only for the cases that need one.
 
 const bpcGuide = {
@@ -54,7 +55,7 @@ async function seedCatalog(price: number | null): Promise<void> {
          id, slug, name, type, category_id, lifecycle, visibility, common_dose, vial_size, guide,
          reference_unit_price_usd
        ) VALUES (
-         $1, 'bpc-157', 'BPC-157', 'peptide', $2, 'published', 'public', '500 mcg', '10 mg',
+         $1, 'estimate-bpc', 'Estimate BPC', 'peptide', $2, 'published', 'public', '500 mcg', '10 mg',
          $3::jsonb, $4
        )
        ON CONFLICT (slug) DO UPDATE SET
@@ -68,7 +69,7 @@ async function seedCatalog(price: number | null): Promise<void> {
          id, slug, name, type, category_id, lifecycle, visibility, common_dose, vial_size, guide,
          reference_unit_price_usd
        ) VALUES (
-         $1, 'tb-500', 'TB-500', 'peptide', $2, 'published', 'public', '2 mg', '5 mg',
+         $1, 'estimate-tb', 'Estimate TB', 'peptide', $2, 'published', 'public', '2 mg', '5 mg',
          $3::jsonb, $4
        )
        ON CONFLICT (slug) DO UPDATE SET
@@ -157,17 +158,17 @@ async function seedCatalog(price: number | null): Promise<void> {
     const stackId = randomUUID();
     await client.query(
       `INSERT INTO stacks (id, slug, name, summary, published)
-       VALUES ($1, 'wolverine-healing-protocol', 'Wolverine Healing Protocol', 'Recuperação.', true)
+       VALUES ($1, 'estimate-healing-protocol', 'Estimate Healing Protocol', 'Recuperação.', true)
        ON CONFLICT (slug) DO UPDATE SET published = true, name = EXCLUDED.name`,
       [stackId],
     );
     const stack = await client.query<{ id: string }>(
       'SELECT id FROM stacks WHERE slug = $1',
-      ['wolverine-healing-protocol'],
+      ['estimate-healing-protocol'],
     );
     const stackKey = stack.rows[0]?.id;
     if (!stackKey) {
-      throw new Error('expected the Wolverine stack');
+      throw new Error('expected the estimate stack');
     }
     await client.query('DELETE FROM stack_members WHERE stack_id = $1', [stackKey]);
     await client.query(
@@ -175,8 +176,8 @@ async function seedCatalog(price: number | null): Promise<void> {
          id, stack_id, position, compound_slug, compound_name, week_from, week_to, span,
          dose_min, dose_max, unit, frequency
        ) VALUES
-         ($1, $2, 0, 'bpc-157', 'BPC-157', 1, 6, 'week', 250, 500, 'mcg', 'Daily AM'),
-         ($3, $2, 1, 'tb-500', 'TB-500', 1, 6, 'week', 2, 2.5, 'mg', '2x weekly (SC)')`,
+         ($1, $2, 0, 'estimate-bpc', 'Estimate BPC', 1, 6, 'week', 250, 500, 'mcg', 'Daily AM'),
+         ($3, $2, 1, 'estimate-tb', 'Estimate TB', 1, 6, 'week', 2, 2.5, 'mg', '2x weekly (SC)')`,
       [randomUUID(), stackKey, randomUUID()],
     );
   } finally {
@@ -193,7 +194,7 @@ test.beforeEach(async () => {
   }
 });
 
-test('choosing BPC-157 fills the catalog dose and suggests a protocol and a stack', async ({ page, request }) => {
+test('choosing Estimate BPC fills the catalog dose and suggests a protocol and a stack', async ({ page, request }) => {
   test.setTimeout(180_000);
   await seedCatalog(50);
   const email = newEmail('estimate-board');
@@ -201,7 +202,7 @@ test('choosing BPC-157 fills the catalog dose and suggests a protocol and a stac
   await signInMemberUi(page, email);
 
   await page.goto('/estimativa');
-  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
+  await choose(page.getByLabel('Composto'), { label: 'Estimate BPC' });
   await expect(page.getByLabel('Dose')).toHaveValue(/500 mcg/u);
   await expect(page.getByLabel('Frasco')).toHaveValue(/10 mg/u);
   await expect(page.getByLabel('Duração')).toHaveValue('');
@@ -209,21 +210,21 @@ test('choosing BPC-157 fills the catalog dose and suggests a protocol and a stac
   await expect(page.getByText('Valores do catálogo.')).toBeVisible();
   await expect(page.getByRole('button', { name: '20 mg' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Moderate/u })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Wolverine Healing Protocol' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Estimate Healing Protocol' })).toBeVisible();
 
   await page.getByRole('button', { name: /Standard Protocol/u }).click();
   await expect(page.getByLabel('Duração')).toHaveValue('4-8 weeks');
 
   await page.getByRole('button', { name: /Moderate/u }).click();
   await expect(page.getByLabel('Dose')).toHaveValue(/500 mcg/u);
-  await page.getByRole('button', { name: 'Wolverine Healing Protocol' }).click();
-  await expect(page.getByText(/BPC-157:/u)).toBeVisible();
-  await expect(page.getByText(/TB-500:/u)).toBeVisible();
+  await page.getByRole('button', { name: 'Estimate Healing Protocol' }).click();
+  await expect(page.getByText(/Estimate BPC:/u)).toBeVisible();
+  await expect(page.getByText(/Estimate TB:/u)).toBeVisible();
   await expect(page.getByText(/Total da stack: faixa baixa .+ faixa alta/u)).toBeVisible();
   await expect(page.getByLabel('Dose')).toHaveValue(/250-500 mcg/u);
 
   await page.getByRole('button', { name: 'Estimar' }).click();
-  await expect(page.getByTestId('saved-estimate').first()).toContainText('BPC-157');
+  await expect(page.getByTestId('saved-estimate').first()).toContainText('Estimate BPC');
 });
 
 test('a compound with no stored price leaves the price empty', async ({ page, request }) => {
@@ -233,11 +234,11 @@ test('a compound with no stored price leaves the price empty', async ({ page, re
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await page.goto('/estimativa');
-  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
+  await choose(page.getByLabel('Composto'), { label: 'Estimate BPC' });
   await expect(page.getByLabel('Dose')).toHaveValue(/500 mcg/u);
   await expect(page.getByLabel('Preço (USD)', { exact: true })).toHaveValue('');
-  await page.getByRole('button', { name: 'Wolverine Healing Protocol' }).click();
-  await expect(page.getByText(/BPC-157: falta o preço/u)).toBeVisible();
+  await page.getByRole('button', { name: 'Estimate Healing Protocol' }).click();
+  await expect(page.getByText(/Estimate BPC: falta o preço/u)).toBeVisible();
   await expect(page.getByText(/O catálogo não guarda preço/u)).toBeVisible();
   await expect(page.getByText(/Total da stack: faixa baixa 0.00 USD, faixa alta 0.00 USD em 0 compostos/u))
     .toBeVisible();
@@ -273,16 +274,16 @@ test('the member protocol fills dose and vial and keeps the catalog price', asyn
   const added = await request.post(`${api}/v1/app/inventory`, {
     headers,
     data: {
-      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+      productSlug: 'estimate-bpc', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
     },
   });
   expect(added.status()).toBe(201);
   const { id: itemId } = await added.json() as { id: string };
   const listed = await request.get(`${api}/v1/app/protocols`, { headers });
   const protocols = await listed.json() as { protocols: { id: string; name: string }[] };
-  const protocol = protocols.protocols.find((row) => row.name === 'BPC-157');
+  const protocol = protocols.protocols.find((row) => row.name === 'Estimate BPC');
   if (!protocol) {
-    throw new Error('expected the BPC-157 protocol');
+    throw new Error('expected the Estimate BPC protocol');
   }
   const patched = await request.patch(`${api}/v1/app/protocols/${protocol.id}`, {
     headers,
@@ -299,9 +300,9 @@ test('the member protocol fills dose and vial and keeps the catalog price', asyn
 
   await signInMemberUi(page, email);
   await page.goto('/estimativa');
-  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
-  await expect(page.getByRole('button', { name: /BPC-157: 0.5 mg/u })).toBeVisible();
-  await page.getByRole('button', { name: /BPC-157: 0.5 mg/u }).click();
+  await choose(page.getByLabel('Composto'), { label: 'Estimate BPC' });
+  await expect(page.getByRole('button', { name: /Estimate BPC: 0.5 mg/u })).toBeVisible();
+  await page.getByRole('button', { name: /Estimate BPC: 0.5 mg/u }).click();
   await expect(page.getByLabel('Dose')).toHaveValue('0.5 mg');
   await expect(page.getByLabel('Frasco')).toHaveValue('10 mg');
   await expect(page.getByLabel('Preço (USD)', { exact: true })).toHaveValue('50');
@@ -317,14 +318,14 @@ test('XNU-241 an unsupported protocol does not keep the catalog daily frequency'
   expect((await request.post(`${api}/v1/app/inventory`, {
     headers,
     data: {
-      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+      productSlug: 'estimate-bpc', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
     },
   })).status()).toBe(201);
   const listed = await request.get(`${api}/v1/app/protocols`, { headers });
   const protocols = await listed.json() as { protocols: { id: string; name: string }[] };
-  const protocol = protocols.protocols.find((row) => row.name === 'BPC-157');
+  const protocol = protocols.protocols.find((row) => row.name === 'Estimate BPC');
   if (!protocol) {
-    throw new Error('expected the BPC-157 protocol');
+    throw new Error('expected the Estimate BPC protocol');
   }
   const inventory = await request.get(`${api}/v1/app/inventory`, { headers });
   const items = await inventory.json() as { items: { id: string }[] };
@@ -336,9 +337,9 @@ test('XNU-241 an unsupported protocol does not keep the catalog daily frequency'
   })).status()).toBe(200);
   await signInMemberUi(page, email);
   await page.goto('/estimativa');
-  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
+  await choose(page.getByLabel('Composto'), { label: 'Estimate BPC' });
   await expect(page.getByLabel('Frequência')).toHaveValue('diária');
-  await page.getByRole('button', { name: /BPC-157: 0.5 mg/u }).click();
+  await page.getByRole('button', { name: /Estimate BPC: 0.5 mg/u }).click();
   await expect(page.getByLabel('Frequência')).not.toHaveValue('diária');
 });
 
@@ -348,11 +349,11 @@ test('XNU-242 a 14-vial stack uses the stored second price', async ({ page, requ
   const client = await db();
   try {
     await client.query(
-      'UPDATE products SET second_reference_unit_price_usd = 40 WHERE slug IN (\'bpc-157\', \'tb-500\')',
+      'UPDATE products SET second_reference_unit_price_usd = 40 WHERE slug IN (\'estimate-bpc\', \'estimate-tb\')',
     );
     await client.query(
       `UPDATE stack_members SET week_from = 1, week_to = 40, span = 'week'
-       WHERE stack_id = (SELECT id FROM stacks WHERE slug = 'wolverine-healing-protocol')`,
+       WHERE stack_id = (SELECT id FROM stacks WHERE slug = 'estimate-healing-protocol')`,
     );
   } finally {
     await client.end();
@@ -361,9 +362,9 @@ test('XNU-242 a 14-vial stack uses the stored second price', async ({ page, requ
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await page.goto('/estimativa');
-  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
-  await page.getByRole('button', { name: 'Wolverine Healing Protocol' }).click();
-  await expect(page.getByText(/BPC-157: faixa baixa .+ faixa alta 560.00 USD/u)).toBeVisible();
+  await choose(page.getByLabel('Composto'), { label: 'Estimate BPC' });
+  await page.getByRole('button', { name: 'Estimate Healing Protocol' }).click();
+  await expect(page.getByText(/Estimate BPC: faixa baixa .+ faixa alta 560.00 USD/u)).toBeVisible();
 });
 
 test('a protocol with no planned end names the missing duration', async ({ page, request }) => {
@@ -376,16 +377,16 @@ test('a protocol with no planned end names the missing duration', async ({ page,
   const added = await request.post(`${api}/v1/app/inventory`, {
     headers,
     data: {
-      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+      productSlug: 'estimate-bpc', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
     },
   });
   expect(added.status()).toBe(201);
   const { id: itemId } = await added.json() as { id: string };
   const listed = await request.get(`${api}/v1/app/protocols`, { headers });
   const protocols = await listed.json() as { protocols: { id: string; name: string }[] };
-  const protocol = protocols.protocols.find((row) => row.name === 'BPC-157');
+  const protocol = protocols.protocols.find((row) => row.name === 'Estimate BPC');
   if (!protocol) {
-    throw new Error('expected the BPC-157 protocol');
+    throw new Error('expected the Estimate BPC protocol');
   }
   expect((await request.patch(`${api}/v1/app/protocols/${protocol.id}`, {
     headers,
@@ -396,8 +397,8 @@ test('a protocol with no planned end names the missing duration', async ({ page,
 
   await signInMemberUi(page, email);
   await page.goto('/estimativa');
-  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
-  await page.getByRole('button', { name: /BPC-157: 0.5 mg/u }).click();
+  await choose(page.getByLabel('Composto'), { label: 'Estimate BPC' });
+  await page.getByRole('button', { name: /Estimate BPC: 0.5 mg/u }).click();
   await expect(page.getByLabel('Duração')).toHaveValue('');
   await expect(page.getByRole('status')).toContainText('Falta a duração');
 });
