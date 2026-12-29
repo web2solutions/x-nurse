@@ -119,6 +119,13 @@ describe('PublicFoodPage (008/FR-014, T-025)', () => {
     expect(model.ingredientScientificNames).toEqual(['Triticum aestivum']);
   });
 
+  it('023/AC-004.1: the page carries the stored diet review', () => {
+    const marked = PublicFoodPage.render(food({ diets: ['vegana', 'dash'] }), [], false);
+    const unmarked = PublicFoodPage.render(food({}), [], true);
+    expect(marked.found && marked.diets).toEqual(['vegana', 'dash']);
+    expect(unmarked.found && unmarked.diets).toBeNull();
+  });
+
   it('AC-014.3: a Suplementos page has no link to a catalog product or a compound', () => {
     const model = PublicFoodPage.render(food({ category: 'Suplementos' }), [], false);
     const serialized = JSON.stringify(model);

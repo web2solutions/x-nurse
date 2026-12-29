@@ -4,7 +4,7 @@ import { ImportFoodsFromFile, type SnapshotFilePort } from '@x-nurse/application
 import {
   DietCatalogImport, PostgresCatalogSnapshotStore, PostgresCollateralStore,
   PostgresProductFactStore,
-  PostgresFoodImportStore,
+  PostgresFoodDietStore, PostgresFoodImportStore,
   PostgresGlycemicIndexStore, PostgresIngredientNameStore, PostgresPharmacopoeiaStore,
   PostgresHarmControlStore, PostgresScientificNameStore, PostgresStackStore,
   PostgresSupplementNameStore,
@@ -14,6 +14,7 @@ import ProductFactSeed from './product-fact-seed.ts';
 import CompoundSnapshot from './compound-snapshot.ts';
 import ModulesDemo from './modules-demo.ts';
 import PeptideCards from './peptide-cards.ts';
+import FoodDietSeed from './food-diet-seed.ts';
 import GlycemicIndexSeed from './glycemic-index-seed.ts';
 import HarmControlSeed from './harm-control-seed.ts';
 import IngredientNameSeed from './ingredient-name-seed.ts';
@@ -36,6 +37,7 @@ const pharmacopoeiaDefault = new URL('../data/pharmacopoeia-items.json', import.
 const scientificNamesDefault = new URL('../data/scientific-names.json', import.meta.url);
 const glycemicIndicesDefault = new URL('../data/glycemic-indices.json', import.meta.url);
 const ingredientNamesDefault = new URL('../data/ingredient-names.json', import.meta.url);
+const foodDietsDefault = new URL('../data/food-diets.json', import.meta.url);
 const supplementNamesDefault = new URL('../data/supplement-names.json', import.meta.url);
 const dietsDefault = new URL('../data/diets.json', import.meta.url);
 const dietRecipesDefault = new URL('../data/diet-recipes.json', import.meta.url);
@@ -111,6 +113,7 @@ export default class SeedCli {
     let scientificPayload: unknown = [];
     let glycemicPayload: unknown = [];
     let ingredientPayload: unknown = [];
+    let foodDietPayload: unknown = null;
     let supplementPayload: unknown = [];
     let harmControlPayload: unknown = [];
     let collateralPayload: unknown = null;
@@ -136,6 +139,7 @@ export default class SeedCli {
         ingredientPayload = JSON.parse(
           await readFile(fileURLToPath(ingredientNamesDefault), 'utf8'),
         );
+        foodDietPayload = JSON.parse(await readFile(fileURLToPath(foodDietsDefault), 'utf8'));
       }
       if (committed) {
         supplementPayload = JSON.parse(
@@ -166,6 +170,7 @@ export default class SeedCli {
     let scientificNames: ReturnType<typeof ScientificNameSeed.load> = [];
     let glycemicIndices: ReturnType<typeof GlycemicIndexSeed.load> = [];
     let ingredientNames: ReturnType<typeof IngredientNameSeed.load> = [];
+    let foodDiets: ReturnType<typeof FoodDietSeed.load> = [];
     let supplementNames: ReturnType<typeof SupplementNameSeed.load> = [];
     let harmControl: ReturnType<typeof HarmControlSeed.load> = [];
     let collaterals: ReturnType<typeof CollateralSeed.load> | null = null;
@@ -175,6 +180,7 @@ export default class SeedCli {
       scientificNames = committedFoods ? ScientificNameSeed.load(scientificPayload) : [];
       glycemicIndices = committedFoods ? GlycemicIndexSeed.load(glycemicPayload) : [];
       ingredientNames = committedFoods ? IngredientNameSeed.load(ingredientPayload) : [];
+      foodDiets = committedFoods ? FoodDietSeed.load(foodDietPayload) : [];
       supplementNames = committed ? SupplementNameSeed.load(supplementPayload) : [];
       harmControl = committed ? HarmControlSeed.load(harmControlPayload) : [];
       collaterals = committed ? CollateralSeed.load(collateralPayload) : null;
@@ -220,6 +226,7 @@ export default class SeedCli {
         await new PostgresScientificNameStore(sequelize).apply(scientificNames);
         await new PostgresGlycemicIndexStore(sequelize).apply(glycemicIndices);
         await new PostgresIngredientNameStore(sequelize).apply(ingredientNames);
+        await new PostgresFoodDietStore(sequelize).apply(foodDiets);
       }
       const dietCatalog = foodsPath === fileURLToPath(foodsDefault)
         ? await new DietCatalogImport(owner ?? sequelize).apply({

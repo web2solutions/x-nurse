@@ -28,6 +28,8 @@
 | T-020 | Serenoa repens stays a supplement and is absent from the public food list | FR-010, AC-010.1, AC-010.2 | — | seed test and Playwright |
 | T-021 | Glycemic index from a published table, a peer-reviewed study, or a community source, always the same food and the same preparation. The card and the glycemic filters follow the launch switch of 008/FR-014. After launch, an unconfirmed published-table, peer-reviewed, or community glycemic index is omitted from the card and does not place the food in those filters. A confirmed published-table or peer-reviewed value is shown and may place the food in those filters. A confirmed community value is shown with the community label. A confirmed glycemic index stays the working value. A later source does not replace it and does not leave that confirmation on a number the operator never accepted. The source rank of that confirmed index stays with the number. Community enters only when no operator has confirmed that glycemic index and neither higher rank declares that food and preparation. An incomparable same-rank date leaves a hold that a later source does not fill. Published table wins over a peer-reviewed study and over a community source. A peer-reviewed study wins over a community source. Two sources of the same rank, including two community sources, keep the more recent publication. WHO cutoff stays. Public response has no source key | FR-003, AC-003.1, AC-003.2, AC-003.3, AC-003.4, AC-003.5, AC-003.6, AC-003.7, AC-003.8, AC-003.9, AC-003.10, AC-003.11, AC-003.12, AC-003.13, AC-003.14, NFR-003 | — | validator test and Playwright on the real screen, API, and Postgres in CI |
 | T-022 | Chinese supplement enters with name, a stable identifier from the source used, and the source. Official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule: fact recorded, public screen without the source name, no monograph copy. Item stays on `/suplementos` only | FR-011, FR-012, AC-011.3, AC-011.4, AC-012.2, NFR-003 | — | seed test and Playwright on `/suplementos` and the public food list |
+| T-029 | Foods classified by diet: reviewed file, storage, seed, and public read | FR-004, AC-004.1 to AC-004.3, XNU-396 | T-004 | seed test, store test, and Playwright |
+| T-030 | Opening of the food list: one search with suggestions, one row of choices with true counts, the list by page, and the food in focus with its vitamins and minerals | FR-001, FR-002, AC-002.1 to AC-002.11, XNU-445 | T-029 | unit and Playwright `e2e/food-hero.spec.ts` |
 
 ## Progress
 
@@ -73,6 +75,8 @@ during the first read stops the camera and sends no offer. Verified by
 - [x] T-026 — Where and how each collateral acts, in men and in women, as sourced records, shown on the body (FR-022, AC-022.1 to AC-022.3, decision 0052, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, and `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-027 — A point for each sex, the look of outer effects, and both shown on the right body (FR-019, FR-022, FR-023, AC-022.4, AC-023.1, decisions 0051 and 0052, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, and `e2e/harm-control-signals.spec.ts`.
 - [x] T-028 — Evidence only of published products, and no missing-record text after a failed read (FR-017, AC-017.4, AC-017.5, XNU-329). Verified by `collateral-seed.test.ts`, `harm-control-views.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+- [x] T-029 — Foods classified by diet (FR-004, AC-004.1 to AC-004.3, XNU-396). Verified by `food-diet-seed.test.ts` and `e2e/food-hero.spec.ts`.
+- [x] T-030 — Opening of the food list (FR-001, FR-002, AC-002.1 to AC-002.11, XNU-445). Verified by `food-list.test.ts` and `e2e/food-hero.spec.ts`.
 
 ## Acceptance evidence for XNU-358
 
@@ -89,7 +93,6 @@ during the first read stops the camera and sends no offer. Verified by
 
 ## Public acceptance evidence for XNU-274
 
-- T-002, AC-002.1 in `e2e/session-021.spec.ts` checks that the group search replaces the visible matches.
 - T-007 and T-018, AC-007.2 in `e2e/harm-control-signals.spec.ts` checks the same supplement in the catalog and outside the control list.
 - T-008, AC-008.1 and AC-009.1 in `e2e/harm-control-signals.spec.ts` checks the two stored contexts and the later phase of the unmarked stack.
 - T-009, AC-012.1 in `e2e/nutrition-public.spec.ts` checks a food in Suplementos in both the response and the browser.
@@ -101,3 +104,88 @@ during the first read stops the camera and sends no offer. Verified by
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.
 - [x] Owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment.
+
+- [x] XNU-522 maintenance of FR-002: preserve mostrar on same-result board
+  navigation, native initial selection, safe focus-to-empty transitions and
+  complete names. Keep filter-change resets and the real browser acceptance.
+
+Local production proof: food-hero passed with the real API and PostgreSQL,
+including a JavaScript-disabled marked GET for page/focus, the existing real
+native POST filter cases, mostrar through page/focus/return, complete long
+published names on desktop and phone, and focus-to-empty without page errors.
+Same-SHA provider CI and integration remain pending gates; this does not finish
+the broader spec or its global visual acceptance.
+
+- [x] T-031 (AC-003.1, 008/FR-014, XNU-522): keep one owned nutrient-confirmed
+  food publicly listed while every glycemic value is cleared. Prove successful
+  typed public API data and HTTP 200 before the original ordering/absent-filter
+  assertions. Restore all original glycemic pairs and remove only the owned food.
+  Preserve the original title, assertions, timeout and complete-provider gates.
+
+T-031 proof: Actions run 52434709435 identifies the unchanged AC-003.1 case
+and bounded failure location at the ordering sentinel. The original two-case
+production prefix reproduces the missing control (one pass, one failure in 24.5s).
+Its real page is HTTP 404 after clearing every glycemic value, because the fixture
+leaves no other confirmed public field. A new typed API precondition independently
+reproduces an empty bank (zero rows). The owned food's four confirmed nutrients
+keep it listed with a null index while every public glycemic value is null.
+The successful typed API and HTTP 200 opening precede both original ordering
+and absent-filter assertions. The focused case passes in 2.6s and the complete
+four-case production file passes in 11.8s, including the original preceding
+seed case, later source replay, and confirmed/unconfirmed filter checks. The
+original title, timeout, global value snapshot/restoration and gate requirements
+remain; cleanup removes exactly the owned food. This is local real API/Postgres
+proof; a new exact-head provider run and independent review remain required.
+
+- [x] T-032 (019/FR-010, decision 0041, XNU-522): move only unmerged 351
+  migrations after the latest landed migration, preserving egg-group →
+  public-diet-notes → food-diets and every SQL byte. Prove the order guard,
+  fresh migration and real upgrade from current dev with existing data and
+  least-privileged diet grants preserved. Leave deployed names/ledgers untouched.
+
+Initial T-032 proof: after PR 350 landed, the real pre-commit order guard rejected
+the two older 351 names. All three unpublished migrations are now ordered
+after the 127 exact migrations exported from dev9f047420, with their original
+relative order and every SQL byte unchanged. The focused guard passes 3/3.
+A dedicated real PostgreSQL upgrade applies those 127 baseline migrations,
+inserts existing egg/other foods, nutrient values and diet text, then applies
+only the three new names (130 total). It preserves ids, names, nutrient rows,
+diet body/limits/quiz and the landed ledger entries, refiles only the intended
+egg, and leaves unreviewed diets null. The public role reads exactly the granted
+diet columns and is refused the body. A second migration run is a no-op. A
+separate fresh database also applies all 130 in order. Both proof databases
+are owned and removed afterwards; no existing database ledger or deployed
+history was rewritten. Provider verification and integrated review remain gates.
+
+- [x] T-033 (FR-002, AC-002.2, AC-002.5, XNU-522): preserve mostrar when a
+  search suggestion focuses a food from the same expanded result. Keep the
+  existing focus/return page contract and verify browser Back/Forward, with
+  regressions before code and real screen/API/PostgreSQL acceptance.
+
+Technical proof for T-033: the isolated suggestion regression first lost mostrar
+against the previous runtime and passes after the search forwards current
+address parameters. The existing complete production expanded-navigation case
+passes with its original native and board assertions plus suggestion selection,
+mostrar=48, Back/Forward and return to the selected food's page. The focus URL
+continues to omit inicio by contract; it is restored from the selected food on
+explore. Real seeded foods, the real API and PostgreSQL back the acceptance.
+Provider gates and final integration review remain mandatory.
+
+The final complete food, peptide and language production files passed 35/35
+with two workers in 2.6 minutes. Their original native controls, public reads,
+accessibility and persisted-data assertions remain in place.
+
+T-032 dev364 follow-up: the real commit hook rejected the still-unmerged
+20270108110000-egg-group.cjs after the landed operator-session-id-default
+migration of the same timestamp. Only egg is renamed to
+20270108110100-egg-group.cjs; the notes/food names and every SQL byte are
+unchanged. The focused order guard passes 3/3. The real PostgreSQL proof exports
+all 128 exact migrations from dev ad0ba423, creates existing foods, nutrients
+and diet content, then applies only the three owned migrations (131 total).
+It preserves every baseline ledger entry and the operator-session id default,
+food ids/names, nutrient rows and diet body/limits/quiz; only the intended egg
+moves to Ovos and unreviewed diets remain null. Public diet column grants and
+body refusal remain intact. A repeated upgrade is a no-op and a separate fresh
+database applies all 131. Both owned proof databases are removed afterwards.
+This newer proof supersedes the initial 127→130 count for the final candidate;
+no existing ledger or landed filename was changed.

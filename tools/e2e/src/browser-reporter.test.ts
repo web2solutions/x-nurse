@@ -231,7 +231,7 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
       console.error('${sentinel}');
       await info.attach('state', { body: Buffer.from('${sentinel}') });
       await test.step('AC-015.4/read', async () => {
-        if (info.retry === 0) throw new Error('${sentinel}');
+        if (info.retry === 0) throw new Error('click: Error: strict mode violation: ${sentinel}');
       });
     });
   `);
@@ -263,6 +263,7 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
   expect(child.stdout.match(/AC-015\.4 failed stage read/g)).toHaveLength(1);
   expect(child.stdout).toContain('e2e/nutrition-privacy.spec.ts:3');
   expect(child.stdout).toMatch(/Browser failure location: e2e\/nutrition-privacy\.spec\.ts [a-f0-9-]+ line=[1-9][0-9]* column=[1-9][0-9]*/u);
+  expect(child.stdout).toMatch(/Browser failure kind: e2e\/nutrition-privacy\.spec\.ts [a-f0-9-]+ selector-ambiguity/u);
   expect(child.stdout + child.stderr).not.toContain(sentinel);
   const safe = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
   expect(safe).not.toContain(sentinel);
@@ -350,6 +351,7 @@ test('024/FR-013 browser failures expose only validated current-test source posi
   }
   expect(output).toBe(
     `Browser failure location: e2e/customer.spec.ts ${item.id} line=17 column=9\n`
+      + `Browser failure kind: e2e/customer.spec.ts ${item.id} other\n`
       + `e2e/customer.spec.ts:0 ${item.id} failed 10ms\n`
       + `e2e/customer.spec.ts:0 ${item.id} passed 11ms\n`,
   );
@@ -392,4 +394,152 @@ test('024/FR-013 bounds locations without changing attempts', async () => {
     if (savedCI === undefined) delete process.env.CI;
     else process.env.CI = savedCI;
   }
+});
+
+test('024/T-056 024/FR-013 classifies only anchored Playwright failure prefixes', () => {
+  const cases = [
+    ['Error: locator.click: Error: strict mode violation: private locator', 'selector-ambiguity'],
+    ['Error: locator.fill: Error: strict mode violation: private locator', 'selector-ambiguity'],
+    ['Error: click: Error: strict mode violation: private locator', 'selector-ambiguity'],
+    ['TimeoutError: click: Timeout 100ms exceeded.\nprivate call log', 'timeout'],
+    ['Error: click: Target page, context or browser has been closed', 'target-closed'],
+    ['TimeoutError: locator.click: Timeout 30000ms exceeded.\nprivate call log', 'timeout'],
+    ['Error: locator.click: Test timeout of 120000ms exceeded.\nprivate call log', 'timeout'],
+    ['Test timeout of 120000ms exceeded.', 'timeout'],
+    ['Error: page.goto: Target page, context or browser has been closed\nprivate call log', 'target-closed'],
+    ['Error: locator.click: Target page, context or browser has been closed', 'target-closed'],
+  ] as const;
+  cases.forEach(([message, kind]) => expect(BrowserReporter.failureKind({ message })).toBe(kind));
+  [
+    'private locator strict mode violation: private value',
+    'Error: expect(locator).toHaveText: strict mode violation: private value',
+    'Error: private Timeout 30000ms exceeded.',
+    'Error: locator.click: private failure\nError: strict mode violation: private value',
+    'Error: locator.click: private failure\nTimeout 30000ms exceeded.',
+    'Error: private: Error: strict mode violation: private locator',
+    'Error: locator.privateMethod: Error: strict mode violation: private locator',
+    'TimeoutError: locator.privateMethod: Timeout 100ms exceeded.',
+    'Error: page.privateMethod: Target page, context or browser has been closed',
+    'Error: click: private failure\nError: strict mode violation: private locator',
+    'Error: locator.click: Target page, context or browser has been closed private suffix',
+    'TimeoutError: locator.click: Timeout -1ms exceeded.',
+    'TimeoutError: locator.click: Timeout 9999999999ms exceeded.',
+    'Error: locator.click: Error: strict mode violation',
+    'Error: locator.click: Error: strict mode violation: '.padEnd(16_385, 'x'),
+    '',
+  ].forEach((message) => expect(BrowserReporter.failureKind({ message })).toBe('other'));
+});
+
+test('024/T-056 024/FR-013 ignores coercion, inherited messages, accessors and proxies', () => {
+  let reads = 0;
+  const hostile = () => { reads += 1; throw new Error('private getter'); };
+  const accessor = Object.defineProperty({}, 'message', { get: hostile });
+  const inherited: unknown = Object.create(accessor);
+  const boxed = { toString: hostile, valueOf: hostile, [Symbol.toPrimitive]: hostile };
+  const proxy = new Proxy({}, {
+    get: hostile, getOwnPropertyDescriptor: hostile, has: hostile, getPrototypeOf: hostile,
+  });
+  const revoked = Proxy.revocable({}, {});
+  revoked.revoke();
+  [
+    null, undefined, false, 10, 'Error: locator.click: Error: strict mode violation: private',
+    {}, accessor, inherited, proxy, revoked.proxy, { message: boxed },
+    { message: undefined }, { message: 2 }, { message: ['private'] },
+  ].forEach((error) => expect(BrowserReporter.failureKind(error)).toBe('other'));
+  expect(reads).toBe(0);
+});
+
+test('024/T-059 024/FR-013 recognizes only proved canonical bare counterparts', () => {
+  const cases = [
+    ['Error: fill: Error: strict mode violation: private locator', 'selector-ambiguity'],
+    ['Error: goto: Target page, context or browser has been closed', 'target-closed'],
+    ['TimeoutError: goto: Timeout 100ms exceeded.\nprivate call log', 'timeout'],
+    ['Error: newPage: Target page, context or browser has been closed', 'target-closed'],
+    ['Error: browserContext.newPage: Target page, context or browser has been closed', 'target-closed'],
+    ['TimeoutError: frame.goto: Timeout 100ms exceeded.', 'timeout'],
+  ] as const;
+  cases.forEach(([message, kind]) => expect(BrowserReporter.failureKind({ message })).toBe(kind));
+  [
+    'Error: privateMethod: Error: strict mode violation: private locator',
+    'Error: goto: Error: strict mode violation: private locator',
+    'Error: newPage: Error: strict mode violation: private locator',
+    'Error: fill: private failure\nError: strict mode violation: private locator',
+    'Error: newPage: Target page, context or browser has been closed private suffix',
+  ].forEach((message) => expect(BrowserReporter.failureKind({ message })).toBe('other'));
+});
+
+test('024/T-056 024/FR-013 bounds error entries and never invokes their input methods', () => {
+  const { root, item } = fixture();
+  const reporter = new BrowserReporter();
+  reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [item] });
+  const secret = 'private-entry-data';
+  let reads = 0;
+  const hostile = () => { reads += 1; throw new Error(secret); };
+  const primary = { message: `Error: locator.click: Error: strict mode violation: ${secret}` };
+  const entries = [primary];
+  Object.defineProperty(entries, 'flatMap', { get: hostile });
+  Object.defineProperty(entries, Symbol.iterator, { get: hostile });
+  const accessor: unknown[] = [];
+  Object.defineProperty(accessor, '0', { get: hostile });
+  const proxy = new Proxy([], {
+    get: hostile, getOwnPropertyDescriptor: hostile, has: hostile, getPrototypeOf: hostile,
+  });
+  const many: unknown[] = [];
+  many.length = 1_000_000_000;
+  Object.defineProperty(many, '64', { get: hostile });
+  const savedWrite = process.stdout.write;
+  let output = '';
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    output += String(chunk);
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    [entries, accessor, proxy, many].forEach((errors) => {
+      reporter.onTestEnd(item, { status: 'failed', duration: 11, errors });
+    });
+  } finally {
+    process.stdout.write = savedWrite;
+  }
+  expect(reads).toBe(0);
+  expect(output.match(/Browser failure kind:.* selector-ambiguity\n/gu)).toHaveLength(1);
+  expect(output.match(/Browser failure kind:.* other\n/gu)).toHaveLength(3);
+  expect(output.match(/ failed 11ms\n/gu)).toHaveLength(4);
+  expect(output).not.toContain(secret);
+});
+
+test('024/T-056 024/FR-013 failure kinds stay out of receipts and retain validated identities', async () => {
+  const { root, item } = fixture();
+  const secret = 'private-kind-source';
+  const source = {
+    ...item,
+    results: [{
+      status: 'failed',
+      duration: 10,
+      errors: [{ message: `Error: locator.click: Error: strict mode violation: ${secret}` }],
+    }],
+  };
+  const reporter = new BrowserReporter();
+  reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [source] });
+  const savedWrite = process.stdout.write;
+  let output = '';
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    output += String(chunk);
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    expect(() => reporter.onTestEnd({ ...source, id: secret }, source.results[0]!)).toThrow();
+    expect(output).toBe('');
+    reporter.onTestEnd(source, source.results[0]!);
+    expect(output).toBe(`Browser failure kind: e2e/customer.spec.ts ${item.id} selector-ambiguity\n`
+      + `e2e/customer.spec.ts:0 ${item.id} failed 10ms\n`);
+    expect((await reporter.onEnd({ startTime: new Date(), duration: 10, status: 'failed' })).status)
+      .toBe('failed');
+  } finally {
+    process.stdout.write = savedWrite;
+  }
+  const raw = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
+  expect(raw).not.toContain(secret);
+  expect(raw).not.toContain('selector-ambiguity');
+  expect(raw).not.toContain('message');
+  expect(JSON.parse(raw).cases[0].attempts).toEqual([{ status: 'failed', duration: 10 }]);
 });

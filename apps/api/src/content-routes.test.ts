@@ -111,6 +111,7 @@ describe('the content every route changes (039/AC-007.3, T-002)', () => {
   });
 
   it('finds the read of an address, and none for a private link', () => {
+    expect(contentReadOf('/v1/public/dietas')?.groups).toEqual(['nutrition']);
     expect(contentReadOf('/v1/public/editorial/news')?.groups).toEqual(['editorial:news']);
     expect(contentReadOf('/v1/public/editorial/other')).toBeNull();
     expect(contentReadOf('/v1/public/catalog/products/bpc-157')?.groups).toEqual(['catalog']);
@@ -144,6 +145,20 @@ describe('ContentRoutes (039/FR-006, FR-007)', () => {
     ];
     expect(answers.map(textOf)).toEqual(Array(2).fill('{"products":["é \\"}"]}'));
     expect(runs).toBe(1);
+  });
+
+  it('039/AC-006.1, AC-007.3 public diets reuse nutrition cache until its group changes', async () => {
+    let runs = 0;
+    const { handler, store } = wrapped('/v1/public/dietas', async () => {
+      runs += 1;
+      return { status: 200, body: { diets: [{ name: `Review ${runs}` }] } };
+    });
+    const first = await handler(request('/v1/public/dietas'));
+    expect(await handler(request('/v1/public/dietas'))).toEqual(first);
+    expect(runs).toBe(1);
+    await store.renew(['nutrition']);
+    expect(await handler(request('/v1/public/dietas'))).not.toEqual(first);
+    expect(runs).toBe(2);
   });
 
   it('AC-006.2 — makes one entry whatever unknown parameter comes', async () => {

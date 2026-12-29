@@ -48,6 +48,9 @@ next-env.d.ts
 # ZAP baseline reports (.circleci/zap-baseline.sh)
 /zap-reports/
 
+# Redacted server-panel CI artifacts; retain only deliberate evidence receipts.
+/panel-reports/
+
 # Database backup dumps (tools/dev/db-backup.sh; 002/NFR-005)
 /backups/
 *.dump

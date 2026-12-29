@@ -275,3 +275,180 @@ T-053 final proof: the initial local row-opening setup failure is not the regres
 The analogous in-place-renewal concern on the sheet was not a reachable current flow: runtime start() is used at initial restoration or login/enrollment, which navigates; check() calls adminMe and activity changes expiresAt without replacing session. A real adminMe activity unit passes (1 case, 3 assertions, 1.57s) with no new metadata read or lost selection. The sheet runtime is therefore unchanged. All twelve frontend files that use CatalogDomain pass together in isolate/four-worker mode: 149 tests, 709 assertions, 33.84s. This includes the new transition/activity cases; the counts are not added together as separate suites. Focal lint passes.
 
 T-054 final proof: the production ordered prefix first passes two cases and fails the preset case with a discarded response resource. The corrected fixture waits for the actual created-product heading, observes the new reload request and consumes HTTP 200 plus the typed GET body before another navigation. The same three-case prefix passes in 15.4s; existing preparation/syringe/cycle/SQL assertions, title and timeout remain. The independent reviewer confirmed the final test-only patch. The distinct catalog-provenance CI failure at line 299 remains unreproduced locally; its isolated and five-case prefix passes do not establish a root cause or provider success. Bounded failure locations under 024/T-055 improve the next diagnosis without weakening its gate.
+
+- [x] T-055 (009/FR-030, AC-030.7, XNU-522): prove the partial-guide SQL/API/UI
+  readiness failure, then isolate the desk's BPC criterion with unique real
+  id/slug and a complete contract-valid committed guide. Assert the exact
+  typed API/stored sequence, four preparation rows and syringe units in the
+  intended record, preserving actor/title/budget and every other assertion.
+  Restore controlled RED data and clean up only owned fixture rows; keep the
+  actual CI writer qualified unless demonstrated.
+
+T-055 complete-file precondition: also make the owned monograph's asserted oral
+route explicit (AC-020.3, AC-020.7). A failed real trace must establish the
+arbitrary inherited route before the fixture-only correction, and the complete
+file must pass without removing its scientific-name/no-reconstitution checks.
+
+T-055 structural proof: the original isolated criterion passes against a complete
+shared seed. A controlled partial guide then preserves the exact SQL sequence
+and the legacy readiness shortcut, while the real HTTP 200 product collection
+passes productSchema with the invalid guide omitted. The original sequence
+visibility assertion fails with element-not-found. The prior database guide is
+restored exactly in finally. This establishes the fixture boundary, not the
+historical CI writer; the cycle fixture had finished before the office case.
+
+With the same partial shared-guide precondition, the corrected real criterion
+passes 1/1 in 5.8 seconds (3.8-second case). It creates a uniquely identified
+draft BPC row, validates the complete committed guide and persisted copy with
+peptideGuideSchema, consumes its real typed HTTP 200 read, and checks the named
+sequence fact, all four stored preparation lines and syringe units within that
+record. Finally removes exactly its id/slug. The draft does not enter the public
+projection. All original non-peptide criteria, actor, title and budgets remain.
+
+The complete-file follow-up first records an actual monograph response with
+primaryRoute null and the UI reading Planta de revisão · Sem via; the inherited
+assertion requires Oral. The owned clone now explicitly stores oral. The final
+complete office file passes 10/10 in 26.0 seconds, including the unchanged
+scientific-name/no-reconstitution, units and monograph assertions. Focal lint
+and canonical typecheck pass. Runtime/controller/schema and the browser baseline
+identities are preserved. These local proofs do not replace the new exact-head
+provider gates and independent integration review.
+
+T-055 name-isolation regression: the new draft must not duplicate the shared
+record's visible name. Prove both rows coexist and the shared exact-name locator
+is unambiguous; then require the unique owned name on the id-bound row before
+the original sequence, preparation and syringe assertions. Capture the old
+cardinality-two RED and a complete-file GREEN, preserving contract/API/SQL
+checks, cleanup, actor, title and budget. The observed consumer in office-desk-021
+uses the shared exact-name locator; no historical overlap or writer is claimed.
+
+T-055 name-isolation proof: the unchanged owned name produces two exact BPC-157
+links while both real records coexist; the new cardinality-one expectation fails
+with received two through the existing 15000ms assertion budget. The unique
+Guia da mesa name contains the owned UUID and no shared BPC-157 substring. SQL
+RETURNING and the typed GET verify that name, the original shared search retains
+one exact link, and the owned row requires its real exact name on its stored-id
+link. The focal criterion passes 1/1 in 6.8s; the complete affected file passes
+10/10 in 1.1m against the owned database upgraded through the canonical runner
+to the current dev migrations. All original guide facts, actor, assertions,
+cleanup, titles and budgets remain. The deterministic interference finding is
+closed technically; no historical concurrent overlap or writer is attributed.
+
+T-055 expanded-row identity: also assert the summary row has cardinality one
+after opening the facts. The detail has a separate open-sheet link to the same
+id, so retain the actual owned name inside the href filter as well as the
+explicit exact-name assertion. Reproduce the id-only filter's cardinality two
+before this selector correction; keep every stored fact and budget unchanged.
+
+The expanded-row regression receives two rows with the id-only filter. Keeping
+the actual owned name inside that href filter restores cardinality one before
+and after expansion. The final complete office file passes 10/10 in 24.6s,
+including both cardinality protections, the typed name/guide read, all original
+stored facts and fixture cleanup. This final proof supersedes the earlier
+name-only 10/10 run; the overlapping runs are not added together. The distinct
+T-056 runtime mitigation and a new exact-head provider gate remain required.
+
+- [x] T-056 (009/FR-029, AC-029.6, XNU-522): diagnose the exact coverage failure
+  in office-desk-029's later-food-read criterion, reproduce its actual failing
+  selector/state boundary, and mitigate the demonstrated cause. Preserve the
+  initial stored rows, visible later-read bar, real API/Postgres boundary,
+  strict assertions, canonical timeout and retry budgets. Record controlled
+  RED/GREEN and the affected regression group; no cause is assigned before
+  reproduction, and a new exact-head provider gate remains required.
+
+T-056 controlled RED: with the second real foods GET held, releasing the older
+real BI response makes load-bar disappear while the newer read is pending.
+The isolated original case passes, so it does not explain the historical
+provider timing. Mitigate the demonstrated stale-read ownership defect with
+per-read scoped generation/lifetime guards after each foods/BI await and in
+catch/finally. Retain rows throughout refresh and all real calls/budgets. Require
+the controlled API-unit ordering and real screen/API/Postgres acceptance before
+marking this task technically complete; provider gates still apply afterward.
+
+T-056 accepted-write boundary: keep the lifetime scoped to operator email, with
+the current session/token, translator and usage filter read through a ref.
+Stable callbacks for that operator must reload the current view after an
+accepted write crosses an input change; old operator/unmounted callbacks remain
+invalid. Prove a held real POST plus language change and its successful current
+reload in browser/API/Postgres, in addition to the older-BI/newer-foods ordering.
+No policy, API behavior, stored facts or timeout/retry budget changes.
+
+T-056 final local proof: releasing the older real BI result while the new foods
+GET is held first fails the current-bar expectation (received null; controlled
+RED in 109.51ms). The generation/lifetime guard keeps that bar owned by the
+newer read, and the complete unit file passes 12/12 with 39 assertions in 3.96s.
+The dedicated real-browser case also fails the original bar assertion before
+the correction and then passes 1/1 in 6.9s. It creates its own food through the
+real UI/POST, checks its Postgres row, crosses language changes while that write
+is held, verifies the accepted-write refresh, releases the older BI response
+while the new foods GET remains held, and retains the row/bar until the current
+typed GET settles. Cleanup removes only the owned food. No fake response,
+policy change or budget increase is used. Focal lint and canonical typecheck
+pass in the frozen proof; the applied three files match its hashes exactly.
+Independent source/proof review confirms the mitigation without identifying
+the historical CI request ordering. The combined commit still requires its
+new exact-head provider gates and independent integration review.
+
+
+- [x] T-057 (009/FR-030, AC-030.9; 003/FR-015; XNU-522): demonstrate the
+  feedback acceptance's unverified global new-state precondition with a real
+  controlled RED and exact restoration. Replace only that feedback precondition
+  with a uniquely named owned API-created message, typed support read and exact
+  SQL identity/cleanup; retain all original criteria and budgets. Prove the
+  complete office-desk-030 browser file before technical completion.
+
+
+T-057 technical proof: the unmodified focal passed 1/1 in 4.3s. Changing only
+the expected local seed feedback from new to read reproduced the exact original
+353:77 missing-text assertion after its unchanged 15000ms budget; finally restored
+the original state exactly. The owned API fixture then passed its focal 1/1 in
+4.0s. Keeping that shared seed in read for the entire corrected file passed
+10/10 in 28.3s, including typed HTTP200 support reads, SQL identity/message/new
+equality, full text in the id-scoped row and exact owned cleanup. Finally again
+restored the shared state exactly. Lint and browser types passed. This proves
+the precondition boundary without attributing an unobserved historical writer;
+provider verification remains required on the eventual combined head.
+
+- [ ] T-058 (009/FR-028, AC-028.3; XNU-522, XNU-489): audit all ten
+  office-desk-030 preconditions and reproduce the selected-route failure with
+  real SQL/typed API/UI in the owned isolated database, restoring any controlled
+  shared data exactly. Establish both route contributions through the real
+  importers under a unique visible identity; retain SubQ/subcutaneous, classes,
+  source keys, conflict/chosen state, list-mounted behavior, title and budgets.
+  Verify exact owned cleanup, focal RED/GREEN and complete-file GREEN before
+  technical completion. Do not attribute an unobserved writer or change runtime
+  without a demonstrated runtime defect.
+
+T-058 controlled evidence: the unchanged original focal passes 1/1 in 4.6 s
+when SQL contains SubQ in use and subcutaneous from the other source. In the
+owned 8351 database, changing only the product route and snapshot contribution
+to subcutaneous reproduces the same 515:56 missing-SubQ assertion. The real
+HTTP 200 product/provenance bodies pass their schemas and show subcutaneous plus
+agreement; the UI displays exactly that stored state. Finally restores the
+complete product and route-contribution snapshots exactly. This establishes
+the missing precondition without identifying the historical writer or a
+rendering defect.
+
+The owned two-import fixture passes 1/1 in 4.1 s while that controlled shared
+state remains, with exact restoration afterward. An initial fixture preparation
+used the old q address, which does not filter this desk; that diagnostic is
+retained and corrected to busca without changing runtime or the 120000 ms
+budget. The first complete controlled file passes 10/10 in 27.7 s. The final
+explicit search and exact-target assertions also pass all ten cases in the
+controlled full-file run (10/10 in 30.2 s). Both runs restore the complete shared product and
+route-contribution snapshots exactly; the owned fixture checks its own product,
+contribution and category cleanup. The ten-case audit and family-specific
+URL/field/API matrix are in the plan. Browser TypeScript and file ESLint checks
+pass. Exact-head provider verification and integration remain required before
+T-058 closes.
+
+T-058 also verifies the writer-isolation dependency 022/T-008 in the same
+isolated harness. Canonical product, contribution and stack snapshots must stay
+equal across the complete 022/030 run. The approved route-conflict assertions,
+exact sequence fact and original browser identities remain unchanged.
+
+The combined 022/030 proof passes 23/23 in 1.1m with complete canonical product,
+import-profile, contribution and stack SQL equality. All ten desk criteria pass
+after the estimate writer runs in the same database; the 030 source is unchanged
+from its independent T-058 review. This local evidence supplements, and does not
+replace, the exact-head provider gates and dev integration.

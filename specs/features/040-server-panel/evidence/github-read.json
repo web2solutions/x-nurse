@@ -1,0 +1,93 @@
+{
+  "at": "2026-12-29T01:31:55.705Z",
+  "repository": "web2solutions/x-nurse",
+  "readOnly": true,
+  "providerFetch": "global fetch through OutsidePorts.fetch",
+  "ci": {
+    "runs": 20,
+    "problem": null,
+    "stress": true,
+    "keyAvailable": true
+  },
+  "run": {
+    "id": "52422664429",
+    "state": "cancelled",
+    "branch": "grok/backoffice",
+    "headSha": "d3b75a1862c7be4e0bc783178fab5dd94500081d",
+    "attempt": 1,
+    "jobs": 19,
+    "stages": 243,
+    "jobNames": [
+      "e2e-isolated",
+      "e2e-main (3)",
+      "zap-baseline",
+      "e2e-main (2)",
+      "e2e-main (0)",
+      "coverage-order",
+      "e2e-main (1)",
+      "verification (0)",
+      "verification (2)",
+      "verification (1)",
+      "stop-after-zap-baseline",
+      "stop-after-e2e-isolated",
+      "checks",
+      "stop-after-checks",
+      "stop-after-e2e-main",
+      "stop-after-e2e",
+      "sync-dev",
+      "e2e",
+      "hosted-catalog-seed"
+    ]
+  },
+  "main": {
+    "sha": "e167f68ddcd7666ed188abfa7df8d895e1e3eeab",
+    "bun": "1.4.5",
+    "manifests": {
+      "package.json": {
+        "packageManager": "bun@1.4.5",
+        "dependencies": {
+          "react": "19.3.1",
+          "react-dom": "19.3.1",
+          "typescript": "5.9.3",
+          "@playwright/test": "1.65.2"
+        }
+      },
+      "apps/api/package.json": {
+        "packageManager": null,
+        "dependencies": {
+          "elysia": "1.4.34"
+        }
+      },
+      "apps/site/package.json": {
+        "packageManager": null,
+        "dependencies": {
+          "react": "19.3.1",
+          "react-dom": "19.3.1",
+          "typescript": "5.9.3",
+          "next": "16.5.0"
+        }
+      },
+      "apps/web/package.json": {
+        "packageManager": null,
+        "dependencies": {
+          "react": "19.3.1",
+          "react-dom": "19.3.1",
+          "vite": "8.4.0",
+          "typescript": "5.9.3"
+        }
+      }
+    }
+  },
+  "requests": [
+    "/repos/web2solutions/x-nurse/actions/runs?per_page=20",
+    "/repos/web2solutions/x-nurse/actions/workflows?per_page=100",
+    "/repos/web2solutions/x-nurse/actions/runs/52422664429/jobs?filter=latest&per_page=100&page=1",
+    "/repos/web2solutions/x-nurse/branches/main",
+    "/repos/web2solutions/x-nurse/contents/package.json?ref=e167f68ddcd7666ed188abfa7df8d895e1e3eeab",
+    "/repos/web2solutions/x-nurse/contents/apps/api/package.json?ref=e167f68ddcd7666ed188abfa7df8d895e1e3eeab",
+    "/repos/web2solutions/x-nurse/contents/apps/site/package.json?ref=e167f68ddcd7666ed188abfa7df8d895e1e3eeab",
+    "/repos/web2solutions/x-nurse/contents/apps/web/package.json?ref=e167f68ddcd7666ed188abfa7df8d895e1e3eeab",
+    "/repos/web2solutions/x-nurse/actions/runs/52422664429",
+    "/repos/web2solutions/x-nurse/contents/.bun-version?ref=e167f68ddcd7666ed188abfa7df8d895e1e3eeab"
+  ]
+}

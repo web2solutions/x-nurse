@@ -462,6 +462,7 @@ export {
   profileViewSchema,
   provenanceSchema,
   publicFoodFieldSchema,
+  publicDietListSchema,
   publicFoodListSchema,
   publicFoodSummarySchema,
   publicFoodValueSchema,

@@ -34,7 +34,7 @@ export function SettleTimer({ seconds = 120 }: { seconds?: number }) {
       <div className="flex gap-2">
         <button type="button" onClick={() => setRunning((r) => !r)} disabled={left === 0} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
           {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-          {running ? 'Pausar' : 'Iniciar'}
+          {say(running ? 'Pausar' : 'Iniciar')}
         </button>
         <button type="button" onClick={() => { setRunning(false); setLeft(seconds); }} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm">
           <RotateCcw className="size-4" aria-hidden />{say('Reiniciar')}

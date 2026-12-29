@@ -58,6 +58,7 @@ export const contentReads: readonly ContentRead[] = [
   // A search by text has endless answers: only the whole list is kept.
   { path: nutritionPaths.publicFoods, groups: ['nutrition', 'catalog'], query: { q: [] } },
   { path: nutritionPaths.publicFood, groups: ['nutrition', 'catalog'] },
+  { path: nutritionPaths.publicDiets, groups: ['nutrition'] },
   { path: nutritionPaths.publicNutritionSitemap, groups: ['nutrition'] },
   { path: trainingPaths.publicPrograms, groups: ['training'] },
   { path: trainingPaths.publicProgram, groups: ['training'] },

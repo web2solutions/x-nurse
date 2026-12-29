@@ -79,6 +79,7 @@ export type LoggedNutrientValues = Readonly<Partial<Record<LoggedNutrientKey, nu
 
 export const foodCategories = [
   'Carnes',
+  'Ovos',
   'Laticínios',
   'Grãos',
   'Frutas',
@@ -147,6 +148,8 @@ export type FoodProps = {
   readonly glycemicCommunity?: boolean;
   /** Ingredient scientific names a source stated. Empty when none were stored. */
   readonly ingredientScientificNames?: readonly string[];
+  /** Diets the food was reviewed as fitting. Null without a review (023/FR-004). */
+  readonly diets?: readonly string[] | null;
   /**
    * True when a stored source id is a leftover pharmacopoeia food key (008/FR-010).
    * The leftover row stays so a saved meal can open. A new log is refused.
@@ -195,6 +198,8 @@ export default class Food {
 
   readonly ingredientScientificNames: readonly string[];
 
+  readonly diets: readonly string[] | null;
+
   readonly leftoverPharmacopoeia: boolean;
 
   constructor(props: FoodProps) {
@@ -225,6 +230,7 @@ export default class Food {
     this.glycemicIndex = props.glycemicIndex ?? null;
     this.glycemicCommunity = this.glycemicIndex !== null && props.glycemicCommunity === true;
     this.ingredientScientificNames = [...props.ingredientScientificNames ?? []];
+    this.diets = props.diets === undefined || props.diets === null ? null : [...props.diets];
     this.leftoverPharmacopoeia = props.leftoverPharmacopoeia === true;
   }
 
@@ -293,6 +299,7 @@ export default class Food {
       glycemicIndex: this.glycemicIndex,
       glycemicCommunity: this.glycemicCommunity,
       ingredientScientificNames: [...this.ingredientScientificNames],
+      diets: this.diets === null ? null : [...this.diets],
       leftoverPharmacopoeia: this.leftoverPharmacopoeia,
     };
   }

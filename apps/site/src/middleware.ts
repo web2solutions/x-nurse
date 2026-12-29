@@ -41,6 +41,8 @@ async function proxyApi(request: NextRequest): Promise<Response> {
 }
 
 function skipLocale(pathname: string): boolean {
+  // Generated readings carry language, unlike ordinary static assets.
+  if (/^\/(?:en|pt)\/peptides\/texto\/[\w-]+\.json$/u.test(pathname)) return false;
   return pathname.startsWith('/_next')
     || pathname.startsWith('/app')
     || pathname.startsWith('/internal')
@@ -79,6 +81,7 @@ export async function middleware(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set(SiteLocale.header, SiteLocale.firstVisit(request.headers.get('accept-language')));
     headers.set('x-site-path', url.pathname);
+    headers.set('x-site-search', url.search);
     return NextResponse.next({ request: { headers } });
   }
   const locale = SiteLocale.localeOf(url.pathname);
@@ -110,7 +113,12 @@ export async function middleware(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set(SiteLocale.header, locale);
   headers.set('x-site-path', url.pathname);
-  return NextResponse.rewrite(rewritten, { request: { headers } });
+  headers.set('x-site-search', url.search);
+  const response = NextResponse.rewrite(rewritten, { request: { headers } });
+  if (url.searchParams.get('sem_scripts') === '1' && ['/alimentos', '/peptideos'].includes(internal)) {
+    response.headers.set('cache-control', 'no-store');
+  }
+  return response;
 }
 
 export const config = {

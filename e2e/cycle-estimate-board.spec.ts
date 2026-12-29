@@ -7,8 +7,8 @@ import {
 
 // 022: catalog dose, protocol and stack suggestions, preview, save, and the saved list.
 // Real browser, real API, real Postgres. This suite imports no guide, so the spec
-// writes the committed phrases of a peptide and a stack into its own products. The real ones are of
-// the seed: a test that comes later in the same database reads them.
+// writes the committed phrases to estimate-owned products and a stack (022/T-008).
+// Canonical seed records stay intact for later acceptance files in the same database.
 // A price is written only in that database, and only for the cases that need one.
 
 const bpcGuide = {

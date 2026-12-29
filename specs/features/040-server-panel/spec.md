@@ -1,9 +1,9 @@
 # Spec 040: Server panel, second version
 
-- **Status:** Implementing (approved by the owner on 2026-12-27)
+- **Status:** Implementing (baseline approved 2026-12-27; investigation amendment approved 2026-12-29, XNU-539)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
-- **Last updated:** 2026-12-28
+- **Last updated:** 2026-12-29
 - **Related:** 035-own-server (FR-017), 038-error-management, 039-static-site-and-read-cache, decisions 0062, 0064, 0068, 0069
 
 ## 1. Problem
@@ -66,6 +66,21 @@ exists. A problem that it finds stays on a screen until somebody looks.
 | FR-014 | The CI runs of the server are shown in a centred window of the panel, and can be started from it. The stress test can also start without the CI. | Must |
 | FR-015 | The log of each service can be read live and searched, with the lines around a result, and saved. | Must |
 | FR-016 | The owner learns that the public site is down without looking for it: on every screen of the panel, and by e-mail. | Must |
+| FR-017 | Each source shows when its last valid measurement was taken, its coverage and whether it is current, loading, stale or unavailable. One source may fail without concealing that failure behind an otherwise connected panel. | Must |
+| FR-018 | Every logical CPU exposed by the operating system has an identified current measurement and its own kept history, separately from the server average. Physical topology is named only when verified. | Must |
+| FR-019 | Classification, closing and reopening have dated events with their reason and result, separately from the present state of an origin. Replaying retained logs never performs retrospective firewall actions. | Must |
+| FR-020 | A known country has a locally provided flag and an accessible name. Unknown or temporarily unavailable location is explicit and can recover through bounded local lookups without sending addresses to an outside image service. | Must |
+| FR-021 | Current and historical release, load and CI executions can be investigated by identifier, including the available stages, result and logs; missing or expired evidence is explained. | Must |
+| FR-022 | A number, problem, request, origin, service, process or execution opens its evidence in a side summary and offers a complete investigation. Its address preserves the entity, filters and period when opened directly, refreshed or revisited. | Must |
+
+### Concurrent integration identifiers
+
+Published FR-016 and AC-016.1–3 describe the site-down notice and retain their
+identifiers. The independently approved investigation behavior was also labelled
+FR-016/AC-016.1–3 in the unmerged investigation branch. That ambiguous branch
+label is recorded as an alias of the newly allocated FR-022/AC-022.1–3 here;
+the published notice requirement is not renamed or replaced. FR-017–021 retain
+their investigation-branch identifiers. Both approved behaviors are preserved.
 
 ### Acceptance criteria
 
@@ -98,6 +113,21 @@ exists. A problem that it finds stays on a screen until somebody looks.
 - **AC-016.1** — Given a public site that does not answer, when any screen of the panel is open, then it says so, since when, and whether a command stopped it.
 - **AC-016.2** — Given a public site that is down for five minutes, then the owner receives one e-mail, and another one when it answers again. A shorter stop sends none.
 - **AC-016.3** — Given that the e-mail was not taken, then it is tried again until it is, once for each stop.
+- **AC-009.2** — Given at least 250 matching requests, equal timestamps and new arrivals, when all pages are visited, then each request of the fixed snapshot appears once and totals use the same filters and period. The interval includes its start and excludes its end.
+- **AC-009.3** — Given retained requests older than 30 days or more than one million requests within 180 days, then they remain searchable until their retention expires. Recoverable rotated logs are imported without duplicate rows or operational actions; unavailable coverage is explicit.
+- **AC-010.3** — Given a legitimate public asset resolved internally by nginx, then its original redacted request path is classified, rather than its internal filesystem path. Actual probes remain detectable regardless of status, extension or untrusted Referer.
+- **AC-003.3** — Given more than 200 points and series with different timestamps, then the accessible table exposes every queried value and timestamp without silent truncation and uses the same period as the chart.
+- **AC-022.1** — Given two problems concerning the same screen, when their evidence links are opened, then each opens its own entity and interval rather than an unfiltered screen.
+- **AC-022.2** — Given a side summary, when the owner opens the full investigation, refreshes, returns or closes it, then the applicable filters, period, position and focus are preserved. On a phone the summary uses the available screen.
+- **AC-022.3** — Given expired, missing or forbidden evidence, then the destination explains that state without silently substituting unrelated records. A blocked origin without an HTTP visit remains inspectable.
+- **AC-017.1** — Given a single failed measurement source while the connection stays open, then that source shows the last valid time and stale or unavailable state while the others continue updating. Missing values are not zeros.
+- **AC-017.2** — Given an open log followed by a hidden page, then its lines and dedicated follower stop. On return, a cursor resumes without duplicates or an explicitly identified gap.
+- **AC-018.1** — Given two logical CPUs exposed by the host, then two identified readings and historical series are available, with a separate correct average and 0–100 percent individual scales.
+- **AC-018.2** — Given a restart, counter reset, topology change or more CPUs than the query series limit, then identities and coverage are explicit and no CPU is silently dropped or assigned another CPU's earlier history.
+- **AC-019.1** — Given a classified and closed origin that is reopened, then its former reasons and action results remain inspectable as historical events and its current state is shown separately.
+- **AC-019.2** — Given an interrupted historical import or schema migration, then resumption does not duplicate requests, lose the recorded checkpoint or execute a firewall operation. Backup and recovery are verified in isolation.
+- **AC-020.1** — Given a known country, then its flag and accessible name agree. Given an unknown or failed lookup, then a neutral state appears and a bounded retry can recover without an external address disclosure.
+- **AC-021.1** — Given an execution outside the recent list, then its retained stages and result can be opened by identifier. Reconnecting observes an operation's result before allowing a deliberate retry and never automatically repeats an uncertain mutation.
 
 ## 7. Non-functional requirements
 
@@ -132,6 +162,12 @@ exists. A problem that it finds stays on a screen until somebody looks.
 - A broken link of the product makes many answers of not-found: it is a problem of the product, and closes nobody.
 - The firewall does not answer: the panel shows it as a problem, and the limits of nginx go on.
 - The history file is damaged: it is kept aside and a new one begins.
+- An old log records an internally rewritten path: its origin is marked as ambiguous; it does not authorize a bulk release or retrospective blocking.
+- Historical request pagination fixes an ingestion snapshot as well as the time range; later arrivals do not move pages already being read.
+- Storage pressure is visible and recoverable. A row-count limit does not silently shorten the approved request retention.
+- A process identifier is reused: investigation checks the process start identity and reports the former process as expired.
+- The source of an incident has expired: the incident remains visible with the actual evidence coverage rather than a generic destination.
+- Changes to services, firewall, maintenance, load and release are tested in an isolated laboratory, never by a browser acceptance run against the production host.
 
 ## 11. Open questions
 
@@ -146,3 +182,4 @@ None. The Data screen reads only, and tables of accounts, health, and secrets st
 | 2026-12-28 | FR-016: the site was stopped for 76 minutes, and only an issue in Linear said so. The owner asked for a notice | Claude Code for Eduardo Almeida |
 | 2026-12-28 | AC-015.2: errors of a former version looked like errors of now | Claude Code for Eduardo Almeida |
 | 2026-12-28 | AC-005.2: the panel showed 655 MB for a site whose program uses 337 MB. The owner asked for two numbers | Claude Code for Eduardo Almeida |
+| 2026-12-29 | Owner approved the full ten-screen investigation and reliability amendment, FR-017–022 and added acceptance criteria, prioritising Access and Server (XNU-532–539). | Codex for Eduardo Almeida |

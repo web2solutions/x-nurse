@@ -164,7 +164,10 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
   } finally { await client.end(); }
 
   await visitor.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(name)}`);
-  await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toBeVisible();
-  await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toContainText('Resumo revisto pelo editor.');
+  const opening = visitor.locator('[data-board="desktop"]');
+  await expect(opening.getByRole('list', { name: 'Peptídeos', exact: true })
+    .getByRole('button', { name: new RegExp(name, 'u') })).toBeVisible();
+  await opening.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(opening.getByTestId('item-panel')).toContainText('Resumo revisto pelo editor.');
   await visitor.close();
 });

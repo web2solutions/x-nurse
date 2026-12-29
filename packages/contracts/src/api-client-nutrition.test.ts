@@ -558,7 +558,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     };
     const { api, calls } = client([[200, { foods: [row] }]]);
     expect(await api.publicFoods('arroz')).toEqual([{
-      ...row, scientificName: null, glycemicIndex: null, aliases: [], diets: [],
+      ...row, scientificName: null, glycemicIndex: null, aliases: [], diets: null,
     }]);
     expect(calls[0]!.url).toBe('http://api.test/v1/public/alimentos?q=arroz');
     expect(calls[0]!.auth).toBeNull();
@@ -585,7 +585,9 @@ describe('api client nutrition calls (008/T-103)', () => {
       [200, { entries: ['/alimentos/f1'] }],
     ]);
 
-    expect((await api.publicFoodPage('f1'))?.namePt).toBe('Arroz');
+    const opened = await api.publicFoodPage('f1');
+    expect(opened?.namePt).toBe('Arroz');
+    expect(opened?.diets).toBeNull();
     expect(await api.publicFoodPage('f2')).toBeNull();
     expect(await api.publicNutritionSitemap()).toEqual(['/alimentos/f1']);
     expect(calls[0]!.url).toBe('http://api.test/v1/public/alimentos/f1');

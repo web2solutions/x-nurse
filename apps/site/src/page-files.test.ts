@@ -47,6 +47,11 @@ describe('039/FR-001 the pages of the site, from the live API to the files', () 
     expect(byPath.get('/pt')).toEqual({ path: '/pt', groups: ['*'], version: null });
     expect(byPath.get('/en/peptides')?.version).toBeNull();
     expect(byPath.get('/pt/peptides/bpc-157')?.groups).toContain('catalog');
+    // 039/AC-001.1, AC-001.3: lazy readings are generated files in both languages.
+    expect(byPath.get('/pt/peptides/texto/bpc-157.json')?.groups).toEqual(['catalog']);
+    expect(byPath.get('/en/peptides/texto/bpc-157.json')?.version).toBe(
+      byPath.get('/pt/peptides/bpc-157')?.version,
+    );
     expect(byPath.get('/en/stacks/sequencia-publicada')?.groups).toEqual(['stacks', 'catalog']);
     expect(byPath.get('/pt/foods/00000000-0000-4000-8000-000000000830')?.groups)
       .toEqual(['nutrition', 'catalog']);

@@ -1,55 +1,49 @@
 /**
- * Adult daily references for the public food chart (014/FR-024).
- * These are the 19-to-30 column of NutrientReference, male and female:
- * Dietary Reference Intakes as republished by Health Canada, read on 2026-12-17.
- * A public page has no person, so it does not pick one sex.
+ * The one daily reference of the public site: the Dietary Reference Intakes of the National
+ * Academies (United States and Canada), for a man of 31 to 50 years. It is the same column that
+ * NutrientReference keeps for the customer area, which has the page of the source; a test holds the
+ * two together. The page always names that sex and that age. The amounts for one person belong to
+ * the customer area, after the profile.
  */
-
-export type ReferenceKind = 'rda' | 'ai';
-
 export type DailyReference = {
   readonly label: string;
   readonly unit: 'mg' | 'µg' | 'g';
-  readonly kind: ReferenceKind;
-  readonly male: number;
-  readonly female: number;
+  readonly value: number;
 };
 
-const vitamin = (
-  label: string,
-  unit: DailyReference['unit'],
-  kind: ReferenceKind,
-  male: number,
-  female: number,
-): DailyReference => ({
-  label, unit, kind, male, female,
-});
+/** Whom those values describe. The page shows it beside them. */
+export const referenceProfile = [['Sexo', 'masculino'], ['Idade', '31 a 50 anos']] as const;
+
+export const referenceSource = {
+  name: 'DRI, National Academies (EUA e Canadá)',
+  href: 'https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables.html',
+} as const;
 
 /** Vitamins, minerals, and fiber. Amino acids have no row in that table. */
 export const dailyReference: Record<string, DailyReference> = {
-  vitaminA: vitamin('Vitamina A', 'µg', 'rda', 900, 700),
-  vitaminC: vitamin('Vitamina C', 'mg', 'rda', 90, 75),
-  vitaminD: vitamin('Vitamina D', 'µg', 'rda', 15, 15),
-  vitaminE: vitamin('Vitamina E', 'mg', 'rda', 15, 15),
-  vitaminK: vitamin('Vitamina K', 'µg', 'ai', 120, 90),
-  vitaminB1: vitamin('Vitamina B1', 'mg', 'rda', 1.2, 1.1),
-  vitaminB2: vitamin('Vitamina B2', 'mg', 'rda', 1.3, 1.1),
-  vitaminB3: vitamin('Vitamina B3', 'mg', 'rda', 16, 14),
-  vitaminB5: vitamin('Vitamina B5', 'mg', 'ai', 5, 5),
-  vitaminB6: vitamin('Vitamina B6', 'mg', 'rda', 1.3, 1.3),
-  vitaminB9: vitamin('Vitamina B9', 'µg', 'rda', 400, 400),
-  vitaminB12: vitamin('Vitamina B12', 'µg', 'rda', 2.4, 2.4),
-  iron: vitamin('Ferro', 'mg', 'rda', 8, 18),
-  zinc: vitamin('Zinco', 'mg', 'rda', 11, 8),
-  manganese: vitamin('Manganês', 'mg', 'ai', 2.3, 1.8),
-  magnesium: vitamin('Magnésio', 'mg', 'rda', 400, 310),
-  calcium: vitamin('Cálcio', 'mg', 'rda', 1000, 1000),
-  phosphorus: vitamin('Fósforo', 'mg', 'rda', 700, 700),
-  potassium: vitamin('Potássio', 'mg', 'ai', 3400, 2600),
-  sodium: vitamin('Sódio', 'mg', 'ai', 1500, 1500),
-  selenium: vitamin('Selênio', 'µg', 'rda', 55, 55),
-  copper: vitamin('Cobre', 'mg', 'rda', 0.9, 0.9),
-  fiber: vitamin('Fibra', 'g', 'ai', 38, 25),
+  vitaminA: { label: 'Vitamina A', unit: 'µg', value: 900 },
+  vitaminC: { label: 'Vitamina C', unit: 'mg', value: 90 },
+  vitaminD: { label: 'Vitamina D', unit: 'µg', value: 15 },
+  vitaminE: { label: 'Vitamina E', unit: 'mg', value: 15 },
+  vitaminK: { label: 'Vitamina K', unit: 'µg', value: 120 },
+  vitaminB1: { label: 'Vitamina B1', unit: 'mg', value: 1.2 },
+  vitaminB2: { label: 'Vitamina B2', unit: 'mg', value: 1.3 },
+  vitaminB3: { label: 'Vitamina B3', unit: 'mg', value: 16 },
+  vitaminB5: { label: 'Vitamina B5', unit: 'mg', value: 5 },
+  vitaminB6: { label: 'Vitamina B6', unit: 'mg', value: 1.3 },
+  vitaminB9: { label: 'Vitamina B9', unit: 'µg', value: 400 },
+  vitaminB12: { label: 'Vitamina B12', unit: 'µg', value: 2.4 },
+  iron: { label: 'Ferro', unit: 'mg', value: 8 },
+  zinc: { label: 'Zinco', unit: 'mg', value: 11 },
+  manganese: { label: 'Manganês', unit: 'mg', value: 2.3 },
+  magnesium: { label: 'Magnésio', unit: 'mg', value: 420 },
+  calcium: { label: 'Cálcio', unit: 'mg', value: 1000 },
+  phosphorus: { label: 'Fósforo', unit: 'mg', value: 700 },
+  potassium: { label: 'Potássio', unit: 'mg', value: 3400 },
+  sodium: { label: 'Sódio', unit: 'mg', value: 1500 },
+  selenium: { label: 'Selênio', unit: 'µg', value: 55 },
+  copper: { label: 'Cobre', unit: 'mg', value: 0.9 },
+  fiber: { label: 'Fibra', unit: 'g', value: 38 },
 };
 
 export const vitaminKeys = [
@@ -132,9 +126,6 @@ export type ConflictPlot = {
 
 export type Plot = OpenPlot | ConflictPlot;
 
-/** Blue under both, red over both, a third tone between the two sexes. */
-export type TrackTone = 'under' | 'over' | 'between' | 'meet';
-
 /** One plot per referenced nutrient. A conflict keeps both numbers and no amount. */
 export function plotsOf(fields: readonly NutrientField[]): Plot[] {
   return fields.flatMap((field): Plot[] => {
@@ -152,34 +143,82 @@ export function plotsOf(fields: readonly NutrientField[]): Plot[] {
   });
 }
 
-/** Share of the higher 19-to-30 reference. That is the end of the track. */
-export function coverage(amount: number, reference: DailyReference): number {
-  return shareOf(amount, Math.max(reference.male, reference.female));
-}
-
-export function trackTone(amount: number, male: number, female: number): TrackTone {
-  const high = Math.max(male, female);
-  const low = Math.min(male, female);
-  if (amount > high) {
-    return 'over';
-  }
-  if (amount < low) {
-    return 'under';
-  }
-  if (male !== female) {
-    return 'between';
-  }
-  return 'meet';
-}
-
 /** The nutrients 100 g covers most, conflicts and zeros left out. */
 export function densest(plots: readonly Plot[], limit = 3): OpenPlot[] {
   const open = plots.flatMap((plot) => (plot.conflict || plot.amount <= 0 ? [] : [plot]));
   return open.sort((left, right) => {
     const leftRow = dailyReference[left.key];
     const rightRow = dailyReference[right.key];
-    const leftShare = leftRow ? coverage(left.amount, leftRow) : 0;
-    const rightShare = rightRow ? coverage(right.amount, rightRow) : 0;
+    const leftShare = leftRow ? shareOf(left.amount, leftRow.value) : 0;
+    const rightShare = rightRow ? shareOf(right.amount, rightRow.value) : 0;
     return rightShare - leftShare || left.key.localeCompare(right.key);
   }).slice(0, limit);
+}
+
+/** The published amounts of vitamins and minerals in 100 g. A conflict has no amount. */
+export type Micronutrients = Readonly<Record<string, number>>;
+
+export function micronutrientsOf(fields: readonly NutrientField[]): Micronutrients {
+  return Object.fromEntries(plotsOf(fields).flatMap((plot) => (
+    plot.conflict ? [] : [[plot.key, plot.amount]]
+  )));
+}
+
+export type DailyNeed = {
+  readonly key: string;
+  readonly label: string;
+  readonly unit: DailyReference['unit'];
+  /** Null when the catalog has no amount. It is never read as zero. */
+  readonly amount: number | null;
+  readonly need: number;
+  /** The part of the need that 100 g gives, in whole percent. */
+  readonly percent: number | null;
+};
+
+export type NeedLevel = 'none' | 'low' | 'some' | 'high' | 'full' | 'over';
+
+/**
+ * How much of the day 100 g gives. The usual reading of a label: under
+ * 5% is little, and from 20% it is much. Sodium has
+ * its own end: more than the day is not something to reach.
+ */
+export function needLevel({ key, percent }: Pick<DailyNeed, 'key' | 'percent'>): NeedLevel {
+  if (percent === null) return 'none';
+  if (percent < 5) return 'low';
+  if (percent < 20) return 'some';
+  if (percent < 100) return 'high';
+  return key === 'sodium' ? 'over' : 'full';
+}
+
+/** Each nutrient of a group: the amount in 100 g against the daily reference. */
+export function dailyNeeds(
+  keys: readonly string[],
+  amounts: Micronutrients,
+): DailyNeed[] {
+  return keys.flatMap((key) => {
+    const row = dailyReference[key];
+    if (!row) return [];
+    const amount = amounts[key] ?? null;
+    const need = row.value;
+    return [{
+      key,
+      label: row.label,
+      unit: row.unit,
+      amount,
+      need,
+      percent: amount === null ? null : Math.round(shareOf(amount, need) * 100),
+    }];
+  });
+}
+
+/**
+ * The vitamins and minerals 100 g covers most, for a summary. Sodium stays out: its daily value
+ * is not something a person tries to reach.
+ */
+export function mainNeeds(amounts: Micronutrients, limit = 4): DailyNeed[] {
+  const keys = [...vitaminKeys, ...mineralKeys].filter((key) => key !== 'fiber' && key !== 'sodium');
+  return dailyNeeds(keys, amounts)
+    .filter(({ percent }) => percent !== null && percent > 0)
+    .sort((left, right) => right.percent! - left.percent! || left.label.localeCompare(right.label, 'pt-BR'))
+    .slice(0, limit);
 }

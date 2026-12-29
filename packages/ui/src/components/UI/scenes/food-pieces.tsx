@@ -1,53 +1,24 @@
 import * as THREE from 'three';
-import { spots, type PlateShape } from '../../../plate-layout';
-import { lathe, part, solid } from './figures';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { spots, type PlateShape, type Vessel } from '../../../plate-layout';
+import eggPieces from './egg-pieces';
+import {
+  glass, lathe, part, solid,
+} from './figures';
+import {
+  grilled, liquid, matte, scatter, sculpt, seared, wet, type Build,
+} from './food-parts';
+import garden from './garden-pieces';
+import organs from './organ-pieces';
+import seafood from './sea-pieces';
 
 // Food keeps its own colors in every theme (029/NFR-005).
 
-type Build = (size: number) => THREE.Object3D[];
-type Scatter = {
-  count: number;
-  reach: number;
-  tones: readonly string[];
-  /** How high the pieces in the middle stand. */
-  heap?: number;
-  lift?: number;
-  /** How far a piece leans, in radians. */
-  lean?: number;
-  grow?: number;
-};
-
-const matte = (color: string, extra: THREE.MeshPhysicalMaterialParameters = {}) => solid(color, {
-  roughness: 0.62, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.5, ...extra,
-});
-const wet = (color: string) => matte(color, { roughness: 0.38, clearcoat: 0.6 });
-
-/** Many equal pieces in one draw call, heaped in the middle. */
-function scatter(
-  geometry: THREE.BufferGeometry,
-  material: THREE.Material | THREE.Material[],
-  size: number,
-  {
-    count, reach, tones, heap = 0, lift = 0, lean = 0.5, grow = 1,
-  }: Scatter,
-): THREE.InstancedMesh {
-  const places = spots(count * size * size, reach * size);
-  const mesh = new THREE.InstancedMesh(geometry, material, places.length);
-  const holder = new THREE.Object3D();
-  const color = new THREE.Color();
-  places.forEach(({
-    x, z, turn, tone, out,
-  }, index) => {
-    holder.position.set(x, lift + heap * size * (1 - out * out) + (tone % 3) * 0.012, z);
-    holder.rotation.set(Math.sin(turn * 3) * lean, turn, Math.cos(turn * 5) * lean);
-    holder.scale.setScalar(grow * (0.9 + tone * 0.05));
-    holder.updateMatrix();
-    mesh.setMatrixAt(index, holder.matrix);
-    mesh.setColorAt(index, color.set(tones[tone % tones.length]!));
-  });
-  mesh.computeBoundingSphere();
-  return mesh;
-}
+/** A crumb of ground meat: a lump with no two sides alike. */
+const crumb = () => sculpt((x, y, z) => {
+  const grow = 0.075 * (1 + 0.28 * Math.sin(x * 5 + z * 3) + 0.22 * Math.sin(y * 7 - x * 4));
+  return [x * grow * 1.3, y * grow * 0.85, z * grow];
+}, 16);
 
 /** The soft body under a heap of grains, so the plate does not show through. */
 const mound = (color: string, size: number, reach: number, heap: number) => {
@@ -69,33 +40,19 @@ const grains = (
   }),
 ];
 
-/** The outline of a fillet: the same one the flat drawing uses. */
-function filletGeometry(): THREE.BufferGeometry {
-  const shape = new THREE.Shape();
-  shape.moveTo(-0.92, 0.12);
-  shape.bezierCurveTo(-0.88, -0.42, 0.08, -0.58, 0.8, -0.28);
-  shape.bezierCurveTo(1.04, -0.14, 0.88, 0.3, 0.52, 0.44);
-  shape.bezierCurveTo(-0.08, 0.62, -0.88, 0.52, -0.92, 0.12);
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.1, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.09, bevelSegments: 6, curveSegments: 28,
-  });
-  return geometry.rotateX(-Math.PI / 2).translate(0, 0.08, 0);
-}
+/** A fillet: thick in the middle, thin at the tail, with a soft uneven top. */
+const filletGeometry = () => sculpt((x, y, z) => {
+  const wide = 0.5 - 0.1 * x + 0.05 * Math.sin(x * 4);
+  const thick = 0.17 - 0.045 * x + 0.02 * Math.sin(x * 7 + z * 3);
+  const round = Math.sign(y) * Math.abs(y) ** 0.62;
+  return [x * 0.98, 0.17 + round * (y > 0 ? thick : 0.14), z * wide + 0.09 * x * x - 0.04];
+}, 96);
 
-const fillet = (color: string, mark: string, width: number, marks: number): Build => (size) => {
-  const group = new THREE.Group();
-  group.add(part(filletGeometry(), wet(color)));
-  Array.from({ length: marks }, (_, index) => index).forEach((index) => {
-    const at = (index - (marks - 1) / 2) * (1.25 / marks);
-    group.add(part(
-      new THREE.CapsuleGeometry(width, 0.62 - Math.abs(at) * 0.35, 4, 10),
-      matte(mark),
-      { at: [at, 0.262 - width * 0.55, -0.02], turn: [Math.PI / 2, 0, 0.45] },
-    ));
-  });
-  group.scale.setScalar(size);
-  group.rotation.y = 0.25;
-  return [group];
+const fillet = (surface: () => THREE.Material): Build => (size) => {
+  const meat = part(filletGeometry(), surface());
+  meat.scale.setScalar(size);
+  meat.rotation.y = 0.25;
+  return [meat];
 };
 
 type Paint = (context: CanvasRenderingContext2D) => void;
@@ -132,14 +89,15 @@ const slices = (
   rim: string,
   inside: string,
   paint: Paint,
-  look: { radius?: number; height?: number; count?: number; reach?: number } = {},
+  look: { radius?: number; height?: number; count?: number; reach?: number; sear?: number } = {},
 ): Build => (size) => {
-  const { radius = 0.27, height = 0.07, count = 6, reach = 0.5 } = look;
+  const { radius = 0.27, height = 0.07, count = 6, reach = 0.5, sear = 0,
+  } = look;
   const map = face((context) => {
     disc(context, inside, 180);
     paint(context);
   });
-  const cut = () => (map === null ? wet(inside) : wet('#fff'));
+  const cut = () => wet(map === null ? inside : '#fff', { sear, rough: 0.012 + sear * 0.02 });
   const [top, bottom] = [cut(), cut()];
   if (map !== null) {
     top.map = map;
@@ -179,13 +137,13 @@ const leaves = (tones: readonly string[], width: number, length: number, count =
   }),
 ];
 
-const cubes = (tones: readonly string[], side: number, count: number): Build => (size) => [
-  scatter(new THREE.BoxGeometry(side, side, side, 1, 1, 1), matte('#fff', { roughness: 0.5 }), size, {
+const cubes = (tones: readonly string[], side: number, count: number, sear = 0): Build => (size) => [
+  scatter(new RoundedBoxGeometry(side, side, side, 3, side * 0.16), matte('#fff', { roughness: 0.5 }, { sear, rough: 0.02 }), size, {
     count, reach: 0.5, tones, heap: 0.2, lift: side / 2, lean: 0.16,
   }),
 ];
 
-const florets = (tones: readonly string[]): Build => (size) => {
+const florets = (tones: readonly string[], sear = 0): Build => (size) => {
   const heads = spots(5 * size * size, 0.46 * size);
   return heads.map(({ x, z, turn }) => {
     const head = new THREE.Group();
@@ -193,7 +151,7 @@ const florets = (tones: readonly string[]): Build => (size) => {
     const crown = spots(11, 0.17);
     const tufts = new THREE.InstancedMesh(
       new THREE.IcosahedronGeometry(0.095, 1),
-      matte('#fff', { roughness: 0.9, clearcoat: 0, flatShading: true }),
+      matte('#fff', { roughness: 0.9, clearcoat: 0 }, { sear, rough: 0.09, grain: 22 }),
       crown.length,
     );
     const color = new THREE.Color();
@@ -222,7 +180,12 @@ const eggs: Build = (size) => spots(size > 1.05 ? 2 : 1, 0.42 * size).map(({ x, 
   }));
   egg.add(part(new THREE.ExtrudeGeometry(outline, {
     depth: 0.02, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.06, bevelSegments: 5,
-  }).rotateX(-Math.PI / 2).translate(0, 0.04, 0), wet('#fffdf6')));
+  }).rotateX(-Math.PI / 2).translate(0, 0.04, 0), wet('#fffdf6', { rough: 0.03 })));
+  // The crisp edge the pan leaves.
+  const crisp = part(new THREE.ExtrudeGeometry(outline, {
+    depth: 0.01, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.085, bevelSegments: 4,
+  }).rotateX(-Math.PI / 2).translate(0, 0.02, 0), matte('#c98f45', {}, { sear: 0.7 }));
+  egg.add(crisp);
   const yolk = part(new THREE.SphereGeometry(0.21, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), solid('#ffb01f'), { at: [0.05, 0.08, 0] });
   yolk.scale.y = 0.72;
   egg.add(yolk);
@@ -339,25 +302,183 @@ const mushrooms: Build = (size) => {
   ];
 };
 
+/** A flat outline with a thickness, lying on the plate. */
+const slab = (outline: THREE.Shape, depth: number, material: THREE.Material, at = 0) => part(
+  new THREE.ExtrudeGeometry(outline, {
+    depth, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3, curveSegments: 32,
+  }).rotateX(-Math.PI / 2),
+  material,
+  { at: [0, at, 0] },
+);
+
+/** A slice of a round food, from its center to its edge. */
+function sector(radius: number, angle: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  // An arc that starts a shape drops the point before it, so the straight side is drawn first.
+  shape.lineTo(radius * Math.cos(angle / 2), -radius * Math.sin(angle / 2));
+  shape.absarc(0, 0, radius, -angle / 2, angle / 2, false);
+  shape.closePath();
+  return shape;
+}
+
+/** The measure of a powder, full and level, with a little powder under it. */
+const scoop: Build = (size) => {
+  const group = new THREE.Group();
+  const powder = '#f4dfb4';
+  const plastic = () => solid('#2f6fed', { roughness: 0.35, side: THREE.DoubleSide });
+  const spill = mound(powder, 1, 0.74, 0.14);
+  const heap = mound(powder, 1, 0.42, 0.2);
+  heap.position.y = 0.5;
+  group.add(
+    spill,
+    part(lathe([[0, 0.06], [0.36, 0.06], [0.4, 0.1], [0.46, 0.52], [0.43, 0.52], [0.37, 0.12], [0, 0.1]]), plastic()),
+    heap,
+    part(new THREE.BoxGeometry(0.86, 0.05, 0.16), plastic(), { at: [0.86, 0.5, 0] }),
+    part(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 24), plastic(), { at: [1.28, 0.5, 0] }),
+  );
+  group.position.x = -0.3 * size;
+  group.rotation.y = 0.5;
+  group.scale.setScalar(size);
+  return [group];
+};
+
+const sausages: Build = (size) => [-0.36, 0, 0.36].map((z, index) => {
+  const link = new THREE.Group();
+  link.add(part(new THREE.CapsuleGeometry(0.15, 1.05, 8, 24), seared('#a4522f', 0.65), { turn: [0, 0, Math.PI / 2] }));
+  [-0.36, -0.12, 0.12, 0.36].forEach((x) => link.add(part(
+    new THREE.CapsuleGeometry(0.02, 0.14, 4, 8),
+    matte('#3a170c'),
+    { at: [x, 0.145, 0], turn: [Math.PI / 2, 0, 0.6] },
+  )));
+  link.position.set((index % 2) * 0.1 * size, 0.15 * size, z * size);
+  link.rotation.y = (index - 1) * 0.08;
+  link.scale.setScalar(size);
+  return link;
+});
+
+/** Strips of bacon: lean and fat in bands, waved by the heat. */
+const bacon: Build = (size) => {
+  const map = face((context) => {
+    ['#7a2c1c', '#dfb27c', '#8c3823', '#e6bf8c', '#74291a'].forEach((color, index) => {
+      // Each band starts at its own uneven line, and the next one covers its end.
+      context.fillStyle = color;
+      context.beginPath();
+      context.moveTo(-128, 128);
+      Array.from({ length: 33 }, (_, step) => -128 + step * 8).forEach((x) => {
+        context.lineTo(x, -128 + index * 51.2 + (index ? Math.sin(x * 0.05 + index * 2) * 9 + Math.sin(x * 0.13) * 4 : 0));
+      });
+      context.lineTo(128, 128);
+      context.fill();
+    });
+  });
+  return [-0.4, 0, 0.4].map((z, row) => {
+    const geometry = new THREE.BoxGeometry(1.5, 0.045, 0.32, 40, 1, 1);
+    const places = geometry.getAttribute('position');
+    Array.from({ length: places.count }, (_, index) => index).forEach((index) => {
+      places.setY(index, places.getY(index) + 0.08 + Math.sin(places.getX(index) * 9 + row) * 0.055);
+    });
+    geometry.computeVertexNormals();
+    const strip = part(geometry, seared(map === null ? '#8c3823' : '#fff', 0.5), { at: [0, 0, z * size], turn: [0, (row - 1) * 0.07, 0] });
+    if (map !== null) (strip.material as THREE.MeshPhysicalMaterial).map = map;
+    strip.scale.setScalar(size);
+    return strip;
+  });
+};
+
+const candies: Build = (size) => spots(6 * size * size, 0.5 * size).map(({ x, z, turn }, index) => {
+  const candy = new THREE.Group();
+  const color = ['#e24a5a', '#f2a81d', '#3fa66b'][index % 3]!;
+  candy.add(
+    part(new THREE.SphereGeometry(0.15, 24, 16), solid(color)),
+    part(new THREE.ConeGeometry(0.11, 0.17, 16, 1, true), solid(color, { side: THREE.DoubleSide }), { at: [0.2, 0, 0], turn: [0, 0, Math.PI / 2] }),
+    part(new THREE.ConeGeometry(0.11, 0.17, 16, 1, true), solid(color, { side: THREE.DoubleSide }), { at: [-0.2, 0, 0], turn: [0, 0, -Math.PI / 2] }),
+  );
+  candy.position.set(x, 0.15, z);
+  candy.rotation.y = turn;
+  return candy;
+});
+
+const cakeOf = (crumb: string, cream: string, icing: string): Build => (size) => {
+  const slice = new THREE.Group();
+  const outline = sector(1.25, 0.85);
+  slice.add(
+    slab(outline, 0.2, matte(crumb, {}, { rough: 0.05, grain: 18 }), 0.02),
+    slab(outline, 0.05, wet(cream), 0.25),
+    slab(outline, 0.2, matte(crumb, {}, { rough: 0.05, grain: 18 }), 0.33),
+    slab(outline, 0.07, wet(icing), 0.56),
+  );
+  slice.position.x = -0.62 * size;
+  slice.scale.setScalar(size);
+  const turned = new THREE.Group();
+  turned.rotation.y = -0.3;
+  return [turned.add(slice)];
+};
+
+const pudding: Build = (size) => {
+  const whole = new THREE.Group();
+  whole.add(
+    part(lathe([[0, 0.03], [0.82, 0.03], [0.86, 0.05], [0, 0.06]]), wet('#8a4310')),
+    part(lathe([[0, 0.02], [0.62, 0.02], [0.64, 0.06], [0.5, 0.52], [0.46, 0.56], [0, 0.57]]), wet('#f0c36a')),
+    part(lathe([[0, 0.55], [0.49, 0.53], [0.5, 0.57], [0.46, 0.6], [0, 0.61]]), wet('#9a4d14')),
+  );
+  whole.scale.setScalar(size);
+  return [whole];
+};
+
+/** Two wedges with the rind to the front, leaning back so the red side shows. */
+const watermelon: Build = (size) => [-0.46, 0.46].map((x, index) => {
+  const wedge = new THREE.Group();
+  wedge.add(
+    slab(sector(1, 1.1), 0.16, wet('#2f7d3a')),
+    slab(sector(0.93, 1.1), 0.17, wet('#dff0c4')),
+    slab(sector(0.86, 1.1), 0.18, wet('#e8434a')),
+  );
+  [[0.4, 0], [0.56, 0.15], [0.56, -0.15], [0.7, 0.27], [0.7, -0.27], [0.72, 0]].forEach(([x, across]) => {
+    const seed = part(new THREE.SphereGeometry(0.03, 10, 8), wet('#24120c'), { at: [x!, 0.2, across!] });
+    seed.scale.set(1.5, 0.5, 1);
+    wedge.add(seed);
+  });
+  wedge.rotation.y = -Math.PI / 2 + (index ? 0.12 : -0.12);
+  const leaning = new THREE.Group();
+  leaning.rotation.x = 0.6;
+  leaning.position.set(x * size, 0.5 * size, -0.35 * size);
+  leaning.scale.setScalar(size * 0.88);
+  leaning.add(wedge);
+  return leaning;
+});
+
+const beans = (tones: readonly string[]) => (
+  grains(() => new THREE.CapsuleGeometry(0.045, 0.07, 6, 10), tones, 72)
+);
+
 const builders: Record<PlateShape, Build> = {
-  salmon: fillet('#f2875f', '#ffd2ba', 0.022, 6),
-  fish: fillet('#efe4cf', '#c9a878', 0.03, 3),
-  chicken: fillet('#dfa75f', '#5f3516', 0.04, 4),
-  beef: fillet('#7a3f2a', '#33170d', 0.042, 4),
-  shellfish: arcs(0.17, 0.075, 4.2, ['#f7a084', '#f28b6d', '#ffc1a8'], 7),
+  salmon: fillet(() => wet('#e08a5c', {
+    rough: 0.03,
+    sear: 0.45,
+    lines: {
+      color: '#ffe0c8', every: 0.17, wide: 0.02, strength: 0.75,
+    },
+  })),
+  fish: fillet(() => wet('#dfbf87', {
+    rough: 0.035,
+    sear: 0.65,
+    lines: {
+      color: '#f6e8cc', every: 0.2, wide: 0.02, strength: 0.6,
+    },
+  })),
+  chicken: fillet(() => grilled('#d29a55', '#4a2810', 0.5)),
+  beef: fillet(() => grilled('#6b402a', '#1f100a', 0.7)),
   egg: eggs,
-  eggWhite: (size) => [scatter(new THREE.SphereGeometry(0.17, 16, 12).scale(1.2, 0.6, 1), wet('#fff'), size, {
-    count: 12, reach: 0.5, tones: ['#fffdf6', '#f8f2e2'], heap: 0.16, lift: 0.08,
-  })],
-  tofu: cubes(['#fbf5e6', '#f1e6cb', '#e7d2a4'], 0.26, 9),
+  tofu: cubes(['#fbf5e6', '#f1e6cb', '#e7d2a4'], 0.26, 9, 0.6),
   cheese: cubes(['#f7cf55', '#f2c043', '#fadc7a'], 0.22, 11),
-  sweetPotato: cubes(['#e8833a', '#d9712b', '#f09a55'], 0.24, 10),
-  potato: cubes(['#f0d98c', '#e8cb73', '#f6e5a8'], 0.24, 10),
+  sweetPotato: cubes(['#e8833a', '#d9712b', '#f09a55'], 0.24, 10, 0.6),
+  potato: cubes(['#f0d98c', '#e8cb73', '#f6e5a8'], 0.24, 10, 0.65),
   chocolate: cubes(['#4b2a1a', '#5d3622', '#3c2013'], 0.2, 8),
   yogurt: pool('#fffaf0'),
   drink: pool('#dfae52'),
   chickpea: grains(() => new THREE.SphereGeometry(0.075, 14, 10), ['#e9c47a', '#dcb263', '#cf9f50'], 64),
-  bean: grains(() => new THREE.CapsuleGeometry(0.045, 0.07, 6, 10), ['#6a3021', '#7c3a28', '#4c1f14'], 72),
+  bean: beans(['#6a3021', '#7c3a28', '#4c1f14']),
   rice: grains(() => new THREE.CapsuleGeometry(0.02, 0.07, 4, 8), ['#fffdf6', '#f7f0df', '#ece2c9'], 230),
   quinoa: grains(() => new THREE.SphereGeometry(0.033, 8, 6), ['#ecd9a8', '#dcc487', '#c9ab66'], 240),
   oat: grains(() => new THREE.SphereGeometry(0.06, 10, 8).scale(1, 0.35, 0.75), ['#ecd5a6', '#dfc288', '#cfae70'], 110),
@@ -368,7 +489,7 @@ const builders: Record<PlateShape, Build> = {
   pasta: arcs(0.3, 0.026, 4.4, ['#f6d98a', '#efca6c', '#fae5a8'], 34, 0.3),
   bread: loaf,
   broccoli: florets(['#3f8f3a', '#2f7a30', '#56a548']),
-  cauliflower: florets(['#f6efdb', '#ece2c6', '#fffaf0']),
+  cauliflower: florets(['#f6efdb', '#ece2c6', '#fffaf0'], 0.45),
   spinach: leaves(['#2f7a37', '#3c8d43', '#276a30'], 0.2, 0.3),
   kale: leaves(['#2c6b45', '#39805a', '#215638'], 0.27, 0.32),
   lettuce: leaves(['#8cc152', '#a5d46a', '#74ad3e'], 0.3, 0.33, 12),
@@ -387,7 +508,7 @@ const builders: Record<PlateShape, Build> = {
   zucchini: slices('#4d8a35', '#f0eeb4', (context) => {
     disc(context, '#e6e39a', 78);
     seeds(10, 50, '#fbfade', 11)(context);
-  }),
+  }, { sear: 0.7 }),
   carrot: slices('#d9681c', '#f58a2e', (context) => {
     disc(context, '#ffa94f', 58);
     seeds(12, 84, '#e57420', 16)(context);
@@ -397,7 +518,7 @@ const builders: Record<PlateShape, Build> = {
       disc(context, '#b9689f', radius);
       disc(context, '#f7eaf4', radius - 8);
     });
-  }, { radius: 0.23, height: 0.05 }),
+  }, { radius: 0.23, height: 0.05, sear: 0.6 }),
   banana: slices('#efd169', '#fbf0c4', (context) => {
     disc(context, '#f7e6a4', 62);
     seeds(3, 22, '#8a6a34', 9)(context);
@@ -417,11 +538,11 @@ const builders: Record<PlateShape, Build> = {
     count: 13, reach: 0.5, tones: ['#5b2a5e', '#6d3570', '#4a2150'], heap: 0.14, lift: 0.13,
   })],
   garlic: (size) => [scatter(new THREE.SphereGeometry(0.11, 18, 12).scale(1.35, 0.75, 0.75), wet('#fff'), size, {
-    count: 8, reach: 0.4, tones: ['#fffaf0', '#f3e8d2'], heap: 0.08, lift: 0.08,
+    count: 8, reach: 0.4, tones: ['#f3dfb0', '#e6c88c'], heap: 0.08, lift: 0.08,
   })],
   redPepper: arcs(0.24, 0.05, 2.6, ['#d92f22', '#e8402f', '#b8241b'], 14),
   greenPepper: arcs(0.24, 0.05, 2.6, ['#4c9a35', '#64b246', '#3a7d29'], 14),
-  eggplant: slices('#4a2359', '#f3ecc9', seeds(7, 60, '#c9b884', 8)),
+  eggplant: slices('#4a2359', '#f3ecc9', seeds(7, 60, '#c9b884', 8), { sear: 0.85 }),
   mushroom: mushrooms,
   corn: grains(() => new THREE.SphereGeometry(0.055, 10, 8).scale(1, 0.8, 0.8), ['#ffd34d', '#f8c22f', '#e0a11f'], 110),
   pea: grains(() => new THREE.SphereGeometry(0.075, 14, 10), ['#8cc85a', '#76b545', '#5d9836'], 64),
@@ -438,6 +559,40 @@ const builders: Record<PlateShape, Build> = {
     count: 14, reach: 1.1, tones: ['#f0a62c', '#d98a14'], lift: 0.04, lean: 0,
   })],
   seed: grains(() => new THREE.SphereGeometry(0.034, 8, 6).scale(1.5, 0.7, 1), ['#5a4a3c', '#7b6a58', '#3b3029'], 150, 0.5, 0.14),
+  scoop,
+  sausage: sausages,
+  coldCut: slices('#8e2f33', '#cf7b76', (context) => {
+    around(9, 74, (x, y) => disc(context, '#f3d9cd', 11, x, y));
+    around(4, 34, (x, y) => disc(context, '#f3d9cd', 9, x, y));
+  }, {
+    radius: 0.36, height: 0.045, count: 6, reach: 0.5,
+  }),
+  bacon,
+  mince: grains(crumb, ['#6d452f', '#80563c', '#583421'], 90, 0.7, 0.3),
+  candy: candies,
+  cake: cakeOf('#5a3220', '#8a5a3c', '#3d1f12'),
+  vanillaCake: cakeOf('#eec97e', '#fff3dc', '#fdf0d2'),
+  pudding,
+  watermelon,
+  blackBean: beans(['#241c22', '#32272e', '#191317']),
+  whiteBean: beans(['#f1e4c6', '#e8d7b2', '#f8efd9']),
+  paleBean: beans(['#c08f63', '#cfa377', '#a97749']),
+  lentil: grains(() => new THREE.SphereGeometry(0.05, 12, 8).scale(1, 0.45, 1), ['#8a6a3a', '#9b7a48', '#74572d'], 130),
+  soy: grains(() => new THREE.SphereGeometry(0.062, 14, 10).scale(1.12, 0.95, 0.95), ['#e8cf94', '#dcc081', '#cfb06d'], 84),
+  hazelnut: (size) => [scatter(new THREE.SphereGeometry(0.115, 20, 14), matte('#fff', {}, { sear: 0.35, rough: 0.01 }), size, {
+    count: 15, reach: 0.52, tones: ['#d9ae72', '#c99a5c', '#e6c491'], heap: 0.14, lift: 0.1,
+  })],
+  whiteCheese: cubes(['#fdf8ea', '#f7efd9', '#fffdf5'], 0.22, 11),
+  papaya: cubes(['#f27d3a', '#e96c2c', '#f7924f'], 0.23, 11),
+  plum: (size) => [scatter(new THREE.SphereGeometry(0.2, 24, 18).scale(1.12, 1, 1), wet('#fff'), size, {
+    count: 6, reach: 0.48, tones: ['#5a1f3a', '#70284a', '#431630'], heap: 0.05, lift: 0.19,
+  })],
+  purpleCabbage: leaves(['#6a2f6e', '#7d3f82', '#542258'], 0.3, 0.33, 12),
+  seaweed: leaves(['#1f3a2a', '#2a4a35', '#15291d'], 0.2, 0.42, 15),
+  ...eggPieces,
+  ...garden,
+  ...organs,
+  ...seafood,
   mound: (size) => [
     mound('#c49a5e', size, 0.55, 0.3),
     scatter(new THREE.IcosahedronGeometry(0.1, 1), matte('#fff'), size, {
@@ -457,5 +612,39 @@ export default function foodPiece(shape: PlateShape, size: number): THREE.Group 
       mesh.receiveShadow = true;
     }
   });
+  return group;
+}
+
+/** A food served alone in a glass, a shaker, or a bowl: what is inside keeps its own color. */
+export function vesselPiece({ kind, tone }: Vessel): THREE.Group {
+  const group = new THREE.Group();
+  if (kind === 'glass') {
+    group.add(
+      part(lathe([[0, 0.05], [0.3, 0.05], [0.4, 0.98], [0, 0.98]]), liquid(tone)),
+      part(lathe([[0, 0], [0.34, 0], [0.47, 1.2], [0.44, 1.2], [0.32, 0.04], [0, 0.04]]), glass()),
+    );
+  } else if (kind === 'shaker') {
+    const plastic = () => solid('#2f6fed', { roughness: 0.35 });
+    group.add(
+      part(lathe([[0, 0.05], [0.31, 0.05], [0.4, 0.92], [0, 0.92]]), liquid(tone)),
+      part(lathe([[0, 0], [0.35, 0], [0.48, 1.24], [0.45, 1.24], [0.33, 0.04], [0, 0.04]]), glass()),
+      // The lid, with its spout and the loop that carries it.
+      part(lathe([[0, 1.46], [0.4, 1.44], [0.47, 1.38], [0.52, 1.2], [0.5, 1.18], [0.46, 1.2], [0, 1.22]]), plastic()),
+      part(new THREE.CylinderGeometry(0.13, 0.15, 0.2, 28), plastic(), { at: [0.2, 1.52, 0] }),
+      part(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 28), solid('#f4f7ff'), { at: [0.2, 1.65, 0] }),
+      part(new THREE.TorusGeometry(0.15, 0.035, 12, 32), plastic(), { at: [-0.22, 1.48, 0] }),
+      // The marks of the measure.
+      ...[0.36, 0.56, 0.76].map((y) => part(
+        new THREE.TorusGeometry(0.352 + y * 0.105, 0.008, 6, 24, 0.7).rotateX(Math.PI / 2).rotateY(-1.2),
+        solid('#ffffff'),
+        { at: [0, y, 0] },
+      )),
+    );
+  } else {
+    group.add(
+      part(lathe([[0, 0], [0.4, 0], [0.44, 0.05], [0.74, 0.42], [0.78, 0.5], [0.73, 0.5], [0.4, 0.09], [0, 0.07]]), solid('#3f6fd8', { side: THREE.DoubleSide })),
+      part(lathe([[0, 0.4], [0.5, 0.41], [0.68, 0.43], [0.69, 0.42], [0, 0.3]]), liquid(tone)),
+    );
+  }
   return group;
 }

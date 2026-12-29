@@ -15,6 +15,7 @@ import type {
 } from '../history.ts';
 import { useAsk, useLive, useNow } from './live.ts';
 import { Loading, Tabs, useKept } from './parts.tsx';
+import ChartData from './components/UI/chart-data.ts';
 import {
   bytes, dayOf, exact, lasting, moment, serviceNames, short, uptimeWords,
 } from './words.ts';
@@ -34,6 +35,7 @@ function ticksOf(
 
 /** In this order for every chart, and checked for color blindness on the color of the card. */
 export const colors = ['var(--line-1)', 'var(--line-2)', 'var(--line-3)', 'var(--line-4)'] as const;
+const dashes = ['', '8 4', '2 4'];
 
 const minute = 60_000;
 export const ranges = [
@@ -71,7 +73,8 @@ const margin = {
   bottom: 24,
   left: 56,
 };
-const nearest = bisector<Point, number>(([at]) => at).center;
+const nearest = bisector<number, number>((at) => at).center;
+const tableRows = 50;
 const markWords: Readonly<Record<Mark['kind'], (text: string) => string>> = {
   release: (text) => `Versão ${short(text)}`,
   return: (text) => `Volta para ${short(text)}`,
@@ -130,13 +133,19 @@ export function TimeChart({
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const [place, setPlace] = useState<number | null>(null);
   const [table, setTable] = useState(false);
+  const [tablePage, setTablePage] = useState(0);
+  const [frozen, setFrozen] = useState<Zoom>(null);
   const [hidden, setHidden] = useState<readonly string[]>([]);
   const clip = useId();
   const length = Number(range) * minute;
   // The end moves once in a minute, which is how often a new point exists.
   const end = Math.floor(now / minute) * minute + minute;
-  const { from, to } = zoom ?? { from: end - length, to: end };
-  useEffect(() => setZoom(null), [range]);
+  const { from, to } = zoom ?? frozen ?? { from: end - length, to: end };
+  useEffect(() => {
+    setZoom(null);
+    setFrozen(null);
+    setTablePage(0);
+  }, [range]);
   const { value: history, busy } = useAsk<HistoryView>({
     kind: 'history',
     keys: series.map(({ key }) => key),
@@ -148,6 +157,7 @@ export function TimeChart({
     () => shown.map((each) => ({
       ...each,
       color: colors[series.indexOf(each) % colors.length]!,
+      dash: dashes[Math.floor(series.indexOf(each) / colors.length) % dashes.length],
       points: history?.lines[each.key] ?? [],
     })),
     [history, hidden, series],
@@ -158,23 +168,20 @@ export function TimeChart({
   if (top === undefined) {
     y.nice(4);
   }
-  const all = lines[0]?.points.length
-    ? lines[0].points
-    : (lines.find(({ points }) => points.length > 0)?.points ?? []);
+  const data = useMemo(() => new ChartData(lines), [lines]);
+  const all = data.times;
+  const pages = data.pages(tableRows);
+  const currentPage = Math.min(tablePage, pages - 1);
   const at = place === null || all.length === 0
     ? null
-    : all[Math.max(0, Math.min(all.length - 1, place))]![0];
-  const valueAt = (points: readonly Point[], when: number) => {
-    const point = points[nearest(points as Point[], when)];
-    return point && history && Math.abs(point[0] - when) <= history.stepMs * 1.5 ? point : null;
-  };
+    : all[Math.max(0, Math.min(all.length - 1, place))] ?? null;
   const timeAt = (event: Pointer<SVGSVGElement>) => {
     const left = event.clientX - event.currentTarget.getBoundingClientRect().left;
     return Math.max(from, Math.min(to, x.invert(left).getTime()));
   };
   const onMove = (event: Pointer<SVGSVGElement>) => {
     const when = timeAt(event);
-    setPlace(all.length === 0 ? null : nearest(all as Point[], when));
+    setPlace(all.length === 0 ? null : nearest([...all], when));
     if (drag) {
       setDrag({ ...drag, to: when });
     }
@@ -238,7 +245,12 @@ export function TimeChart({
                   )
                   }
                 >
-                  <i style={{ background: colors[index % colors.length] }} />
+                  <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true">
+                    <line
+                      x1="0" x2="24" y1="5" y2="5" stroke={colors[index % colors.length]}
+                      strokeWidth="2" strokeDasharray={dashes[Math.floor(index / colors.length) % dashes.length]}
+                    />
+                  </svg>
                   {each.name}
                 </button>
               ))
@@ -254,42 +266,76 @@ export function TimeChart({
               type="button"
               className="small"
               aria-pressed={table}
-              onClick={() => setTable(!table)}
+              onClick={() => {
+                setTable(!table);
+                setFrozen(table ? null : { from, to });
+                setTablePage(0);
+              }}
             >
               {table ? 'Gráfico' : 'Tabela'}
             </button>
           </div>
         </div>
         {note ? <p className="subtle">{note}</p> : null}
+        <p className="subtle">
+          De {new Date(from).toLocaleString('pt-BR')} até {new Date(to).toLocaleString('pt-BR')}
+          {' · '}{Intl.DateTimeFormat().resolvedOptions().timeZone}. O término não está incluído.
+        </p>
       </figcaption>
       <div ref={box} className="plot">
         {table ? (
+          <div>
           <div className="scroll" role="region" aria-label={`Tabela de ${title}`} tabIndex={0}>
             <table>
               <thead>
                 <tr>
                   <th>Hora</th>
                   {lines.map((each) => (
-                    <th key={each.key}>{each.name}</th>
+                      <th key={each.key} scope="col">
+                        {each.name}<span className="subtle">Média e pico</span>
+                      </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {all
-                  .slice()
-                  .reverse()
-                  .slice(0, 200)
-                  .map(([when]) => (
+                {data.page(currentPage, tableRows).map((when) => (
                     <tr key={when}>
                       <td>{moment(when)}</td>
                       {lines.map((each) => {
-                        const point = valueAt(each.points, when);
-                        return <td key={each.key}>{point ? format(point[1]) : '—'}</td>;
+                        const point = data.at(each.key, when);
+                        return (
+                          <td key={each.key}>
+                            {point ? (
+                              <>
+                                <span>{format(point[1])}</span>
+                                <span className="subtle">Pico {format(point[2])}</span>
+                              </>
+                            ) : '—'}
+                          </td>
+                        );
                       })}
                     </tr>
-                  ))}
+                ))}
               </tbody>
             </table>
+          </div>
+          <div className="row end" aria-label={`Paginação de ${title}`}>
+            <span className="subtle" aria-live="polite">
+              {all.length} instantes · página {currentPage + 1} de {pages}
+            </span>
+            <button
+              type="button"
+              className="small"
+              disabled={currentPage === 0}
+              onClick={() => setTablePage(currentPage - 1)}
+            >Mais novos</button>
+            <button
+              type="button"
+              className="small"
+              disabled={currentPage + 1 >= pages}
+              onClick={() => setTablePage(currentPage + 1)}
+            >Mais antigos</button>
+          </div>
           </div>
         ) : (
           <>
@@ -309,6 +355,7 @@ export function TimeChart({
                 onPointerDown={(event) => {
                   event.currentTarget.setPointerCapture(event.pointerId);
                   const when = timeAt(event);
+                  setPlace(all.length === 0 ? null : nearest([...all], when));
                   setDrag({ from: when, to: when });
                 }}
                 onPointerUp={onUp}
@@ -388,6 +435,7 @@ export function TimeChart({
                           fill="none"
                           stroke={each.color}
                           strokeWidth={2}
+                          strokeDasharray={each.dash}
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           d={
@@ -421,7 +469,7 @@ export function TimeChart({
                         y2={height - margin.bottom}
                       />
                       {lines.map((each) => {
-                        const point = valueAt(each.points, at);
+                        const point = data.at(each.key, at);
                         return point ? (
                           <circle
                             key={each.key}
@@ -456,7 +504,7 @@ export function TimeChart({
               >
                 <span>{exact(at)}</span>
                 {lines.map((each) => {
-                  const point = valueAt(each.points, at);
+                  const point = data.at(each.key, at);
                   return (
                     <div key={each.key}>
                       <i style={{ background: each.color }} />

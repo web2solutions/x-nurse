@@ -247,3 +247,141 @@ test('NFR-002 the selector works by keyboard, axe, and 375 px', async ({ page, r
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await scan(page);
 });
+
+test('032/FR-004, FR-007 the English preparation timer starts and pauses in English', async ({ page }) => {
+  await page.goto(`${site}/en/guide/reconstitution`);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+});
+
+// 005/T-064, 032/FR-004: visible labels translate; canonical evidence ids do not.
+test('032/FR-004 evidence facets use English labels and canonical grade values', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const fixtures: Awaited<ReturnType<typeof publishProduct>>[] = [];
+  const scopes = [
+    ['steroid', '/en/steroids'], ['SARM', '/en/sarms'], ['supplement', '/en/supplements'],
+  ] as const;
+  try {
+    await scopes.reduce(async (chain, [type, route]) => {
+      await chain;
+      const item = await publishProduct(request, {
+        sealedShelfDays: null, reconstitutedShelfDays: null, evidenceGrade: 'A',
+      }, type);
+      fixtures.push(item);
+      const opened = await page.goto(`${site}${route}?q=${encodeURIComponent(item.name)}`);
+      expect(opened?.status()).toBe(200);
+      const facet = page.getByRole('complementary', { name: 'Filters' })
+        .locator('a[href*="evidencia=A"]');
+      await expect(facet).toContainText('Grade A');
+      await expect(facet).not.toContainText('Grau');
+      await facet.click();
+      await expect.poll(() => new URL(page.url()).searchParams.get('evidencia')).toBe('A');
+      const client = await db();
+      try {
+        const stored = await client.query<{ type: string; lifecycle: string }>('SELECT type, lifecycle FROM products WHERE slug = $1', [item.slug]);
+        expect(stored.rows).toEqual([{ type, lifecycle: 'published' }]);
+      } finally {
+        await client.end();
+      }
+    }, Promise.resolve());
+  } finally {
+    await Promise.all(fixtures.map((item) => item.archive()));
+  }
+});
+
+// 005/T-065, FR-002; 039/FR-005: only a changed address identity resets unsent text.
+test('005/T-065 catalog search follows clear and history without reviving removed text', async ({ page, request, browser }) => {
+  test.setTimeout(180_000);
+  const fixtures: Awaited<ReturnType<typeof publishProduct>>[] = [];
+  const scopes = [
+    ['steroid', '/en/steroids'], ['SARM', '/en/sarms'], ['supplement', '/en/supplements'],
+  ] as const;
+  const query = 'E2E Vial';
+  try {
+    await scopes.reduce(async (chain, [type, route]) => {
+      await chain;
+      const item = await publishProduct(request, {
+        sealedShelfDays: null, reconstitutedShelfDays: null, evidenceGrade: 'A',
+      }, type);
+      fixtures.push(item);
+      const opened = await page.goto(`${site}${route}?q=${encodeURIComponent(query)}`);
+      expect(opened?.status()).toBe(200);
+      const field = page.getByRole('complementary', { name: 'Filters' }).getByRole('search').getByRole('textbox', { name: 'Search', exact: true });
+      const result = page.getByRole('region', { name: 'Results', exact: true })
+        .getByRole('heading', { name: item.name, exact: true });
+      await expect(field).toHaveValue(query);
+      await expect(result).toBeVisible();
+      const draft = `Unsent ${item.name}`;
+      await field.fill(draft);
+      await expect(field).toHaveValue(draft);
+      expect(new URL(page.url()).searchParams.get('q')).toBe(query);
+      await page.getByRole('link', { name: 'Clear all filters', exact: true }).click();
+      await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBeNull();
+      await expect(field).toHaveValue('');
+      await expect(result).toBeVisible();
+      await page.goBack();
+      await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(query);
+      await expect(field).toHaveValue(query);
+      await page.goForward();
+      await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBeNull();
+      await expect(field).toHaveValue('');
+      await field.press('Enter');
+      await expect.poll(() => new URL(page.url()).searchParams.get('q') ?? '').toBe('');
+      await expect(field).toHaveValue('');
+      await expect(result).toBeVisible();
+      await field.fill(item.name);
+      await field.press('Enter');
+      await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(item.name);
+      await expect(field).toHaveValue(item.name);
+      await expect(result).toBeVisible();
+      const evidence = page.getByRole('complementary', { name: 'Filters' })
+        .getByRole('link', { name: /^Grade A/u });
+      await evidence.click();
+      await expect.poll(() => new URL(page.url()).searchParams.get('evidencia')).toBe('A');
+      await field.press('Enter');
+      await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(item.name);
+      await expect.poll(() => new URL(page.url()).searchParams.get('evidencia')).toBe('A');
+      await expect(field).toHaveValue(item.name);
+      await field.fill(draft);
+      await evidence.click();
+      await expect.poll(() => new URL(page.url()).searchParams.get('evidencia')).toBeNull();
+      await expect(field).toHaveValue(draft);
+      expect(new URL(page.url()).searchParams.get('q')).toBe(item.name);
+      const client = await db();
+      try {
+        const stored = await client.query<{ type: string; lifecycle: string }>('SELECT type, lifecycle FROM products WHERE slug = $1', [item.slug]);
+        expect(stored.rows).toEqual([{ type, lifecycle: 'published' }]);
+      } finally {
+        await client.end();
+      }
+    }, Promise.resolve());
+    // A different catalog is a new document, including when its committed query is identical.
+    await page.goto(`${site}/en/supplements?q=${encodeURIComponent(query)}`);
+    const previous = page.getByRole('complementary', { name: 'Filters' })
+      .getByRole('search').getByRole('textbox', { name: 'Search', exact: true });
+    await expect(previous).toHaveValue(query);
+    await previous.fill('Unsent previous catalog');
+    expect(new URL(page.url()).searchParams.get('q')).toBe(query);
+    await page.goto(`${site}/en/steroids?q=${encodeURIComponent(query)}`);
+    await expect(page.getByRole('complementary', { name: 'Filters' }).getByRole('search').getByRole('textbox', { name: 'Search', exact: true })).toHaveValue(query);
+    const native = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const plain = await native.newPage();
+      const opened = await plain.goto(`${site}/en/supplements`);
+      expect(opened?.status()).toBe(200);
+      const form = plain.getByRole('complementary', { name: 'Filters' }).getByRole('search');
+      await expect(form).toHaveAttribute('action', '/en/supplements');
+      await form.getByRole('textbox', { name: 'Search', exact: true }).fill(query);
+      await form.getByRole('textbox', { name: 'Search', exact: true }).press('Enter');
+      await expect.poll(() => new URL(plain.url()).searchParams.get('q')).toBe(query);
+      expect(new URL(plain.url()).pathname).toBe('/en/supplements');
+    } finally {
+      await native.close();
+    }
+  } finally {
+    await Promise.all(fixtures.map((item) => item.archive()));
+  }
+});

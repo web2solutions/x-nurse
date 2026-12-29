@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import DataAccessibility from './data-accessibility.ts';
 
 /**
  * 040/FR-008 (decision 0068): pg-view inside the panel. Its page is in a frame without an origin,
@@ -35,6 +36,7 @@ const noEnd = '<style>button:has(.i-lucide\\:unplug){display:none!important}</st
 const shim = `<script>(()=>{const make=()=>{const kept=new Map([['nuxt-color-mode','dark']]);return{getItem:(name)=>kept.get(String(name))??null,setItem:(name,value)=>{kept.set(String(name),String(value))},removeItem:(name)=>{kept.delete(String(name))},clear:()=>kept.clear(),key:(index)=>[...kept.keys()][index]??null,get length(){return kept.size}}};
 for(const name of['localStorage','sessionStorage'])Object.defineProperty(window,name,{value:make()});
 const jar=new Map();Object.defineProperty(document,'cookie',{get:()=>[...jar].map((each)=>each.join('=')).join('; '),set:(text)=>{const[pair]=String(text).split(';');const place=pair.indexOf('=');jar.set(pair.slice(0,place).trim(),pair.slice(place+1).trim())}})})()</script>`;
+const accessible = `<script>(${DataAccessibility.toString()}).attach()</script>`;
 
 type Ticket = { token: string };
 type Table = { name: string };
@@ -231,7 +233,7 @@ export default class DataTool {
       .replace('</head>', `${noEnd}</head>`)
       .replaceAll('"/favicon', `"${base}favicon`)
       .replaceAll(base, `${base}${name}/`)
-      .replace(/<head[^>]*>/u, (head) => `${head}${shim}`);
+      .replace(/<head[^>]*>/u, (head) => `${head}${shim}${accessible}`);
     return new Response(text, { status: answer.status, headers });
   }
 }

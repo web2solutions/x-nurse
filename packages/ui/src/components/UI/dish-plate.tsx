@@ -1,6 +1,9 @@
 import { memo, useId, type ReactNode } from 'react';
 import type { PlateFood } from '@x-nurse/contracts';
 import { cn } from '../../cn';
+import type {
+  EggShape, GardenShape, OrganShape, SeaShape,
+} from '../../plate-layout';
 import {
   arrange, drawingOf, drops, pools, type Drawing,
 } from '../../plate-drawing';
@@ -116,6 +119,338 @@ const seeds = (count: number, distance: number, color: string, length = 2.8) => 
   ))
 );
 
+/** One organ in the middle of its place, in the size of its grams. */
+const organ = (draw: ReactNode) => (size: number) => <g transform={`scale(${size.toFixed(3)})`}>{draw}</g>;
+
+/** The organs, in the colors they have once cooked. */
+const organs: Record<OrganShape, (size: number) => ReactNode> = {
+  liver: organ(<>
+    <path d="M-46 4C-46-20-14-28 8-20 18-24 44-16 47-6 38 4 24 6 14 12 4 26-44 28-46 4Z" fill="#6b4430" stroke="#43281b" strokeWidth="1.5" />
+    <path d="M12 12C10 2 26-4 36 2 40 12 20 22 12 12Z" fill="#7d533d" stroke="#43281b" strokeWidth="1.2" />
+    <path d="M-34-6q16-12 34-9" stroke="#a57a62" strokeWidth="3" fill="none" strokeLinecap="round" />
+  </>),
+  heart: organ(<>
+    <path d="M-32-24h13v20h-13ZM-36 2h14v12h-14Z" fill="#c08f74" stroke="#7b513c" strokeWidth="1.2" />
+    <path d="M-26-16C-14-32 18-28 42 6 20 26-14 32-26 16Z" fill="#744a35" stroke="#43281b" strokeWidth="1.5" />
+    <path d="M-20-14q18 0 26 14t24 6M-20 10q14-6 24 4" stroke="#d9bd86" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+  </>),
+  hearts: (size) => organ([-15, 15].map((y) => (
+    <g key={y} transform={`translate(0 ${y})`}>
+      <path d="M-50 0H50" stroke="#d8b27c" strokeWidth="2.6" strokeLinecap="round" />
+      {[-30, -10, 10, 30].map((x) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d="M-9-7Q0-15 9-7 9 5 0 13-9 5-9-7Z" fill="#6b4430" stroke="#43281b" />
+          <path d="M-7-7Q0-12 7-7" stroke="#d9bd86" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        </g>
+      ))}
+    </g>
+  )))(size),
+  kidney: organ(<>
+    <path d="M-44 8C-52-18-12-24-6 0-4 14-16 16-20 6-24-2-30 4-30 10-32 20-42 18-44 8Z" fill="#6d4633" stroke="#43281b" strokeWidth="1.4" />
+    <path d="M6 10C-2-16 38-22 44 2 46 16 34 18 30 8 26 0 20 6 20 12 18 22 8 20 6 10Z" fill="#8a5a44" stroke="#43281b" strokeWidth="1.4" />
+    <path d="M13 6C12-6 32-10 37 2" stroke="#ecd6ac" strokeWidth="4" fill="none" strokeLinecap="round" strokeDasharray="1 6" />
+  </>),
+  tongue: organ(<>
+    <path d="M-46-2C-46-22-24-24-6-18 18-14 48-8 48 2 46 12 14 18-8 20-30 24-46 18-46-2Z" fill="#b98a76" stroke="#7b513c" strokeWidth="1.5" />
+    <path d="M-34 0Q4-6 40 2" stroke="#8f6350" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    <path d="M-28-10H20M-24 10H16" stroke="#dcbca8" strokeWidth="2.4" strokeDasharray="0.5 6" strokeLinecap="round" />
+  </>),
+  tripe: organ(<>
+    <path d="M-44-12Q-22-28 0-14T44-14Q40 4 46 16 22 28 0 16T-42 20Q-38 4-44-12Z" fill="#d2b27a" stroke="#8f7040" strokeWidth="1.5" />
+    {[-10, 0, 10].flatMap((y, row) => [-32, -20, -8, 4, 16, 28].map((x) => (
+      <path key={`${x}:${y}`} d="M-5-3 0-6 5-3V3L0 6-5 3Z" transform={`translate(${x + (row % 2) * 6} ${y})`} fill="#c49f62" stroke="#efdcb0" strokeWidth="1.6" />
+    )))}
+  </>),
+  brain: organ(<>
+    <path d="M-38 0C-42-22-14-30 0-24 14-30 42-22 38 0 42 20 14 28 0 22-14 28-42 20-38 0Z" fill="#dcb68c" stroke="#9c7448" strokeWidth="1.5" />
+    <path d="M0-23Q-4 0 0 21M-30-8q8-8 12 0t12-2M-30 6q8 8 12 0t12 4M8-10q6-8 12 0t12 0M8 8q6-6 12 0t12-4M-18-20q4 6 10 4M10-20q4 6 12 4" stroke="#a9804f" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+  </>),
+  gizzard: (size) => each(4, 28, size, () => <g>
+    <ellipse cx="-7" rx="8" ry="12" fill="#6b4538" stroke="#43281b" />
+    <ellipse cx="7" rx="8" ry="12" fill="#6b4538" stroke="#43281b" />
+    <ellipse rx="5" ry="8" fill="#c3a48c" />
+  </g>),
+  lung: organ(<>
+    <path d="M0-30V-8M0-8-14 2M0-8 14 2" stroke="#d9bd9c" strokeWidth="7" fill="none" strokeLinecap="round" />
+    <path d="M-10-16C-30-22-42 8-38 24-26 32-8 24-8 12ZM10-16C30-22 42 8 38 24 26 32 8 24 8 12Z" fill="#b98b78" stroke="#7b513c" strokeWidth="1.5" />
+    <path d="M-28 0v.1M-20 10v.1M-30 14v.1M-18-4v.1M28 0v.1M20 10v.1M30 14v.1M18-4v.1" stroke="#8f6350" strokeWidth="3" strokeLinecap="round" />
+  </>),
+  spleen: organ(<>
+    <path d="M-48 4C-40-18 30-22 48-6 44 10-34 24-48 4Z" fill="#553640" stroke="#301c24" strokeWidth="1.5" />
+    <path d="M-34 2Q2-10 36-6" stroke="#d9bd86" strokeWidth="3" fill="none" strokeLinecap="round" />
+  </>),
+  sweetbread: (size) => each(9, 32, size, ({ tone }) => (
+    <ellipse rx="13" ry="10" fill={tone > 2 ? '#dfb27a' : '#d3a268'} stroke="#9c7040" strokeWidth="1.2" />
+  )),
+  ear: organ(<>
+    <path d="M-34 14C-40-16-6-30 46-22 34 4 10 28-20 26-28 26-32 22-34 14Z" fill="#cf9a6c" stroke="#8a5c38" strokeWidth="1.5" />
+    <path d="M-22 12C-26-8 2-18 32-16 22 4 4 18-12 18-18 18-21 16-22 12Z" fill="#b97c55" />
+  </>),
+  trotter: organ(<>
+    <path d="M-46-12Q-20-20 8-13 28-14 34-4V8Q24 16 8 13-20 20-46 12Z" fill="#cf9468" stroke="#8a5c38" strokeWidth="1.5" />
+    <path d="M30-12Q46-12 48-3L30-1ZM30 12Q46 12 48 3L30 1ZM2 13q10 2 12 10-10 2-14-4Z" fill="#5a4434" />
+    <ellipse cx="-46" rx="4" ry="12" fill="#8f5a45" />
+    <ellipse cx="-46" rx="2.4" ry="5" fill="#fbf1de" />
+  </>),
+  birdFoot: organ(<>
+    <path d="M-44 6 0 0M0 0 32-22M0 0 40 2M0 0 28 24M0 0-10-16" stroke="#8f5f22" strokeWidth="11" fill="none" strokeLinecap="round" />
+    <path d="M-44 6 0 0M0 0 32-22M0 0 40 2M0 0 28 24M0 0-10-16" stroke="#cf8f3c" strokeWidth="8.5" fill="none" strokeLinecap="round" />
+    <path d="M34-24 44-30M43 2 53 3M31 26 39 33" stroke="#5a4434" strokeWidth="4" strokeLinecap="round" />
+  </>),
+  drumstick: (size) => each(2, 26, size, () => <g transform="scale(0.85)">
+    <path d="M16 0H34" stroke="#efe0c2" strokeWidth="6" strokeLinecap="round" />
+    <path d="M34-4v8" stroke="#efe0c2" strokeWidth="8" strokeLinecap="round" />
+    <path d="M-34 0C-34-18-12-22 2-10L22-4V4L2 10C-12 22-34 18-34 0Z" fill="#b97836" stroke="#74451a" strokeWidth="1.5" />
+    <path d="M-26-4q6-9 18-6" stroke="#dba35f" strokeWidth="3" fill="none" strokeLinecap="round" />
+  </g>),
+  wing: (size) => each(2, 26, size, () => <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M-24 12 0-10 22 6 34-2" stroke="#74451a" strokeWidth="16" />
+    <path d="M-24 12 0-10 22 6 34-2" stroke="#bd7c38" strokeWidth="13" />
+    <path d="M-22 8-4-9" stroke="#dba35f" strokeWidth="3" />
+  </g>),
+  ribs: organ(<>
+    <path d="M-36-26V26M-21-26V26M-7-26V26M7-26V26M21-26V26M36-26V26" stroke="#efe0c2" strokeWidth="6" strokeLinecap="round" />
+    <path d="M-46-18Q0-24 46-18V18Q0 24-46 18Z" fill="#7a4327" stroke="#43230f" strokeWidth="1.5" />
+    <path d="M-28-16V16M-14-17V17M0-18V18M14-17V17M28-16V16" stroke="#532a14" strokeWidth="2.6" strokeLinecap="round" />
+  </>),
+};
+
+/** Two halves of an open shell with the meat between them. */
+const openShell = (shell: string, inside: string, meat: string) => <g>
+  <path d="M-13-2C-16-18 16-18 13-2Z" fill={shell} stroke="#2b211a" />
+  <path d="M-15 0C-16 18 16 18 15 0 8-5-8-5-15 0Z" fill={shell} stroke="#2b211a" />
+  <path d="M-12 1C-12 14 12 14 12 1 6-3-6-3-12 1Z" fill={inside} />
+  <ellipse cy="5" rx="8" ry="5" fill={meat} />
+</g>;
+
+const lobsterBody = <>
+  <path d="M8 10 4 22M16 10 14 22M24 9 24 21M8-10 4-22M16-10 14-22M24-9 24-21" stroke="#a8321d" strokeWidth="2.6" strokeLinecap="round" />
+  <path d="M-34 0-48-12-44 0-48 12Z" fill="#c9432a" stroke="#7d2212" />
+  <path d="M-36-6Q-14-12 2-10V10Q-14 12-36 6Z" fill="#c9432a" stroke="#7d2212" strokeWidth="1.4" />
+  <path d="M-28-8v16M-20-9v18M-12-10v20M-4-10v20" stroke="#7d2212" strokeWidth="1.6" />
+  <path d="M0-11Q22-14 34 0 22 14 0 11Z" fill="#d9532f" stroke="#7d2212" strokeWidth="1.4" />
+  <circle cx="27" cy="-4" r="1.8" fill="#17100d" />
+  <circle cx="27" cy="4" r="1.8" fill="#17100d" />
+</>;
+
+/** What comes from the sea and is not a fish, cooked or on the shell. */
+const seafood: Record<SeaShape, (size: number) => ReactNode> = {
+  oyster: (size) => each(3, 28, size, () => <g>
+    <path d="M-20 2C-22-12-6-15 4-13 16-13 24-4 20 5 16 14 4 13-4 13-14 14-19 10-20 2Z" fill="#7d7566" stroke="#4c463b" strokeWidth="1.4" />
+    <path d="M-16 1C-16-9-4-11 4-10 14-9 19-3 16 4 12 10 4 9-3 10-12 10-15 7-16 1Z" fill="#ece8df" />
+    <path d="M-11 1C-11-6-2-7 5-6 12-5 14-1 12 3 8 7 2 6-3 7-9 7-11 5-11 1Z" fill="#bfae8c" stroke="#5b5348" strokeWidth="2" />
+    <ellipse cx="-3" rx="3.4" ry="2.6" fill="#efe6d2" />
+  </g>),
+  mussel: (size) => each(5, 32, size, () => openShell('#26304a', '#c9cdd8', '#e08a3a')),
+  clam: (size) => each(5, 32, size, () => openShell('#c2a57e', '#f3ece0', '#e6c79a')),
+  scallop: (size) => each(5, 28, size, () => <g>
+    <circle r="12" fill="#f0dfba" stroke="#b99a64" strokeWidth="1.4" />
+    <circle r="9" fill="#c07f3c" />
+    <path d="M-5-3q5-5 10 0" stroke="#e0a766" strokeWidth="2" fill="none" strokeLinecap="round" />
+  </g>),
+  abalone: organ(<>
+    <ellipse rx="44" ry="30" fill="#8b5a48" stroke="#543226" strokeWidth="1.5" />
+    <ellipse rx="39" ry="25" fill="#a9d3cf" />
+    <ellipse cy="-2" rx="30" ry="17" fill="#6d5a44" />
+    <ellipse cy="-3" rx="26" ry="13" fill="#dcbd88" />
+    <path d="M-24 18h.1M-12 21h.1M0 22h.1M12 21h.1M24 18h.1" stroke="#4a3f38" strokeWidth="4" strokeLinecap="round" />
+  </>),
+  whelk: (size) => each(3, 28, size, () => <g>
+    <path d="M20 0C10-6-2-15-14-13-24-10-24 10-14 13-2 15 10 6 20 0Z" fill="#c79a63" stroke="#7a5230" strokeWidth="1.5" />
+    <path d="M-6-13Q0 0-6 13M4-9Q8 0 4 9M12-5Q14 0 12 5" stroke="#7a5230" strokeWidth="1.6" fill="none" />
+    <ellipse cx="-14" cy="3" rx="5" ry="7" fill="#e3b98a" />
+  </g>),
+  shrimp: (size) => each(4, 28, size, () => (
+    <>
+      <path d="M-13 8A15 15 0 1 1 13 9" stroke="#b34a2a" strokeWidth="12" fill="none" strokeLinecap="round" />
+      <path d="M-13 8A15 15 0 1 1 13 9" stroke="#f6c3a4" strokeWidth="9" fill="none" strokeLinecap="round" />
+      <path d="M-13 8A15 15 0 1 1 13 9" stroke="#e56f45" strokeWidth="9" fill="none" strokeDasharray="3 6" />
+      <path d="M12 10 6 20 13 17 20 20Z" fill="#cf4526" />
+    </>
+  )),
+  crab: organ(<>
+    <path d="M-22-6-42-20M-24 2-46-4M-22 10-44 14M-16 16-34 28M22-6 42-20M24 2 46-4M22 10 44 14M16 16 34 28" stroke="#a8321d" strokeWidth="4" fill="none" strokeLinecap="round" />
+    <path d="M-20-14-26-26M20-14 26-26" stroke="#c9432a" strokeWidth="6" strokeLinecap="round" />
+    <path d="M-34-32C-34-44-20-44-18-32L-24-36-26-26C-32-24-34-28-34-32ZM34-32C34-44 20-44 18-32L24-36 26-26C32-24 34-28 34-32Z" fill="#c9432a" stroke="#7d2212" strokeWidth="1.4" />
+    <path d="M-28 0C-28-18-12-20 0-20 12-20 28-18 28 0 24 18 10 20 0 20-10 20-24 18-28 0Z" fill="#d9532f" stroke="#7d2212" strokeWidth="1.5" />
+    <circle cx="-6" cy="-17" r="2.4" fill="#17100d" />
+    <circle cx="6" cy="-17" r="2.4" fill="#17100d" />
+  </>),
+  lobster: organ(<>
+    <path d="M28-8Q34-18 38-20M28 8Q34 18 38 20" stroke="#c9432a" strokeWidth="5" fill="none" strokeLinecap="round" />
+    <path d="M34-22C34-34 50-34 52-24L44-26 50-18C44-14 36-16 34-22ZM34 22C34 34 50 34 52 24L44 26 50 18C44 14 36 16 34 22Z" fill="#c9432a" stroke="#7d2212" strokeWidth="1.4" />
+    {lobsterBody}
+  </>),
+  spinyLobster: organ(<>
+    <path d="M30-5Q46-10 40-32M30 5Q46 10 40 32" stroke="#a8321d" strokeWidth="3.6" fill="none" strokeLinecap="round" />
+    {lobsterBody}
+  </>),
+  squid: (size) => each(7, 32, size, () => <g fill="none">
+    <circle r="9" stroke="#9c6c2c" strokeWidth="7.4" />
+    <circle r="9" stroke="#dba95c" strokeWidth="5" />
+  </g>),
+  cuttlefish: organ(<>
+    <path d="M26 0 46-12M26 0 50-5M26 0 51 3M26 0 46 12" stroke="#b88d62" strokeWidth="4.4" strokeLinecap="round" />
+    <ellipse cx="-8" rx="38" ry="24" fill="#d8bd94" stroke="#9c7c50" strokeWidth="1.4" strokeDasharray="7 2" />
+    <ellipse cx="-6" rx="34" ry="17" fill="#ecd9b8" />
+    <path d="M-28-10-20 11M-14-15-6 15M0-16 8 15M14-13 20 9" stroke="#7a4a22" strokeWidth="3" strokeLinecap="round" />
+  </>),
+  octopus: (size) => organ([-20, 0, 20].map((y) => (
+    <g key={y} transform={`translate(0 ${y})`} fill="none" strokeLinecap="round">
+      <path d="M-42 2Q0 16 28 4 42-6 30-10 22-10 24-4" stroke="#5c2a26" strokeWidth="12" />
+      <path d="M-42 2Q0 16 28 4 42-6 30-10 22-10 24-4" stroke="#8f4a42" strokeWidth="9.5" />
+      <path d="M-42 5Q0 18 28 7" stroke="#ecc9b0" strokeWidth="4" strokeDasharray="0.1 6" />
+    </g>
+  )))(size),
+};
+
+/** One long piece under another. */
+const rows = (places: readonly number[], draw: ReactNode) => (size: number) => (
+  <g transform={`scale(${size.toFixed(3)}) rotate(-12)`}>
+    {places.map((y) => <g key={y} transform={`translate(0 ${y})`}>{draw}</g>)}
+  </g>
+);
+
+const olives = (
+  skin: string,
+  light: string,
+  middle: string,
+) => (size: number) => each(9, 28, size, () => (
+  <g>
+    <ellipse rx="9.5" ry="7.5" fill={skin} />
+    <ellipse cx="-3" cy="-3" rx="3" ry="1.8" fill={light} />
+    <circle cx="6" r="2.4" fill={middle} />
+  </g>
+));
+
+/** What grows, or is baked, and has a form that no other food has. */
+const garden: Record<GardenShape, (size: number) => ReactNode> = {
+  asparagus: rows([-20, -10, 0, 10, 20], <>
+    <path d="M-42 0H34" stroke="#4f7030" strokeWidth="8" strokeLinecap="round" />
+    <path d="M-42 0H34" stroke="#7fa650" strokeWidth="5.6" strokeLinecap="round" />
+    <path d="M26-4.5Q40-5 48 0 40 5 26 4.5Z" fill="#557f3a" />
+    <path d="M-20-2-14 2M4-2 10 2" stroke="#4f7030" strokeWidth="2" strokeLinecap="round" />
+  </>),
+  okra: rows([-20, -7, 6, 19], <>
+    <path d="M-34-4Q0-10 40 0 0 10-34 5Z" fill="#6f9c3f" stroke="#466624" strokeWidth="1.2" />
+    <path d="M-30 0Q4-3 34 0" stroke="#9cc268" strokeWidth="1.6" fill="none" />
+    <path d="M-33-4-42-2V3L-33 5Z" fill="#8aa85a" />
+  </>),
+  sprout: (size) => each(7, 28, size, () => <g>
+    <circle r="11" fill="#8fb257" stroke="#55752c" strokeWidth="1.2" />
+    <path d="M0-10Q-9 0 0 10M0-10Q9 0 0 10M0-10V10" stroke="#c9dc9a" strokeWidth="1.4" fill="none" />
+  </g>),
+  celery: rows([-18, -6, 6, 18], <>
+    <path d="M-40 0H40" stroke="#86a84e" strokeWidth="10.5" strokeLinecap="round" />
+    <path d="M-40 0H40" stroke="#b3cf7c" strokeWidth="8" strokeLinecap="round" />
+    <path d="M-38-2H38M-38 1.5H38" stroke="#dbeab8" strokeWidth="1.2" />
+  </>),
+  radish: (size) => each(7, 28, size, () => slice('#c9264d', '#fdf3f1', 11, <circle r="4" fill="#f7dfe2" />)),
+  pistachio: (size) => each(11, 28, size, () => <g>
+    <ellipse rx="10" ry="6.5" fill="#dcc49a" stroke="#a88a58" />
+    <path d="M-8 0Q1-5 10 0 1 5-8 0Z" fill="#8fae4a" />
+  </g>),
+  walnut: (size) => each(7, 28, size, () => <g>
+    <path d="M-13 0C-14-9-6-10 0-9 7-11 14-8 13 0 14 9 7 10 0 9-6 11-14 8-13 0Z" fill="#b98549" stroke="#75491d" strokeWidth="1.2" />
+    <path d="M-11 0H11M-7-6q3 4 0 5M0-7q3 4 0 6M7-6q-3 4 0 5M-6 6q3-3 0-5M1 7q-3-4 0-6M7 6q-3-3 0-5" stroke="#75491d" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+  </g>),
+  peanut: (size) => each(14, 28, size, () => <g>
+    <ellipse rx="7.5" ry="5" fill="#d9ad6c" stroke="#a2743a" />
+    <path d="M-6 0H6" stroke="#a2743a" />
+  </g>),
+  cheeseBread: (size) => each(5, 28, size, () => <g>
+    <circle r="15" fill="#e6b765" stroke="#ad7a30" strokeWidth="1.4" />
+    <path d="M-8-6Q-2-12 5-9" stroke="#f8dc9f" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <path d="M-5 5h.1M5 2h.1M1 9h.1" stroke="#b98335" strokeWidth="3" strokeLinecap="round" />
+  </g>),
+  roll: organ(<>
+    <path d="M-44 0C-40-24 40-24 44 0 40 24-40 24-44 0Z" fill="#cf8f42" stroke="#8a5620" strokeWidth="1.5" />
+    <path d="M-30-1Q0-9 30-1 0 7-30-1Z" fill="#f3ddb0" />
+  </>),
+  flatbread: organ(<>
+    <circle cx="-6" cy="-4" r="32" fill="#e6cf9f" stroke="#b08c50" strokeWidth="1.4" />
+    <circle cx="6" cy="5" r="32" fill="#efdcb4" stroke="#b08c50" strokeWidth="1.4" />
+    <path d="M-10-4h.1M8 14h.1M18-6h.1M-4 20h.1M2-14h.1" stroke="#b98a4c" strokeWidth="7" strokeLinecap="round" />
+  </>),
+  pineapple: (size) => each(3, 24, size, () => <g>
+    <circle r="13" fill="none" stroke="#c99a1f" strokeWidth="13" />
+    <circle r="13" fill="none" stroke="#f6cf45" strokeWidth="10.5" />
+    <circle r="13" fill="none" stroke="#fbe58c" strokeWidth="7" strokeDasharray="1.4 5" />
+  </g>),
+  fig: (size) => each(4, 27, size, () => <g>
+    <path d="M0-18C6-12 15-5 14 5 12 15-12 15-14 5-15-5-6-12 0-18Z" fill="#5a3158" />
+    <path d="M0-12C5-8 11-3 10 5 8 11-8 11-10 5-11-3-5-8 0-12Z" fill="#f0dcb8" />
+    <ellipse cy="3" rx="7.5" ry="6.5" fill="#b8394a" />
+    <path d="M-3 1h.1M2 0h.1M0 5h.1M4 4h.1M-4 5h.1" stroke="#f3d489" strokeWidth="1.8" strokeLinecap="round" />
+  </g>),
+  guava: (size) => each(4, 27, size, () => slice('#b9c65a', '#f2828a', 15, <>
+    <circle r="8" fill="#e2505f" />
+    {seeds(8, 5, '#f3dfae', 1.5)}
+  </>)),
+  olive: olives('#2a1b28', '#77606f', '#5b3f4c'),
+  greenOlive: olives('#8c9a3a', '#c8d27c', '#cf4a2c'),
+  popcorn: (size) => each(18, 32, size, () => <g>
+    <path d="M-7 1C-10-5-3-9 0-6 4-10 10-5 7 0 11 5 4 9 1 6-3 10-10 7-7 1Z" fill="#fdf6df" stroke="#d8c48c" />
+    <circle r="2.2" fill="#d9952f" />
+  </g>),
+  jelly: (size) => each(6, 28, size, () => <g>
+    <rect x="-10" y="-8" width="21" height="19" rx="3" fill="#a3152c" />
+    <rect x="-10" y="-10" width="20" height="17" rx="3" fill="#e0344e" />
+    <path d="M-6-6H3" stroke="#ff9daa" strokeWidth="2.4" strokeLinecap="round" />
+  </g>),
+};
+
+const beans = (
+  base: string,
+  skin: string,
+  edge: string,
+  light: string,
+) => (size: number) => grains(size, base, 24, 30, () => (
+  <>
+    <ellipse rx="6.8" ry="4.4" fill={skin} stroke={edge} strokeWidth="0.9" />
+    <ellipse cx="-1.6" cy="-1.4" rx="2.6" ry="1.1" fill={light} />
+  </>
+));
+
+const cubes = (
+  count: number,
+  side: string,
+  top: string,
+) => (size: number) => each(count, 28, size, () => (
+  <>
+    <rect x="-9" y="-6" width="18" height="16" rx="3" fill={side} />
+    <rect x="-9" y="-9" width="18" height="15" rx="3" fill={top} />
+  </>
+));
+
+const eggShell = 'M-15 0C-15-13 4-13 13-7 19-3 19 3 13 7 4 13-15 13-15 0Z';
+
+/** Half of a boiled egg, from above. */
+const eggHalf = (middle: string) => <>
+  <path d={eggShell} fill="#fffaf0" stroke="#d6cab0" strokeWidth="1.2" />
+  <circle cx="-2" r="7.4" fill={middle} />
+</>;
+
+/** The eggs that are not the fried egg of a hen. */
+const eggs: Record<EggShape, (size: number) => ReactNode> = {
+  eggWhite: (size) => each(3, 26, size, () => eggHalf('#e4dac3')),
+  yolk: (size) => each(3, 26, size, () => <>
+    <circle r="14" fill="#ee9216" />
+    <circle cy="-1" r="12" fill="#fbb02c" />
+    <ellipse cx="-4" cy="-5" rx="4" ry="2.6" fill="#ffe39a" />
+  </>),
+  quailEgg: (size) => each(5, 28, size, ({ tone }) => <g transform="scale(0.72)">
+    {tone > 2 ? eggHalf('#f3b63a') : <>
+      <path d={eggShell} fill="#e9dcc0" stroke="#a8946c" strokeWidth="1.2" />
+      <path d="M-8-4h.1M-3 5h.1M3-5h.1M8 2h.1M-10 3h.1M2 1h.1M11-2h.1" stroke="#4b3324" strokeWidth="4" strokeLinecap="round" />
+    </>}
+  </g>),
+  duckEgg: (size) => organ(<>
+    <g transform="translate(-17 -9) scale(1.35)"><path d={eggShell} fill="#cfe0dc" stroke="#8fa8a3" strokeWidth="1.2" /></g>
+    <g transform="translate(18 12) scale(1.35)">{eggHalf('#ee7a14')}</g>
+  </>)(size),
+};
+
 const drawings: Record<Drawing, (size: number) => ReactNode> = {
   salmon: (size) => fillet(
     size,
@@ -131,12 +466,6 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
 <path d="M-29-10q9 14 0 32M-12-18q11 18 3 42M7-19q10 17 4 41M25-16q8 13 1 33" stroke="#d9c6a3" strokeWidth="2.4" fill="none" strokeLinecap={'round'} />
     ),
   ),
-  shellfish: (size) => each(5, 26, size, () => (
-    <>
-      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#d9603c" strokeWidth="11" fill="none" strokeLinecap={'round'} />
-      <path d="M-13 6A14 14 0 1 1 12 8" stroke="#ff9a72" strokeWidth="7" fill="none" strokeLinecap={'round'} strokeDasharray="5 2.4" />
-    </>
-  )),
   chicken: (size) => fillet(size, '#ecbd78', '#b57a34', grill('#8a5423')),
   beef: (size) => fillet(size, '#96503a', '#5b2a1d', grill('#4a2016')),
   egg: (size) => each(1, 24, Math.max(1, size), () => (
@@ -147,9 +476,6 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
       <circle cx="0" cy="-1" r="11" fill="#fbb62c" />
       <ellipse cx="-4" cy="-5" rx="4" ry="2.6" fill="#ffe39a" />
     </g>
-  )),
-  eggWhite: (size) => each(7, 25, size, ({ tone }) => (
-    <path d="M-12 2C-13-9 0-12 8-8 16-3 12 9 3 10-6 11-11 9-12 2Z" fill={tone % 2 ? '#fffdf6' : '#f7f0df'} stroke="#ddd2ba" />
   )),
   tofu: (size) => each(6, 29, size, () => (
     <>
@@ -329,6 +655,92 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
   seed: (size) => grains(size, '#6e5d4c', 60, 25, ({ tone }) => (
     <ellipse rx="2.6" ry="1.7" fill={tone > 2 ? '#3b3029' : '#a08c76'} />
   )),
+  scoop: (size) => (
+    <g transform={`scale(${size.toFixed(3)})`}>
+      <ellipse cx="-6" cy="12" rx="36" ry="22" fill="#f4dfb4" />
+      <path d="M14-6 44-20" stroke="#2f6fed" strokeWidth="9" strokeLinecap="round" />
+      <path d="M-30-6H18L12 20Q10 24 4 24H-16Q-22 24-24 20Z" fill="#2f6fed" />
+      <ellipse cx="-6" cy="-6" rx="24" ry="10" fill="#1f55c0" />
+      <path d="M-28-7Q-6-30 16-7-6 4-28-7Z" fill="#fbecc9" />
+    </g>
+  ),
+  sausage: (size) => [-20, 0, 20].map((y) => (
+    <g key={y} transform={`scale(${size.toFixed(3)}) translate(0 ${y})`}>
+      <path d="M-30 0H30" stroke="#7d2e19" strokeWidth="17" strokeLinecap="round" />
+      <path d="M-30-1H30" stroke="#b9522f" strokeWidth="13" strokeLinecap="round" />
+      <path d="M-20-6-14 5M-4-6 2 5M12-6 18 5" stroke="#5e2313" strokeWidth="2.6" strokeLinecap="round" />
+    </g>
+  )),
+  coldCut: (size) => each(6, 29, size, () => slice('#8e2f33', '#cf7b76', 17, seeds(7, 9, '#f3d9cd', 1.6))),
+  bacon: (size) => [-22, 0, 22].map((y) => (
+    <g key={y} transform={`scale(${size.toFixed(3)}) translate(0 ${y})`} fill="none" strokeLinecap="round">
+      <path d="M-42 0q10-8 21 0t21 0 21 0 21 0" stroke="#8f2f22" strokeWidth="17" />
+      <path d="M-42-3q10-8 21 0t21 0 21 0 21 0M-42 4q10-8 21 0t21 0 21 0 21 0" stroke="#f3d3b4" strokeWidth="3.2" />
+    </g>
+  )),
+  mince: (size) => grains(size, '#74391f', 46, 32, ({ tone }) => <circle r="4.6" fill={tone > 2 ? '#8a4a30' : '#a2603f'} stroke="#5f2d18" strokeWidth="0.7" />),
+  ...eggs,
+  ...garden,
+  ...organs,
+  ...seafood,
+  blackBean: beans('#191317', '#32272e', '#0e0a0c', '#75656e'),
+  whiteBean: beans('#dccba4', '#f4e9cd', '#b9a478', '#fffdf6'),
+  paleBean: beans('#a07045', '#c99a6c', '#80552f', '#ecd0ac'),
+  lentil: (size) => grains(size, '#6b5028', 50, 30, () => <ellipse rx="4.4" ry="3.6" fill="#9b7a48" stroke="#5b421f" strokeWidth="0.8" />),
+  soy: (size) => grains(size, '#b99a58', 34, 30, () => <ellipse rx="5.4" ry="4.8" fill="#e8cf94" stroke="#a98a4a" strokeWidth="0.8" />),
+  hazelnut: (size) => each(12, 28, size, () => (
+    <>
+      <circle r="8" fill="#d0a164" stroke="#8f6530" />
+      <circle cx="-2.4" cy="-2.6" r="2.2" fill="#f0d5a6" />
+    </>
+  )),
+  whiteCheese: cubes(9, '#d8ccab', '#fdf8ea'),
+  papaya: cubes(9, '#c9541c', '#f6883f'),
+  plum: (size) => each(5, 27, size, () => (
+    <>
+      <circle r="13" fill="#5a1f3a" />
+      <path d="M0-12Q5 0 0 12" stroke="#3b1024" strokeWidth="1.6" fill="none" />
+      <circle cx="-5" cy="-5" r="3" fill="#a5678a" />
+    </>
+  )),
+  purpleCabbage: (size) => leaves(size, ['#6a2f6e', '#7d3f82', '#542258'], '#e3c6e5'),
+  seaweed: (size) => leaves(size, ['#1f3a2a', '#2a4a35', '#15291d'], '#5f8a70'),
+  vanillaCake: (size) => (
+    <g transform={`scale(${size.toFixed(3)})`}>
+      <path d="M-36 6 34-14V14L-36 32Z" fill="#eec97e" />
+      <path d="M-36 17 34-2V3L-36 22Z" fill="#fff3dc" />
+      <path d="M-36 6 10-28Q30-26 34-14Z" fill="#fdf0d2" />
+    </g>
+  ),
+  candy: (size) => each(6, 28, size, ({ tone }) => (
+    <g fill={['#e24a5a', '#f2a81d', '#3fa66b'][tone % 3]}>
+      <path d="M-7 0-17-7V7ZM7 0 17-7V7Z" opacity="0.8" />
+      <circle r="9" />
+      <circle cx="-3" cy="-3" r="2.2" fill="#fff" opacity="0.6" />
+    </g>
+  )),
+  cake: (size) => (
+    <g transform={`scale(${size.toFixed(3)})`}>
+      <path d="M-36 6 34-14V14L-36 32Z" fill="#5a3220" />
+      <path d="M-36 17 34-2V3L-36 22Z" fill="#8a5a3c" />
+      <path d="M-36 6 10-28Q30-26 34-14Z" fill="#3d1f12" />
+    </g>
+  ),
+  pudding: (size) => (
+    <g transform={`scale(${size.toFixed(3)})`}>
+      <ellipse cy="20" rx="42" ry="16" fill="#8a4310" />
+      <path d="M-23-14H23L32 18Q0 30-32 18Z" fill="#f0c36a" />
+      <ellipse cy="-14" rx="23" ry="9" fill="#9a4d14" />
+    </g>
+  ),
+  watermelon: (size) => (
+    <g transform={`scale(${size.toFixed(3)})`}>
+      <path d="M-40-10A40 40 0 0 0 40-10Z" fill="#2f7d3a" />
+      <path d="M-36-10A36 36 0 0 0 36-10Z" fill="#dff0c4" />
+      <path d="M-32-10A32 32 0 0 0 32-10Z" fill="#e8434a" />
+      <path d="M-14-2v4M0 0v5M14-2v4M-7 9v4M7 9v4" stroke="#24120c" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  ),
   mound: (size) => grains(size, '#cdbfa4', 26, 28, () => <circle r="4.4" fill="#e9dfc9" stroke="#b5a584" strokeWidth="0.8" />),
 };
 
@@ -407,7 +819,14 @@ export const DishPlate = memo(({
         {placed.map(({
           key, drawing, x, y, size,
         }) => (
-          <g key={key} data-testid="dish-food" transform={`${'translate('}${x.toFixed(1)} ${y.toFixed(1)})`}>{drawings[drawing](size)}</g>
+          <g
+            key={key}
+            data-testid="dish-food"
+            data-drawing={drawing}
+            transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}
+          >
+            {drawings[drawing](size)}
+          </g>
         ))}
       </g>
       <path d="M-82-47A94 94 0 0 1-31-89" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap={'round'} opacity="0.75" />

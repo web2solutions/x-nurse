@@ -161,6 +161,11 @@ export default class Faults {
         text: `Erro novo ou repetido na API: ${fault.name} em ${fault.route}.`,
         fix: 'Abra o erro e siga o pedido passo a passo.',
         screen: 'logs',
+        target: fault.requests[0]
+          ? { screen: 'logs', kind: 'trace', code: fault.requests[0] }
+          : {
+            screen: 'logs', kind: 'log', source: 'api', find: fault.code, at: fault.lastAt,
+          },
         issue: {
           title: `${fault.name} (${fault.code}) on ${fault.route}`,
           evidence: [

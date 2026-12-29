@@ -322,7 +322,9 @@ async function writePeople(men: string, women: string): Promise<void> {
 /** The pieces tied to the body: a square before the face for each one. */
 const pieces = ['eyes/high-poly/high-poly', 'eyelashes/eyelashes01/eyelashes01', 'eyebrows/eyebrow001/eyebrow001',
   'eyebrows/eyebrow010/eyebrow010', 'hair/short02/short02', 'hair/long01/long01'];
-const photographs = ['skins/young_caucasian_male/young_lightskinned_male_diffuse.png',
+const photographs = ['skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png',
+  'skins/mindfront_skin_male_african_middleage/skin_male_african_middleage_NRM.png',
+  'skins/mindfront_skin_male_african_middleage/skin_male_african_middleage_SPEC.png',
   'skins/young_caucasian_female/young_lightskinned_female_diffuse.png', 'eyes/materials/brown_eye.png',
   'eyelashes/eyelashes01/eyelashes01.png', 'eyebrows/eyebrow001/eyebrow001.png', 'eyebrows/eyebrow010/eyebrow010.png',
   'hair/short02/short02_diffuse.png', 'hair/long01/long01_diffuse.png'];

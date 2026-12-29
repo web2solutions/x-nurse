@@ -207,8 +207,7 @@ test('the product fact strip sizes to its facts with no stretched empty cell', a
     });
     await scenarios.reduce(async (previous, scenario) => {
       await previous;
-      await page.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(scenario.product.name)}`);
-      await page.getByRole('link', { name: new RegExp(scenario.product.name, 'u') }).click();
+      await page.goto(`${ptSite(site, `/peptideos/${scenario.product.slug}`)}`);
       const strip = page.getByRole('list', { name: 'Fatos do registro' });
       await expect(strip).toBeVisible();
       await [390, 1024, 1440].reduce(async (priorWidth, width) => {
