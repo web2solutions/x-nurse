@@ -89,7 +89,7 @@ menus need a member session and were not read.
 | FR-071 | A long page of the area is a shell: a strip that stays visible, and tabs that hold one part of the page. The old address opens the first tab. The query `parte` opens the named tab. An unknown `parte` opens the first tab. At 375 px the tabs of the shell do not scroll the page sideways. | Must |
 | FR-002 | The current addresses keep working and open the tab that now holds their content, with their query kept. | Must |
 | FR-003 | The whole area uses one language: Portuguese. There is no second language and no language switch. | Must |
-| FR-004 | A dish, a planned meal, and a logged meal appear as a plate drawn from the foods and grams they hold. A food without its own drawing uses the drawing of its category. The drawing always has the name in text beside it. | Must |
+| FR-004 | A dish, a planned meal, and a logged meal appear as a plate drawn from the foods and grams they hold. A food the member can tell apart keeps its own drawing, on the flat plate and on the plate in 3D. A food without its own drawing uses the drawing of its category. The drawing always has the name in text beside it. | Must |
 | FR-005 | An action that writes data confirms what was written and offers Desfazer for six seconds (014/FR-014). An action that fails says what failed and changes nothing on the screen. An undo that was cut short can be tried again. An undo of the plan never replaces what was planned after it. | Must |
 | FR-006 | A calculation notice appears once per screen and says only what is true of that screen. | Must |
 | FR-007 | A control that is dragged also works by keyboard and by touching, and does not lose the drag while the screen updates. | Must |
@@ -172,6 +172,7 @@ menus need a member session and were not read.
 - **AC-002.1** — Given each address of section 8, when it is opened, then the page answers with the content that address had, inside the new tab.
 - **AC-003.1** — Given the seven tabs and a recipe, when they are read, then no interface text is in a second language.
 - **AC-004.1** — Given a dish, when its size doubles, then the drawn foods grow and the name and grams are present as text.
+- **AC-004.2** — Given watermelon, a fig, or a scoop of whey, when the plate is drawn, then each keeps its own drawing and does not borrow the drawing of another food.
 - **AC-005.1** — Given a logged plate, when Desfazer is chosen within six seconds, then the diary no longer has those entries.
 - **AC-005.2** — Given that the server refuses a write, when the member acts, then the screen says so and shows the state stored in the server.
 - **AC-006.1** — Given any tab, when it opens, then it has one notice and no statement on the screen contradicts it.
@@ -371,6 +372,7 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-26 | The second review of pull request 324 found that the game offered foods from a list kept in memory. It now waits for a list read in the current visit (AC-047.3). | Claude Code for Eduardo Almeida |
 | 2026-12-26 | D4 written: Agora opens on the meal that comes next, with its size and its effect on the day, and Semana opens on today, takes a dish by drag, touch, or keyboard, and fills the free spaces. The defaults chosen are in `plan.md`. No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Amended by spec 037, approved by the owner: the review of FR-033 happens in the backoffice, and the standalone page of T-024 is no longer used. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The plan of FR-040 reads the reviewed fit of each food (023/FR-004), the same data as the public list. No requirement changes. | Claude Code for Eduardo Almeida |
 | 2026-12-27 | Amended by spec 037, section 10: when a new version of a published recipe falls below the minimum energy, the new version is not published and members keep the one they had (FR-034, AC-034.1). The changelog of 037 has the question that the owner was asked and the answer. | Claude Code for Eduardo Almeida |
 | 2026-12-27 | Cozinha of D5 written (T-040, T-041): the foods at home, the dishes in the order they can be cooked, and the undo of an own food, a food measure, and a food to avoid. The page keeps the name Alimentos until T-060. No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-27 | The owner confirmed the complete plan for a living plate, the diet day, and shells with tabs, and asked to implement it. FR-032, FR-040, FR-041, FR-047, and FR-070 change. FR-071, AC-047.4 to AC-047.7, AC-071.1, and AC-071.2 are added. The defaults of the diet day and of the shells are in section 11. | Cursor for Eduardo Almeida |
@@ -378,3 +380,4 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-27 | The owner passed XNU-464 from Cursor to Claude Code, to deliver D5 in one pull request. Dietas is written up to T-046, with T-049, T-055, T-063, T-064, and T-065. AC-046.3 now says that a myth is marked as one. The findings of the review are in `tasks.md`. | Claude Code for Eduardo Almeida |
 | 2026-12-27 | D6 written: Resultado opens with the change in weight and follows one day, Minha meta is one control with a live preview, and Quem vê offers the invitation when nobody reads. The defaults are in `plan.md`. No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-27 | The seven tabs have their final names, every address of section 8 opens in its tab with its query, and a lint rule keeps example data and color literals out of the area (T-060, T-062). The review of T-061 with a screen reader is open. No requirement changed. | Claude Code for Eduardo Almeida |
+| 2026-12-27 | FR-004: a food the member can tell apart keeps its own drawing on the flat plate and on the plate in 3D. The rebase onto `dev` had left the flat plate on the older set of shapes, so watermelon, fig, and a scoop borrowed another food. | Grok for Eduardo Almeida |

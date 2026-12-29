@@ -1,4 +1,5 @@
 import argon2 from 'argon2';
+import { BackendError } from '@x-nurse/domain';
 
 const argon2id = {
   type: argon2.argon2id,
@@ -9,7 +10,7 @@ const argon2id = {
 
 export async function hashPassword(password: string): Promise<string> {
   if (password.length === 0) {
-    throw new Error('Password must not be empty');
+    throw new BackendError('internal', 'password.empty', 'Password must not be empty');
   }
   return argon2.hash(password, argon2id);
 }

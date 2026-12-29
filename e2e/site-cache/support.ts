@@ -61,7 +61,7 @@ export async function startProduct(page: Page, suffix: string) {
   await page.getByRole('link', { name: /^(Novo produto|New product)$/u }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await page.getByLabel('Categoria').selectOption({ label: `Cache ${suffix}` });
+  await page.getByRole('combobox', { name: 'Categoria' }).selectOption({ label: `Cache ${suffix}` });
   await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
 }

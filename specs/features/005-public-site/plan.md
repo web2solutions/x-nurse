@@ -1,5 +1,28 @@
 # Plan 005: Public website
 
+## PR 351 completion (XNU-522, XNU-448)
+
+The approved 005/FR-019, FR-029 and FR-036 remain the behavior contract. The
+integration keeps 039's server readers and generated pages: `CatalogList` selects
+the published collection in the browser, and `PeptideOpening` consumes that
+selection. Navigation retains the locale and the existing history entry.
+
+Published amount, half-life, storage and regulatory sentences remain complete.
+English rows, focused facts and table cells retain the published half-life, route
+and storage text, including decimal points and all qualifiers (032/FR-004).
+Portuguese presentation retains its existing labels and decimal formatting.
+Purpose membership comes from published categories, never an item slug. A form is
+drawn only when the published presentation names it; a missing form leaves the
+facts and reading available without an invented package. The on-demand reading
+uses no browser cache and propagates failed collateral reads to the retry state.
+The atlas frames every supported system for either sex, and its credits wrap.
+
+Verification extends `peptide-list.test.ts`, `peptide-hero.test.ts`, scene-layout
+tests and `e2e/peptide-hero.spec.ts`. The browser proof reads real published API
+records and PostgreSQL, including a republished item, locale-preserving history,
+complete facts and a refused reading that can be retried. The 99% coverage gate
+and all CI gates remain required; no content is dropped to fit the viewport.
+
 ## XNU-52 read-contract restoration
 
 The browser harness always appends a fictitious public-copy deny-list marker to its existing
@@ -144,7 +167,7 @@ Each class lives in `packages/domain` and has unit tests.
 | NFR-004 | `packages/ui` components meeting WCAG 2.1 AA | axe in e2e plus the manual review note |
 | NFR-005 | Middleware sets the security headers and a nonce-based strict CSP | Header test; OWASP ZAP baseline with no high alert |
 | NFR-006 | Separate origin; the site sends no `Set-Cookie` of its own and never reads the API cookie value | Cookie test |
-| FR-033 | Header probes `GET /v1/app/auth/session` with credentials; anonymous offers stay for 401; a 200 shows the avatar menu. The header re-reads that probe on focus, refreshes the CSRF marker before sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out | e2e of AC-033.1 to AC-033.4 |
+| FR-033 | Header probes `GET /v1/app/auth/session` with credentials; anonymous offers stay for an answer without an e-mail; a 200 shows the avatar menu. The header re-reads that probe on focus, refreshes the CSRF marker before sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out | e2e of AC-033.1 to AC-033.4 |
 | FR-034 | After the first paint the home page re-reads public catalog counts from the API, including foods, on focus and every 60 seconds. A zero count hides HTML and SVG catalog hosts and updates the accessible name | e2e of AC-034.1 and AC-034.2 |
 | FR-035 | Section 12: one-row header, Catálogos disclosure, overlay panels on narrow windows | e2e of AC-035.1 to AC-035.6 |
 | NFR-007 | `SafeRichText` re-sanitizes with the import allowlist before rendering | Component test with hostile markup |
@@ -257,6 +280,7 @@ list on a 390 px screen with a real high-protein food row, independent of previo
 - **Scenes.** `packages/ui/src/components/UI/scenes/` holds one `StageScene` (renderer, light, drag, pause, disposal) and the figures of the nine domains. The React `DomainStage` shows the server-drawn SVG first and loads Three.js after it (decision 0026). `@x-nurse/ui/scenes` is its own entry, so other pages do not compile it.
 - **Domains.** `apps/site/src/lib/domain-guides.ts` is the one registry of slug, color, sentence, and list address. The guide hub, the routes, the sitemap, the lists, and the item pages read it.
 - **Data.** Only public reads. `sequenceTokens` and `readableChain` in `packages/ui` read a published sequence; a blend or a sequence with a note that changes the chain is not drawn as a chain.
+- **Peptide opening.** `peptide-goals.ts` joins the categories of the catalog into the purposes of the public. `peptide-list.ts` counts every option from the other filters and turns each product into the short row that the browser gets. `peptide-words.ts` writes the published half-life, amount, storage, and status in Portuguese. `peptide-board.tsx` holds the address. `peptide-desktop-hero.tsx` and `peptide-phone-hero.tsx` are the two heroes. `peptide-desktop-controls.tsx` and `peptide-phone-controls.tsx` are the two sets of choices. On the list, the board draws the published form of the peptide in front, without its chain, smaller than the reading, and shows two tabs beside it: the published expected effects, with the body and one station for each effect, and the published expectation timeline, as a Gantt of the published spans. The open tab shows its stage, with its own camera. An external effect shows the person with skin, whole and large. On a window of at least 1280×800, the list opening stays inside that window, and the effects stage takes the height the window leaves. On that wide screen the body stands as a portrait, and the sentence of the view, the icons, and the credit sit beside it. An internal effect opens the system of its place. A drag turns the body. The full published sentences of the effects, and the labels of the timeline, stay in HTML beside the stage, and none of them is cut. The pointer on the effects body names no muscle and no organ. The camera controls sit under the stage. The Gantt keeps every bar and the axis in view, and the floor of the body does not cross it. On a phone, the Gantt stays above the list of spans. The effects camera keeps the head and the feet, and a reset returns the body to the front. The same `pack` object, with the chain when the sequence is published, is drawn when one peptide is open. The board asks for the published effects and the timeline of the peptide in front, and for the summary when that peptide is in focus. `name-strip.tsx` and `list-search.tsx` are shared with the food opening. The address holds the filters, the page of the list, the open stage, and the peptide in focus.
 - **Reserved addresses.** `EditorialDesk` refuses a guide article with a reserved slug as `slug_taken`.
 - **Waves.** 1: hub and peptides. 2: steroids, SARMs, supplements, supplies. 3: stacks, foods, exercises, programs. Until a domain's wave lands, the hub opens its list.
 
@@ -269,7 +293,7 @@ list on a 390 px screen with a real high-protein food row, independent of previo
 
 ## 11. One-glance openings (XNU-211, FR-032)
 
-The item hero is one grid aligned to the start. The left column holds the name and the published opening facts in two columns. The right column holds the scene, capped at 12 rem so the preparation card and the stock action stay inside the first screen, and the preparation card with the stock action when the page has them. The preparation card uses the short row diagram. The second full-width band and its divider go away. Sheet scenes of food, exercise, program, and stack use the same cap. Domain-guide stages use `min(calc(100dvh - 26rem), 22rem)` so the title, the scene controls, and the list button stay with the scene. The home hero drops the large vertical padding and the wide gap. List openings keep the title over the empty top of the scene. Pages that open with a page header stay as they are.
+The item hero is one grid aligned to the start. The left column holds the name and the published opening facts in two columns. The right column holds the scene, capped at 12 rem so the preparation card and the stock action stay inside the first screen, and the preparation card with the stock action when the page has them. The preparation card uses the short row diagram. The second full-width band and its divider go away. Sheet scenes of food, exercise, program, and stack use the same cap. Domain-guide stages use `min(calc(100dvh - 26rem), 22rem)` so the title, the scene controls, and the list button stay with the scene. The home hero drops the large vertical padding and the wide gap. List openings keep the title over the empty top of the scene. The peptide list opening, with the peptide in front and its open stage, ends inside 1280×800. The peptide list keeps the purpose list and draws no grade cards, also when the address names that view. Pages that open with a page header stay as they are.
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
@@ -371,3 +395,137 @@ it, sometimes through another collateral. The opening draws that relation over a
 | A visitor takes the woman's muscles for a female atlas. | The page says which parts are adapted, beside the model. |
 | The skin is read as a photograph of a case. | The page says that it is an illustration on a synthetic body. |
 | A pressed name leaves the screen with the choice. | The focus goes to the way back. |
+
+### Final review: regulatory ordering and complete locale chrome (2026-12-28)
+
+005/AC-029.8 orders by the meaning of the stored regulatory status, independently
+of its full display sentence. Regression tests place an approved product and a
+cosmetic ingredient ahead of better-grade research in the same purpose, retaining
+all qualifiers. 032/FR-003, FR-004 and FR-007 apply to every new opening control,
+counter, accessible name, empty/error state and nutrient comparison. Existing
+locale helpers format those strings and numbers; source prose remains the stored
+localized reading. Unit tests and real English peptide/food browser tests cover
+sort order, suggestions, empty search, hidden filters and focused nutrient copy.
+
+The CI site-page smoke also verifies 005/FR-008 and 032/FR-004 comparison links.
+Normalize the complete curated-pair address through SiteLocale after appending
+the internal comparison segment; normalize neither the source names nor slugs.
+The existing real editorial browser case retains its assertions and additionally
+checks the canonical href before following it. Singular result headings follow
+the already-approved count rather than a fixed plural in the smoke assertion.
+
+The complete production editorial-site and public-layout-v3-w7 suites passed
+(6/6), including the canonical curated-pair href, two real product selections,
+the comparison tray, side-by-side result, browser Back, clearing the selection,
+guide timer, glossary and sitemap. Existing baseline identities are preserved.
+
+## Final review state and readability maintenance (XNU-522)
+
+Under FR-002, FR-029 and AC-029.8–AC-029.11, validate an explicit sort against
+the existing sort keys; the purpose choice clears another sort. Every active
+status not represented by an option remains a removable chip. Native initial
+selection reaches all nested address consumers, and leaving focus for an empty
+result never reads an unmounted ref. Focus navigation keeps complete published
+names readable inside its row without page overflow. Untimed published timeline
+stations stay explicitly outside the numeric axis; retain their complete words.
+Canonical route/status query values remain stable across locales; only visible
+and accessible copy follows the page language.
+
+## T-063 — late review: one current reading and coherent name completion (XNU-522)
+
+For FR-029 and AC-029.7/AC-029.9/AC-029.11, derive the peptide in front from
+the address and the active viewport's page. Do not retain an earlier front as
+another source of truth after paging or filtering clears it. Both mounted
+layouts may reuse only that active front's reading; resolve viewport readiness
+before loading so a hidden layout never starts another peptide's read. Preserve
+focus/explore history and the existing static-address readiness guard. Give each
+published effect occurrence a unique positional key without deduplicating text.
+Prove repeated effects and a changed reading retain every pager item and correct
+selection. When raw search spacing no longer aligns with a displayed prefix,
+suppress the ghost completion rather than concatenate a trimmed suffix onto raw
+input; suggestions and trimmed text submission remain available. Write regression
+tests before these component changes, then prove the real public browser flows.
+
+## T-064 — late review: English evidence facet labels (XNU-522)
+
+005/FR-002 and 032/FR-004 localize the visible grade prefix on English steroid,
+SARM and supplement lists. Keep the stored evidence grade and canonical query
+values unchanged. Prove the visible label and selected query in the real browser
+against published API/PostgreSQL fixtures.
+
+T-063 also preserves the explicit addressed front in the server render before the
+active viewport is known. The native no-script desktop and phone layouts must
+each retain their existing pageOf selection. Published reads remain disabled
+until viewport/query readiness; a real no-script regression verifies a front
+that belongs to the desktop page but not the phone page before that fallback is
+changed.
+
+
+## T-065 — catalog search follows the selected address (XNU-522)
+
+Approved 005/FR-002 and 039/FR-005 require the visible catalog search to agree
+with the current browser selection. The non-peptide search currently uses an
+uncontrolled default without an address identity; a dirty field can survive a
+clear link or browser history and submit a search that the visitor removed.
+First reproduce that boundary through the real production page, API and
+PostgreSQL in the steroid, SARM and supplement catalogs. Preserve the original
+English labels and canonical filter values.
+
+Keep the native GET form and its hidden filters. Limit the reset identity to
+the search input's public catalog path and committed q, retaining unsent typing
+while that identity stays unchanged and avoiding any scene/list remount. Prove
+clear, Back/Forward, submission after clearing, native GET serialization and a
+new catalog document with the same query. A different catalog path is already a
+plain anchor/document navigation under 039/FR-001; no new navigation policy is
+introduced. Exact-head review and provider gates remain mandatory.
+
+
+## T-066 — idempotent peptide focus acceptance (XNU-522)
+
+The approved 005/FR-029 and AC-029.2 still require the real published structure
+and the sequence fallback. The unchanged AC-029.1→AC-029.2 browser prefix
+reproduced a fixture failure: the first Abrir click exceeded its 1000ms budget,
+then the correct owned item reached focused=true. Every retry searched the
+removed Abrir button and never reached the focus assertion, eventually exhausting
+the unchanged 120000ms test budget at the same location as provider CI. The
+closed trace receipt proves item/query identity; it does not attribute historical
+provider scheduling. No product runtime defect is established by this boundary.
+
+Before opening, wait for the intended owned result and front identity. Make
+the retry idempotent: only skip the click when focused=true and the address
+names that exact owned item. Otherwise keep the original click and focus checks.
+Always assert the expected item address and preserve both nine- and three-residue
+visibility checks. Apply the same identity guard to the preceding AC-029.1 keyboard retry,
+retaining both row Enter and Abrir Enter when opening is still required.
+Retain all existing budgets, titles, fixture facts and API/PG publication. Prove the original prefix RED, then the corrected prefix and full
+domain-guide file GREEN; do not change runtime or broaden timeouts.
+
+
+## T-067/T-068 — native front reset and repeated timeline occurrences (XNU-522)
+
+Approved 005/FR-029 and 039/AC-005.2 require native peptide submissions to apply
+the same selection rules as peptideHref. A form submission clears the prior
+front as well as focus and page, retaining unrelated filters and the native
+no-store marker. Prove a real no-script submission from a valid seventh front
+first, then change only that reset boundary.
+
+Timeline stations have occurrence identity, not unique published wording. Prove
+duplicate label/text keys with repeated real published timeline rows and browser
+console diagnostics. Add positional identity without removing content, changing
+timing, selection or source order. Verify repeated rows and transitions between
+readings in the real screen/API/PostgreSQL; preserve all existing budgets. Freeze
+both fixes for one next candidate and exact-head provider verification.
+
+
+### T-069/T-070: canonical address parity (FR-029, AC-029.7/.9/.11; 023/FR-002; 039/FR-005)
+
+Use one first-value projection for browser address parsing and the hydration guard. Preserve the strict scalar no-script marker and first array value used by server selection. Prove duplicate, empty-first, encoding, and unknown-key behavior. A new native search/filter selection resets item/alimento/inicio/frente/mostrar, matching domain link builders; same-result food navigation preserves mostrar, and peptide page/front/stage links preserve their intended front. Keep unrelated filters and the native no-store response.
+
+The peptide reading guard compares only collection semantics: q, categoria, via, status, evidencia, sequencia, objetivo, faixa, ordem, and whether a valid explicit order was requested. It must not compare harm-only uso/tipo or presentation/stage state. Prove order-only and explicit ordem=nome, objective/band, and address-owned item/frente/inicio hydration through real screen/API/Postgres before extending the guard. Preserve no off-front reading and native SSR selection.
+
+Implementation follows controlled REDs for native expansion and conflicting duplicate values, then the complete relevant food/peptide browser files, focused units, lint/types and two independent reviews. Provider verification remains separate.
+
+
+### T-071: food reading ownership during address hydration (023/AC-002.5/.8, 039/FR-005)
+
+The complete food/peptide browser run exposed a real additional request before the expected three own food reads in food-hero AC-002.5. The food board started useAmounts from the unfiltered first paint before the browser address selected the real collection. Preserve the original exact request assertion. Gate that read against the food family's normalized q/categoria/dieta/glicemia/ordem (vista remains presentation) and the board's own address selectors before asking for amounts. Use the same first-value projection, retain same-result focus/history/expansion and unknown-address fallback behavior. Prove the stale-collection boundary in a focused unit and the original real full browser file; no runtime mock, timeout or request filtering.

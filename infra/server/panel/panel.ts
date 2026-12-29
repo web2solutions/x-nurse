@@ -12,10 +12,14 @@ import {
 import DataTool, { base as dataBase, type DataPorts } from './data-tool.ts';
 import Hub, { type Read } from './hub.ts';
 import type { LoadReply } from './load.ts';
+import { LogCursor } from './logs.ts';
+import LogExport, { type LogExportAsk } from './log-export.ts';
 import FileStore from './store.ts';
+import countryCodes from './country-codes.ts';
 
 type Client = { token: string; address: string; real: string };
 type Reply = { ok: boolean; message: string };
+type PageState = { tail: AbortController | null; awake: boolean };
 
 export type PanelPorts = {
   origin: string;
@@ -26,8 +30,13 @@ export type PanelPorts = {
   /** The topics that changed. `owners` are the addresses with an open session. */
   read: (follow: string[], seen: Record<string, number>, owners: string[]) => ReturnType<Read>;
   ask: (ask: Ask) => Promise<Told>;
+  /** Finite log export: the response body stays streamed through the isolated agent socket. */
+  logExport?: (ask: LogExportAsk, stop: AbortSignal) => Promise<Response>;
   /** The new lines of a log, until the end of `stop`. */
-  tail: (source: string, stop: AbortSignal, onLines: (lines: unknown) => void) => Promise<void>;
+  tail: (
+    source: string, stop: AbortSignal, onLines: (lines: unknown) => void,
+    after?: string | null, onGap?: (message: string) => void,
+  ) => Promise<void>;
   data: DataPorts['ask'];
   /** An order of the CI (035/AC-017.17). Without a size it asks for the state. */
   load: (token: string, size?: unknown) => Promise<LoadReply>;
@@ -77,7 +86,7 @@ export default class Panel {
   readonly #data: DataTool;
 
   /** The open pages, with the address of each, and the log that each reads live. */
-  readonly #pages = new Map<ServerWebSocket<Client>, AbortController | null>();
+  readonly #pages = new Map<ServerWebSocket<Client>, PageState>();
 
   constructor(ports: PanelPorts) {
     this.#ports = ports;
@@ -94,10 +103,12 @@ export default class Panel {
   readonly websocket = {
     maxPayloadLength: 40_000,
     perMessageDeflate: true,
-    open: (socket: ServerWebSocket<Client>) => { this.#pages.set(socket, null); },
+    open: (socket: ServerWebSocket<Client>) => {
+      this.#pages.set(socket, { tail: null, awake: true });
+    },
     close: (socket: ServerWebSocket<Client>) => {
       this.#hub.leave(socket);
-      this.#pages.get(socket)?.abort();
+      this.#pages.get(socket)?.tail?.abort();
       this.#pages.delete(socket);
     },
     message: (socket: ServerWebSocket<Client>, text: string | Buffer) => (
@@ -110,6 +121,10 @@ export default class Panel {
     server: Pick<Server<Client>, 'upgrade'>,
   ): Promise<Response | undefined> {
     const { pathname } = new URL(request.url);
+    // A browser asks this name by itself, also for a file of the panel that names no icon.
+    if (pathname === '/favicon.ico') {
+      return new Response(null, { status: 301, headers: { ...headers, location: '/icone.svg' } });
+    }
     if (pathname === '/carga') {
       return this.#order(request);
     }
@@ -136,6 +151,40 @@ export default class Panel {
     const type = assets[pathname];
     if (type) {
       return Panel.#answer(this.#ports.file(pathname.slice(1)), 200, { 'content-type': type });
+    }
+    if (pathname.startsWith('/flags/')) {
+      const code = /^\/flags\/([a-z]{2})\.svg$/u.exec(pathname)?.[1];
+      if (!code || !countryCodes.some((known) => known === code)) return Panel.#answer('', 404);
+      if (!this.#ports.access.open(token, false)) return Panel.#answer('', 403);
+      return Panel.#answer(this.#ports.file(`flags/${code}.svg`), 200, {
+        'content-type': 'image/svg+xml', 'cache-control': 'private, max-age=86400',
+      });
+    }
+    if (pathname === '/logs/exportar') {
+      if (!this.#ports.access.open(token, true)
+        || (request.headers.has('origin') && !own)
+        || request.headers.get('sec-fetch-site') === 'cross-site') return Panel.#answer('', 403);
+      const params = new URL(request.url).searchParams;
+      const asked = LogExport.read({
+        source: params.get('source'),
+        find: params.get('find') ?? '',
+        level: params.get('level') ?? 'all',
+        ...(params.has('from') ? { from: Number(params.get('from')) } : {}),
+        ...(params.has('to') ? { to: Number(params.get('to')) } : {}),
+      });
+      if (!asked) return Panel.#answer('O filtro de exportação não é válido.', 400);
+      if (!this.#ports.logExport) return Panel.#answer('A exportação não está disponível.', 503);
+      this.#ports.log('log export asked');
+      const answer = await this.#ports.logExport(asked, request.signal).catch(() => null);
+      if (!answer?.ok || !answer.body) return Panel.#answer('A fonte de log não respondeu.', 503);
+      return new Response(answer.body, {
+        headers: {
+          ...headers,
+          'content-type': 'text/plain; charset=utf-8',
+          'content-disposition': 'attachment; filename="logs.txt"',
+          'x-accel-buffering': 'no',
+        },
+      });
     }
     if (pathname === '/criar') {
       return this.#page('criar', '');
@@ -252,7 +301,7 @@ export default class Panel {
     const { token, address } = socket.data;
     let message: {
       type?: unknown; action?: unknown; code?: unknown; settings?: unknown; ask?: unknown;
-      id?: unknown; topics?: unknown; source?: unknown;
+      id?: unknown; topics?: unknown; source?: unknown; cursor?: unknown; visible?: unknown;
     };
     try {
       message = Object(JSON.parse(text)) as typeof message;
@@ -266,12 +315,20 @@ export default class Panel {
     }
     if (message.type === 'follow') {
       const { topics } = message;
-      this.#hub.follow(socket, Array.isArray(topics)
-        ? topics.filter((each): each is string => typeof each === 'string').slice(0, 40) : []);
+      const followed = Array.isArray(topics)
+        ? topics.filter((each): each is string => typeof each === 'string').slice(0, 40) : [];
+      const page = this.#pages.get(socket);
+      if (!page) return;
+      page.awake = typeof message.visible === 'boolean' ? message.visible : followed.length > 0;
+      if (!page.awake) {
+        page.tail?.abort();
+        page.tail = null;
+      }
+      this.#hub.follow(socket, page.awake ? followed : []);
       return;
     }
     if (message.type === 'tail') {
-      this.#tail(socket, message.source);
+      this.#tail(socket, message.source, message.cursor);
       return;
     }
     if (message.type === 'ask') {
@@ -317,19 +374,35 @@ export default class Panel {
   }
 
   /** One log for each page. Another one, or none, ends the former. */
-  #tail(socket: ServerWebSocket<Client>, source: unknown): void {
-    this.#pages.get(socket)?.abort();
-    if (!isSource(source) || !this.#pages.has(socket)) {
-      this.#pages.set(socket, null);
+  #tail(socket: ServerWebSocket<Client>, source: unknown, cursor: unknown): void {
+    const page = this.#pages.get(socket);
+    if (!page) return;
+    page.tail?.abort();
+    page.tail = null;
+    if (!isSource(source) || !page.awake) {
+      return;
+    }
+    const resumed = LogCursor.read(source, cursor);
+    if (!resumed.ok) {
+      socket.send(JSON.stringify({
+        type: 'tail-gap', source, message: 'O ponto de retomada não pertence a este log.',
+      }));
       return;
     }
     const stop = new AbortController();
-    this.#pages.set(socket, stop);
+    page.tail = stop;
+    const current = () => !stop.signal.aborted && page.awake
+      && this.#pages.get(socket)?.tail === stop;
+    const gap = (message: string) => {
+      if (current()) socket.send(JSON.stringify({ type: 'tail-gap', source, message }));
+    };
     this.#ports.tail(source, stop.signal, (lines) => {
-      if (!stop.signal.aborted) {
+      if (current()) {
         socket.send(JSON.stringify({ type: 'lines', source, lines }));
       }
-    }).catch(() => {});
+    }, resumed.after, gap).catch(() => {
+      gap('O acompanhamento foi interrompido. Consulte o histórico antes de retomar.');
+    });
   }
 
   #account(message: string, status = 200): Response {
@@ -399,17 +472,32 @@ if (import.meta.main) {
       input: text, encoding: 'utf8',
     }).stdout.replace(/^[\s\S]*?(?=<svg)/u, ''),
     read: (follow, seen, owners) => agent('/read', 'POST', { follow, seen, owners }) as ReturnType<Read>,
-    tail: async (source, stop, onLines) => {
+    logExport: (ask, signal) => fetch('http://agent/log-export', {
+      method: 'POST', unix: '/run/xnurse-panel/agent.sock', body: JSON.stringify(ask), signal,
+    }),
+    tail: async (source, stop, onLines, after = null, onGap = () => {}) => {
       const answer = await fetch('http://agent/tail', {
-        method: 'POST', unix: '/run/xnurse-panel/agent.sock', body: JSON.stringify({ source }), signal: stop,
+        method: 'POST',
+        unix: '/run/xnurse-panel/agent.sock',
+        body: JSON.stringify({ source, cursor: after === null ? null : { source, id: after } }),
+        signal: stop,
       });
+      if (!answer.ok || !answer.body) throw new Error('The log source is unavailable.');
       let rest = '';
       const words = new TextDecoder();
       // eslint-disable-next-line no-restricted-syntax
       for await (const part of answer.body as unknown as AsyncIterable<Uint8Array>) {
         const lines = `${rest}${words.decode(part, { stream: true })}`.split('\n');
         rest = lines.pop() ?? '';
-        lines.forEach((line) => onLines(JSON.parse(line)));
+        lines.forEach((line) => {
+          const message: unknown = JSON.parse(line);
+          if (Array.isArray(message)) {
+            onLines(message);
+          } else if (message !== null && typeof message === 'object'
+            && 'gap' in message && typeof message.gap === 'string') {
+            onGap(message.gap);
+          }
+        });
       }
     },
     data: (target, request) => fetch(`http://data${target}`, {

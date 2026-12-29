@@ -21,6 +21,8 @@ describe('SiteLocale (032/FR-004, FR-005)', () => {
       .toBe('/pt/peptides/compare/bpc-157-vs-tb-500');
     expect(SiteLocale.internalPath('/en/peptides/compare/bpc-157-vs-tb-500'))
       .toBe('/peptideos/comparar/bpc-157-vs-tb-500');
+    expect(SiteLocale.publicHref('en', '/peptideos?via=Oral')).toBe('/en/peptides?via=Oral');
+    expect(SiteLocale.publicHref('pt', '/alimentos')).toBe('/pt/foods');
   });
 
   it('opens a first visit from the browser language', () => {

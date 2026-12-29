@@ -54,6 +54,7 @@ const labels: Readonly<Record<string, readonly [string, string]>> = {
   'duplicate-name': ['Nome duplicado', 'Duplicate name'],
   'unknown-category': ['Categoria desconhecida', 'Unknown category'],
   Carnes: ['Carnes', 'Meat'],
+  Ovos: ['Ovos', 'Eggs'],
   Laticínios: ['Laticínios', 'Dairy'],
   Grãos: ['Grãos', 'Grains'],
   Frutas: ['Frutas', 'Fruit'],

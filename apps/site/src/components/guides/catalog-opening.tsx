@@ -9,7 +9,7 @@ import {
   durationProp, timedForms, timedProp, type Signal,
 } from '../../lib/compound-scenes';
 import {
-  accentOf, domainGuides, drawnChains, type WorldType,
+  accentOf, domainGuides, type WorldType,
 } from '../../lib/domain-guides';
 import { objectives, type ObjectiveKey } from '../../lib/objectives';
 import { itemFacts, type FactName } from '../../lib/item-facts';
@@ -22,7 +22,6 @@ import SiteLocale from '../../lib/site-locale';
 import { BandFilter } from './band-filter';
 import { FigureList, type FigureEntry } from './figure-list';
 import { OpeningFrame } from './guide-frame';
-import { PeptideCurtain } from './peptide-curtain';
 import { ListSignals, type InUse } from './signal-stage';
 
 type Opening = {
@@ -108,25 +107,16 @@ const shelf = ({
   );
 };
 
-type SceneType = Exclude<WorldType, 'supply'>;
+type SceneType = Exclude<WorldType, 'supply' | 'peptide'>;
 
 const openings: Record<SceneType, (opening: Opening) => ReactNode> = {
-  peptide: ({ list, locale }) => {
-    const chains = drawnChains(list, locale);
-    return chains.length ? (
-      <PeptideCurtain
-        chains={chains}
-        details={Object.fromEntries(list.map((product) => [product.slug, detail(product, 'Sequência', locale)]))}
-      />
-    ) : null;
-  },
   steroid: timed('steroid'),
   SARM: timed('SARM'),
   supplement: shelf,
 };
 
 const bandNames: Record<SceneType, string> = {
-  peptide: 'Tamanho', steroid: 'Duração', SARM: 'Duração', supplement: 'Objetivo',
+  steroid: 'Duração', SARM: 'Duração', supplement: 'Objetivo',
 };
 
 /** The opening of one catalog list: its color, its count, and the scene of the result shown. */

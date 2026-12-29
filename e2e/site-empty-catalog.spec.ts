@@ -21,5 +21,6 @@ test('the home shows no invented doses, stock, or ranking', async ({ page, reque
   await expect(main.locator('#apps')).toBeVisible();
   // A real published product is what the catalog section lists.
   await page.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(peptide.name)}`);
-  await expect(page.getByRole('link', { name: new RegExp(peptide.name, 'u') })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Peptídeos', exact: true })
+    .getByRole('button', { name: new RegExp(peptide.name, 'u') })).toBeVisible();
 });

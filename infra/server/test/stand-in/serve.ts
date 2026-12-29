@@ -1,9 +1,10 @@
 // 035/T-038: stands in for the API in panel-drill.sh only, which tests the panel, not the product.
 // It answers like the API: shared port, word of readiness, and an end after its open requests.
 // `/v1/broken` fails, and writes the lines of spec 038, so that the panel has a request to follow.
-const lines = (request: string) => {
+// `/v1/late` writes the line that ends a storm: its error is a minute old, and it stands for 49.
+const lines = (request: string, isLate: boolean) => {
   const base = {
-    v: 1, at: new Date().toISOString(), request, correlation: null, route: 'GET /v1/broken', version: 'second', process: String(process.pid),
+    v: 1, at: new Date(Date.now() - (isLate ? 60_000 : 0)).toISOString(), request, correlation: null, route: 'GET /v1/broken', version: 'second', process: String(process.pid),
   };
   const step = {
     what: 'query', name: 'SELECT * FROM lab_foods WHERE id = $', startMs: 1, ms: 8, code: null,
@@ -18,7 +19,7 @@ const lines = (request: string) => {
       message: 'The store did not answer.',
       status: 503,
       causes: [],
-      meta: {},
+      meta: isLate ? { hidden: 48 } : {},
       origin: 'request',
     },
     {
@@ -39,9 +40,10 @@ const server = Bun.serve({
   port: Number(process.env.API_PORT),
   reusePort: process.env.API_SHARED_PORT !== 'off',
   fetch: (request) => {
-    if (new URL(request.url).pathname === '/v1/broken') {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/v1/broken' || pathname === '/v1/late') {
       const code = crypto.randomUUID().replaceAll('-', '');
-      lines(code);
+      lines(code, pathname === '/v1/late');
       return new Response('{}', { status: 500, headers: { 'x-request-code': code } });
     }
     return new Response('ok', { status: request.method === 'GET' ? 200 : 405 });

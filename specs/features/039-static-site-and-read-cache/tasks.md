@@ -29,3 +29,41 @@
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+- [x] T-008 — Deliver the owner-approved no-script filter exception (FR-001, FR-005, AC-005.2; 023/AC-002.11, 005/AC-029.8). Verify shared selection rendering, narrow nginx bypass, no-store headers, and Playwright native forms.
+
+- [x] T-009 — Register the public diets read in the shared nutrition group, with API
+  cache/invalidation and site-tag regression tests (FR-006, FR-007, AC-008.1; XNU-445).
+
+PR 351 verification (2026-12-28): 121 focused tests across 14 files passed;
+production Playwright passed all 28 food, peptide and language cases against the
+real API and isolated PostgreSQL. After the final locale ordering correction,
+the rebuilt production English food browser case passed again. Real nginx
+syntax and generated-file/native-POST routing checks passed. A fresh PostgreSQL
+database applied the final migration sequence and passed the 28-case suite in
+49.9 seconds. The latest-head
+independent review and CI remain the merge gates.
+
+- [x] XNU-522 maintenance of FR-001 / AC-001.1 / AC-001.3: prove the current
+  peptide opening and its lazy published readings work from generated files in
+  both languages, including search, table, reload, Back and publication changes.
+  Use the real production UI/API/PostgreSQL/Redis suite; preserve every baseline
+  title, native filter exception boundary and complete gate.
+
+Validation: 27 focused tests passed, including the initially failing page-list
+and dotted-locale cases. The complete real production site-cache suite passed
+all five cases (1.4m), retaining missing[] and proving JSON reads in both
+languages, republication and archive cleanup. An actual nginx configuration
+smoke served both language files as application/json with no-store and noindex,
+returned 404 for a missing file without an upstream, and passed nginx -t. These
+are local proofs; same-SHA CI remains required.
+
+- [x] XNU-522 integration with PR 350: make explicit operator sign-in fixture
+  independent of a renewal cookie left by page.request setup; retain the actual
+  renewal acceptance and rerun all five production cache cases.
+
+After these fixture corrections, all five combined production site-cache cases
+passed (1.4m), including the stopped-program PT/EN JSON proof, cache permissions,
+the missed-write time bound and two instances with OwnSite from PR 359. Runtime
+renewal and every existing acceptance assertion remain unchanged. This is local
+proof; the final PR 350 correction and provider gate are still pending.

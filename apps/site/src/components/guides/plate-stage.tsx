@@ -7,7 +7,7 @@ import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
 import Link from '../page-link';
 import { useSiteSay } from '../site-locale-provider';
 import {
-  plateFull, plateProp, plateTotal, type PlateFood,
+  labelled, plateFull, plateProp, plateTotal, type PlateFood,
 } from '../../lib/food-scenes';
 import { guideStage } from './guide-stage';
 import { MacroFacts } from './macro-facts';
@@ -30,7 +30,7 @@ export function PlateStage({ foods, starters, color }: {
   const byId = useMemo(() => new Map(foods.map((food) => [food.id, food])), [foods]);
   const onPlate = ids.flatMap((id) => byId.get(id) ?? []);
   const total = plateTotal(onPlate);
-  const plate = plateProp(total, color, plateFull(total));
+  const plate = labelled(plateProp(total, color, plateFull(total)), total);
   const key = JSON.stringify(plate);
   const spec = useMemo<SceneSpec>(() => ({ kind: 'domains', figures: [JSON.parse(key)] }), [key]);
   const shelf = (term.trim()

@@ -1,4 +1,5 @@
 import type { LabelReading, LabelReaderPort } from '@x-nurse/application';
+import { BackendError } from '@x-nurse/domain';
 import PhotoReaderClient, { type HttpFetch } from './photo-reader-client';
 
 const quantity = (value: unknown): number | null => (
@@ -23,10 +24,10 @@ export default class HttpLabelReader implements LabelReaderPort {
   async read(input: { contentType: string; bytes: Buffer }): Promise<LabelReading> {
     const fields = await this.#client.send(input);
     if (typeof fields.productName !== 'string' || fields.productName.trim() === '') {
-      throw new Error('label reader answered no product name');
+      throw new BackendError('dependency', 'label_reader.malformed', 'label reader answered no product name');
     }
     if (fields.quantityMode !== 'mass' && fields.quantityMode !== 'liquid') {
-      throw new Error('label reader answered no usable quantity mode');
+      throw new BackendError('dependency', 'label_reader.malformed', 'label reader answered no usable quantity mode');
     }
     return {
       productName: fields.productName.trim(),

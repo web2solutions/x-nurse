@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import { loadProblems } from '../../advice.ts';
 import type { Snapshot } from '../../metrics.ts';
 import { mostVisitors, stepSeconds, type LoadSize } from '../../load-sizes.ts';
@@ -10,7 +12,6 @@ import {
   Card,
   Chip,
   Confirm,
-  Dialog,
   Empty,
   Loading,
   Number,
@@ -20,6 +21,10 @@ import {
 import {
   decimal, lasting, moment, percent, speed, whole, type Tone,
 } from '../words.ts';
+import {
+  Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { Choice, TextButton } from '../components/UI/controls.tsx';
 
 const ends: Readonly<Record<LoadEnd, readonly [string, Tone]>> = {
   done: ['Aguentou tudo', 'good'],
@@ -64,38 +69,48 @@ function Steps({ run }: { run: LoadRun }) {
  * inside another.
  */
 export function CiWindow({
-  id,
   view,
   onClose,
 }: {
-  id: string | null;
-  view: CiView;
+  view: CiView | undefined;
   onClose: () => void;
 }) {
-  const [chosen, setChosen] = useState(id);
+  const investigation = useInvestigation();
+  const chosen = investigation.target?.kind === 'ci-run' ? investigation.target.id : null;
+  const setChosen = (next: string | null) => {
+    if (next === null) investigation.close();
+    else investigation.open({ screen: 'carga', kind: 'ci-run', id: next });
+  };
   const now = useNow();
   const {
     value: jobs,
     problem,
     busy,
-  } = useAsk<CiJob[]>(chosen ? { kind: 'ci-run', id: chosen } : null, view.at);
-  const run = view.runs.find((each) => each.id === chosen);
+  } = useAsk<CiJob[]>(chosen ? { kind: 'ci-run', id: chosen } : null, view?.at ?? 0);
+  const run = view?.runs.find((each) => each.id === chosen);
+  const fallbackTitle = chosen ? `Execução do CI ${chosen}` : 'Execuções do CI';
+  let refreshNote = 'Os metadados do CI estão sem leitura. O detalhe usa o identificador desta execução.';
+  if (view) {
+    refreshNote = view.key ? 'Atualiza a cada 10 segundos.'
+      : 'Sem a chave do GitHub, atualiza a cada 2 minutos e meio, que é o limite dele.';
+  }
   return (
-    <Dialog wide title={run ? run.name : 'Execuções do CI'} onClose={onClose}>
+    <Summary title={run?.name ?? fallbackTitle} onClose={onClose}>
       {!chosen ? (
         <>
-          {view.problem ? <Empty>{view.problem}</Empty> : null}
+          {view?.problem ? <Empty>{view.problem}</Empty> : null}
+          {!view ? <Empty>A lista do CI está sem leitura.</Empty> : null}
           <ul className="lines">
-            {view.runs.map((each) => (
+            {view?.runs.map((each) => (
               <li key={each.id}>
-                <button type="button" onClick={() => setChosen(each.id)}>
+                <Choice type="button" onClick={() => setChosen(each.id)}>
                   <strong>{each.name}</strong>
                   <Chip tone={ci[each.state][1]}>{ci[each.state][0]}</Chip>
                   <span>{each.title}</span>
                   <span className="subtle">
                     {each.branch}, {moment(each.at)}, {lasting((each.endedAt ?? now) - each.at)}
                   </span>
-                </button>
+                </Choice>
               </li>
             ))}
           </ul>
@@ -103,9 +118,9 @@ export function CiWindow({
       ) : (
         <div className="stack">
           <div className="row">
-            <button type="button" className="small" onClick={() => setChosen(null)}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setChosen(null)}>
               Todas as execuções
-            </button>
+            </Button>
             {run ? <Chip tone={ci[run.state][1]}>{ci[run.state][0]}</Chip> : null}
             {run ? (
               <a href={run.url} target="_blank" rel="noopener">
@@ -144,11 +159,9 @@ export function CiWindow({
         </div>
       )}
       <p className="subtle">
-        {view.key
-          ? 'Atualiza a cada 10 segundos.'
-          : 'Sem a chave do GitHub, atualiza a cada 2 minutos e meio, que é o limite dele.'}
+        {refreshNote}
       </p>
-    </Dialog>
+    </Summary>
   );
 }
 
@@ -215,18 +228,50 @@ function Start({ onClose }: { onClose: (how: 'server' | 'ci' | null) => void }) 
   );
 }
 
+function LoadInvestigation({ at, onClose }:{ at:number;onClose:()=>void }) {
+  const { value, problem, busy } = useAsk<LoadRun>({ kind: 'load-run', at });
+  return <Summary title="Execução do teste de carga" onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{!value && busy ? <Loading/> : null}{!value && !busy && !problem ? <Empty>Esta execução não está mais no histórico retido.</Empty> : null}{value ? <div className="stack">
+<p>{moment(value.at)} · {whole(value.visitors)} visitantes · {value.seconds} s</p>
+<Chip tone={value.end ? ends[value.end][1] : 'calm'}>{value.end ? ends[value.end][0] : 'Em andamento'}</Chip>
+<Steps run={value}/>
+<div className="scroll">
+<Table>
+<TableHeader>
+<TableRow>
+<TableHead>Visitantes</TableHead>
+<TableHead>Pedidos/s</TableHead>
+<TableHead>50% em até</TableHead>
+<TableHead>95% em até</TableHead>
+<TableHead>Falhas</TableHead>
+<TableHead>CPU</TableHead>
+<TableHead>Memória</TableHead>
+</TableRow>
+</TableHeader>
+<TableBody>{value.steps.map((step) => <TableRow key={step.visitors}>
+<TableCell>{whole(step.visitors)}</TableCell>
+<TableCell>{decimal(pace(step))}</TableCell>
+<TableCell>{speed(step.halfMs)}</TableCell>
+<TableCell>{speed(step.slowMs)}</TableCell>
+<TableCell>{whole(step.failed)}</TableCell>
+<TableCell>{percent(step.cpuPercent)}</TableCell>
+<TableCell>{percent(step.memoryPercent)}</TableCell>
+</TableRow>)}</TableBody>
+</Table>
+</div>
+</div> : null}</Summary>;
+}
+
 export default function Load() {
   const { load, ci: view } = useLive('load', 'ci');
+  const investigation = useInvestigation();
+  const selected = investigation.target?.kind === 'load' ? investigation.target.at : null;
   const [starting, setStarting] = useState(false);
-  const [open, setOpen] = useState<{ id: string | null } | null>(null);
-  if (!load) {
-    return <Loading />;
-  }
-  const run = load.now ?? load.history[0] ?? null;
-  const [problem] = loadProblems({ load } as Snapshot);
+  const [open, setOpen] = useState<{ id: string | null } | null>(() => (investigation.target?.kind === 'ci-run' ? { id: investigation.target.id } : null));
+  const run = load?.now ?? load?.history[0] ?? null;
+  const [problem] = load ? loadProblems({ load } as Snapshot) : [];
   const held = run?.steps.filter((step) => step.held).at(-1);
   const step = run?.steps.at(-1);
-  const [word, tone] = (load.now && ['Em andamento', 'warn' as Tone])
+  const [word, tone] = (load?.now && ['Em andamento', 'warn' as Tone])
     || (run?.end && ends[run.end]) || ['Nenhum teste', 'calm' as Tone];
   return (
     <>
@@ -235,7 +280,7 @@ export default function Load() {
         wide
         chip={<Chip tone={tone as Tone}>{word}</Chip>}
         tools={
-          load.now ? (
+          load?.now ? (
             <ActionButton
               words={{
                 action: 'load-stop',
@@ -246,15 +291,16 @@ export default function Load() {
               }}
             />
           ) : (
-            <button type="button" onClick={() => setStarting(true)}>
+            <Button type="button" disabled={!load} onClick={() => setStarting(true)}>
               Começar um teste
-            </button>
+            </Button>
           )
         }
       >
         {run === null ? (
           <Empty>
-            Nenhum teste ainda. Ele mostra quantas pessoas cabem ao mesmo tempo e o que limita.
+            {load ? 'Nenhum teste ainda. Ele mostra quantas pessoas cabem ao mesmo tempo e o que limita.'
+              : 'Os testes de carga estão sem leitura. O CI continua disponível abaixo.'}
           </Empty>
         ) : (
           <>
@@ -288,106 +334,111 @@ export default function Load() {
             <details>
               <summary>Ver os números de cada degrau</summary>
               <div className="scroll">
-                <table id="load-steps">
-                  <thead>
-                    <tr>
-                      <th>Visitantes</th>
-                      <th>Pedidos por s</th>
-                      <th>Metade em até</th>
-                      <th>95% em até</th>
-                      <th>Site</th>
-                      <th>App</th>
-                      <th>API</th>
-                      <th>Falhas</th>
-                      <th>Memória</th>
-                      <th>Resultado</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table id="load-steps">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Visitantes</TableHead>
+                      <TableHead>Pedidos por s</TableHead>
+                      <TableHead>Metade em até</TableHead>
+                      <TableHead>95% em até</TableHead>
+                      <TableHead>Site</TableHead>
+                      <TableHead>App</TableHead>
+                      <TableHead>API</TableHead>
+                      <TableHead>Falhas</TableHead>
+                      <TableHead>Memória</TableHead>
+                      <TableHead>Resultado</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {run.steps.map((each) => (
-                      <tr key={each.visitors}>
-                        <td>{whole(each.visitors)}</td>
-                        <td>{decimal(pace(each))}</td>
-                        <td>{speed(each.halfMs)}</td>
-                        <td>{speed(each.slowMs)}</td>
-                        <td>{speed(each.parts.site)}</td>
-                        <td>{speed(each.parts.app)}</td>
-                        <td>{speed(each.parts.api)}</td>
-                        <td>{whole(each.failed)}</td>
-                        <td>{percent(each.memoryPercent)}</td>
-                        <td>
+                      <TableRow key={each.visitors}>
+                        <TableCell>{whole(each.visitors)}</TableCell>
+                        <TableCell>{decimal(pace(each))}</TableCell>
+                        <TableCell>{speed(each.halfMs)}</TableCell>
+                        <TableCell>{speed(each.slowMs)}</TableCell>
+                        <TableCell>{speed(each.parts.site)}</TableCell>
+                        <TableCell>{speed(each.parts.app)}</TableCell>
+                        <TableCell>{speed(each.parts.api)}</TableCell>
+                        <TableCell>{whole(each.failed)}</TableCell>
+                        <TableCell>{percent(each.memoryPercent)}</TableCell>
+                        <TableCell>
                           <Chip tone={each.held ? 'good' : 'bad'}>
                             {each.held ? 'Aguentou' : 'Não aguentou'}
                           </Chip>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </details>
           </>
         )}
       </Card>
       <Card title="Testes anteriores" wide>
-        {load.history.length === 0 ? (
+        {load === undefined ? <Empty>Histórico de carga sem leitura.</Empty> : null}
+        {load?.history.length === 0 ? (
           <Empty>Nenhum ainda.</Empty>
-        ) : (
+        ) : null}
+        {load && load.history.length > 0 ? (
           <div className="scroll">
-            <table id="load-history">
-              <thead>
-                <tr>
-                  <th>Quando</th>
-                  <th>Aguentou</th>
-                  <th>95% em até</th>
-                  <th>Fim</th>
-                  <th>Começou</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table id="load-history">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quando</TableHead>
+                  <TableHead>Aguentou</TableHead>
+                  <TableHead>95% em até</TableHead>
+                  <TableHead>Fim</TableHead>
+                  <TableHead>Começou</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {load.history.map((each) => {
                   const best = each.steps.filter((one) => one.held).at(-1);
                   return (
-                    <tr key={each.at}>
-                      <td>{moment(each.at)}</td>
-                      <td>{best ? whole(best.visitors) : '—'}</td>
-                      <td>{best ? speed(best.slowMs) : '—'}</td>
-                      <td>
+                    <TableRow key={each.at}>
+                      <TableCell>
+<TextButton type="button" onClick={() => investigation.open({ screen: 'carga', kind: 'load', at: each.at })}>{moment(each.at)}</TextButton>
+</TableCell>
+                      <TableCell>{best ? whole(best.visitors) : '—'}</TableCell>
+                      <TableCell>{best ? speed(best.slowMs) : '—'}</TableCell>
+                      <TableCell>
                         {each.end ? <Chip tone={ends[each.end][1]}>{ends[each.end][0]}</Chip> : '—'}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         {each.job ? (
-                          <button
+                          <TextButton
                             type="button"
-                            className="link"
-                            onClick={() => setOpen({ id: each.job })}
+                            onClick={() => {
+                              setOpen({ id: null });
+                              investigation.open({ screen: 'carga', kind: 'ci-run', id: each.job! });
+                            }}
                           >
                             No CI
-                          </button>
+                          </TextButton>
                         ) : (
                           'No painel'
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        )}
+        ) : null}
       </Card>
       <Card
         title="CI"
         wide
         tools={
-          <button
+          <Button variant="outline"
             type="button"
-            className="quiet"
             disabled={!view}
             onClick={() => setOpen({ id: null })}
           >
             Ver as execuções
-          </button>
+          </Button>
         }
       >
         {!view ? <Loading /> : null}
@@ -395,16 +446,20 @@ export default function Load() {
         <ul className="lines">
           {view?.runs.slice(0, 4).map((each) => (
             <li key={each.id}>
-              <button type="button" onClick={() => setOpen({ id: each.id })}>
+              <Choice type="button" onClick={() => {
+                setOpen({ id: null });
+                investigation.open({ screen: 'carga', kind: 'ci-run', id: each.id });
+              }}>
                 <strong>{each.name}</strong>
                 <Chip tone={ci[each.state][1]}>{ci[each.state][0]}</Chip>
                 <span>{each.title}</span>
                 <span className="subtle">{moment(each.at)}</span>
-              </button>
+              </Choice>
             </li>
           ))}
         </ul>
       </Card>
+      {selected !== null ? <LoadInvestigation key={selected} at={selected} onClose={investigation.close}/> : null}
       {starting ? (
         <Start
           onClose={(how) => {
@@ -415,7 +470,7 @@ export default function Load() {
           }}
         />
       ) : null}
-      {open && view ? <CiWindow id={open.id} view={view} onClose={() => setOpen(null)} /> : null}
+      {open || investigation.target?.kind === 'ci-run' ? <CiWindow view={view} onClose={() => { setOpen(null); investigation.close(); }} /> : null}
     </>
   );
 }

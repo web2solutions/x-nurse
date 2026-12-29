@@ -1,5 +1,5 @@
 import {
-  Food, type FoodCategory, type NutrientValues, type ServingUnit,
+  BackendError, Food, type FoodCategory, type NutrientValues, type ServingUnit,
 } from '@x-nurse/domain';
 
 /** Persists shared catalog foods (008/FR-013). */
@@ -67,7 +67,11 @@ export default class ManageFoodCatalog {
       await this.store.save(food);
       return { status: 'ok', food };
     } catch (error) {
-      return { status: 'refused', reason: error instanceof Error ? error.message : 'invalid-food' };
+      // The rules of a food refuse it with their own code. A failure of the store is no refusal.
+      if (error instanceof BackendError && error.code.startsWith('food.')) {
+        return { status: 'refused', reason: error.message };
+      }
+      throw error;
     }
   }
 

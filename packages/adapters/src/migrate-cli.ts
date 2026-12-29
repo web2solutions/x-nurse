@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import type { Sequelize } from 'sequelize';
 
+import { BackendError } from '@x-nurse/domain';
 import ApiLogin from './api-login';
 import {
   createSequelize, migrateDown, migrateUp, migrationsDirectory,
@@ -29,10 +30,10 @@ export async function runMigrateCli(
 ): Promise<void> {
   const ownerUrl = env.MIGRATION_DATABASE_URL;
   if (!ownerUrl) {
-    throw new Error(databaseRequired);
+    throw new BackendError('internal', 'config.invalid', databaseRequired);
   }
   if (command !== 'down' && !env.DATABASE_URL) {
-    throw new Error(loginRequired);
+    throw new BackendError('internal', 'config.invalid', loginRequired);
   }
   const login = command === 'down' || !env.DATABASE_URL ? null : new ApiLogin(env.DATABASE_URL);
   const sequelize = open(ownerUrl);

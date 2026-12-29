@@ -2,15 +2,21 @@ import { useMemo, useState } from 'react';
 import { hierarchy, treemap } from 'd3-hierarchy';
 import type { PlanView } from '../../plans.ts';
 import type { QueryView, TableView } from '../../views.ts';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import { reasonOf } from '../../advice.ts';
 import { RangePicker, TimeChart, useRange } from '../chart.tsx';
 import { useAsk, useLive, useNow } from '../live.ts';
 import {
-  ActionButton, Card, Chip, Dialog, Empty, Loading, Number, Numbers,
+  ActionButton, Card, Chip, Empty, Loading, Number, Numbers,
 } from '../parts.tsx';
 import {
   bytes, decimal, lasting, many, moment, percent, speed, whole,
 } from '../words.ts';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { Choice } from '../components/UI/controls.tsx';
 
 /** The size of each table, as an area. The table below has the same numbers. */
 function Sizes({ tables }: { tables: readonly TableView[] }) {
@@ -67,7 +73,7 @@ function Query({ query, onClose }: { query: QueryView; onClose: () => void }) {
   const first = reasonOf(query);
   const { text, fix } = plan ?? first;
   return (
-    <Dialog wide title={`${query.verb} ${query.tables.join(', ') || 'o banco'}`} onClose={onClose}>
+    <Summary title={`${query.verb} ${query.tables.join(', ') || 'o banco'}`} onClose={onClose}>
       <div className="stack">
         <div className="cause">
           <p>
@@ -121,24 +127,39 @@ function Query({ query, onClose }: { query: QueryView; onClose: () => void }) {
           <pre className="whole">{query.text}</pre>
         </details>
       </div>
-    </Dialog>
+    </Summary>
   );
+}
+
+function QueryInvestigation({ id, onClose }: { id: string; onClose: () => void }) {
+  const { value, problem, busy } = useAsk<QueryView>({ kind: 'query', id });
+  return value ? <Query query={value} onClose={onClose} /> : <Summary title={`Consulta ${id}`} onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{busy ? <Loading /> : null}{!busy && !problem ? <Empty>Esta consulta não está mais nas estatísticas retidas do PostgreSQL.</Empty> : null}</Summary>;
 }
 
 export default function Postgres() {
   const { database, backups } = useLive('database', 'backups');
   const now = useNow();
   const [range, setRange] = useRange();
-  const [open, setOpen] = useState<QueryView | null>(null);
-  if (database === undefined || !backups) {
-    return <Loading />;
-  }
+  const investigation = useInvestigation();
+  const queryId = investigation.target?.kind === 'query' ? investigation.target.id : null;
   const slow = database?.queries?.slow ?? [];
   const used = database
     ? database.connections.active + database.connections.idle + database.connections.held
     : 0;
+  const latest = backups?.[0];
+  const backupTone = () => {
+    if (backups === undefined) return 'warn';
+    return latest && now - latest.at < 2 * 86_400_000 ? 'good' : 'bad';
+  };
+  const backupLabel = () => {
+    if (backups === undefined) return 'Sem leitura';
+    return latest ? `Última há ${lasting(now - latest.at)}` : 'Nenhuma';
+  };
   return (
     <>
+      {database === undefined ? <Card title="PostgreSQL" wide>
+        <Empty>As métricas do PostgreSQL estão sem leitura. As cópias continuam disponíveis abaixo.</Empty>
+      </Card> : null}
       {database === null ? (
         <Card title="PostgreSQL" wide chip={<Chip tone="bad">Não responde</Chip>}>
           <p>
@@ -146,7 +167,8 @@ export default function Postgres() {
             Servidor.
           </p>
         </Card>
-      ) : (
+      ) : null}
+      {database ? (
         <>
           <Card
             title={`PostgreSQL ${database.version}`}
@@ -240,7 +262,7 @@ export default function Postgres() {
               <ul className="lines">
                 {slow.map((query) => (
                   <li key={query.id}>
-                    <button type="button" onClick={() => setOpen(query)}>
+                    <Choice type="button" onClick={() => investigation.open({ screen: 'postgresql', kind: 'query', id: query.id })}>
                       <strong>
                         {query.verb} {query.tables.join(', ') || 'o banco'}
                       </strong>
@@ -248,7 +270,7 @@ export default function Postgres() {
                         {speed(query.meanMs)} cada vez, {many(query.calls, 'vez', 'vezes')}
                       </span>
                       <span className="subtle">Ver a causa e a correção</span>
-                    </button>
+                    </Choice>
                   </li>
                 ))}
               </ul>
@@ -260,13 +282,13 @@ export default function Postgres() {
             </Card>
           </div>
         </>
-      )}
+      ) : null}
       <Card
         title="Cópias do banco"
         wide
         chip={
-          <Chip tone={backups[0] && now - backups[0].at < 2 * 86_400_000 ? 'good' : 'bad'}>
-            {backups[0] ? `Última há ${lasting(now - backups[0].at)}` : 'Nenhuma'}
+          <Chip tone={backupTone()}>
+            {backupLabel()}
           </Chip>
         }
         tools={
@@ -279,34 +301,42 @@ export default function Postgres() {
               done: 'Cópia do banco feita.',
               quiet: false,
             }}
-            disabled={database === null}
+            disabled={!database}
           />
         }
       >
-        {backups.length === 0 ? (
+        {backups === undefined ? <Empty>As cópias estão sem leitura.
+          As métricas do banco continuam disponíveis.</Empty> : null}
+        {backups?.length === 0 ? (
           <Empty>Ainda não há cópia. Todo dia às 3h uma é feita sozinha.</Empty>
-        ) : (
+        ) : null}
+        {backups && backups.length > 0 ? (
           <div className="scroll">
-            <table id="backups">
-              <thead>
-                <tr>
-                  <th>Quando</th>
-                  <th>Tamanho</th>
-                </tr>
-              </thead>
-              <tbody>
-                {backups.slice(0, 15).map((each) => (
-                  <tr key={each.at}>
-                    <td>{moment(each.at)}</td>
-                    <td>{bytes(each.bytes)}</td>
-                  </tr>
+            <Table id="backups">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quando</TableHead>
+                  <TableHead>Tamanho</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {backups.map((each) => (
+                  <TableRow key={each.at}>
+                    <TableCell>{moment(each.at)}</TableCell>
+                    <TableCell>{bytes(each.bytes)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        )}
+        ) : null}
       </Card>
-      {open ? <Query query={open} onClose={() => setOpen(null)} /> : null}
+      {queryId ? <QueryInvestigation key={queryId} id={queryId} onClose={investigation.close} /> : null}
+      {investigation.target?.kind === 'backup' ? <Summary title="Cópias do banco" onClose={investigation.close}>
+        {backups === undefined ? <Empty>A fonte de cópias está sem leitura.</Empty> : null}
+        {backups?.length === 0 ? <Empty>Nenhuma cópia retida disponível.</Empty> : null}
+        {backups ? <ul className="lines">{backups.map((copy) => <li key={copy.at}><span>{moment(copy.at)}</span><strong>{bytes(copy.bytes)}</strong></li>)}</ul> : null}
+      </Summary> : null}
     </>
   );
 }

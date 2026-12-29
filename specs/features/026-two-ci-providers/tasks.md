@@ -17,6 +17,8 @@
 | T-009 | Owner enables the mirror, then creates the variable `CI_PROVIDER` | FR-002, FR-003, FR-009 | T-010 | Manual run of `CI` is green and its cost is in the README; the variable is created last |
 | T-010 | Owner configures the credentials; turn the CircleCI decision on | FR-004, NFR-004 | Merge to `main` | The context has the `main` restriction; `provider-switch` default is `true`; a push to `main` shows the decision while the variable does not exist |
 | T-011 | Stop at the first failure: suites, slices, and the run (XNU-446) | FR-011 / AC-011.1, AC-011.2 | T-002 | `provider-parity.test.ts`, `circleci-parity.test.ts`, `smarter-browser.test.ts`, `selection.test.ts`; runs [52036196212](https://github.com/web2solutions/x-nurse/actions/runs/52036196212), [52041872530](https://github.com/web2solutions/x-nurse/actions/runs/52041872530) and [52041873220](https://github.com/web2solutions/x-nurse/actions/runs/52041873220), each with a failure made on purpose |
+| T-012 | Choose the browser jobs of a branch by its files (XNU-548) | FR-012 / AC-012.1 to AC-012.3 | T-003, T-006 | `tools/affected/src/scope.test.ts`, `provider-parity.test.ts`, `cli.test.ts` |
+| T-013 | Two modes of the panel laboratory (XNU-548) | FR-013 / AC-013.1 | T-003 | `server-panel-ci-gate.test.ts`; both modes of the laboratory |
 
 ## Progress
 
@@ -31,6 +33,8 @@
 - [ ] T-009 — after T-010; only the owner can enable the workflow and create the variable
 - [ ] T-010 — before T-009, so that both providers never run the `main`-only jobs of one commit
 - [x] T-011
+- [x] T-012
+- [ ] T-013 — closes with the first green run of `dev` in the complete mode
 
 ## Done when
 

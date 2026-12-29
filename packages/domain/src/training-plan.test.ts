@@ -158,7 +158,7 @@ describe('TrainingPlan (016/FR-005, FR-006, FR-007)', () => {
   });
 
   it('refuses answers out of range', () => {
-    expect(() => TrainingPlan.generate(answers({ daysPerWeek: 7 }), catalog)).toThrow(RangeError);
+    expect(() => TrainingPlan.generate(answers({ daysPerWeek: 7 }), catalog)).toThrow(expect.objectContaining({ kind: 'internal' }));
     expect(TrainingPlan.validAnswers(answers({ daysPerWeek: 1 }))).toBe(false);
     expect(TrainingPlan.validAnswers(answers({ daysPerWeek: 2.5 }))).toBe(false);
     expect(TrainingPlan.validAnswers({ ...answers(), sessionMinutes: 50 as 30 })).toBe(false);

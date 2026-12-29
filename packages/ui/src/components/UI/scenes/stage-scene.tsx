@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
-  chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, isBehind, muscles, pourPlaces,
-  systemViews, turnTo, wallCell, wallColumns, wallPlaces, womanViews, type BodySystem, type Figure,
-  type FigureKind, type Look, type Point, type SceneSpec, type Sex,
+  chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, ganttOf, isBehind, muscles,
+  pourPlaces, systemViews, turnTo, wallCell, wallColumns, wallPlaces, womanViews,
+  type BodySystem, type Figure, type FigureKind, type Look, type Point, type SceneSpec, type Sex,
 } from '../../../scene-layout';
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
 import PropFigure from './prop-figure';
@@ -14,9 +14,14 @@ const FOV = 34;
 const HALF = Math.tan((FOV * Math.PI) / 360);
 const NEAREST = 0.4;
 const FARTHEST = 1.7;
+/** The effects camera stays far enough for the head and the feet. */
+const EFFECTS_NEAR = 1;
+/** The body on the effects stage, larger now that the sentences sit beside it. */
+const effectsScale = (looks: readonly Look[]): number => (looks.length ? 1.5 : 1.38);
 /** The camera height, as an angle, before the visitor tilts it. */
 const LEAN = {
   chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22, body: 0.06, signals: 0.06,
+  effects: 0.06, timeline: 0.12,
 } as const;
 /** How far, as an angle, a wall turns: its back has nothing to show. */
 const WALL_TURN = 0.6;
@@ -82,6 +87,10 @@ export default class StageScene {
 
   #pills: Pill[] = [];
 
+  /** The stations of an effects stage or of a timeline, and the labels they carry. */
+  #stations: THREE.Group[] = [];
+
+
   #selected: number | null;
 
   #marked: readonly number[] | null = null;
@@ -119,6 +128,8 @@ export default class StageScene {
 
   /** What the skin shows; empty for the anatomical model. */
   #looks: readonly Look[] = [];
+
+  #close = false;
 
   #zoom = 1;
 
@@ -184,7 +195,12 @@ export default class StageScene {
     room.dispose();
     generator.dispose();
     this.#scene.environment = this.#environment;
-    this.#scene.environmentIntensity = 0.34;
+    this.#scene.environmentIntensity = spec.kind === 'effects' ? 0.48 : 0.34;
+    if (spec.kind === 'effects') {
+      this.#renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.#renderer.toneMappingExposure = 1.02;
+      this.#scene.add(new THREE.HemisphereLight('#fff6ee', '#3a2a24', 0.82));
+    }
     this.#set = new StageSet(this.#scene);
     this.#scene.add(this.#root);
     canvas.addEventListener('pointerdown', this.#down);
@@ -234,14 +250,17 @@ export default class StageScene {
   }
 
   static #isProp(figure: Figure): figure is Exclude<Figure, { kind: FigureKind }> {
-    return ['ampoule', 'dial', 'jar', 'tower', 'plate', 'bar', 'body', 'signals'].includes(figure.kind);
+    return [
+      'ampoule', 'dial', 'jar', 'tower', 'plate', 'bar', 'body', 'signals', 'pack',
+      'piece', 'seal', 'molecule',
+    ].includes(figure.kind);
   }
 
   /** Brings an item to the front, with the camera close to it. Null steps back. */
   select(index: number | null): void {
     const changed = index !== this.#selected;
     this.#selected = index;
-    this.#set.paint(this.host);
+    this.#set.paint(this.host, this.#served);
     if (changed) this.#zoomGoal = 1;
     if (index !== null && this.#count > 0) this.#target = turnTo(this.#angle, index, this.#count);
     if (this.#spec.kind === 'body' && changed && index !== null) {
@@ -250,15 +269,17 @@ export default class StageScene {
       this.#target = turnTo(this.#angle, turned, 2);
     }
     // The body turns its back when the chosen signal is there.
-    if (this.#spec.kind === 'signals' && changed) {
+    if ((this.#spec.kind === 'signals' || this.#spec.kind === 'effects') && changed) {
       if (index !== null || !this.#touched) this.#target = turnTo(this.#angle, this.#behind ? 1 : 0, 2);
     }
     this.#tint();
   }
 
+  #viewReady: Promise<unknown> = Promise.resolve();
+
   /** Settles when the first picture is whole; it fails when the files of a body do not arrive. */
   get ready(): Promise<unknown> {
-    return Promise.all(this.#props.map((prop) => prop?.ready));
+    return Promise.all([...this.#props.map((prop) => prop?.ready), this.#viewReady]);
   }
 
   /** Leaves only these signals on the body; null leaves all of them. */
@@ -275,14 +296,27 @@ export default class StageScene {
     this.#system = system;
     this.#sex = sex;
     this.#looks = looks;
+    if (this.#spec.kind === 'effects') {
+      this.#props[0]?.object.scale.setScalar(effectsScale(looks));
+    }
     if (this.#behind && !this.#touched) this.#target = turnTo(this.#angle, 1, 2);
     // A file that does not arrive leaves the system before it in the picture.
-    this.#props[0]?.focus(system, sex, looks).catch(() => {});
+    const pending = this.#props[0]?.focus(system, sex, looks) ?? Promise.resolve();
+    this.#viewReady = pending;
+    pending.catch(() => {});
+  }
+
+  /** Brings the camera to a figure that stands alone, or back to the whole scene. */
+  approach(close: boolean): void {
+    if (close === this.#close) return;
+    this.#close = close;
+    this.#zoomGoal = 1;
   }
 
   /** Moves the camera closer (above 1) or away (below 1). */
   zoom(factor: number): void {
-    this.#zoomGoal = THREE.MathUtils.clamp(this.#zoomGoal / factor, NEAREST, FARTHEST);
+    const near = this.#spec.kind === 'effects' ? EFFECTS_NEAR : NEAREST;
+    this.#zoomGoal = THREE.MathUtils.clamp(this.#zoomGoal / factor, near, FARTHEST);
   }
 
   /** Turns the scene by an angle, for the keyboard. */
@@ -297,6 +331,10 @@ export default class StageScene {
     this.#tiltGoal = 0;
     this.#speed = 0;
     if (this.#spec.kind === 'chain') this.#target = 0;
+    if (this.#spec.kind === 'effects' || this.#spec.kind === 'signals') {
+      this.#target = 0;
+      this.#touched = false;
+    }
   }
 
   dispose(): void {
@@ -311,15 +349,23 @@ export default class StageScene {
     this.#renderer.domElement.remove();
   }
 
+  /** Whether an object on the stage is a plate with its food. */
+  get #served(): boolean {
+    return 'figures' in this.#spec
+      && this.#spec.figures.some((prop) => prop.kind === 'plate' && prop.food !== undefined);
+  }
+
   /** Whether the chosen signal is on the back of the body. */
   get #behind(): boolean {
-    if (this.#spec.kind !== 'signals' || this.#selected === null) return false;
+    if ((this.#spec.kind !== 'signals' && this.#spec.kind !== 'effects') || this.#selected === null) {
+      return false;
+    }
     return (this.#spec.places[this.#selected]?.[this.#sex]?.z ?? 0) < 0;
   }
 
   /** How far the camera tilts: a body seen from high above or from below loses its proportions. */
   get #tilts(): [low: number, high: number] {
-    return ['body', 'signals'].includes(this.#spec.kind) ? [-0.12, 0.3] : [-0.3, 0.75];
+    return ['body', 'signals', 'effects'].includes(this.#spec.kind) ? [-0.12, 0.3] : [-0.3, 0.75];
   }
 
   /** How many places the turntable has. A chain has none: its camera goes around it. */
@@ -395,11 +441,22 @@ export default class StageScene {
     if (!drag) return;
     if (!drag.moved) {
       const index = this.#hit(event.clientX, event.clientY);
+      // A tap on a mark chooses that effect. A tap on the body that hits no mark leaves the view.
+      if (this.#spec.kind === 'effects') {
+        this.handlers.onPick(index);
+        return;
+      }
       if (index !== null || this.#spec.kind !== 'domains') this.handlers.onPick(index);
       return;
     }
     // A pointer that rested before it left throws nothing.
     const speed = event.timeStamp - drag.time > 90 ? 0 : THREE.MathUtils.clamp(drag.speed, -7, 7);
+    // The effects body turns under the pointer. The stations stay, and the drag leaves the view.
+    if (this.#spec.kind === 'effects') {
+      this.#speed = 0;
+      this.handlers.onPick(null);
+      return;
+    }
     if (this.#count === 0) {
       this.#speed = speed;
       return;
@@ -445,11 +502,12 @@ export default class StageScene {
     }
     // Back at the opening view, or at the closest one, the wheel belongs to the page again.
     const widest = pinch ? FARTHEST : 1;
-    if (along > 0 ? this.#zoomGoal >= widest : this.#zoomGoal <= NEAREST) return;
+    const near = this.#spec.kind === 'effects' ? EFFECTS_NEAR : NEAREST;
+    if (along > 0 ? this.#zoomGoal >= widest : this.#zoomGoal <= near) return;
     event.preventDefault();
     this.#zoomGoal = THREE.MathUtils.clamp(
       this.#zoomGoal * Math.exp(along * (pinch ? 0.008 : 0.0035)),
-      NEAREST,
+      near,
       widest,
     );
   };
@@ -472,9 +530,14 @@ export default class StageScene {
     ), this.#camera);
     const hits = this.#raycaster.intersectObject(this.#root, true).filter(({ object }) => StageScene.#seen(object));
     // The signals are drawn over the body, so they are also picked over it.
-    const hit = this.#spec.kind === 'signals'
+    const named = this.#spec.kind === 'signals' || this.#spec.kind === 'effects'
+      || this.#spec.kind === 'timeline';
+    const hit = named
       ? hits.find(({ object }) => typeof object.userData.index === 'number') ?? hits[0] : hits[0];
-    this.#part = hit?.object.userData.label as string | undefined;
+    // The effects body illustrates the chosen sentence. It does not name a muscle or an organ.
+    this.#part = this.#spec.kind === 'effects'
+      ? undefined
+      : hit?.object.userData.label as string | undefined;
     if (!hit) return null;
     if (this.#beads && hit.object === this.#beads.mesh) {
       return this.#beads.owner[hit.instanceId ?? -1] ?? null;
@@ -511,13 +574,14 @@ export default class StageScene {
     this.#beads = null;
     this.#props = [];
     this.#pills = [];
+    this.#stations = [];
   }
 
   #build(): void {
     const before = this.#beads?.moving;
     this.#clear();
     this.#root.rotation.set(0, 0, 0);
-    this.#set.paint(this.host);
+    this.#set.paint(this.host, this.#served);
     const spec = this.#spec;
     if (spec.kind === 'chain') this.#buildChain(spec.colors, before);
     else if (spec.kind === 'curtain') this.#buildCurtain(spec.strands);
@@ -525,6 +589,8 @@ export default class StageScene {
     else if (spec.kind === 'wall') this.#buildWall(spec.figures);
     else if (spec.kind === 'body') this.#buildBody(spec.color);
     else if (spec.kind === 'signals') this.#buildSignals(spec);
+    else if (spec.kind === 'effects') this.#buildEffects(spec);
+    else if (spec.kind === 'timeline') this.#buildTimeline(spec);
     else this.#buildRing(spec.figures);
     this.#tint();
     this.#fit();
@@ -605,6 +671,116 @@ export default class StageScene {
     return { look: new THREE.Vector3(x * (z < 0 ? -0.36 : 0.36), THREE.MathUtils.clamp(y * 0.72, -0.5, 0.72), 0), distance: distance * 0.6 };
   }
 
+  /** The body alone. The published sentences stay in HTML beside the stage. */
+  #buildEffects({ color, places }: Extract<SceneSpec, { kind: 'effects' }>): void {
+    const body = new PropFigure({
+      kind: 'signals', color, places, lit: this.#selected, wide: true,
+    });
+    this.#props = [body];
+    body.object.position.set(0, -0.04, 0);
+    body.object.scale.setScalar(effectsScale(this.#looks));
+    body.object.rotation.y = this.#angle;
+    if (this.#behind) this.#angle = Math.PI;
+    this.#root.add(body.object);
+    if (this.#system || this.#sex === 'women' || this.#looks.length) {
+      body.ready.then(() => body.focus(this.#system, this.#sex, this.#looks)).catch(() => {});
+    }
+  }
+
+  /** The camera of the effects: the system in focus, or the whole body. */
+  #viewEffects(_spec: Extract<SceneSpec, { kind: 'effects' }>, wide: number): View {
+    const view = this.#system && this.#framed
+      ? (this.#sex === 'women' ? womanViews : systemViews)[this.#system]
+      : undefined;
+    if (view) {
+      const half = view[1] * 0.72;
+      return {
+        look: new THREE.Vector3(0, view[0] * 0.72, 0),
+        distance: Math.max(half / HALF, (half * 0.62) / wide) + 0.15,
+      };
+    }
+    // The person with skin is larger, and a wide stage no longer pushes the camera back.
+    const tall = this.#looks.length ? 2.8 : 2.16;
+    return {
+      look: new THREE.Vector3(0, -0.02, 0),
+      distance: Math.max(tall / HALF, 1.18 / wide),
+    };
+  }
+
+  /** A Gantt: one row for each published span, on an axis of those numbers. */
+  #buildTimeline({ color, stations }: Extract<SceneSpec, { kind: 'timeline' }>): void {
+    const chart = ganttOf(stations);
+    const width = 3.2;
+    const left = -1.6;
+    const row = Math.min(0.36, 1.9 / Math.max(stations.length, 1));
+    const top = ((stations.length - 1) / 2) * row;
+    const xOf = (value: number) => (
+      left + ((value - chart.start) / (chart.end - chart.start)) * width
+    );
+    if (chart.unit) {
+      this.#root.add(part(
+        new THREE.BoxGeometry(width, 0.012, 0.012),
+        solid(color),
+        { at: [left + width / 2, -top - row * 0.85, 0] },
+      ));
+      // The axis numbers stay in HTML, beside the stage.
+    }
+    stations.forEach((_station, index) => {
+      const y = top - index * row;
+      const place = chart.rows[index] ?? { kind: 'untimed' as const };
+      const seat = new THREE.Group();
+      seat.userData.index = index;
+      if (place.kind === 'span') {
+        const from = xOf(place.from);
+        const to = xOf(place.to);
+        this.#root.add(part(
+          new THREE.BoxGeometry(width, 0.016, 0.016),
+          solid('#243044'),
+          { at: [left + width / 2, y, 0] },
+        ));
+        if (!place.mark) {
+          const bar = part(
+            new THREE.BoxGeometry(Math.max(to - from, 0.1), Math.min(0.14, row * 0.42), 0.06),
+            solid(color),
+            { at: [(from + to) / 2, y, 0.03] },
+          );
+          bar.userData.index = index;
+          this.#root.add(bar);
+        }
+        seat.position.set(place.mark ? from : (from + to) / 2, y, 0.08);
+      } else {
+        // An untimed mark sits in the label gutter, outside every numbered track.
+        seat.position.set(left - 0.25, y, 0.08);
+      }
+      if (place.kind === 'untimed' || place.mark) {
+        const bead = part(new THREE.SphereGeometry(0.055, 16, 12), solid(color));
+        bead.userData.index = index;
+        seat.add(bead);
+      }
+      this.#stations.push(seat);
+      this.#root.add(seat);
+    });
+  }
+
+  /** The camera of the timeline: the whole Gantt, or the chosen row. */
+  #viewTimeline({ stations }: Extract<SceneSpec, { kind: 'timeline' }>, wide: number): View {
+    const rows = Math.max(stations.length, 1);
+    const row = Math.min(0.36, 1.9 / rows);
+    const tall = ((rows - 1) / 2) * row + row * 0.85 + 0.28;
+    // The chart is 3.2 wide. The camera fills the stage and keeps both ends and the axis in view.
+    const halfWidth = stations.some((station) => !station.span) ? 1.98 : 1.68;
+    const distance = Math.max((tall + 0.08) / HALF, halfWidth / wide);
+    const rowSpan = Math.min(0.36, 1.9 / rows);
+    if (this.#selected === null) {
+      return { look: new THREE.Vector3(0, -rowSpan * 0.42, 0), distance };
+    }
+    const station = this.#stations[this.#selected];
+    return {
+      look: new THREE.Vector3(0, station?.position.y ?? 0, 0),
+      distance,
+    };
+  }
+
   #buildWall(figures: Extract<SceneSpec, { kind: 'wall' }>['figures']): void {
     const kind = figures[0]?.kind ?? 'jar';
     this.#columns = wallColumns(figures.length, this.#aspect, kind);
@@ -612,11 +788,17 @@ export default class StageScene {
     const wood = solid('#16233f', { roughness: 0.6, clearcoat: 0.2 });
     const rows = Math.ceil(figures.length / this.#columns);
     const across = this.#columns * width + 0.3;
-    this.#root.add(...Array.from({ length: rows }, (_, row) => part(
-      new THREE.BoxGeometry(across, 0.12, 1.9),
-      wood,
-      { at: [0, ((rows - 1) / 2 - row) * height - 1.03, 0] },
-    )));
+    // Peptide pieces and seals stand on their own. The shelf of jars would hide them.
+    const pieces = figures.some((figure) => (
+      figure.kind === 'piece' || figure.kind === 'seal' || figure.kind === 'molecule'
+    ));
+    if (!pieces) {
+      this.#root.add(...Array.from({ length: rows }, (_, row) => part(
+        new THREE.BoxGeometry(across, 0.12, 1.9),
+        wood,
+        { at: [0, ((rows - 1) / 2 - row) * height - 1.03, 0] },
+      )));
+    }
     this.#root.children.forEach((object) => {
       Object.assign(object, { castShadow: true, receiveShadow: true });
     });
@@ -821,6 +1003,22 @@ export default class StageScene {
     ) + 1;
     const place = this.#selected === null ? null
       : wallPlaces(figures.length, this.#columns, kind)[this.#selected];
+    // One published structure fills the stage. A wall of them keeps every name in the picture.
+    if (figures.length === 1 && figures[0]?.kind === 'molecule') {
+      return {
+        look: new THREE.Vector3(0, -0.2, 0),
+        distance: Math.max(1.28 / HALF, 1.55 / wide) + 0.08,
+      };
+    }
+    if (kind === 'piece' || kind === 'seal' || kind === 'molecule'
+      || figures.some((figure) => figure.kind === 'piece' || figure.kind === 'molecule')) {
+      const pad = figures.length === 1 ? 0.42 : 0.18;
+      const distance = Math.max(
+        ((this.#columns * width) / 2 + pad) / wide,
+        ((rows * height) / 2 + pad) / HALF,
+      ) + 0.12;
+      return { look: new THREE.Vector3(0, figures.length === 1 ? -0.18 : -0.06, 0), distance };
+    }
     if (!place) return { look: new THREE.Vector3(0, rows * height * 0.06, 0), distance: whole };
     const distance = Math.min(
       whole,
@@ -849,12 +1047,35 @@ export default class StageScene {
       return { look: new THREE.Vector3(0, -0.03, 0), distance: Math.max(1.32 / HALF, 0.8 / wide) };
     }
     if (this.#spec.kind === 'signals') return this.#viewSignals(this.#spec, wide);
+    if (this.#spec.kind === 'effects') return this.#viewEffects(this.#spec, wide);
+    if (this.#spec.kind === 'timeline') return this.#viewTimeline(this.#spec, wide);
     if (this.#spec.kind === 'pour') {
       return {
         look: new THREE.Vector3(0, 0.1, 0), distance: Math.max(2.1 / HALF, 1.8 / wide) + 1.5,
       };
     }
     if (this.#spec.kind === 'domains' && this.#count === 1) {
+      // A pack is narrow and has no plate under it, so the camera stands nearer.
+      if (this.#spec.figures[0]?.kind === 'pack') {
+        return {
+          look: new THREE.Vector3(0, this.#close ? 0.06 : -0.02, this.#reach),
+          distance: Math.max((this.#close ? 1.6 : 1.64) / HALF, 1.85 / wide) + 0.7,
+        };
+      }
+      // A seal or a ring fills the picture, so the published fact stays readable.
+      if (this.#spec.figures[0]?.kind === 'seal' || this.#spec.figures[0]?.kind === 'dial') {
+        return {
+          look: new THREE.Vector3(0, -0.04, this.#reach),
+          distance: Math.max(1.35 / HALF, 1.55 / wide) + 0.28,
+        };
+      }
+      // Close to it, the picture has the object and no floor around it.
+      if (this.#close) {
+        return {
+          look: new THREE.Vector3(0, -0.45, this.#reach),
+          distance: Math.max(1.48 / HALF, 1.95 / wide) + 0.9,
+        };
+      }
       // One figure alone fills the picture, with floor below it.
       return {
         look: new THREE.Vector3(0, -0.2, this.#reach),
@@ -916,6 +1137,7 @@ export default class StageScene {
     const whole = this.#view();
     this.#selected = chosen;
     const home = this.#beads?.home ?? [];
+    this.#set.floor(this.#spec.kind !== 'timeline');
     if (this.#spec.kind === 'curtain') {
       this.#set.arrange(-this.#depth - 1.1, curtainRadius(this.#count) + 3, whole.distance);
     } else if (this.#spec.kind === 'chain') {
@@ -926,7 +1148,11 @@ export default class StageScene {
       const { width: across, height: tall } = wallCell(figures[0]?.kind ?? 'jar');
       const rows = Math.ceil(figures.length / this.#columns);
       this.#set.arrange(-(rows * tall) / 2 - 0.2, Math.max(4, this.#columns * across * 0.7), whole.distance);
-    } else if (this.#spec.kind === 'body' || this.#spec.kind === 'signals') this.#set.arrange(-1.13, 2, whole.distance);
+    } else if (['body', 'signals', 'effects'].includes(this.#spec.kind)) {
+      this.#set.arrange(-1.13, 2, whole.distance);
+    } else if (this.#spec.kind === 'timeline') {
+      this.#set.arrange(-1.6, 2.4, whole.distance);
+    }
     else if (this.#spec.kind === 'pour') this.#set.arrange(JAR_FLOOR - 0.04, 4, whole.distance);
     else this.#set.arrange(-1.45, this.#reach + 2, whole.distance);
     if (this.#drawn) return;
@@ -991,17 +1217,30 @@ export default class StageScene {
     }
     if (kind === 'wall') this.#angle = THREE.MathUtils.clamp(this.#angle, -WALL_TURN, WALL_TURN);
     this.#swing = approach(this.#swing, (this.#angle - previous) / Math.max(step, 0.001), step * 5);
-    if (kind !== 'chain') this.#root.rotation.y = this.#angle;
-    else if (this.#selected === null && !this.#drag) this.#root.rotation.x += 0.22 * step;
+    if (kind === 'effects') {
+      this.#root.rotation.y = 0;
+      const body = this.#props[0]?.object;
+      if (body) body.rotation.y = this.#angle;
+    } else if (kind !== 'chain' && kind !== 'timeline') this.#root.rotation.y = this.#angle;
+    else if (kind === 'chain' && this.#selected === null && !this.#drag) {
+      this.#root.rotation.x += 0.22 * step;
+    }
     if (this.#spec.kind === 'domains') this.#poseFigures(now, step);
     this.#props.forEach((prop) => prop?.step(step * 7));
     if (this.#spec.kind === 'body') {
       this.#props[0]?.light(this.#spec.muscles[this.#hovered ?? this.#selected ?? -1] ?? null);
     }
-    if (kind === 'signals') {
+    if (kind === 'signals' || kind === 'effects') {
       const whole = Math.max(1.32 / HALF, 0.8 / (HALF * this.#camera.aspect));
       this.#props[0]?.near(Math.min(1, this.#camera.position.distanceTo(this.#look) / whole));
       this.#props[0]?.signal(this.#hovered ?? this.#selected);
+    }
+    if (kind === 'effects' || kind === 'timeline') {
+      this.#stations.forEach((station, index) => {
+        const chosen = index === (this.#hovered ?? this.#selected);
+        station.position.z = approach(station.position.z, chosen ? 0.28 : 0.08, step * 6);
+        station.scale.setScalar(approach(station.scale.x, chosen ? 1.06 : 1, step * 6));
+      });
     }
     if (kind === 'pour') this.#fall(now, step);
     if (kind === 'chain') this.#grow(step);
@@ -1052,13 +1291,16 @@ export default class StageScene {
   /** Every figure faces the visitor; the one in front turns slowly and grows. */
   #poseFigures(now: number, step: number): void {
     const front = frontOf(this.#angle, this.#count);
+    // A label has to stay readable, so a pack turns less than a plate.
+    const { figures = [] } = this.#spec as { figures?: readonly Figure[] };
+    const sway = figures[front]?.kind === 'pack' ? 0.18 : 0.5;
     this.#root.children.forEach((seat, index) => {
       let size = index === front ? 1.3 : 0.8;
       if (index === this.#hovered && index !== front) size = 0.95;
       seat.scale.setScalar(approach(seat.scale.x, size, step * 6));
       const lift = index === front ? 0.12 + Math.sin(now / 900) * 0.06 : -0.25;
       seat.position.setY(approach(seat.position.y, lift, step * 5));
-      seat.rotation.set(0, -this.#angle + (index === front ? Math.sin(now / 1400) * 0.5 : 0), 0);
+      seat.rotation.set(0, -this.#angle + (index === front ? Math.sin(now / 1400) * sway : 0), 0);
     });
   }
 
@@ -1075,8 +1317,8 @@ export default class StageScene {
     this.#side = approach(this.#side, across * 0.22, step * 5);
     if (this.#pointer) this.#aim.set(across, -along);
     const yaw = this.#side - (this.#spec.kind === 'chain' ? this.#angle : 0);
-    // The crown is seen from above.
-    this.#lift = approach(this.#lift, this.#looks.includes('crown') ? 0.55 / this.#looks.length : 0, step * 4);
+    // The crown is seen from above, and so is an object up close.
+    this.#lift = approach(this.#lift, this.#looks.includes('crown') ? 0.55 / this.#looks.length : Number(this.#close) * 0.14, step * 4);
     const pitch = LEAN[this.#spec.kind] + this.#tilt + this.#lift;
     const away = this.#distance * this.#zoom;
     this.#camera.position.set(

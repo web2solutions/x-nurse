@@ -4,6 +4,7 @@ import type {
   TrainingSessionRecord,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import { BackendError } from '@x-nurse/domain';
 import { withAccount } from './group-access';
 
 type SessionRow = {
@@ -164,7 +165,7 @@ export default class PostgresSessionStore implements SessionStore {
 
   #scopedAccount(): string {
     if (this.#accountId === null) {
-      throw new Error('session store without an account scope');
+      throw new BackendError('internal', 'session.no_scope', 'session store without an account scope');
     }
     return this.#accountId;
   }

@@ -19,8 +19,8 @@ import { dropMeal, markFavorite } from './saved-meals';
 import { say, spokenTree } from '../../say';
 
 const categories = spokenTree([
-  'Carnes', 'Frutos do Mar', 'Laticínios', 'Grãos', 'Leguminosas', 'Vegetais', 'Frutas',
-  'Oleaginosas', 'Óleos e Gorduras', 'Bebidas', 'Doces', 'Suplementos', 'Outros',
+  'Carnes', 'Frutos do Mar', 'Ovos', 'Laticínios', 'Grãos', 'Leguminosas', 'Vegetais',
+  'Frutas', 'Oleaginosas', 'Óleos e Gorduras', 'Bebidas', 'Doces', 'Suplementos', 'Outros',
 ]);
 
 type Shelf = 'recent' | 'favorites' | 'meals' | 'own' | 'catalog';

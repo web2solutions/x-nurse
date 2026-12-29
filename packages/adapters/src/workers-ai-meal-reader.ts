@@ -1,4 +1,5 @@
 import type { MealReaderPort, SeenFood } from '@x-nurse/application';
+import { BackendError } from '@x-nurse/domain';
 import type { HttpFetch } from './photo-reader-client';
 import SeenFoods from './seen-foods';
 
@@ -53,7 +54,7 @@ export default class WorkersAiMealReader implements MealReaderPort {
       }),
     });
     if (!answer.ok) {
-      throw new Error(`meal reader answered ${answer.status}`);
+      throw new BackendError('dependency', 'meal_reader.refused', `meal reader answered ${answer.status}`);
     }
     return SeenFoods.parse(WorkersAiMealReader.#text(await answer.json()));
   }
@@ -62,7 +63,7 @@ export default class WorkersAiMealReader implements MealReaderPort {
     const { choices } = body as { choices?: { message?: { content?: unknown } }[] };
     const text = choices?.[0]?.message?.content;
     if (typeof text !== 'string') {
-      throw new Error('meal reader answered no text');
+      throw new BackendError('dependency', 'meal_reader.malformed', 'meal reader answered no text');
     }
     return text;
   }

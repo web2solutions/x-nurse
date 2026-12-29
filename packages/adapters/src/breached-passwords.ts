@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { BreachedPasswords } from '@x-nurse/domain';
+import { BackendError, BreachedPasswords } from '@x-nurse/domain';
 
 /** SHA-1 as lowercase hexadecimal, as stored in the breached-password list. */
 export function sha1Hex(text: string): string {
@@ -19,7 +19,7 @@ export function loadBreachedPasswords(path: string): BreachedPasswords {
     .map((line) => line.trim())
     .filter((line) => /^[0-9a-f]{40}$/u.test(line));
   if (hashes.length === 0) {
-    throw new Error(`Breached-password list at ${path} has no usable entries.`);
+    throw new BackendError('internal', 'passwords.list_empty', `Breached-password list at ${path} has no usable entries.`);
   }
   return new BreachedPasswords([...new Set(hashes)].sort(), sha1Hex);
 }

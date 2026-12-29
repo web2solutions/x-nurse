@@ -173,7 +173,7 @@ class PublicCatalogProjection {
         const parsed: unknown = JSON.parse(trimmed);
         return JSON.stringify(this.#walk(parsed as JsonValue));
       } catch {
-        // Keep malformed structured text as plain text and sanitize visible content.
+        // Expected: keep malformed structured text as plain text and sanitize visible content.
       }
     }
     const decoded = PublicCatalogProjection.#decode(value);
@@ -194,7 +194,7 @@ class PublicCatalogProjection {
           )));
         }
       } catch {
-        // Fall through to the plain reference parser for malformed imported text.
+        // Expected: fall through to the plain reference parser for malformed imported text.
       }
     }
     const decoded = PublicCatalogProjection.#decode(value);
@@ -227,6 +227,7 @@ class PublicCatalogProjection {
       const parsed: unknown = JSON.parse(trimmed);
       return typeof parsed === 'string' ? parsed : value;
     } catch {
+      // Expected: the text only looks quoted.
       return value;
     }
   }

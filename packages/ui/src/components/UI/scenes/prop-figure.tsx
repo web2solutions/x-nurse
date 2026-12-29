@@ -4,6 +4,12 @@ import {
   type Sex,
 } from '../../../scene-layout';
 import AtlasFigure from './atlas-figure';
+import ColumnLabel from './column-label';
+import { isDrink } from '../../../plate-layout';
+import foodPiece, { vesselPiece } from './food-pieces';
+import PackPiece from './pack-pieces';
+import { MoleculeFigure } from './molecule-pieces';
+import { PieceFigure, SealFigure } from './piece-pieces';
 import {
   capsule, glass, lathe, metal, part, solid,
 } from './figures';
@@ -25,6 +31,12 @@ export default class PropFigure {
 
   #atlas: AtlasFigure | null = null;
 
+  #pack: PackPiece | null = null;
+
+  #piece: PieceFigure | SealFigure | MoleculeFigure | null = null;
+
+  #labels: ColumnLabel[] = [];
+
   #near = 1;
 
   /** Whose body is drawn; its places move with it. */
@@ -44,13 +56,23 @@ export default class PropFigure {
     else if (prop.kind === 'plate') this.#plate(prop);
     else if (prop.kind === 'bar') this.#bar(prop);
     else if (prop.kind === 'body') this.#body(prop);
+    else if (prop.kind === 'pack') this.#item(prop);
+    else if (prop.kind === 'piece') this.#pieceOf(prop);
+    else if (prop.kind === 'molecule') this.#molecule(prop);
+    else if (prop.kind === 'seal') this.#seal(prop);
     else this.#signals(prop);
     this.step(1);
   }
 
   /** True when the new value is for this same object, which then moves to it. */
   update(prop: Prop): boolean {
+    // Another item has another label and another chain, so it is built again.
+    if (prop.kind === 'pack' || prop.kind === 'piece' || prop.kind === 'seal'
+      || prop.kind === 'molecule') {
+      return prop === this.#prop;
+    }
     const same = prop.kind === this.#prop.kind && prop.color === this.#prop.color
+      && (prop.kind !== 'plate' || prop.food === (this.#prop as Kind<'plate'>).food)
       && (prop.kind !== 'jar' || prop.pills === (this.#prop as Kind<'jar'>).pills)
       && (prop.kind !== 'signals' || PropFigure.#samePlaces(prop.places, (this.#prop as Kind<'signals'>).places))
       && (prop.kind !== 'tower' || PropFigure.#sameTower(prop, this.#prop as Kind<'tower'>));
@@ -84,6 +106,9 @@ export default class PropFigure {
 
   dispose(): void {
     this.#atlas?.dispose();
+    this.#pack?.dispose();
+    this.#piece?.dispose();
+    this.#labels.forEach((label) => label.dispose());
   }
 
   static #samePlaces(one: Kind<'signals'>['places'], other: Kind<'signals'>['places']): boolean {
@@ -129,6 +154,36 @@ export default class PropFigure {
       high.scale.y = Math.max(shown.high * BODY, 0.001);
       high.visible = shown.high - shown.low > 0.004;
     };
+  }
+
+  #item(prop: Kind<'pack'>): void {
+    const pack = new PackPiece(prop);
+    this.#pack = pack;
+    this.object.add(pack.object);
+    this.#follow = () => pack.turn(performance.now() / 1000);
+  }
+
+  #pieceOf({
+    color, name, note, beads, front,
+  }: Kind<'piece'>): void {
+    const piece = new PieceFigure(name, note, color, beads, front);
+    this.#piece = piece;
+    this.object.add(piece.object);
+  }
+
+  #molecule({
+    color, name, note, source, beads, front,
+  }: Kind<'molecule'>): void {
+    const molecule = new MoleculeFigure(name, note, color, source, beads, front);
+    this.#piece = molecule;
+    this.ready = molecule.ready;
+    this.object.add(molecule.object);
+  }
+
+  #seal({ color, grade }: Kind<'seal'>): void {
+    const seal = new SealFigure(grade, color);
+    this.#piece = seal;
+    this.object.add(seal.object);
   }
 
   #dial({ color, low: hours }: Kind<'dial'>): void {
@@ -223,16 +278,43 @@ export default class PropFigure {
 
   #plate(prop: Kind<'plate'>): void {
     const names = ['protein', 'carbohydrate', 'fat'] as const;
+    // The food takes the front of its plate, and the columns stand behind it.
+    const served = prop.food !== undefined;
+    // A drink has no plate: it stands on the table, with the columns beside it.
+    const drink = isDrink(prop.food);
+    const [radius, apart, back, tallest] = served ? [0.13, 0.56, -0.5, 0.74] : [0.21, 0.52, 0, 1.8];
+    const place = (index: number): [number, number, number] => (
+      drink ? [-0.06 + index * 0.52, -0.94, -0.05] : [(index - 1) * apart, -0.84, back]
+    );
+    // Shorter columns leave room for a larger plate, still standing on the same floor.
+    const table = new THREE.Group();
+    if (served) {
+      table.scale.setScalar(1.4);
+      table.position.y = 0.376;
+    }
+    this.object.add(table);
+    if (prop.food !== undefined) {
+      const food = typeof prop.food === 'string' ? foodPiece(prop.food, 1) : vesselPiece(prop.food);
+      const own = isDrink(prop.food) && prop.food.kind === 'shaker' ? 0.7 : 0.86;
+      food.scale.setScalar(drink ? own : 0.66);
+      food.position.fromArray(drink ? [-0.76, -0.94, 0.05] : [0, -0.85, 0.2]);
+      table.add(food);
+    }
     const columns = names.map((name, index) => {
       const mesh = part(
-        new THREE.CylinderGeometry(0.21, 0.21, 1, 40).translate(0, 0.5, 0),
+        new THREE.CylinderGeometry(radius, radius, 1, 40).translate(0, 0.5, 0),
         solid(macroColors[name]),
-        { at: [(index - 1) * 0.52, -0.84, 0] },
+        { at: place(index) },
       );
-      this.object.add(mesh);
-      return { name, mesh, shown: 0 };
+      const label = new ColumnLabel();
+      label.object.position.fromArray(place(index));
+      this.#labels.push(label);
+      table.add(mesh, label.object);
+      return {
+        name, mesh, label, shown: 0,
+      };
     });
-    this.object.add(
+    if (!drink) table.add(
       part(lathe([[0, -0.94], [0.62, -0.94], [0.7, -0.9], [1.02, -0.78], [1.04, -0.75], [0.98, -0.75], [0.7, -0.85], [0, -0.86]], 72), solid('#eef4ff')),
       part(new THREE.TorusGeometry(1.02, 0.018, 10, 96), solid(prop.color), { at: [0, -0.76, 0], turn: [Math.PI / 2, 0, 0] }),
     );
@@ -240,8 +322,11 @@ export default class PropFigure {
       const goal = this.#prop as Kind<'plate'>;
       columns.forEach((column) => {
         column.shown += (Math.min(goal[column.name], 1) - column.shown) * rate;
-        column.mesh.scale.y = Math.max(column.shown * 1.8, 0.001);
+        column.mesh.scale.y = Math.max(column.shown * tallest, 0.001);
         column.mesh.visible = column.shown > 0.003;
+        column.label.object.visible = column.mesh.visible && goal.labels !== undefined;
+        if (goal.labels) column.label.write(goal.labels[column.name]);
+        column.label.object.position.y = column.mesh.position.y + column.mesh.scale.y + 0.05;
       });
     };
   }
@@ -303,19 +388,26 @@ export default class PropFigure {
   }
 
   /** The body with one beating signal for each class group, drawn over whatever is before it. */
-  #signals({ color, places }: Kind<'signals'>): void {
+  #signals({ color, places, wide }: Kind<'signals'>): void {
     const figure = this.#human(color);
     const light = (opacity: number) => new THREE.MeshBasicMaterial({
       color, transparent: true, opacity, depthWrite: false, depthTest: false,
+      toneMapped: !wide,
     });
+    const coreRadius = wide ? 0.046 : 0.022;
+    const haloRadius = wide ? 0.1 : 0.055;
+    const seen = new Map<string, number>();
     const points = places.flatMap((place, index) => {
       if (!place) return [];
-      const core = part(new THREE.SphereGeometry(0.022, 24, 16), light(1));
-      const halo = part(new THREE.SphereGeometry(0.055, 24, 16), light(0.3));
+      const core = part(new THREE.SphereGeometry(coreRadius, 24, 16), light(1));
+      const halo = part(new THREE.SphereGeometry(haloRadius, 24, 16), light(wide ? 0.42 : 0.3));
       [core, halo].forEach((mesh, order) => { Object.assign(mesh, { renderOrder: 11 - order }); mesh.userData.index = index; });
       figure.add(core, halo);
+      const key = `${place.men?.x},${place.men?.y},${place.men?.z}`;
+      const stack = seen.get(key) ?? 0;
+      seen.set(key, stack + 1);
       return [{
-        index, place, core, halo, glow: 0,
+        index, place, core, halo, glow: 0, stack,
       }];
     });
     this.#follow = (rate) => {
@@ -330,9 +422,11 @@ export default class PropFigure {
           && (this.#shown === null || this.#shown.includes(point.index));
         [point.core, point.halo].forEach((mesh) => {
           Object.assign(mesh, { visible: there });
-          if (spot) mesh.position.set(spot.x, spot.y, spot.z);
+          if (spot) mesh.position.set(spot.x + point.stack * 0.045, spot.y, spot.z);
         });
-        const rest = this.#near * (lit === null ? 1 : 0.55 + point.glow * 0.45);
+        // A mark on the head stays small enough for the face to read.
+        const head = spot !== null && spot.y > 1.15 ? 0.52 : 1;
+        const rest = this.#near * head * (lit === null ? 1 : 0.55 + point.glow * 0.45);
         const beat = (now * 0.8 + order * 0.37) % 1;
         point.core.scale.setScalar(rest * (1 + point.glow * 0.5));
         point.halo.scale.setScalar(rest * (0.7 + beat * 0.9 + point.glow * 0.5));

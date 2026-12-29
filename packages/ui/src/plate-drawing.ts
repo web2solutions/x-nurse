@@ -1,100 +1,20 @@
 import type { PlateFood } from '@x-nurse/contracts';
+import { plateShapeOf, type PlateShape } from './plate-layout';
 
-/** Every food the plate knows how to draw (029/FR-004). */
-export type Drawing = 'salmon' | 'fish' | 'shellfish' | 'chicken' | 'beef' | 'egg' | 'eggWhite'
-| 'tofu' | 'cheese' | 'yogurt' | 'drink' | 'chickpea' | 'bean' | 'rice' | 'quinoa' | 'oat'
-| 'bread' | 'pasta' | 'sweetPotato' | 'potato' | 'broccoli' | 'cauliflower' | 'spinach' | 'kale' | 'lettuce'
-| 'tomato' | 'cucumber' | 'zucchini' | 'onion' | 'carrot' | 'avocado' | 'banana' | 'apple' | 'pear'
-| 'strawberry' | 'citrus' | 'orange' | 'mango' | 'grape' | 'garlic' | 'redPepper' | 'greenPepper'
-| 'eggplant' | 'mushroom' | 'corn' | 'pea' | 'almond' | 'cashew' | 'chocolate' | 'seed'
-| 'oil' | 'honey' | 'mound';
-
-/** The first name that matches wins, so a narrower name comes before a wider one. */
-const byName: readonly [RegExp, Drawing][] = [
-  [/^clara de ovo/u, 'eggWhite'],
-  [/^(ovo|gema)/u, 'egg'],
-  // Milk is white in the glass and on the plate, as yogurt is.
-  [/^(leite|kefir|leitelho)\b/u, 'yogurt'],
-  [/^(suco|cha|refrigerante|cafe|vinagre)\b/u, 'drink'],
-  [/^(mel|melado)\b/u, 'honey'],
-  [/^manteiga/u, 'cheese'],
-  [/^(oleo|azeite|banha)/u, 'oil'],
-  [/^creme de leite/u, 'yogurt'],
-  [/^(atum|bacalhau|sardinha)/u, 'fish'],
-  [/^(salmao|truta)/u, 'salmon'],
-  [/^(camarao|lagost|caranguejo|ostra|mexilhao|polvo|lula|vieira)/u, 'shellfish'],
-  [/^(tofu)/u, 'tofu'],
-  [/^iogurte/u, 'yogurt'],
-  [/frango|galinha|peru/u, 'chicken'],
-  [/^grao-de-bico/u, 'chickpea'],
-  [/^arroz/u, 'rice'],
-  [/^quinoa/u, 'quinoa'],
-  [/^(aveia|cevada|centeio|trigo)/u, 'oat'],
-  [/^macarrao/u, 'pasta'],
-  [/^batata doce/u, 'sweetPotato'],
-  [/^(batata|mandioca|nabo)/u, 'potato'],
-  [/^brocolis/u, 'broccoli'],
-  [/^couve-flor/u, 'cauliflower'],
-  [/^(espinafre|rucula|agriao)/u, 'spinach'],
-  [/^couve/u, 'kale'],
-  [/^(alface|repolho|acelga|escarola)/u, 'lettuce'],
-  [/^tomate/u, 'tomato'],
-  [/^(pepino|picles)/u, 'cucumber'],
-  [/^(abobrinha|chuchu)/u, 'zucchini'],
-  [/^(cebolinha|alho poro)/u, 'spinach'],
-  [/^cebola/u, 'onion'],
-  [/^alho/u, 'garlic'],
-  [/^pimentao verde/u, 'greenPepper'],
-  [/^pimentao/u, 'redPepper'],
-  [/^berinjela/u, 'eggplant'],
-  [/^(cogumelo|shiitake|champignon)/u, 'mushroom'],
-  [/^(milho|cuscuz de milho)/u, 'corn'],
-  [/^(ervilha|azeitona verde)/u, 'pea'],
-  [/^cenoura/u, 'carrot'],
-  [/^abacate/u, 'avocado'],
-  [/^banana/u, 'banana'],
-  [/^maca\b/u, 'apple'],
-  [/^pera\b/u, 'pear'],
-  [/^figo/u, 'grape'],
-  [/^morango/u, 'strawberry'],
-  [/^(limao|lima)\b/u, 'citrus'],
-  [/^(laranja|tangerina|mexerica)/u, 'orange'],
-  [/^(manga|mamao|abacaxi)/u, 'mango'],
-  [/^(uva|azeitona|ameixa)/u, 'grape'],
-  [/^semente/u, 'seed'],
-  [/^pasta de/u, 'mound'],
-  [/^castanha de caju/u, 'cashew'],
-  [/^(amendoa|amendoim|noz|castanha)/u, 'almond'],
-  [/^chocolate/u, 'chocolate'],
-];
-
-const byCategory: Readonly<Record<string, Drawing>> = {
-  Carnes: 'beef',
-  Laticínios: 'cheese',
-  Grãos: 'bread',
-  Frutas: 'apple',
-  Vegetais: 'spinach',
-  Leguminosas: 'bean',
-  Oleaginosas: 'cashew',
-  'Óleos e Gorduras': 'oil',
-  Bebidas: 'drink',
-  Doces: 'chocolate',
-  'Frutos do Mar': 'fish',
-};
-
-const plain = (text: string): string => (
-  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-);
+/** Every food the plate knows how to draw (029/FR-004), flat and in 3D. */
+export type Drawing = PlateShape;
 
 /** The drawing of a food, or the one of its category when it has none of its own. */
 export function drawingOf({ foodName, category }: Omit<PlateFood, 'grams'>): Drawing {
-  const name = plain(foodName);
-  return byName.find(([pattern]) => pattern.test(name))?.[1]
-    ?? byCategory[category ?? ''] ?? 'mound';
+  return plateShapeOf(foodName, category);
 }
 
 /** The grams at which a food covers its usual part of the plate. */
 const usualGrams: Partial<Record<Drawing, number>> = {
+  scoop: 30,
+  bacon: 30,
+  coldCut: 40,
+  candy: 20,
   oil: 8,
   honey: 8,
   seed: 12,

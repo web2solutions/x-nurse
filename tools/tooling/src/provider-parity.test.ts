@@ -36,11 +36,14 @@ const circleFile = () => load<Circle>('.circleci/pipeline.yml');
 const wholeActionsFile = () => load<Actions>('.github/workflows/ci.yml');
 /** CircleCI has no counterpart of the jobs that stop a run (026/FR-011). */
 const stopsRun = (job: string) => job.startsWith('stop-after-');
+/** CircleCI cannot leave a job out by its files, so it runs every job of a branch (026/FR-012). */
+const CHOICE = 'scope';
 const actionsFile = (): Actions => {
   const file = wholeActionsFile();
   return {
     ...file,
-    jobs: Object.fromEntries(Object.entries(file.jobs).filter(([name]) => !stopsRun(name))),
+    jobs: Object.fromEntries(Object.entries(file.jobs)
+      .filter(([name]) => !stopsRun(name) && name !== CHOICE)),
   };
 };
 
@@ -69,7 +72,7 @@ function fromCircle(file: Circle): Record<string, Job> {
 function fromActions(file: Actions): Record<string, Job> {
   return Object.fromEntries(Object.entries(file.jobs).map(([name, job]) => [name, {
     slices: job.strategy?.matrix.slice.length ?? 1,
-    needs: [...job.needs ?? []].sort(),
+    needs: (job.needs ?? []).filter((need) => need !== CHOICE).sort(),
     mainOnly: Boolean(job.if?.includes("github.ref == 'refs/heads/main'")),
     environment: own(job.env),
     steps: job.steps.flatMap((item) => (item.run
@@ -173,7 +176,7 @@ describe('a failure stops the run (026/FR-011, XNU-446)', () => {
     const { jobs } = wholeActionsFile();
     const stops = Object.entries(jobs).filter(([name]) => stopsRun(name));
     expect(stops.map(([, job]) => job.needs)).toEqual([
-      ['checks'], ['e2e-main'], ['e2e-isolated'], ['e2e'], ['zap-baseline'],
+      ['checks'], ['e2e-main'], ['e2e-isolated'], ['panel-e2e'], ['e2e'], ['zap-baseline'],
     ]);
     // Each job is watched, or comes before a watched one. The other two start after all of them.
     const covered = (name: string): string[] => (
@@ -221,7 +224,8 @@ describe('workflow supply chain (026/NFR-002)', () => {
       'ci-provider.yml leave-circleci actions',
       'ci.yml stop-after-checks actions', 'ci.yml stop-after-e2e actions',
       'ci.yml stop-after-e2e-isolated actions',
-      'ci.yml stop-after-e2e-main actions', 'ci.yml stop-after-zap-baseline actions',
+      'ci.yml stop-after-e2e-main actions', 'ci.yml stop-after-panel-e2e actions',
+      'ci.yml stop-after-zap-baseline actions',
       'readme-status.yml board contents',
       'release-package.yml publish attestations', 'release-package.yml publish contents',
       'release-package.yml publish id-token',
@@ -274,10 +278,17 @@ describe('workflow supply chain (026/NFR-002)', () => {
 
   it('026/FR-007 keeps the mirror off until the owner names a provider', () => {
     const { jobs } = actionsFile();
-    Object.values(jobs).filter((job) => !job.needs)
-      .forEach((job) => expect(job.if).toBe(
-        "vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'",
-      ));
+    const active = "vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'";
+    Object.values(wholeActionsFile().jobs).filter((job) => !job.needs)
+      .forEach((job) => expect(job.if).toBe(active));
+    // 026/FR-012: only these jobs may be left out, and only by the choice of the files.
+    const chosen = Object.entries(jobs)
+      .filter(([, job]) => job.needs?.includes(CHOICE) && job.needs.length === 1);
+    expect(chosen.map(([name, job]) => [name, job.if])).toEqual([
+      ['e2e-main', 'product'], ['e2e-isolated', 'product'], ['panel-e2e', 'panel'], ['zap-baseline', 'product'],
+    ].map(([name, area]) => [name!, `(${active}) && needs.scope.outputs.${area} == 'true'`]));
+    expect(jobs.e2e!.if).toContain("needs.scope.outputs.product == 'true'");
+    expect(jobs.e2e!.if).toContain("(needs.panel-e2e.result == 'skipped' && needs.scope.outputs.panel == 'false')");
     expect(jobs['sync-dev']!.if).toBe("vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'");
     // 019/FR-011: only the owner's variable lets the pipeline write to the hosted database.
     expect(jobs['hosted-catalog-seed']!.if).toBe(

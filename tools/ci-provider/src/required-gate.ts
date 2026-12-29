@@ -25,7 +25,8 @@ export default class RequiredGate {
     const newest = await this.newestRuns(sha);
     // sync-dev can verify the same SHA but only main can refresh the hosted database.
     const hosted = gates.includes('hosted-catalog-seed');
-    const eligible = newest.filter((run) => !hosted || run.branch === 'main');
+    // 026/FR-012: a branch leaves out what its files cannot break, and can have the SHA of dev.
+    const eligible = newest.filter((run) => run.branch === 'main' || (!hosted && run.branch === 'dev'));
     const jobs = await Promise.all(eligible.map((run) => this.repository.jobs(run.id)));
     return jobs.some((run) => RequiredGate.green(run, gates)) ? 'actions' : undefined;
   }

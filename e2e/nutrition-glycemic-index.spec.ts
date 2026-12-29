@@ -5,9 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { publicFoodListSchema } from '../packages/contracts/src/nutrition';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import confirmOfficeWrite from './office-write';
 import {
+  chooseFood,
   api, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
   openFoodFact, seedFood, signInCatalogEditorUi, site, ptSite, withFoodCatalogWrite,
 } from './nutrition-support';
@@ -116,13 +119,13 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     await expect(page.getByTestId('food-glycemic')).toHaveText('Índice glicêmico 51');
 
     await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Banana')}`);
-    await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: /^Índice glicêmico/u })).toBeVisible();
     await expect(page.getByTestId('food-glycemic').first()).toContainText('51');
   });
 });
 
 test('023/AC-003.1 the glycemic filters stay absent without a published value', async ({
-  page,
+  page, request,
 }) => {
   test.setTimeout(120_000);
   await withLaunchState(true, async () => {
@@ -132,22 +135,49 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
          FROM foods
          WHERE glycemic_index IS NOT NULL OR glycemic_source IS NOT NULL`,
       );
-      await client.query('UPDATE foods SET glycemic_index = NULL, glycemic_source = NULL');
+      // T-031: launch needs a confirmed field independent of the removed index.
+      const fixture = await seedFood(client, {
+        namePt: `Glycemic-free ${randomUUID()}`,
+        category: 'Frutas',
+        nutrients: {
+          calories: 42, protein: 1, carbohydrate: 8, fat: 0,
+        },
+        confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
+      });
       try {
-        await page.goto(`${ptSite(site, '/alimentos')}`);
+        await client.query('UPDATE foods SET glycemic_index = NULL, glycemic_source = NULL');
+        const listed = await request.get(`${api}/v1/public/alimentos`);
+        expect(listed.status()).toBe(200);
+        const bank = publicFoodListSchema.parse(await listed.json());
+        expect(bank.foods.length).toBeGreaterThan(0);
+        expect(bank.foods.find(({ id }) => id === fixture)).toMatchObject({
+          id: fixture,
+          glycemicIndex: null,
+          macros: {
+            calories: 42, protein: 1, carbohydrate: 8, fat: 0,
+          },
+        });
+        expect(bank.foods.every(({ glycemicIndex }) => glycemicIndex === null)).toBe(true);
+        const opened = await page.goto(`${ptSite(site, '/alimentos')}`);
+        expect(opened?.status()).toBe(200);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Alto índice glicêmico' })).toHaveCount(0);
+        await expect(page.getByRole('combobox', { name: /^Ordenar por/u })).toBeVisible();
+        await expect(page.getByRole('combobox', { name: /^Índice glicêmico/u })).toHaveCount(0);
       } finally {
-        await current.rows.reduce(async (chain, row) => {
-          await chain;
-          await client.query(
-            `UPDATE foods
-             SET glycemic_index = $1, glycemic_source = $2
-             WHERE id = $3`,
-            [row.glycemic_index, row.glycemic_source, row.id],
-          );
-        }, Promise.resolve());
+        try {
+          await current.rows.reduce(async (chain, row) => {
+            await chain;
+            await client.query(
+              `UPDATE foods
+               SET glycemic_index = $1, glycemic_source = $2
+               WHERE id = $3`,
+              [row.glycemic_index, row.glycemic_source, row.id],
+            );
+          }, Promise.resolve());
+        } finally {
+          const removed = await client.query('DELETE FROM foods WHERE id = $1', [fixture]);
+          expect(removed.rowCount).toBe(1);
+        }
       }
     });
   });
@@ -248,7 +278,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
           expect(body).not.toContain('glycemicOptions');
           keys.forEach((key) => expect(body).not.toContain(key));
         });
-        await page.getByRole('link', { name: 'Baixo índice glicêmico' }).click();
+        await chooseFood(page, 'Índice glicêmico', /^Baixo/u, /glicemia=baixo/u);
         await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
       } finally {
         await client.query('DELETE FROM foods WHERE id = $1', [id]);
@@ -292,10 +322,10 @@ test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirm
         await expect(cards).toHaveCount(6);
         await expect(cards.getByTestId('food-glycemic')).toHaveCount(3);
         await expect(cards.getByText('Comunidade', { exact: true })).toHaveCount(1);
-        await page.getByRole('link', { name: 'Baixo índice glicêmico' }).click();
+        await chooseFood(page, 'Índice glicêmico', /^Baixo/u, /glicemia=baixo/u);
         await expect(cards).toHaveCount(2);
         await expect(cards.filter({ hasText: 'pendente' })).toHaveCount(0);
-        await page.getByRole('link', { name: 'Alto índice glicêmico' }).click();
+        await chooseFood(page, 'Índice glicêmico', /^Alto/u, /glicemia=alto/u);
         await expect(cards).toHaveCount(1);
         await expect(cards.first()).toContainText('table aceito');
         const response = await request.get(`${api}/v1/public/alimentos?q=${query}`);

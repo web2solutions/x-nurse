@@ -6,16 +6,21 @@ import type { Ask, Told } from '../asks.ts';
 import type { Live, TopicName } from '../live.ts';
 import type { LogSource } from '../log-sources.ts';
 import type { LogLine } from '../logs.ts';
+import type { TopicSource } from '../topics.ts';
 
 export type Reply = { ok: boolean; message: string };
 type OnTold = (told: Told) => void;
 type OnReply = (reply: Reply) => void;
 export type Connection = 'waiting' | 'live' | 'lost' | 'unavailable';
 type Message =
-  | { type: 'state'; at: number; topics: Partial<Live> }
+  | {
+    type: 'state'; at: number; topics: Partial<Live>;
+    sources?: Partial<Record<TopicName, TopicSource>>;
+  }
   | { type: 'told'; id: number; told: Told }
   | ({ type: 'result'; action: ActionName } & Reply)
   | { type: 'lines'; source: LogSource; lines: LogLine[] }
+  | { type: 'tail-gap'; source: LogSource; message: string }
   | { type: 'unavailable' };
 
 const aliveMs = 25_000;
@@ -30,6 +35,8 @@ class LiveStore {
 
   #state: Partial<Live> = {};
 
+  #sources: Partial<Record<TopicName, TopicSource>> = {};
+
   #at = 0;
 
   #connection: Connection = 'waiting';
@@ -42,13 +49,24 @@ class LiveStore {
 
   readonly #listeners = new Set<() => void>();
 
+  readonly #sourceListeners = new Set<() => void>();
+
   readonly #topics = new Map<symbol, readonly TopicName[]>();
 
   readonly #waiting = new Map<number, OnTold>();
 
   readonly #actions = new Map<ActionName, OnReply>();
 
-  #tail: { source: LogSource; onLines: (lines: LogLine[]) => void } | null = null;
+  #tail: {
+    source: LogSource;
+    onLines: (lines: LogLine[]) => void;
+    onGap: (message: string) => void;
+    cursor: string | null;
+    seen: Set<string>;
+    recovery: boolean;
+  } | null = null;
+
+  #tailActive = false;
 
   start(): void {
     this.#connect();
@@ -73,6 +91,13 @@ class LiveStore {
   };
 
   state = (): Partial<Live> => this.#state;
+
+  sources = (): Partial<Record<TopicName, TopicSource>> => this.#sources;
+
+  subscribeSources = (listener: () => void): (() => void) => {
+    this.#sourceListeners.add(listener);
+    return () => this.#sourceListeners.delete(listener);
+  };
 
   connection = (): Connection => this.#connection;
 
@@ -120,13 +145,43 @@ class LiveStore {
     });
   }
 
-  tail(source: LogSource, onLines: (lines: LogLine[]) => void): () => void {
-    this.#tail = { source, onLines };
-    this.#send({ type: 'tail', source });
-    return () => {
-      this.#tail = null;
-      this.#send({ type: 'tail', source: null });
+  tail(
+    source: LogSource,
+    onLines: (lines: LogLine[]) => void,
+    onGap: (message: string) => void = () => {},
+  ): () => void {
+    const tail = {
+      source, onLines, onGap, cursor: null, seen: new Set<string>(), recovery: false,
     };
+    this.#tail = tail;
+    this.#tailActive = false;
+    this.#syncTail();
+    return () => {
+      if (this.#tail === tail) {
+        this.#tail = null;
+        this.#syncTail();
+      }
+    };
+  }
+
+  #syncTail(): void {
+    if (document.hidden || this.#tail === null) {
+      if (this.#tail && document.hidden) this.#tail.recovery = true;
+      if (this.#tailActive) this.#send({ type: 'tail', source: null });
+      this.#tailActive = false;
+      return;
+    }
+    if (this.#tailActive) return;
+    const { source, cursor } = this.#tail;
+    this.#tailActive = this.#send({
+      type: 'tail', source, cursor: cursor === null ? null : { source, id: cursor },
+    });
+    if (this.#tailActive) {
+      if (this.#tail.recovery && cursor === null) {
+        this.#tail.onGap('A leitura foi pausada sem um ponto de retomada. Consulte o histórico do intervalo.');
+      }
+      this.#tail.recovery = false;
+    }
   }
 
   #send(message: object): boolean {
@@ -140,8 +195,10 @@ class LiveStore {
   #follow(): void {
     this.#send({
       type: 'follow',
+      visible: !document.hidden,
       topics: document.hidden ? [] : [...new Set([...this.#topics.values()].flat())],
     });
+    this.#syncTail();
   }
 
   #connect(): void {
@@ -153,10 +210,8 @@ class LiveStore {
     socket.addEventListener('open', () => {
       this.#tries = 0;
       this.#tell('live');
+      this.#tailActive = false;
       this.#follow();
-      if (this.#tail) {
-        this.#send({ type: 'tail', source: this.#tail.source });
-      }
     });
     socket.addEventListener('message', ({ data }) => this.#receive(JSON.parse(String(data)) as Message));
     socket.addEventListener('close', ({ code }) => {
@@ -172,6 +227,8 @@ class LiveStore {
       this.#waiting.clear();
       this.#actions.forEach((resolve) => resolve(lost));
       this.#actions.clear();
+      this.#tailActive = false;
+      if (this.#tail) this.#tail.recovery = true;
       this.#tell('lost');
       this.#tries += 1;
       setTimeout(() => this.#connect(), Math.min(longestWaitMs, 500 * 2 ** this.#tries));
@@ -181,7 +238,13 @@ class LiveStore {
   #receive(message: Message): void {
     switch (message.type) {
       case 'state':
-        this.#state = { ...this.#state, ...message.topics };
+        if (Object.keys(message.topics).length > 0) {
+          this.#state = { ...this.#state, ...message.topics };
+        }
+        if (message.sources && Object.keys(message.sources).length > 0) {
+          this.#sources = { ...this.#sources, ...message.sources };
+          this.#sourceListeners.forEach((listener) => listener());
+        }
         this.#at = message.at;
         this.#tell('live');
         break;
@@ -194,8 +257,22 @@ class LiveStore {
         this.#actions.delete(message.action);
         break;
       case 'lines':
-        if (this.#tail?.source === message.source) {
-          this.#tail.onLines(message.lines);
+        if (this.#tail?.source === message.source && !document.hidden) {
+          const tail = this.#tail;
+          const lines = message.lines.filter(({ id }) => {
+            if (tail.seen.has(id)) return false;
+            tail.seen.add(id);
+            return true;
+          });
+          tail.cursor = lines.at(-1)?.id ?? tail.cursor;
+          // Keep bounded replay protection; the server's cursor supplies the longer history.
+          if (tail.seen.size > 5000) tail.seen = new Set([...tail.seen].slice(-2500));
+          if (lines.length > 0) tail.onLines(lines);
+        }
+        break;
+      case 'tail-gap':
+        if (this.#tail?.source === message.source && !document.hidden) {
+          this.#tail.onGap(message.message);
         }
         break;
       default:
@@ -220,6 +297,10 @@ export function useLive(...topics: TopicName[]): Partial<Live> {
 
 export const useConnection = (): Connection => (
   useSyncExternalStore(live.subscribe, live.connection));
+
+/** 040/FR-017: source metadata updates without replacing an unchanged value snapshot. */
+export const useSources = (): Partial<Record<TopicName, TopicSource>> => (
+  useSyncExternalStore(live.subscribeSources, live.sources));
 
 /** The clock of the server, so that a computer with a wrong clock shows right times. */
 export const useNow = (): number => useSyncExternalStore(live.subscribe, live.at) || Date.now();

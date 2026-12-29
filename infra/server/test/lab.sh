@@ -37,6 +37,7 @@ start_server() {
     --cap-add SYS_ADMIN --cap-add NET_ADMIN --cap-add SYS_RESOURCE --cap-add SYS_PTRACE \
     --tmpfs /run --tmpfs /tmp --tmpfs /run/lock "$@" \
     -v "$root/infra:/repo/infra:ro" -v "$root/.bun-version:/repo/.bun-version:ro" \
+    -v "$root/packages/ui/src/components/kit:/repo/packages/ui/src/components/kit:ro" \
     -v "$root/packages/domain/src/totp.ts:/repo/packages/domain/src/totp.ts:ro" "$image" >/dev/null
   # systemd shares the mounts of a real server, and not those of a container. Without it, a service
   # that loads credentials starts with none.

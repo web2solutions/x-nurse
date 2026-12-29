@@ -2,17 +2,23 @@ import {
   Fragment, useEffect, useMemo, useRef, useState,
 } from 'react';
 import type { ErrorRecord, LogRecord, TraceRecord } from '../../faults.ts';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import { logSources, type LogSource } from '../../log-sources.ts';
 import type { LogLevel, LogLine, LogView } from '../../logs.ts';
 import {
   live, useAsk, useLive, useNow,
 } from '../live.ts';
 import {
-  Card, Chip, Dialog, Empty, Loading, Tabs,
+  Card, Chip, Empty, Loading, Tabs,
 } from '../parts.tsx';
 import {
   exact, lasting, many, moment, short, speed,
 } from '../words.ts';
+import {
+  Button, Input, NativeSelect, NativeSelectOption, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { TextButton } from '../components/UI/controls.tsx';
 
 const words = {
   query: 'Consulta',
@@ -108,7 +114,7 @@ function Around({
   });
   const code = /"request":"([\w-]{8,64})"/u.exec(line.text)?.[1];
   return (
-    <Dialog
+    <Summary
       wide
       title={`${logSources[source].name}, ${line.at ? exact(line.at) : 'sem hora'}`}
       onClose={onClose}
@@ -127,7 +133,7 @@ function Around({
           ))}
         </div>
       </div>
-    </Dialog>
+    </Summary>
   );
 }
 
@@ -135,7 +141,12 @@ function Faults() {
   const { faults } = useLive('faults');
   const now = useNow();
   const [code, setCode] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
+  const investigation = useInvestigation();
+  const open = investigation.target?.kind === 'trace' ? investigation.target.code : null;
+  const setOpen = (requestCode: string | null) => {
+    if (requestCode === null) investigation.close();
+    else investigation.open({ screen: 'logs', kind: 'trace', code: requestCode });
+  };
   return (
     <Card
       title="Erros da API"
@@ -161,9 +172,9 @@ function Faults() {
       >
         <label>
           Código que o cliente viu na tela
-          <input value={code} onChange={({ target }) => setCode(target.value)} />
+          <Input value={code} onChange={({ target }) => setCode(target.value)} />
         </label>
-        <button type="submit">Abrir pedido</button>
+        <Button type="submit">Abrir pedido</Button>
       </form>
       {!faults ? <Loading /> : null}
       {faults?.length === 0 ? (
@@ -173,69 +184,74 @@ function Faults() {
       ) : null}
       {faults && faults.length > 0 ? (
         <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Erro</th>
-                <th>Rota</th>
-                <th>Vezes</th>
-                <th>Última</th>
-                <th>Versões</th>
-                <th>Pedido</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Erro</TableHead>
+                <TableHead>Rota</TableHead>
+                <TableHead>Vezes</TableHead>
+                <TableHead>Última</TableHead>
+                <TableHead>Versões</TableHead>
+                <TableHead>Pedido</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {faults.map((fault) => (
-                <tr key={fault.key}>
-                  <td>
+                <TableRow key={fault.key}>
+                  <TableCell>
                     <strong>{fault.name}</strong>{' '}
                     {fault.incidentAt ? <Chip tone="bad">Incidente</Chip> : null}
                     <span className="subtle breakable">
                       {fault.message} {fault.place}
                     </span>
-                  </td>
-                  <td>{fault.route}</td>
-                  <td>{fault.count}</td>
-                  <td>há {lasting(now - fault.lastAt)}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{fault.route}</TableCell>
+                  <TableCell>{fault.count}</TableCell>
+                  <TableCell>há {lasting(now - fault.lastAt)}</TableCell>
+                  <TableCell>
                     {short(fault.firstVersion)}
                     {fault.lastVersion === fault.firstVersion
                       ? ''
                       : ` a ${short(fault.lastVersion)}`}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {fault.requests[0] ? (
-                      <button
+                      <TextButton
                         type="button"
-                        className="link"
                         onClick={() => setOpen(fault.requests[0]!)}
                       >
                         Ver passo a passo
-                      </button>
+                      </TextButton>
                     ) : (
                       '—'
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ) : null}
       {open ? (
-        <Dialog wide title="Pedido" onClose={() => setOpen(null)}>
+        <Summary wide title="Pedido" onClose={() => setOpen(null)}>
           <Trace code={open} />
-        </Dialog>
+        </Summary>
       ) : null}
     </Card>
   );
 }
 
-export function LogReader({ first, only = false }: { first: LogSource; only?: boolean }) {
+export function LogReader({
+  first, only = false, initialFind = '', initialAt = null, stream = true,
+}: { first: LogSource; only?: boolean; initialFind?: string;
+  initialAt?: number | null; stream?: boolean }) {
+  const investigation = useInvestigation();
   const [source, setSource] = useState<LogSource>(first);
   const [level, setLevel] = useState<LogLevel>('all');
-  const [text, setText] = useState('');
-  const [find, setFind] = useState('');
+  const [text, setText] = useState(initialFind);
+  const [find, setFind] = useState(initialFind);
+  const [gap, setGap] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
   const [before, setBefore] = useState<string | null>(null);
   const [older, setOlder] = useState<LogLine[]>([]);
   const [fresh, setFresh] = useState<LogLine[]>([]);
@@ -243,23 +259,32 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
   const [chosen, setChosen] = useState<LogLine | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const { release, processes } = useLive('release', 'processes');
+  const exportParams = new URLSearchParams({ source, find, level });
+  if (initialAt !== null) {
+    exportParams.set('from', String(Math.max(0, initialAt - 30_000)));
+    exportParams.set('to', String(initialAt + 30_000));
+  }
   const { value, busy, problem } = useAsk<LogView>({
     kind: 'log',
     source,
     find,
     level,
     before,
-    around: null,
-  });
+    around: initialAt,
+  }, revision);
   const clear = () => {
     setBefore(null);
     setOlder([]);
     setFresh([]);
   };
-  useEffect(
-    () => live.tail(source, (lines) => setFresh((former) => [...former, ...lines].slice(-shownLive))),
-    [source],
-  );
+  useEffect(() => {
+    if (!stream) return undefined;
+    return live.tail(
+      source,
+      (lines) => setFresh((former) => [...former, ...lines].slice(-shownLive)),
+      setGap,
+    );
+  }, [source, revision, stream]);
   const wanted = (line: LogLine) => (level === 'all' || line.level === 'error' || line.level === level)
     && line.text.toLowerCase().includes(find.trim().toLowerCase());
   const lines = useMemo(() => {
@@ -311,6 +336,7 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
           value={source}
           onChange={(next) => {
             setSource(next);
+            setGap(null);
             clear();
           }}
           options={(Object.keys(logSources) as LogSource[]).map((key) => ({
@@ -330,36 +356,40 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
       >
         <label>
           Procurar no log
-          <input type="search" value={text} onChange={({ target }) => setText(target.value)} />
+          <Input type="search" value={text} onChange={({ target }) => setText(target.value)} />
         </label>
         <label>
           Mostrar
-          <select
+          <NativeSelect
             value={level}
             onChange={({ target }) => {
               setLevel(target.value as LogLevel);
               clear();
             }}
           >
-            <option value="all">Tudo</option>
-            <option value="warning">Avisos e erros</option>
-            <option value="error">Só erros</option>
-          </select>
+            <NativeSelectOption value="all">Tudo</NativeSelectOption>
+            <NativeSelectOption value="warning">Avisos e erros</NativeSelectOption>
+            <NativeSelectOption value="error">Só erros</NativeSelectOption>
+          </NativeSelect>
         </label>
-        <button type="submit">Procurar</button>
-        <button
+        <Button type="submit">Procurar</Button>
+        {stream ? <Button variant="outline"
           type="button"
-          className="quiet"
           aria-pressed={following}
           onClick={() => setFollowing(!following)}
         >
           {following ? 'Pausar' : 'Seguir ao vivo'}
-        </button>
-        <button type="button" className="quiet" disabled={lines.length === 0} onClick={save}>
-          Baixar
-        </button>
+        </Button> : null}
+        <Button variant="outline" type="button" disabled={lines.length === 0} onClick={save}>
+          Baixar linhas exibidas
+        </Button>
+        <Button asChild variant="outline"><a href={`/logs/exportar?${exportParams}`} download>Baixar histórico completo</a></Button>
       </form>
       {problem ? <Empty>{problem}</Empty> : null}
+      {gap ? <div className="hint" role="status">
+<p>{gap}</p>
+<Button type="button" onClick={() => { clear(); setGap(null); setRevision(revision + 1); }}>Reler o histórico disponível</Button>
+</div> : null}
       <div
         ref={box}
         className="log"
@@ -374,9 +404,8 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
         }}
       >
         {value?.more ? (
-          <button
+          <Button variant="outline" size="sm"
             type="button"
-            className="small"
             disabled={busy}
             onClick={() => {
               setFollowing(false);
@@ -385,7 +414,7 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
             }}
           >
             Linhas mais antigas
-          </button>
+          </Button>
         ) : null}
         {lines.length === 0 && !busy ? (
           <Empty>{find || level !== 'all' ? 'Nenhuma linha assim.' : 'Este log está vazio.'}</Empty>
@@ -398,7 +427,14 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
               <button
                 type="button"
                 title="Ver inteira, com o que veio antes e depois"
-                onClick={() => setChosen(line)}
+                onClick={() => {
+                  if (only) setChosen(line);
+                  else {
+                    investigation.open({
+                      screen: 'logs', kind: 'log', source, find, at: line.at,
+                    });
+                  }
+                }}
               >
                 {line.text}
               </button>
@@ -410,7 +446,9 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
       <p className="subtle">
         {many(lines.length, 'linha', 'linhas')}
         {lines[0]?.at ? `, desde ${moment(lines[0].at)}` : ''}. Senhas, chaves, e-mails e parâmetros
-        de links já saem escondidos.
+        de links já saem escondidos. A leitura ao vivo mantém as últimas 1.000 linhas;
+        use Linhas mais antigas para consultar mais. O histórico completo inclui os registros
+        retidos dos últimos 30 dias, com a busca e o nível escolhidos.
       </p>
       {chosen ? <Around line={chosen} source={source} onClose={() => setChosen(null)} /> : null}
     </>
@@ -418,15 +456,24 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
 }
 
 export default function Logs() {
+  const investigation = useInvestigation();
+  const target = investigation.target?.kind === 'log' ? investigation.target : null;
   const wanted = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('de');
   return (
     <>
       <Card title="Ao vivo" wide>
         <LogReader
+          key={wanted}
           first={wanted !== null && wanted in logSources ? (wanted as LogSource) : 'api'}
         />
       </Card>
       <Faults />
+      {target ? <Summary title={`Log de ${logSources[target.source].name}`} onClose={investigation.close}>
+        <p className="hint">{target.at === null ? 'Esta linha não tem horário registrado.'
+          : `Contexto perto de ${exact(target.at)}`}</p>
+        <LogReader key={`${target.source}:${target.find}:${target.at}`}
+          first={target.source} only initialFind={target.find} initialAt={target.at} stream={false} />
+      </Summary> : null}
     </>
   );
 }

@@ -106,6 +106,7 @@ export default class ItemProposal {
     try {
       bytes = Buffer.from(input.dataBase64, 'base64');
     } catch {
+      // Expected: the caller sent text that is not base64.
       return { status: 'refused', code: 'file_type' };
     }
     if (bytes.length === 0 || bytes.length > maxFileBytes) {
@@ -118,6 +119,7 @@ export default class ItemProposal {
     try {
       reading = await this.#reader.read({ contentType: input.contentType, bytes });
     } catch {
+      // Expected: the member types the item. The watch of the reader keeps the error.
       return { status: 'unavailable' };
     }
     return {

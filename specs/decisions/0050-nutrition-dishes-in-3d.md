@@ -30,6 +30,19 @@ shapes are built in code, with no model file and no new dependency.
   resolution, and every movement of its own, and draws one frame for each change.
 - A new food drawing needs its 3D shape too. The types refuse one without the other.
 
+## Amendment, 2026-12-26 (023/FR-002, XNU-445)
+
+The public food list and the public food page use the same scene. The owner reviewed the drawings
+one by one and asked for these rules, which hold for the site and for the customer app:
+
+- A food looks like itself, prepared to be eaten. Offal, seafood, eggs, vegetables, nuts, and breads
+  have shapes of their own, and two eggs never look the same.
+- A drink stands in a glass or a cup, and a protein powder in a shaker. Neither lies on a plate.
+- Protein, carbohydrate, and fat stand beside the food as columns, each with its name and amount.
+- In focus the camera goes near the food, and its light is neutral, so the color is the food's.
+
+A food without a shape of its own keeps the shape of its category.
+
 ## Alternatives considered
 
 | Option | Why not chosen |

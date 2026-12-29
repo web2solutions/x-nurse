@@ -1,4 +1,5 @@
 import type { SeenFood } from '@x-nurse/application';
+import { BackendError } from '@x-nurse/domain';
 
 /**
  * What every meal reader is asked, and the only fields taken from its answer (021/FR-012): a
@@ -48,7 +49,7 @@ export default class SeenFoods {
     const body: unknown = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
     const foods = typeof body === 'object' && body !== null && 'foods' in body ? body.foods : null;
     if (!Array.isArray(foods)) {
-      throw new Error('meal reader answered no list of foods');
+      throw new BackendError('dependency', 'meal_reader.malformed', 'meal reader answered no list of foods');
     }
     return foods.flatMap((one: unknown) => SeenFoods.#seen(one));
   }

@@ -14,7 +14,7 @@ export type HalfLife = {
   high: number;
 };
 
-const doubt = /unknown|\brat\b|\bmice\b|animal|inferred|extrapolated|unverified/iu;
+const doubt = /unknown|\brats?\b|\bmice\b|animal|inferred|extrapolated|unverified/iu;
 
 const forms: [RegExp, string][] = [
   [/^(npp|phenylprop)/iu, 'fenilpropionato'],
@@ -37,7 +37,7 @@ const formOf = (...names: (string | undefined)[]): string | null => {
 const line = new RegExp([
   String.raw`^(?:([a-z]+):?\s+)?`,
   String.raw`~?\s*(\d+(?:\.\d+)?)(?:\s*[–-]\s*~?(\d+(?:\.\d+)?))?\s*`,
-  String.raw`(min|hr|hours?|d|days?)`,
+  String.raw`(min(?:ute)?s?|h|hr|hours?|d|days?)`,
   String.raw`(?:\s+([a-z]+))?$`,
 ].join(''), 'iu');
 

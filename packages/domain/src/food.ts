@@ -1,3 +1,5 @@
+import BackendError from './backend-error';
+
 /**
  * Shared food catalog row (008/FR-001, T-002). A nutrient outside the FR-001
  * allowlist is refused: the import stores each named nutrient and no invented one.
@@ -77,6 +79,7 @@ export type LoggedNutrientValues = Readonly<Partial<Record<LoggedNutrientKey, nu
 
 export const foodCategories = [
   'Carnes',
+  'Ovos',
   'Laticínios',
   'Grãos',
   'Frutas',
@@ -145,6 +148,8 @@ export type FoodProps = {
   readonly glycemicCommunity?: boolean;
   /** Ingredient scientific names a source stated. Empty when none were stored. */
   readonly ingredientScientificNames?: readonly string[];
+  /** Diets the food was reviewed as fitting. Null without a review (023/FR-004). */
+  readonly diets?: readonly string[] | null;
   /**
    * True when a stored source id is a leftover pharmacopoeia food key (008/FR-010).
    * The leftover row stays so a saved meal can open. A new log is refused.
@@ -193,11 +198,13 @@ export default class Food {
 
   readonly ingredientScientificNames: readonly string[];
 
+  readonly diets: readonly string[] | null;
+
   readonly leftoverPharmacopoeia: boolean;
 
   constructor(props: FoodProps) {
     if (!foodCategories.includes(props.category)) {
-      throw new Error(`unknown food category: ${String(props.category)}`);
+      throw new BackendError('internal', 'food.category', `unknown food category: ${String(props.category)}`);
     }
     Food.assertServingUnit(props.servingUnit);
     Food.assertServingUnit(props.snapshotServingUnit);
@@ -223,20 +230,21 @@ export default class Food {
     this.glycemicIndex = props.glycemicIndex ?? null;
     this.glycemicCommunity = this.glycemicIndex !== null && props.glycemicCommunity === true;
     this.ingredientScientificNames = [...props.ingredientScientificNames ?? []];
+    this.diets = props.diets === undefined || props.diets === null ? null : [...props.diets];
     this.leftoverPharmacopoeia = props.leftoverPharmacopoeia === true;
   }
 
   static assertNutrients(values: Readonly<Record<string, unknown>>): void {
     Object.keys(values).forEach((key) => {
       if (!(nutrientKeys as readonly string[]).includes(key)) {
-        throw new Error(`nutrient not in the FR-001 allowlist: ${key}`);
+        throw new BackendError('internal', 'food.nutrient', `nutrient not in the FR-001 allowlist: ${key}`);
       }
     });
   }
 
   static assertServingUnit(unit: ServingUnit | null): void {
     if (unit !== null && !(servingUnits as readonly string[]).includes(unit)) {
-      throw new Error(`unknown serving unit: ${String(unit)}`);
+      throw new BackendError('internal', 'food.serving_unit', `unknown serving unit: ${String(unit)}`);
     }
   }
 
@@ -291,6 +299,7 @@ export default class Food {
       glycemicIndex: this.glycemicIndex,
       glycemicCommunity: this.glycemicCommunity,
       ingredientScientificNames: [...this.ingredientScientificNames],
+      diets: this.diets === null ? null : [...this.diets],
       leftoverPharmacopoeia: this.leftoverPharmacopoeia,
     };
   }

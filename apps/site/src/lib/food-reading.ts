@@ -1,6 +1,6 @@
 import type { FoodMacros, PublicFoodSummary } from '@x-nurse/contracts';
 import { macroColors } from '@x-nurse/ui/scene-layout';
-import { richest, type PlateFood } from './food-scenes';
+import { foodSorts, type FoodSort } from './food-list';
 
 export type Macro = 'protein' | 'carbohydrate' | 'fat';
 
@@ -49,29 +49,24 @@ export function bestRank(
   })).sort((a, b) => a.place - b.place)[0] ?? null;
 }
 
-export type FoodRanking = {
-  key: keyof FoodMacros; label: string; unit: string; color: string; foods: PlateFood[];
+/** The value an order of the list compares. The two orders by name only show it. */
+export type FoodMeasure = {
+  key: keyof FoodMacros; label: string; unit: string; color: string; ranked: boolean;
 };
 
-/**
- * The leaders of a result for 100 g: the most of each macronutrient, and the fewest kcal. A
- * macronutrient that no food has leads nothing, so it has no ranking.
- */
-export function rankings(foods: readonly PlateFood[], limit = 6): FoodRanking[] {
-  if (!foods.length) return [];
-  const most = (key: Macro, label: string): FoodRanking => ({
-    key, label, unit: 'g', color: macroColors[key], foods: richest(foods, key, limit).filter((food) => food.macros[key] > 0),
-  });
-  const lightest = [...foods].sort((a, b) => (
-    a.macros.calories - b.macros.calories || a.name.localeCompare(b.name, 'pt-BR')
-  )).slice(0, limit);
-  const all: FoodRanking[] = [
-    most('protein', 'Mais proteína'),
-    most('carbohydrate', 'Mais carboidrato'),
-    most('fat', 'Mais gordura'),
-    {
-      key: 'calories', label: 'Menos kcal', unit: 'kcal', color: '#7ddc5a', foods: lightest,
-    },
-  ];
-  return all.filter((ranking) => ranking.foods.length > 0);
-}
+const energy = { key: 'calories', unit: 'kcal', color: '#7ddc5a' } as const;
+const most = (key: Macro): Omit<FoodMeasure, 'label'> => ({
+  key, unit: 'g', color: macroColors[key], ranked: true,
+});
+const measures: Record<FoodSort, Omit<FoodMeasure, 'label'>> = {
+  nome: { ...energy, ranked: false },
+  categoria: { ...energy, ranked: false },
+  proteina: most('protein'),
+  carboidrato: most('carbohydrate'),
+  gordura: most('fat'),
+  leveza: { ...energy, ranked: true },
+};
+
+export const foodMeasure = (ordem: FoodSort): FoodMeasure => ({
+  ...measures[ordem], label: foodSorts[ordem],
+});

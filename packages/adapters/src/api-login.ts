@@ -2,6 +2,7 @@ import {
   createHash, createHmac, pbkdf2Sync, randomBytes,
 } from 'node:crypto';
 import type { Sequelize } from 'sequelize';
+import { BackendError } from '@x-nurse/domain';
 
 const rolePattern = /^[a-z_][a-z0-9_]{0,62}$/u;
 const tenantPattern = /^[a-z0-9]+$/u;
@@ -17,7 +18,7 @@ function apiRoleFromDatabaseUser(user: string): string {
   const role = user.slice(0, separator);
   const tenant = user.slice(separator + 1);
   if (!tenantPattern.test(tenant)) {
-    throw new Error('DATABASE_URL must name a lower-case role for the API.');
+    throw new BackendError('internal', 'database.login', 'DATABASE_URL must name a lower-case role for the API.');
   }
   return role;
 }
@@ -36,10 +37,10 @@ export default class ApiLogin {
     const user = apiRoleFromDatabaseUser(login);
     const password = decodeURIComponent(url.password);
     if (!rolePattern.test(user)) {
-      throw new Error('DATABASE_URL must name a lower-case role for the API.');
+      throw new BackendError('internal', 'database.login', 'DATABASE_URL must name a lower-case role for the API.');
     }
     if (password.length < 12) {
-      throw new Error('DATABASE_URL must carry a password of at least 12 characters.');
+      throw new BackendError('internal', 'database.login', 'DATABASE_URL must carry a password of at least 12 characters.');
     }
     this.user = user;
     this.#pooled = login !== user;
@@ -57,7 +58,7 @@ export default class ApiLogin {
     );
     const state = (rows as { owner: string; found: boolean }[])[0];
     if (state?.owner === this.user) {
-      throw new Error('DATABASE_URL must use another role than MIGRATION_DATABASE_URL.');
+      throw new BackendError('internal', 'database.login', 'DATABASE_URL must use another role than MIGRATION_DATABASE_URL.');
     }
     // 019/T-008. Avoid changing a verifier just before the pooler reconnects.
     // A mistaken URL must never reactivate or authorize an unrelated role.
@@ -69,7 +70,7 @@ export default class ApiLogin {
         { replacements: { user: this.user } },
       );
       if ((roles as { ready: boolean }[])[0]?.ready !== true) {
-        throw new Error('DATABASE_URL must name a provisioned, least-privileged API login.');
+        throw new BackendError('internal', 'database.login', 'DATABASE_URL must name a provisioned, least-privileged API login.');
       }
       return;
     }
@@ -94,7 +95,7 @@ export default class ApiLogin {
         { replacements: { user: this.user } },
       );
       if ((safeRows as { unsafe: boolean }[])[0]?.unsafe !== false) {
-        throw new Error('DATABASE_URL must name a role that cannot bypass row-level security.');
+        throw new BackendError('internal', 'database.login', 'DATABASE_URL must name a role that cannot bypass row-level security.');
       }
     }
     const [grant] = await owner.query(
@@ -122,7 +123,9 @@ export default class ApiLogin {
       'SELECT rolsuper OR rolbypassrls AS unsafe FROM pg_roles WHERE rolname = current_user',
     );
     if ((rows as { unsafe: boolean }[])[0]?.unsafe !== false) {
-      throw new Error(
+      throw new BackendError(
+        'internal',
+        'database.login',
         'The API refuses to start: its database role is a superuser or bypasses row-level security.',
       );
     }

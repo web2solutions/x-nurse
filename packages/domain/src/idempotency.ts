@@ -1,3 +1,5 @@
+import BackendError from './backend-error';
+
 export const idempotencyHeader = 'Idempotency-Key';
 
 export type IdempotencyRecord = {
@@ -41,10 +43,10 @@ export async function runOnce<T>(
 ): Promise<IdempotencyOutcome<T>> {
   const key = input.key.trim();
   if (key.length === 0) {
-    throw new Error('Idempotency key is required');
+    throw new BackendError('internal', 'idempotency.no_key', 'Idempotency key is required');
   }
   if (deps.ttlMs < 1) {
-    throw new Error('Idempotency window must be bounded');
+    throw new BackendError('internal', 'idempotency.window', 'Idempotency window must be bounded');
   }
   const now = deps.clock.now();
   const existing = await deps.store.find(input.groupId, key);

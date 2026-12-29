@@ -2,6 +2,7 @@ import {
   deletionConfirmDays, operatorInviteDays, type AuthMailer, type OperatorInviteMailer,
   type ProfessionalMailer,
 } from '@x-nurse/application';
+import { BackendError } from '@x-nurse/domain';
 import {
   confirmationMessage, deletionConfirmationMessage, emailChangeConfirmationMessage,
   emailChangedNoticeMessage, operatorInviteMessage, passwordChangedNoticeMessage,
@@ -87,7 +88,7 @@ export default class MailpitMailer implements AuthMailer, OperatorInviteMailer, 
       }),
     });
     if (!response.ok) {
-      throw new Error(`Mail delivery failed with HTTP ${response.status}`);
+      throw new BackendError('dependency', 'mail.refused', `Mail delivery failed with HTTP ${response.status}`);
     }
   }
 }

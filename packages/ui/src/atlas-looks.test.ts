@@ -1,6 +1,7 @@
 import {
   afterAll, beforeAll, describe, expect, it, spyOn,
 } from 'bun:test';
+import { statSync } from 'node:fs';
 import * as THREE from 'three';
 import { serveAtlasFrom } from './atlas-files';
 import AtlasFigure from './components/UI/scenes/atlas-figure';
@@ -57,6 +58,47 @@ describe('the body with skin, for the effects seen from outside (005/AC-036.5, 0
     await figure.focus(null);
     expect(visible(figure)).toHaveLength(model);
     figure.dispose();
+  });
+
+  it('reads the normal and the roughness of the man, and does not bump the photograph', async () => {
+    const figure = new AtlasFigure('#34d399');
+    await figure.focus(null, 'men', ['skin']);
+    const skin = visible(figure).find(({ userData }) => userData.tone === 'skin')!;
+    const material = skin.material as THREE.MeshPhysicalMaterial;
+    expect(material.normalMap).toBeTruthy();
+    expect(material.roughnessMap).toBeTruthy();
+    expect(material.bumpMap).toBeNull();
+    figure.dispose();
+  });
+
+  it('keeps the published skin maps of the man at 2048 pixels', async () => {
+    const side = (name: string) => {
+      const file = statSync(`${folder}/${name}`);
+      expect(file.size).toBeGreaterThan(0);
+      return Bun.file(`${folder}/${name}`).arrayBuffer().then((buffer) => {
+        const view = new DataView(buffer);
+        const tag = String.fromCharCode(
+          view.getUint8(12),
+          view.getUint8(13),
+          view.getUint8(14),
+          view.getUint8(15),
+        );
+        if (tag === 'VP8X') {
+          const wide = 1 + view.getUint8(24) + view.getUint8(25) * 256
+            + view.getUint8(26) * 65536;
+          const tall = 1 + view.getUint8(27) + view.getUint8(28) * 256
+            + view.getUint8(29) * 65536;
+          return [wide, tall];
+        }
+        // A simple VP8 frame stores the size after the start code, 14 bits each.
+        const wide = view.getUint8(26) + (view.getUint8(27) % 64) * 256;
+        const tall = view.getUint8(28) + (view.getUint8(29) % 64) * 256;
+        return [wide, tall];
+      });
+    };
+    expect(await side('person-skin.webp')).toEqual([2048, 2048]);
+    expect(await side('person-skin-normal.webp')).toEqual([2048, 2048]);
+    expect(await side('person-skin-rough.webp')).toEqual([2048, 2048]);
   });
 
   it('grows coarse hair only for the collateral that is hair', async () => {
@@ -129,7 +171,7 @@ describe('the programs of the body (005/FR-036)', () => {
       .map(({ material }) => material as THREE.Material)
       .filter((material) => material instanceof THREE.MeshPhysicalMaterial)
       .map((material) => [material.customProgramCacheKey(), compiled(material)] as const));
-    const skin = programs.get('atlas-person-skin')!;
+    const skin = programs.get('atlas-person-skin-maps') ?? programs.get('atlas-person-skin')!;
     ['uniform float uSpots', 'float cloth =', 'personBump(-vViewPosition', 'material.sheenColor *= 1.0 - cloth']
       .forEach((part) => expect(skin.fragmentShader).toContain(part));
     expect(skin.vertexShader).toContain('vOwn = position * 2.0;');

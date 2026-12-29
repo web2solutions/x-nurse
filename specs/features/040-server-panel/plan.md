@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-29
 
 ## 1. Constitution check
 
@@ -62,11 +62,28 @@ One SQLite file, `/var/lib/xnurse-panel-agent/panel.db`, which only the agent op
 | `minute`, `hour` | Average and most of each measure | 2 days, 90 days |
 | `period` | From when to when a service was up or down | 90 days |
 | `mark` | Releases and incidents, for the charts | 90 days |
-| `request` | One request with its origin, without query | 30 days, at most one million |
+| `request` | One request with its origin, without query | 180 days; no silent count-based reduction |
 | `origin` | One address or `/64`: country, kind, score, reasons, times closed | 90 days after its last visit |
 | `ticket` | One problem, its issue, and its checks | 180 days after it is solved |
 
 The files of the log itself stay 180 days, compressed.
+
+## 10. Approved investigation amendment (XNU-539)
+
+The owner approved implementation on 2026-12-29. All ten screens retain their existing
+features. Access and Server come first. Evidence opens in a side summary and can expand
+into a complete investigation. The detailed execution and acceptance matrix are kept in
+[investigation-plan.md](investigation-plan.md). This amendment preserves decisions 0068
+and 0069 and the three-program privilege boundary; it does not introduce a monitoring
+service, a second runtime or a replacement database.
+
+The order is requirements and regressions, reliable log capture and persistence,
+investigation contracts, Access and Server, common chart/source states, the remaining
+screens, then integrated verification and one pull request to `dev`. Production release,
+firewall changes on the production host and promotion to `main` are outside this change.
+
+Coordinate implementation through XNU-539 and XNU-532–538 without assuming Claude Code's
+remaining XNU-500 server work. Use separate worktrees and integrate reviewed commits.
 
 ## 5. Interfaces and contracts
 
@@ -107,3 +124,141 @@ new address or key. The agent still does not reach the internet (decision 0069).
 
 `setup.sh` puts it on the server, without a release. The former panel comes back with the former `setup.sh`. The keys of
 Linear and GitHub are optional: without them the problems stay on the panel, and the CI is only watched.
+# T-029 — retained investigation first-page performance (XNU-539, XNU-522)
+
+Keep the original complete user-action interval below 1,000 ms and the full
+five-page agent cgroup below 3%. Actions 52482742593 on df940ece failed the
+first-page limit at 1,062.233 ms; its browser numeric diagnostics show a 539.964 ms
+request round trip and a 562.2 ms post-hash frame. These different boundaries do
+not by themselves assign the remaining delay to SQL, rendering, nginx or polling.
+
+Profile the actual retained SQLite query and browser/RPC phases in an explicitly
+isolated local panel laboratory. Open retained data read-only for query-plan
+diagnosis, emit only counts/times/plans, and qualify warm versus fresh evidence.
+Do not replace the existing acceptance timer, add retries, reduce fixture volume
+or relax any threshold. Use the measured cause to choose the smallest reduction
+of real work; prove equivalence and a failing regression before runtime changes.
+Preserve every filter, [from,to) boundary, ingestion/enrichment snapshot, cursor,
+late-arrival exclusion, total, histogram and stale-response guard. Snapshot-token
+adoption must not silently refresh page one or change its ingestion boundary.
+Independent review and the complete fresh panel/provider gates remain required.
+
+The retained read-only diagnosis found the existing temporal index costs
+244–335 ms for the complete-volume aggregation, versus 166 ms through the
+existing integer primary key with identical results. Prove an adaptive aggregate
+plan: only without equality filters and when the requested interval covers the
+entire non-null retained time extent, use the existing primary-key range for the
+aggregate. Obtain extent with two bounded seeks on the existing time index. Keep
+the normal planner for narrow/equality-filtered queries and for the ordered row
+and cursor reads. No new index, cache, migration or substring-search shortcut.
+
+
+## T-019 — producer-backed Problems destinations (XNU-535, XNU-539)
+
+Complete the current Linear acceptance for each Problems destination family under
+FR-012–013 and FR-022/AC-022.1–3. Retain the existing two-service journey. Add
+browser journeys that begin with actual Problems links for a PostgreSQL query,
+a failed HTTP request interval, and a failed scheduled job's log source.
+
+Use the real slow `lab_people` statement before the existing statistics reset;
+identify it by its own SQL marker and PostgreSQL query ID. Reuse actual
+`/v1/broken` traffic, add a third real failure to meet the existing producer
+threshold, and verify its host, path, cause and exclusive
+interval. Run an isolated, uniquely named instance of the installed job template:
+prepare the normal private `jobs.curl` from the existing laboratory `JOB_SECRET`
+when absent, with the installed script's owner/group permissions. The laboratory
+API rejects its POST, systemd retains the failed unit, and the
+real agent produces the Problems destination. Verify the service result and log
+source/search/time context, then reset only this owned failed unit in `finally`.
+Remove the private job config only when this proof created it. Cleanup must retain
+the original proof error alongside any cleanup error and tolerate a never-loaded
+owned unit without replacing the original failure.
+Do not insert Problems, tickets or destination snapshots or replace link clicks
+with direct destination navigation.
+
+A dedicated test helper and minimal drill integration verify identity and context
+through side summary, full investigation, browser return and refresh wherever
+that destination supports them. The requests destination first opens its actual
+filtered collection, then a real row's summary and full detail while retaining
+the collection's filters and interval. Existing expired-evidence, two-service,
+focus, mobile, retention and performance proofs stay intact. Assertions must reject
+a wrong ID, source, search or interval directly. This closes an acceptance-proof
+gap, so no runtime failure or artificial test-runner control is required.
+
+Only test and traceability files change. The coordinator runs the reviewed complete
+fresh laboratory and exact-head provider gates; local source checks do not count
+as that evidence. Keep the ten-minute quiet-page observation, complete-action <1,000 ms and
+complete five-page agent cgroup <3% unchanged. Do not mark T-019 complete before
+the real drill and independent review verify the producer-backed journeys.
+
+## T-030 — diagnose mobile investigation Escape ownership (XNU-539, XNU-522)
+
+The complete local T-019 run at base `5830d56d` passed all three added Problems
+journeys, then failed the existing mobile investigation Escape assertion:
+`investigation-drill.ts` expected zero dialogs after Escape and observed one.
+This is a concrete failed acceptance observation, not yet an established cause.
+
+Reproduce the desktop/history/refresh/close/mobile sequence in the owned isolated
+panel using the normal owner recovery and authentication screens. Observe only
+bounded focus/event metadata, dialog count and whether evidence remains selected;
+do not capture credentials, private URLs or arbitrary page text. Distinguish a
+focus-transfer/listener defect, competing focus restoration and an unmet real
+interactive precondition before changing runtime or the test. Do not add retries,
+increase timeouts or insert a delay to obtain a green result.
+
+If runtime ownership is wrong, add a failing focused regression before the
+smallest correction under FR-022 and NFR-002. Preserve Escape, Tab trapping,
+summary/full, history, close focus, nested-dialog ownership and lost-focus
+handling. If the test is wrong, prove its missing contractual precondition and
+retain the original keyboard acceptance. Independent review and the complete
+fresh panel/provider gates remain required.
+
+The natural focal sequence, including all ten screens, passed; it does not
+establish the cause of the earlier natural failure. A separate real-browser
+control confirmed internal modal focus, moved focus to the outside `h1`, and
+sent a real Escape key. Capture and document-bubble observations showed that the
+key arrived with one top dialog still selected; it remained open after the
+unchanged five-second assertion. The new registered `lostFocus` regression also
+failed on that boundary before runtime changed.
+
+The correction widens only the existing document fallback from a body-only
+target to a `Node` outside the current dialog box, while retaining the top-dialog
+guard. Inside event handling, propagation, focus return, effects, timeouts and
+the original natural mobile assertion are unchanged. The registered regressions
+then passed against a normally built candidate browser bundle: outside-focus
+Escape, outside-focus Tab trapping and a real service Summary with a nested
+log-detail Summary closing from two to one to zero while preserving the parent
+address and clicked trigger identity. The owned laboratory asset was restored
+with matching hashes and no cleanup error. The subsequent complete fresh panel
+laboratory 70475 passed all old and new journeys, the unchanged 250.3 ms
+million-row first-page action, 2.182% complete service CPU over 60 seconds and
+the ten-minute quiet-page proof. Its source-bound receipt is
+`evidence/local-panel-problem-keyboard.json`. Final exact-head provider
+verification remains required.
+
+## The shared interface kit (FR-023, XNU-547)
+
+Approved by the owner on 2026-12-29. The choice is in decision 0080, and each component is in `design-map.md`.
+
+| Place | Change |
+| --- | --- |
+| `packages/ui/src/components/kit/` | New: the original components, their stylesheet, and the license |
+| `packages/ui/package.json` | The address `./kit/*` and the packages of the components, with exact versions |
+| `infra/server/panel/client/package.json`, `bun.lock` | The packages of the components that the panel uses, and Tailwind |
+| `infra/server/panel/client/painel.css` | New: the kit, and the rules of what only the panel has; the former `painel.css` is removed |
+| `infra/server/panel/client/**/*.tsx` | The controls become the ones of the kit |
+| `infra/server/panel/*.html` | The dark theme of the kit; `panel.ts` and its policy do not change |
+| `infra/server/setup.sh` | Builds the page from a copy that has the kit, and compiles the styles |
+
+The agent, the outside program, the live connection, the history, and the addresses do not change.
+
+| Risk | Mitigation |
+| --- | --- |
+| A journey depends on a class or on a role | The names that the journeys use stay in the markup |
+| A smaller control is hard to touch | 44 px on touch screens |
+| Two versions of one package | A test compares the versions of the panel and of `packages/ui` |
+| The styles are not made on the server | The setup stops before it replaces the page in use |
+| The open work of XNU-539 touches the same screens | The branch is rebased on `dev` before the pull request |
+| The new page has a defect on the server | The former commit is installed again by `setup.sh`; no data changes |
+
+This delivery ends in `dev`. The server changes only with another order of the owner.

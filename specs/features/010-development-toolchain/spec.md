@@ -88,7 +88,8 @@ gates. The owner requests a faster development toolchain while using Bun in prod
 - **AC-006.2** — The release verifies the hosted function configuration and Bun runtime.
   Browser checks and ZAP target Bun. A missing or unexpected runtime fails closed.
 - **AC-007.1** — Given a chosen test or changed source, when focused/watch feedback runs,
-  then the affected tests execute; complete CI verification remains mandatory. Spec 024
+  then the affected tests execute; complete CI verification on `dev` remains mandatory before
+  production (026/FR-012). Spec 024
   keeps lint, typecheck, guard and secrets on pre-push and moves the 99% coverage gate to
   CI only.
 - **AC-007.2** — Given comparable baseline and migrated runs, when performance is reported,

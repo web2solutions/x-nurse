@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Sequelize, Transaction } from 'sequelize';
 import {
+  BackendError,
   DietCatalogRules, RecipeReviewPolicy,
   type CatalogDish, type CatalogMenuRow, type DietLimits, type DishRefusal, type MenuRefusal,
   type RecipeContent, type RecipeFileReview, type RecipeReviewState,
@@ -74,7 +75,7 @@ export default class DietCatalogImport {
     const diets = JSON.parse(await readFile(files.diets, 'utf8')) as DietPageFile[];
     const catalog = JSON.parse(await readFile(files.recipes, 'utf8')) as RecipesFile;
     if (catalog.format !== 2) {
-      throw new Error('Diet catalog refused, the recipe file is not format 2.');
+      throw new BackendError('internal', 'diets.refused', 'Diet catalog refused, the recipe file is not format 2.');
     }
     const menus = JSON.parse(await readFile(files.menus, 'utf8')) as CatalogMenuRow[];
     return this.#sequelize.transaction((transaction) => (
@@ -355,7 +356,7 @@ export default class DietCatalogImport {
     ));
     if (empty.length > 0) {
       const why = refused.map(({ slug, reason, detail }) => `${slug}: ${reason} (${detail})`);
-      throw new Error([
+      throw new BackendError('internal', 'diets.refused', [
         `Diet catalog refused, no recipe left for ${empty.map(({ slug }) => slug).join(', ')}.`,
         ...why,
       ].join('\n'));

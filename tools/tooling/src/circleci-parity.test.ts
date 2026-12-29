@@ -114,15 +114,15 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
 });
 
 it('010/T-018 isolates the write key in the main-only job after both required gates', () => {
-  ['coverage-order', 'verification', 'checks', 'e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
+  ['coverage-order', 'verification', 'checks', 'e2e-main', 'e2e-isolated', 'panel-e2e', 'e2e'].forEach((job) => {
     expect(configuration.jobs[job]!.steps.some((step) => step.add_ssh_keys)).toBe(false);
   });
   expect(configuration.workflows).toMatchObject({
     CI: {
       jobs: [
         'coverage-order', { verification: { requires: ['coverage-order'] } }, { checks: { requires: ['verification'] } },
-        'e2e-main', 'e2e-isolated', {
-          e2e: { requires: ['e2e-main', 'e2e-isolated'] },
+        'e2e-main', 'e2e-isolated', 'panel-e2e', {
+          e2e: { requires: ['e2e-main', 'e2e-isolated', 'panel-e2e'] },
         }, 'zap-baseline', {
           'hosted-catalog-seed': {
             context: 'x-nurse-hosted-catalog',

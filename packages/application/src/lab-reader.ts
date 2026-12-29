@@ -78,6 +78,7 @@ const pdfTextOf = (bytes: Buffer, inflate: (body: Buffer) => Buffer): string => 
     try {
       return literalsIn(inflate(body).toString('latin1'));
     } catch {
+      // Expected: this part of the file is not compressed.
       return literalsIn(body.toString('latin1'));
     }
   }).join('\n');

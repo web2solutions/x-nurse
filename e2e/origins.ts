@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import PortOffset from '../tools/e2e/src/port-offset';
 
 // Where the end-to-end servers listen. E2E_PORT_OFFSET moves every port at once, so a run in one
@@ -56,4 +58,6 @@ export const origins = {
   site: local(ports.site),
   secondSite: local(ports.secondSite),
   model: local(ports.model),
+  /** What the API writes about its requests and its errors (038/FR-013). */
+  traceFile: join(tmpdir(), `x-nurse-e2e-trace-${ports.api}.log`),
 };

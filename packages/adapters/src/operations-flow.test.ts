@@ -24,11 +24,13 @@ describe('scheduled work and exchange rate on Postgres (003/FR-019, FR-020)', ()
   let now: Date;
   let outcome: () => Promise<{ affected: number; failures: number }>;
   let desk: OperationsDesk;
+  let reported: unknown[];
 
   beforeEach(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     now = new Date('2026-12-11T10:20:00Z');
+    reported = [];
     outcome = async () => ({ affected: 3, failures: 0 });
     await database.query(
       `INSERT INTO operators (id, email, password_hash, roles) VALUES
@@ -62,6 +64,7 @@ describe('scheduled work and exchange rate on Postgres (003/FR-019, FR-020)', ()
       ids: { next: nextId },
       clock: { now: () => now },
       saveAudit: (row) => audit.audit(row),
+      report: (error) => { reported.push(error); },
     });
   }, 60_000);
 
@@ -90,11 +93,15 @@ describe('scheduled work and exchange rate on Postgres (003/FR-019, FR-020)', ()
     const partial = await desk.rerun(root, 'training-drafts');
     expect(partial.status === 'ok' && partial.run).toMatchObject({ status: 'partial', failures: 2 });
 
-    outcome = async () => { throw new Error('connection lost'); };
+    // The operator reads a failed run, and the error is kept for the panel (038/FR-003).
+    expect(reported).toEqual([]);
+    const lost = new Error('connection lost');
+    outcome = async () => { throw lost; };
     const failed = await desk.rerun(root, 'training-drafts');
     expect(failed.status === 'ok' && failed.run).toMatchObject({
       status: 'failed', error: 'connection lost', affected: 0,
     });
+    expect(reported).toEqual([lost]);
     const [audits] = await database.query(
       "SELECT target, result FROM audit_events WHERE action = 'operations:write' ORDER BY occurred_at, target",
     );

@@ -85,7 +85,8 @@ security checklist and the OWASP Top 10 is the minimum. Decision 0005 records th
 Local test runs, by a developer or an agent, use PGlite, an in-process PostgreSQL
 engine, for unit and integration suites. The shared Postgres container is reserved
 for CI/CD: continuous integration runs every gate, including the end-to-end tests,
-against real Postgres, and green CI stays the merge gate. Local end-to-end runs
+against real Postgres, and green CI stays the merge gate. A branch runs the browser
+jobs of what it changes, and `dev` runs every gate before production. Local end-to-end runs
 prefer PGlite where the harness supports it; otherwise they use isolated ports on
 the shared container. PGlite is a real PostgreSQL engine, not a fake or a stub;
 this principle changes where local runs execute, never what the product proves.
@@ -126,3 +127,4 @@ Decision 0023 records the four roles. Decision 0024 records access and the age g
 | 2026-12-13 | Principle XIII: give the information; the customer area is 21 or older, identified by AI | Eduardo Almeida |
 | 2026-12-19 | Principle VI: the product helps control published collaterals and still does not turn a cited range into a personal dose | Eduardo Almeida, 2026-12-21 |
 | 2026-12-22 | Principle VI: the platform, a Coach, and a credentialed professional may suggest a prescription; only the member accepts; health data stays protected | Eduardo Almeida |
+| 2026-12-29 | Principle XII: a branch tests what it changes; every gate runs on `dev` before production (decision 0081) | Eduardo Almeida |

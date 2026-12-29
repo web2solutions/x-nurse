@@ -49,11 +49,13 @@ export default class HttpPtaxSource implements RateSource {
         { signal: AbortSignal.timeout(this.#timeoutMs) },
       );
     } catch {
+      // Expected: the last rate stays. A call without an answer is kept by its step.
       return null;
     }
     if (!answer.ok) {
       return null;
     }
+    // Expected: a bulletin that is not JSON is read as none, and the last rate stays.
     const body: unknown = await answer.json().catch(() => null);
     if (typeof body !== 'object' || body === null) {
       return null;

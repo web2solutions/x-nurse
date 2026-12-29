@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { BackendError } from '@x-nurse/domain';
 
 type GrantBody = {
   groupId: string;
@@ -13,7 +14,7 @@ export function signFileGrant(input: {
   secret: string;
 }): string {
   if (input.secret.length === 0) {
-    throw new Error('File secret is required');
+    throw new BackendError('internal', 'config.invalid', 'File secret is required');
   }
   const body = Buffer.from(JSON.stringify({
     groupId: input.groupId,

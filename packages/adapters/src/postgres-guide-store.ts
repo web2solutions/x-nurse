@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { GuideApplyStatus, GuideSeedStore, GuideWrite } from '@x-nurse/application';
 import {
+  BackendError,
   catalogLanguages, FieldConsistency, type PeptideGuideDocument,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -189,7 +190,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
        RETURNING id`, { id, ...record.category });
     const saved = idOf(rows[0]);
     if (!saved) {
-      throw new Error('guide seed: the category was not stored');
+      throw new BackendError('internal', 'guides.no_category', 'guide seed: the category was not stored');
     }
     return saved;
   }

@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import type { SecretBox } from '@x-nurse/application';
+import { BackendError } from '@x-nurse/domain';
 
 /** AES-256-GCM sealing for second-factor secrets; the key comes from the host environment. */
 export default class AesSecretBox implements SecretBox {
@@ -8,7 +9,7 @@ export default class AesSecretBox implements SecretBox {
   constructor(base64Key: string) {
     const key = Buffer.from(base64Key, 'base64');
     if (key.length !== 32) {
-      throw new Error('OPERATOR_SECRET_KEY must be 32 bytes, base64 encoded.');
+      throw new BackendError('internal', 'config.invalid', 'OPERATOR_SECRET_KEY must be 32 bytes, base64 encoded.');
     }
     this.#key = key;
   }
@@ -25,7 +26,7 @@ export default class AesSecretBox implements SecretBox {
   open(sealed: string): string {
     const [version, iv, tag, data] = sealed.split('.');
     if (version !== 'v1' || !iv || !tag || !data) {
-      throw new Error('Sealed secret has an unknown format.');
+      throw new BackendError('internal', 'secret.unknown_format', 'Sealed secret has an unknown format.');
     }
     const decipher = createDecipheriv('aes-256-gcm', this.#key, Buffer.from(iv, 'base64url'));
     decipher.setAuthTag(Buffer.from(tag, 'base64url'));

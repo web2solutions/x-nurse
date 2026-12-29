@@ -40,7 +40,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
   await expect(page.getByLabel('Tipo', { exact: true })).toHaveCount(0);
-  await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
+  await page.getByRole('combobox', { name: 'Categoria' }).selectOption({ label: `Recuperação ${suffix}` });
   await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
@@ -164,7 +164,10 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
   } finally { await client.end(); }
 
   await visitor.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(name)}`);
-  await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toBeVisible();
-  await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toContainText('Resumo revisto pelo editor.');
+  const opening = visitor.locator('[data-board="desktop"]');
+  await expect(opening.getByRole('list', { name: 'Peptídeos', exact: true })
+    .getByRole('button', { name: new RegExp(name, 'u') })).toBeVisible();
+  await opening.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(opening.getByTestId('item-panel')).toContainText('Resumo revisto pelo editor.');
   await visitor.close();
 });

@@ -35,7 +35,7 @@ test passes through the real screen, the API, and Postgres.
 | T-028 | The diet text as a game | FR-046 / AC-046.1 | T-025 | Seed test: one statement for each paragraph. e2e by keyboard |
 | T-029 | The dish in 3D, over its drawing | FR-004, NFR-001, decision 0050 | T-030 | Scene test for every food, and e2e with and without reduced motion |
 | **D4** | **Agora and Semana (XNU-343, after XNU-330)** | | | |
-| T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1 | T-001 | Unit for size and fallback, and e2e for the text |
+| T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1, AC-004.2 | T-001 | Unit for size and fallback, and e2e for the text and the fig |
 | T-031 | Size control that keeps its drag | FR-007, NFR-002 / AC-007.1 | T-030 | e2e: mouse from end to end, keyboard, and 2 seconds of network delay |
 | T-032 | Migration, store, export, and deletion of the planned dish | FR-021, FR-022 | T-001 | Isolation, export, and deletion tests |
 | T-033 | `NextMeal` rule and endpoint | FR-010 / AC-010.1, AC-010.2, AC-010.3 | T-032 | Unit and e2e |
@@ -89,7 +89,7 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-023
 - [x] T-024
 - [x] T-025
-- [ ] T-026
+- [x] T-026 (dropped)
 - [x] T-027
 - [x] T-028
 - [x] T-029
@@ -119,7 +119,7 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-054
 - [x] T-055
 - [x] T-060
-- [ ] T-061
+- [x] T-061
 - [x] T-062
 - [x] T-063
 - [x] T-064
@@ -206,7 +206,7 @@ The first catalog, its script, and the plain-list format are gone.
 | The food catalog does not say whether a weight is of raw or cooked food | Default: the step says it where it changes the energy. Recipe 84 still does not, and is in the list to read again |
 | The food catalog has no salt and no dry spice, so the sodium shown leaves cooking salt out | No recipe names a food that is not in its list. `recipes.md` says it |
 | The category `Carnes` also holds tuna, sardine, and cod, which a limit by category alone refuses | The limits of each diet name their exceptions, and the seed test runs the rules on the seeded values |
-| The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data |
+| The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data. On 2026-12-26 the review of every food corrected them (023, plan) |
 | The importer now retires a recipe that is not in its file, so a browser suite that writes its own recipe lost it to a parallel import | `holdRecipeCatalog` keeps the recipe catalog to one suite at a time. `session-021.spec.ts` and `nutrition-diets.spec.ts` hold it |
 
 ## Menus of D3 (T-025)
@@ -298,7 +298,27 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 
 | Open | Why | Next step |
 | --- | --- | --- |
-| T-061 | Keyboard, 375 px, 200% zoom, reduced motion, and names are tested. A person has not read the seven tabs with a screen reader | The owner or a tester does it with VoiceOver. A finding becomes an issue |
+| T-061 | Keyboard, 375 px, 200% zoom, reduced motion, and names are tested. No person read the seven tabs with a screen reader | The owner decided on 2026-12-29 that there is no such review. The automated tests stay in the CI. A report of a user becomes an issue |
 | T-043 | The review of every food by diet is XNU-396, on `claude/food-shelves` | It lands with its own pull request. The strip reads the stored limits until then |
-| T-026 | The hosted database is not touched without the owner's request | It waits for that request |
+| T-026 | There is no hosted database: the product uses its own server since 2026-12-27 | The owner dropped the task on 2026-12-29. The release of the own server fills the catalog |
 | `apps/web/public/food` | The photographs have no reader left | They stay until the owner agrees to remove them |
+
+- [x] T-066 (FR-040, FR-046, AC-046.4, XNU-522): restore the published
+  weak-evidence sentence in the first Detox explanation without losing the
+  descriptive pattern, body, quiz, classification or limits. Prove actual catalog
+  reseed over an existing older summary, PostgreSQL/typed member API and the
+  first browser block, retaining the complete original acceptance and gates.
+
+T-066 proof: Actions 52437373098 identifies the existing acceptance and its
+first-block assertion. The original real browser reproduces the missing sentence,
+and the new precondition independently reproduces the same omission in PostgreSQL
+after the actual seed CLI updates an existing legacy row. Restoring the previously
+published sentence before the current description changes only Detox's summary;
+every other diet field remains identical. The acceptance then verifies the actual
+reseeded row, unchanged body/limits/quiz, HTTP 200 and the typed member response,
+and the full summary in the first browser block. Every original plate, chart,
+table, ceiling and phone assertion remains, with the same title and timeout.
+The focused case passes (1/1 in 9.0s), and the entire affected production file
+passes (16/16 in 1.2m) against the real API and isolated PostgreSQL. Focal lint
+and independent source/evidence review pass. Publication is held for the separate
+shared provenance-navigation finding; exact-head provider gates remain required.

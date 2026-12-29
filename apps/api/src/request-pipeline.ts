@@ -6,6 +6,7 @@ import FailureLine from './failure-line';
 import Router from './router';
 import type { ApiResponse, Route } from './router';
 import type SecurityEvents from './security-events';
+import BodyTooLarge from './body-too-large';
 
 const maxBodyBytes = 1024 * 1024;
 
@@ -26,8 +27,6 @@ const securityHeaders: Record<string, string> = {
   // no-op there and pins the production origin to HTTPS for two years.
   'strict-transport-security': 'max-age=63072000; includeSubDomains',
 };
-
-const tooLarge = 'payload_too_large';
 
 /** The CSRF check of the pipeline; injectable for tests. */
 export type CsrfCheck = (method: string, path: string, headers: Record<string, string>) => boolean;
@@ -111,9 +110,11 @@ export default class RequestPipeline {
       return await this.#serve(request, socketAddress, correlation);
     } catch (error) {
       const answer = FailureAnswer.of(error);
-      // A refusal is no failure, so nothing is kept (038/FR-003).
+      // Without them the browser hides the answer, and the customer reads no code (038/AC-015.1).
+      const headers = { ...this.#cors(request.headers.get('origin')), ...correlation.headers() };
+      // Expected: a refusal is no failure, so nothing is kept (038/FR-003).
       if (answer.status < 500) {
-        return RequestPipeline.#answer(answer, correlation.headers());
+        return RequestPipeline.#answer(answer, headers);
       }
       if (this.#trace) {
         this.#trace.fail(error);
@@ -122,7 +123,7 @@ export default class RequestPipeline {
           `request failed ${correlation.value} ${request.method} ${this.#pathOf(request)} ${FailureLine.of(error)}`,
         );
       }
-      return RequestPipeline.#answer(answer, correlation.headers());
+      return RequestPipeline.#answer(answer, headers);
     }
   }
 
@@ -149,10 +150,11 @@ export default class RequestPipeline {
       const limit = uploadPath.test(url.pathname) ? maxUploadBodyBytes : maxBodyBytes;
       body = await RequestPipeline.#readJson(request, limit);
     } catch (error) {
-      const large = error instanceof Error && error.message === tooLarge;
+      // Expected: the caller sent a body that is too large or is not JSON.
+      const large = error instanceof BodyTooLarge;
       const status = large ? 413 : 400;
       await record({ status, body: null });
-      const code = large ? tooLarge : 'validation_failed';
+      const code = large ? BodyTooLarge.code : 'validation_failed';
       // The rest of an oversized body is not read; the socket closes after the answer.
       const close: Record<string, string> = large ? { connection: 'close' } : {};
       return RequestPipeline.#answer(
@@ -250,7 +252,7 @@ export default class RequestPipeline {
       write(chunk) {
         size += chunk.length;
         if (size > limit) {
-          throw new Error(tooLarge);
+          throw new BodyTooLarge();
         }
         chunks.push(chunk);
       },

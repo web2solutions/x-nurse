@@ -1,3 +1,5 @@
+import { BackendError } from '@x-nurse/application';
+
 export type Env = Record<string, string | undefined>;
 
 export type PhotoReaderConfig = { readonly endpoint: string; readonly key: string };
@@ -155,41 +157,41 @@ export default class ApiConfig {
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) {
-      throw new Error('DATABASE_URL is required. Copy .env.example to .env for local development.');
+      throw new BackendError('internal', 'config.invalid', 'DATABASE_URL is required. Copy .env.example to .env for local development.');
     }
     const port = Number(env.API_PORT ?? '8788');
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
-      throw new Error('API_PORT must be a port number.');
+      throw new BackendError('internal', 'config.invalid', 'API_PORT must be a port number.');
     }
     const sharedPort = env.API_SHARED_PORT?.trim() || 'off';
     if (!['on', 'off'].includes(sharedPort)) {
-      throw new Error('API_SHARED_PORT must be on or off.');
+      throw new BackendError('internal', 'config.invalid', 'API_SHARED_PORT must be on or off.');
     }
     const poolMax = env.DATABASE_POOL_MAX?.trim() || '5';
     if (!/^[1-8]$/u.test(poolMax)) {
-      throw new Error('DATABASE_POOL_MAX must be a whole number from 1 to 8.');
+      throw new BackendError('internal', 'config.invalid', 'DATABASE_POOL_MAX must be a whole number from 1 to 8.');
     }
     const origins = (env.ALLOWED_ORIGINS ?? '').split(',').map((origin) => origin.trim());
     if (origins.includes('*')) {
-      throw new Error('ALLOWED_ORIGINS must list origins; a wildcard is not allowed.');
+      throw new BackendError('internal', 'config.invalid', 'ALLOWED_ORIGINS must list origins; a wildcard is not allowed.');
     }
     const secret = env.ACCESS_TOKEN_SECRET ?? '';
     if (secret.length < 32) {
-      throw new Error('ACCESS_TOKEN_SECRET is required, at least 32 characters.');
+      throw new BackendError('internal', 'config.invalid', 'ACCESS_TOKEN_SECRET is required, at least 32 characters.');
     }
     const appOrigin = URL.canParse(env.APP_ORIGIN ?? '') ? new URL(env.APP_ORIGIN!).origin : 'null';
     if (appOrigin === 'null') {
-      throw new Error('APP_ORIGIN must be the origin of the customer web app.');
+      throw new BackendError('internal', 'config.invalid', 'APP_ORIGIN must be the origin of the customer web app.');
     }
     const backofficeRaw = env.BACKOFFICE_ORIGIN?.trim() ?? '';
     if (backofficeRaw !== '' && !URL.canParse(backofficeRaw)) {
-      throw new Error('BACKOFFICE_ORIGIN must be the origin of the backoffice web app.');
+      throw new BackendError('internal', 'config.invalid', 'BACKOFFICE_ORIGIN must be the origin of the backoffice web app.');
     }
     if (env.APP_ENV === 'production' || env.NODE_ENV === 'production' || env.SMTP_HOST?.trim()) {
       this.mail = ApiConfig.#parseSmtp(env);
     } else {
       if (!env.MAILPIT_URL) {
-        throw new Error('MAILPIT_URL is required: local and CI mail goes to Mailpit (docker-compose.yml).');
+        throw new BackendError('internal', 'config.invalid', 'MAILPIT_URL is required: local and CI mail goes to Mailpit (docker-compose.yml).');
       }
       this.mail = Object.freeze({
         mode: 'mailpit',
@@ -199,19 +201,19 @@ export default class ApiConfig {
     }
     const operatorKey = env.OPERATOR_SECRET_KEY ?? '';
     if (Buffer.from(operatorKey, 'base64').length !== 32) {
-      throw new Error('OPERATOR_SECRET_KEY is required: 32 random bytes, base64 encoded.');
+      throw new BackendError('internal', 'config.invalid', 'OPERATOR_SECRET_KEY is required: 32 random bytes, base64 encoded.');
     }
     const jobSecret = env.JOB_SECRET ?? '';
     if (jobSecret.length < 32) {
-      throw new Error('JOB_SECRET is required, at least 32 characters; pg_cron sends it to /v1/jobs/*.');
+      throw new BackendError('internal', 'config.invalid', 'JOB_SECRET is required, at least 32 characters; pg_cron sends it to /v1/jobs/*.');
     }
     const siteRaw = env.SITE_URL?.trim() ?? '';
     if (!URL.canParse(siteRaw)) {
-      throw new Error('SITE_URL must be the origin of the public site.');
+      throw new BackendError('internal', 'config.invalid', 'SITE_URL must be the origin of the public site.');
     }
     const siteInternal = (env.SITE_INTERNAL_URL?.trim() || siteRaw).split(',').map((url) => url.trim());
     if (siteInternal.some((url) => !/^https?:\/\//u.test(url) || !URL.canParse(url))) {
-      throw new Error('SITE_INTERNAL_URL must list the HTTP addresses where the API reaches each '
+      throw new BackendError('internal', 'config.invalid', 'SITE_INTERNAL_URL must list the HTTP addresses where the API reaches each '
         + 'instance of the site, separated by commas.');
     }
     const siteSecrets = (env.SITE_REFRESH_SECRET ?? '')
@@ -219,7 +221,7 @@ export default class ApiConfig {
       .map((value) => value.trim());
     if (siteSecrets.length < 1 || siteSecrets.length > 2
       || siteSecrets.some((value) => value.length < 32)) {
-      throw new Error('SITE_REFRESH_SECRET is required: one or two comma-separated HMAC secrets '
+      throw new BackendError('internal', 'config.invalid', 'SITE_REFRESH_SECRET is required: one or two comma-separated HMAC secrets '
         + 'of at least 32 characters.');
     }
     this.operatorSecretKey = operatorKey;
@@ -227,7 +229,7 @@ export default class ApiConfig {
     const ptaxRaw = (env.PTAX_URL ?? 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1'
       + '/odata/CotacaoDolarPeriodo').trim();
     if (!URL.canParse(ptaxRaw)) {
-      throw new Error('PTAX_URL must be the PTAX bulletins endpoint the hourly rate job reads.');
+      throw new BackendError('internal', 'config.invalid', 'PTAX_URL must be the PTAX bulletins endpoint the hourly rate job reads.');
     }
     this.ptaxUrl = ptaxRaw;
     this.siteOrigin = new URL(siteRaw).origin;
@@ -246,7 +248,7 @@ export default class ApiConfig {
     }) : null;
     const addressHeader = env.CLIENT_ADDRESS_HEADER?.trim().toLowerCase() ?? '';
     if (!/^[a-z0-9-]*$/u.test(addressHeader)) {
-      throw new Error('CLIENT_ADDRESS_HEADER must be one header name.');
+      throw new BackendError('internal', 'config.invalid', 'CLIENT_ADDRESS_HEADER must be one header name.');
     }
     this.clientAddressHeader = addressHeader || null;
     this.pushVapid = ApiConfig.#parsePushVapid(env);
@@ -276,11 +278,11 @@ export default class ApiConfig {
   static #parseSmtp(env: Env): Extract<ApiConfig['mail'], { mode: 'smtp' }> {
     const host = env.SMTP_HOST?.trim() ?? '';
     if (!['127.0.0.1', '::1', 'localhost'].includes(host)) {
-      throw new Error('SMTP_HOST must be the mail queue of this host: 127.0.0.1, ::1, or localhost (decision 0057).');
+      throw new BackendError('internal', 'config.invalid', 'SMTP_HOST must be the mail queue of this host: 127.0.0.1, ::1, or localhost (decision 0057).');
     }
     const port = Number(env.SMTP_PORT?.trim() || '25');
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      throw new Error('SMTP_PORT must be a port number.');
+      throw new BackendError('internal', 'config.invalid', 'SMTP_PORT must be a port number.');
     }
     return Object.freeze({
       mode: 'smtp',
@@ -294,7 +296,7 @@ export default class ApiConfig {
   static #address(value: string | undefined, name: string, purpose: string): string {
     const address = value?.trim() ?? '';
     if (!/^[^\s@]+@[^\s@]+$/u.test(address)) {
-      throw new Error(`${name} must be the e-mail address that ${purpose}.`);
+      throw new BackendError('internal', 'config.invalid', `${name} must be the e-mail address that ${purpose}.`);
     }
     return address;
   }
@@ -309,11 +311,11 @@ export default class ApiConfig {
         && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname))
     );
     if (!local) {
-      throw new Error('REDIS_URL must be a Redis of this host: redis+unix:///path or redis://127.0.0.1.');
+      throw new BackendError('internal', 'config.invalid', 'REDIS_URL must be a Redis of this host: redis+unix:///path or redis://127.0.0.1.');
     }
     const seconds = Number(env.READ_CACHE_SECONDS?.trim() || '300');
     if (!Number.isInteger(seconds) || seconds < 1 || seconds > 86_400) {
-      throw new Error('READ_CACHE_SECONDS must be a whole number from 1 to 86400.');
+      throw new BackendError('internal', 'config.invalid', 'READ_CACHE_SECONDS must be a whole number from 1 to 86400.');
     }
     return Object.freeze({ url, seconds, namespace: env.RELEASE_ID?.trim() || 'local' });
   }
@@ -326,7 +328,7 @@ export default class ApiConfig {
     const secret = (env.GOOGLE_CLIENT_SECRET ?? env.X_COACH_GOOGLE_CLIENT_SECRET ?? '').trim();
     const tokenInfoUrl = (env.GOOGLE_TOKENINFO_URL ?? 'https://oauth2.googleapis.com/tokeninfo').trim();
     if (!URL.canParse(tokenInfoUrl)) {
-      throw new Error('GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
+      throw new BackendError('internal', 'config.invalid', 'GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
     }
     const parsed = new URL(tokenInfoUrl);
     const google = parsed.protocol === 'https:'
@@ -337,7 +339,7 @@ export default class ApiConfig {
       || parsed.hostname === 'localhost'
       || parsed.hostname === 'google.test';
     if (!google && (production || !testHost)) {
-      throw new Error('GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
+      throw new BackendError('internal', 'config.invalid', 'GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
     }
     return Object.freeze({
       clientId,
@@ -355,7 +357,9 @@ export default class ApiConfig {
       return null;
     }
     if (publicKey === '' || privateKey === '' || !/^(mailto:|https:)/u.test(subject)) {
-      throw new Error(
+      throw new BackendError(
+        'internal',
+        'config.invalid',
         'PUSH_VAPID_PUBLIC_KEY, PUSH_VAPID_PRIVATE_KEY and a mailto: PUSH_VAPID_SUBJECT '
         + 'are all required to turn device alerts on (001/FR-047).',
       );
@@ -380,10 +384,10 @@ export default class ApiConfig {
     }
     const endpoint = named === '' ? defaultEndpoint : named;
     if (!URL.canParse(endpoint)) {
-      throw new Error(`${name}_URL must be the endpoint of the photo reader.`);
+      throw new BackendError('internal', 'config.invalid', `${name}_URL must be the endpoint of the photo reader.`);
     }
     if (key === '') {
-      throw new Error(`${name}_KEY is required with ${name}_URL.`);
+      throw new BackendError('internal', 'config.invalid', `${name}_KEY is required with ${name}_URL.`);
     }
     return Object.freeze({ endpoint: new URL(endpoint).origin + new URL(endpoint).pathname, key });
   }
@@ -391,7 +395,7 @@ export default class ApiConfig {
   static #parseHealthFieldKeys(raw: string): Readonly<Record<string, Buffer>> {
     const text = raw.trim();
     if (!text) {
-      throw new Error('HEALTH_FIELD_KEYS is required: comma-separated keyId:base64(32 bytes); '
+      throw new BackendError('internal', 'config.invalid', 'HEALTH_FIELD_KEYS is required: comma-separated keyId:base64(32 bytes); '
         + 'generate one with node -e "console.log(require(\'node:crypto\').randomBytes(32).toString(\'base64\'))".');
     }
     const keys: Record<string, Buffer> = {};
@@ -401,10 +405,10 @@ export default class ApiConfig {
       const encoded = entry.slice(separator + 1).trim();
       const key = Buffer.from(encoded, 'base64');
       if (!/^[a-z0-9][a-z0-9_-]{0,31}$/u.test(id)) {
-        throw new Error('HEALTH_FIELD_KEYS ids are alphanumeric, at most 32 characters.');
+        throw new BackendError('internal', 'config.invalid', 'HEALTH_FIELD_KEYS ids are alphanumeric, at most 32 characters.');
       }
       if (key.length !== 32 || keys[id] !== undefined) {
-        throw new Error(`HEALTH_FIELD_KEYS entry "${id}" must be a unique 32-byte base64 key.`);
+        throw new BackendError('internal', 'config.invalid', `HEALTH_FIELD_KEYS entry "${id}" must be a unique 32-byte base64 key.`);
       }
       keys[id] = key;
     });

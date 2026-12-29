@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { BackendError } from '@x-nurse/application';
 
 export type PublicGuardEnv = Record<string, string | undefined>;
 
@@ -9,7 +10,7 @@ export default class PublicNameGuard {
 
   constructor(patterns: readonly string[]) {
     this.#patterns = patterns.map((pattern) => pattern.trim().toLowerCase()).filter(Boolean);
-    if (this.#patterns.length === 0) throw new Error('The blocked-name list is empty.');
+    if (this.#patterns.length === 0) throw new BackendError('internal', 'config.names_empty', 'The blocked-name list is empty.');
   }
 
   matches(text: string): boolean {

@@ -1,7 +1,6 @@
 import { ClaudeMealReader, FirstMealReader, WorkersAiMealReader } from '@x-nurse/adapters';
 import type { MealReaderPort } from '@x-nurse/application';
 import { nutritionPaths, professionalPaths } from '@x-nurse/contracts';
-import ApiConfig from '../api-config';
 import NutritionAssessmentController from '../nutrition-assessment-controller';
 import NutritionController from '../nutrition-controller';
 import NutritionDayController from '../nutrition-day-controller';
@@ -14,7 +13,6 @@ import NutritionRoutineController from '../nutrition-routine-controller';
 import NutritionServices from '../nutrition-services';
 import Router, { type Route } from '../router';
 import type SharedServices from '../shared-services';
-import type { HttpFetch } from '../shared-services';
 import type Module from './module';
 
 /** Foods, diary, plan, diets, and reminders of nutrition. */
@@ -39,13 +37,13 @@ export default class NutritionModule implements Module {
 
   constructor(shared: SharedServices) {
     const {
-      clock, config, database, fetchImpl, operators, readAccess, saveAudit, vault,
+      clock, database, operators, readAccess, saveAudit, vault,
     } = shared;
     const nutritionServices = new NutritionServices({
       sequelize: database,
       clock,
       vault,
-      mealReader: NutritionModule.#mealReader(config, fetchImpl),
+      mealReader: NutritionModule.#mealReader(shared),
     });
     // The redacted nutrition lines (008/FR-015) go to the process log as JSON.
     const nutritionLogs = { write: shared.writeLog };
@@ -233,17 +231,20 @@ export default class NutritionModule implements Module {
       ))
       .add('GET', nutritionPaths.publicFoods, (request) => this.#nutrition.publicFoods(request))
       .add('GET', nutritionPaths.publicFood, (request) => this.#nutrition.publicFood(request))
+      .add('GET', nutritionPaths.publicDiets, () => this.#nutrition.publicDiets())
       .add('GET', nutritionPaths.publicNutritionSitemap, () => this.#nutrition.publicSitemap())
       .routes();
   }
 
   /** Claude first, then the free reader (decision 0033). Null keeps the meal photo off. */
-  static #mealReader(config: ApiConfig, fetchImpl: HttpFetch): MealReaderPort | null {
+  static #mealReader(shared: SharedServices): MealReaderPort | null {
+    const { config, fetchImpl } = shared;
     const { mealReader: claude, freeMealReader: free } = config;
     const readers = [
       ...(claude === null
-        ? [] : [new ClaudeMealReader(fetchImpl, claude.endpoint, claude.key)]),
-      ...(free === null ? [] : [new WorkersAiMealReader(fetchImpl, free.endpoint, free.key)]),
+        ? [] : [shared.watched(new ClaudeMealReader(fetchImpl, claude.endpoint, claude.key))]),
+      ...(free === null
+        ? [] : [shared.watched(new WorkersAiMealReader(fetchImpl, free.endpoint, free.key))]),
     ];
     return readers.length === 0 ? null : new FirstMealReader(readers);
   }

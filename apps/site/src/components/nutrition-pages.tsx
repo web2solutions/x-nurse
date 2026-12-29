@@ -7,6 +7,7 @@ import {
 } from '@x-nurse/ui';
 import type { FoodMacros, FoodPage, PublicFoodSummary } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
+import { AddressSelection } from '../lib/address';
 import Link from './page-link';
 import { siteLower, siteNumber, siteSay } from '../lib/site-say';
 import { catalog } from '../lib/catalog';
@@ -23,7 +24,7 @@ import {
 import { plateFull, plateProp } from '../lib/food-scenes';
 import { SheetFrame, SheetHero } from './guides/guide-frame';
 import { FoodList } from './food-list';
-import { DietMark, GlycemicValue, NamesakeNotice } from './food-marks';
+import { DietMarks, GlycemicValue, NamesakeNotice } from './food-marks';
 import { MacroBars } from './guides/macro-bars';
 import { FoodReadingStrip, NutrientCompare } from './guides/nutrient-compare';
 import { PropStage } from './guides/prop-stage';
@@ -98,7 +99,8 @@ export async function NutritionFoodPage({ id }: { id: string }) {
   if (!page) {
     notFound();
   }
-  const title = page.namePt ?? page.nameEn ?? siteSay(locale, 'Alimento');
+  const title = (locale === 'en' ? page.nameEn ?? page.namePt : page.namePt ?? page.nameEn)
+    ?? siteSay(locale, 'Alimento');
   const macros = pageMacros(page);
   const bank = await catalog.publicFoods().catch(() => [] as PublicFoodSummary[]);
   const listed = bank.find((food) => food.id === id) ?? null;
@@ -111,7 +113,7 @@ export async function NutritionFoodPage({ id }: { id: string }) {
     scientificName: listed?.scientificName ?? null,
     glycemicIndex: listed?.glycemicIndex ?? null,
     aliases: listed?.aliases ?? [],
-    diets: listed?.diets ?? [],
+    diets: page.diets ?? listed?.diets ?? null,
   };
   const rank = subject === null ? null : bestRank(subject, bank);
   const place = rank === null ? null : {
@@ -150,10 +152,10 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         )}
       >
         <p className="public-kicker" data-testid="guide-kicker">{siteSay(locale, 'Guia de alimentos')}</p>
-        <Badge variant="outline" className="mt-3"><Apple className="size-3.5" aria-hidden /> {page.category}</Badge>
+        <Badge variant="outline" className="mt-3"><Apple className="size-3.5" aria-hidden /> {siteSay(locale, page.category)}</Badge>
         <h1 className="public-display mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
         {page.namePt !== null && page.nameEn !== null ? (
-          <p className="mt-1 text-sm text-muted">{page.nameEn}</p>
+          <p className="mt-1 text-sm text-muted">{locale === 'en' ? page.namePt : page.nameEn}</p>
         ) : null}
         {page.scientificName ? (
           <p className="mt-1 text-sm italic text-muted">{page.scientificName}</p>
@@ -167,15 +169,7 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         ) : null}
         {(page.duplicateName ?? listed?.duplicateName) ? <NamesakeNotice locale={locale} /> : null}
         <GlycemicValue food={page} locale={locale} />
-        {listed && listed.diets.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={siteSay(locale, 'Dietas com este alimento')}>
-            {listed.diets.map((diet) => (
-              <li key={diet}>
-                <DietMark slug={diet} locale={locale} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <DietMarks diets={page.diets ?? listed?.diets ?? null} locale={locale} />
         <div className="mt-2 flex flex-wrap gap-2">
           {page.nameGaps.map((gap) => (
             <Badge key={gap} variant="warning">{siteSay(locale, 'nome')} {gap} {siteSay(locale, 'em falta')}</Badge>
@@ -223,10 +217,22 @@ export async function NutritionFoodPage({ id }: { id: string }) {
 }
 
 /** Reads the published foods; the browser selects from them (039/FR-005). */
-export async function NutritionFoodIndex() {
-  const bank = await catalog.publicFoods();
+export async function NutritionFoodIndex({ selection = {} }: {
+  selection?: Record<string, string>;
+} = {}) {
+  const [bank, notes] = await Promise.all([
+    catalog.publicFoods(),
+    catalog.publicDiets().then(
+      (value) => ({ value, failed: false }),
+      () => ({ value: [], failed: true }),
+    ),
+  ]);
   if (bank.length === 0) notFound();
-  return <FoodList bank={bank} />;
+  return (
+    <AddressSelection selection={selection}>
+      <FoodList selection={selection} bank={bank} notes={notes.value} notesFailed={notes.failed} />
+    </AddressSelection>
+  );
 }
 
 export async function foodMeta(id: string) {

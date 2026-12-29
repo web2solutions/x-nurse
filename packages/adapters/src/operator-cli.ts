@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { operatorRoles, PasswordPolicy } from '@x-nurse/domain';
+import { BackendError, operatorRoles, PasswordPolicy } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import { bundledBreachedPasswords } from './breached-passwords';
 import { createSequelize } from './migrate';
@@ -30,20 +30,20 @@ export default class OperatorCli {
     const password = env.OPERATOR_PASSWORD ?? '';
     const roles = (env.OPERATOR_ROLES ?? '').split(',').map((role) => role.trim()).filter(Boolean);
     if (!ownerUrl) {
-      throw new Error('MIGRATION_DATABASE_URL is required.');
+      throw new BackendError('internal', 'config.invalid', 'MIGRATION_DATABASE_URL is required.');
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) {
-      throw new Error('OPERATOR_EMAIL must be an e-mail address.');
+      throw new BackendError('internal', 'config.invalid', 'OPERATOR_EMAIL must be an e-mail address.');
     }
     if (!this.#passwords.accepts(password)) {
-      throw new Error('OPERATOR_PASSWORD must have 12 to 128 characters.');
+      throw new BackendError('internal', 'config.invalid', 'OPERATOR_PASSWORD must have 12 to 128 characters.');
     }
     if (this.#breached.isBreached(password)) {
-      throw new Error('OPERATOR_PASSWORD is on the list of breached passwords.');
+      throw new BackendError('internal', 'config.invalid', 'OPERATOR_PASSWORD is on the list of breached passwords.');
     }
     const known = operatorRoles as readonly string[];
     if (roles.length === 0 || !roles.every((role) => known.includes(role))) {
-      throw new Error(`OPERATOR_ROLES must list roles among: ${operatorRoles.join(', ')}.`);
+      throw new BackendError('internal', 'config.invalid', `OPERATOR_ROLES must list roles among: ${operatorRoles.join(', ')}.`);
     }
     const id = randomUUID();
     const sequelize = this.#open(ownerUrl);

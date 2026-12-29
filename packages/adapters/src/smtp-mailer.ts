@@ -3,6 +3,7 @@ import {
   type ProfessionalMailer,
 } from '@x-nurse/application';
 import nodemailer from 'nodemailer';
+import { BackendError } from '@x-nurse/domain';
 import {
   confirmationMessage, deletionConfirmationMessage, emailChangeConfirmationMessage,
   emailChangedNoticeMessage, operatorInviteMessage, passwordChangedNoticeMessage,
@@ -27,7 +28,7 @@ export default class SmtpMailer implements AuthMailer, OperatorInviteMailer, Pro
 
   constructor(from: string, transport: SmtpTransport) {
     if (!from.includes('@')) {
-      throw new Error('A from address is required');
+      throw new BackendError('internal', 'config.invalid', 'A from address is required');
     }
     this.#from = from;
     this.#transport = transport;

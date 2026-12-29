@@ -8,7 +8,8 @@ import {
   UuidSource, WebPushSender,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, ContentEvents, CustomerSessions, CustomerSignUp, DeviceAlerts, DeviceAlertTick,
+  AttemptLimits, BackendError, ContentEvents, CustomerSessions, CustomerSignUp, DeviceAlerts,
+  DeviceAlertTick,
   DevicePush, GuideRecommendations, NutritionReminderRun, OperatorSignIn, ReadCache, SiteRefresh,
   type AuthPorts,
 } from '@x-nurse/application';
@@ -72,6 +73,8 @@ export default class SharedServices {
 
   readonly #cacheStore: RedisCacheStore | null;
 
+  readonly #trace: RequestTrace | null;
+
   readonly recommendations: GuideRecommendations;
 
   readonly vault: HealthFieldVault;
@@ -90,6 +93,7 @@ export default class SharedServices {
   constructor({
     config, database, fetchImpl, nameGuard, trace = null,
   }: SharedServicesInput) {
+    this.#trace = trace;
     this.writeLog = (record) => {
       const line = JSON.stringify(record);
       if (trace) { trace.log(line); } else { process.stderr.write(`${line}\n`); }
@@ -101,7 +105,7 @@ export default class SharedServices {
     const clock = new SystemClock();
     this.clock = clock;
     const plain = SharedServices.#mailer(config, fetchImpl);
-    const mailer = trace?.mailer(plain) ?? plain;
+    const mailer = trace?.service('mail', plain) ?? plain;
     this.mailer = mailer;
     this.ports = {
       store: new PostgresAuthStore(database),
@@ -188,7 +192,8 @@ export default class SharedServices {
     // Device alerts (001/FR-025, FR-047; 002/FR-011): the feed derives on read, the preference
     // gates the tick, and without VAPID keys the sender is null — the feature stays off.
     this.alertsStore = new PostgresAlertsStore(database);
-    const pushSender = config.pushVapid === null ? null : new WebPushSender(config.pushVapid);
+    const pushSender = config.pushVapid === null
+      ? null : this.watched(new WebPushSender(config.pushVapid));
     this.deviceAlertTick = new DeviceAlertTick([
       new DeviceAlerts({
         store: this.alertsStore,
@@ -207,6 +212,20 @@ export default class SharedServices {
       }),
     ]);
   }
+
+  /** A service outside this server. Its failures are kept even when the product goes on (038). */
+  watched<Service extends object>(service: Service): Service {
+    return this.#trace?.service('call', service) ?? service;
+  }
+
+  /** Keeps an error that ends here, because no answer tells of it (038/FR-009). */
+  readonly report = (error: unknown): void => {
+    if (this.#trace) {
+      this.#trace.fail(error, 'work');
+    } else {
+      process.stderr.write(`work failed ${BackendError.describe(error).code}\n`);
+    }
+  };
 
   /** Closes what is not the database. */
   close(): void {

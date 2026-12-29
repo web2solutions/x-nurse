@@ -44,7 +44,7 @@
   {
     "slug": "low-carb",
     "name": "Low carb",
-    "summary": "Carboidrato abaixo da faixa usual de 45 a 65% da energia. O teto de referência desta página é cerca de 150 g por dia.",
+    "summary": "Menos carboidrato que o usual: até cerca de 150 g por dia.",
     "body": "Low carb não é um único protocolo. Em guias alimentares, o carboidrato costuma ficar entre 45% e 65% da energia. Uma dieta low carb fica abaixo dessa faixa. Esta página usa cerca de 150 g por dia como teto de referência, e deixa claro que outras fontes usam outros cortes, às vezes 100 g, às vezes uma porcentagem.\n\nO prato continua com proteína, vegetais e gordura. O que diminui é a porção de arroz, pão, massa, açúcar e suco. Feijão e fruta podem entrar em quantidade menor, conforme a definição que a pessoa segue.\n\nAs receitas marcadas como low carb ficam abaixo de cerca de 40 g de carboidrato por porção, calculados com os nutrientes publicados do catálogo. Isso organiza o filtro. Não é uma meta individual.\n\nO produto não diagnostica e não pede para mudar a dieta. A página só descreve o padrão e lista refeições que cabem nele.",
     "sort": 2,
     "limits": {
@@ -222,14 +222,12 @@
           "Salsicha",
           "Salsicha matinal",
           "Torresmo",
-          "Toucinho salgado"
+          "Toucinho salgado",
+          "Óleo de Milho",
+          "Óleo de Arroz",
+          "Manteiga de garrafa"
         ],
         "except": [
-          "Clara de ovo",
-          "Gema de ovo",
-          "Ovo de codorna",
-          "Ovo de Galinha",
-          "Ovo de pata",
           "Mandioca cozida",
           "Mel"
         ]
@@ -267,7 +265,8 @@
         "categories": [
           "Carnes",
           "Frutos do Mar",
-          "Laticínios"
+          "Laticínios",
+          "Ovos"
         ],
         "foods": [
           "Mel",
@@ -356,7 +355,7 @@
   {
     "slug": "detox",
     "name": "Detox",
-    "summary": "A evidência de que um cardápio “desintoxica” é fraca. Fígado e rins já fazem esse trabalho.",
+    "summary": "A evidência de que um cardápio “desintoxica” é fraca. Poucos dias de comida simples e pouco processada: vegetais, frutas, água e refeições leves.",
     "body": "Cardápios chamados detox prometem limpar o corpo. A evidência publicada para essa desintoxicação é fraca. Fígado, rins, pulmões e intestino já eliminam e transformam substâncias o tempo todo. Um suco ou um dia de salada não substitui esse trabalho.\n\nO que estes cardápios costumam ter em comum é comida pouco processada por poucos dias: vegetais, frutas, água e refeições simples. O catálogo oferece só isso, em menus curtos de alimentos inteiros. Não há chá milagroso, jejum imposto nem promessa de limpeza.\n\nO produto nunca sugere a dieta Detox. A página existe porque a pessoa pode abrir o nome. Ela lê o limite da evidência antes das receitas.\n\nNenhuma receita desta página inventa nutriente. Os valores saem dos alimentos publicados.",
     "sort": 8,
     "limits": {
@@ -390,7 +389,16 @@
           "Salsicha",
           "Salsicha matinal",
           "Torresmo",
-          "Toucinho salgado"
+          "Toucinho salgado",
+          "Banha",
+          "Gordura crua bovina",
+          "Gordura de galinha",
+          "Gordura de peru",
+          "Gordura suína crua",
+          "Sebo",
+          "Barriga de porco",
+          "Papada suína",
+          "Pele de frango"
         ],
         "except": [
           "Mel"
@@ -460,7 +468,14 @@
           "Salsicha",
           "Salsicha matinal",
           "Torresmo",
-          "Toucinho salgado"
+          "Toucinho salgado",
+          "Barriga de porco",
+          "Papada suína",
+          "Pele de frango",
+          "Óleo de palmiste",
+          "Óleo de ucuúba",
+          "Óleo de dendê",
+          "Óleo de Coco"
         ],
         "except": [
           "Mel"

@@ -7,6 +7,7 @@ import {
   type PublicCatalogStore, type SaveOutcome,
 } from '@x-nurse/application';
 import {
+  BackendError,
   catalogLanguages, FieldConsistency, productTextKinds, type AuditRow,
   type ProductTexts,
 } from '@x-nurse/domain';
@@ -219,7 +220,7 @@ export default class PostgresCatalogStore implements CatalogStore {
         if ((error as { parent?: { code?: string } }).parent?.code === '23505') {
           return 'slug_taken' as const;
         }
-        throw error instanceof Error ? error : new Error(String(error));
+        throw error;
       }),
     };
   }
@@ -397,7 +398,7 @@ export default class PostgresCatalogStore implements CatalogStore {
          )`,
       { id, version },
     ) as { previous: string | null; updated: string | null; has_publication: boolean }[];
-    if (!delta) throw new Error('Missing product publication');
+    if (!delta) throw new BackendError('internal', 'catalog.no_publication', 'Missing product publication');
     await this.#query(
       transaction,
       `UPDATE products SET lifecycle = 'published', updated_at = :at,

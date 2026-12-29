@@ -17,7 +17,7 @@ RuntimeDirectory=xnurse-pg-view
 RuntimeDirectoryMode=0750
 UMask=0007
 Environment=NODE_ENV=production HOME=/tmp NITRO_UNIX_SOCKET=/run/xnurse-pg-view/http.sock NUXT_APP_BASE_URL=/dados/
-Environment=PGVIEW_READ_ONLY=true PGVIEW_TEST_MODE=true
+Environment=PGVIEW_READ_ONLY=true PGVIEW_TEST_MODE=true PGVIEW_QUERY_TIMEOUT_MS=10000
 Environment=DB_HOST=/run/postgresql DB_PORT=5432 DB_USER=xnurse-viewer DB_NAME=xnurse
 ExecStartPre=/bin/rm -f /run/xnurse-pg-view/http.sock
 ExecStart=/usr/local/bin/node .output/server/index.mjs

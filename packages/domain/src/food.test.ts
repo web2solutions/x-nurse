@@ -67,7 +67,8 @@ describe('Food (008/FR-001, T-001)', () => {
   });
 
   it('FR-001: category, serving unit, and names follow the spec lists', () => {
-    expect(foodCategories).toHaveLength(13);
+    expect(foodCategories).toHaveLength(14);
+    expect(foodCategories).toContain('Ovos');
     expect(foodCategories).toContain('Suplementos');
     expect(foodCategories).toContain('Outros');
     expect(servingUnits).toEqual(['g', 'scoop', 'unit']);

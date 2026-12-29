@@ -229,6 +229,37 @@ For FR-012, log elapsed milliseconds for a fixed list of catalog steps using
 the existing reporter. Do not log arbitrary titles, screenshots or errors.
 Keep receipt format and reconciliation unchanged.
 
+## PR 351 coverage submission regression (XNU-522)
+
+For FR-001, FR-006 and AC-006.2, keep the complete coverage inventory and real API
+smoke tests. HappyDOM's no-argument requestSubmit reports the form itself as the
+submitter, which React 19 correctly rejects when building FormData for a server
+action. The test harness will select an actual enabled owned submit control or,
+for implicit submission, validate and dispatch a submit event with a null
+submitter. The JavaScript-enabled harness will leave noscript controls inactive
+and will not invent a submit action for a form whose only submitters are there.
+Unit regressions verify the event, submitted fields and inactive controls; the
+unchanged real no-JavaScript Playwright/API/PostgreSQL cases prove native forms.
+No acceptance assertion is removed or weakened. No runtime action, test title,
+coverage threshold or scope changes.
+
+The first repair also exposed Next request-scope errors from automatically
+submitting a form with no active submit button or text input. Such a form has no
+implicit JavaScript user submission; retain implicit submission only when an
+enabled owned text-like input can trigger it. Test both real noscript descendants
+and React's opaque noscript contents. Keep explicit submit and validation checks.
+
+### PR 351 catalog refusal selector follow-up (XNU-522)
+
+For FR-001 and AC-006.2, retain the real 003/FR-006 shelf-life publication
+refusal. A clean PostgreSQL run with the preceding concurrent browser cases
+reproduced the CI failure: the global refusal and its inline field error are
+both accessible alerts, so an unscoped single-alert locator is ambiguous.
+Select the refusal by its actual message, verify the field's invalid state and
+inline alert, and read PostgreSQL to confirm the product remains an unpublished
+draft. Apply the same message scoping to the overlong-summary refusal in that
+file. Preserve every existing case title, runtime alert, timeout and gate.
+
 ### Sanitized Bun failure identities (XNU-522, T-012)
 
 Preserve 024/FR-013 and the original suite exit status. On a failed Bun coverage
@@ -247,3 +278,151 @@ JUnit, both wrapper providers and a diagnostic-helper failure before rollout.
 Reviewed receipt regressions (XNU-522, 024/FR-013): clear the fixed Bun report before discovery and either provider runner; accept testcase XML only through the suite hierarchy, never system-out/error payloads; include the Bun classname in the private identity hash to distinguish equal leaf names. Three regressions failed before these corrections. The corrected receipt suite passes 7 tests and 52 assertions, including real Bun output, both provider paths, stale reports, helper failure and unchanged exit statuses. Install the Actions EXIT trap after required partition validation to preserve Bash parameter-error failures; verify the existing partition tests.
 
 T-055 — bounded browser failure location (FR-013): when a browser failure cannot be reproduced from its retained testcase identity/order, emit only its structured error location if the repository file is the same already validated testcase file and the line/column are valid bounded integers. Never emit an error message, title, stack, response, DOM or arbitrary path. Keep all current receipt schemas, statuses, gates, retries, timeouts and runners unchanged. Test the location allowlist and rejection cases before the reporter change and verify a real Playwright failure emits only the approved receipt. This improves diagnosis; it does not establish the root cause or resolve the observed catalog-provenance failure.
+
+### T-056 — bounded browser failure kinds (XNU-522, FR-013)
+
+The post-merge dev run 52437587335 identifies a failed click at
+`e2e/catalog-provenance.spec.ts:44`, but does not distinguish selector cardinality,
+timeout or a closed target. The unchanged case and a concurrent 17-case prefix
+pass locally, so neither root cause nor a product correction is established.
+
+Add one stdout diagnostic per failed/timed-out attempt, after the existing file/id
+validation: `Browser failure kind: <file> <id> <kind>`. The only kinds are
+`selector-ambiguity`, `timeout`, `target-closed` and `other`. Classify only an
+anchored, bounded structural Playwright prefix from the primary error's own
+primitive message data property. Do not search arbitrary message contents or
+coerce values. Missing, inherited, accessor, proxy, oversized and unknown inputs
+default to `other`; no message, stack, locator, DOM, title or payload is emitted
+or added to JSON/JUnit/receipt schemas.
+
+Snapshot at most 64 own array entries without invoking their accessors
+or proxy traps before either diagnostic consumes them. Read the primary message
+once, reject messages longer than 16384 code units and inspect at most its first
+256 code units. Preserve the existing location allowlist and every status,
+attempt, gate, timeout, runner, inventory and private-data boundary. First prove
+adversarial rejection and actual Playwright ambiguity/timeout/closed-target
+emission, then apply the reporter change. This is diagnostic maintenance, not an
+RCA or acceptance waiver. A new PR to dev and independent exact-head review are
+required; the verified historical PR350 receipt remains unchanged.
+
+### T-057 — bind the provenance lookup to stored identity (XNU-522)
+
+Preserve FR-001 and FR-013 plus 003/FR-031, 003/AC-031.2 and 009/FR-019.
+CI 52442742579 records two `selector-ambiguity` failures at the shared catalog
+link click. This confirms insufficient selector cardinality; it does not prove
+which rendering transition exposed the duplicate candidates.
+
+The browser fixture resolves the intended product id from its unique slug in
+the owned Postgres database. Within the real catalog table, bind the row to that
+id's existing `/catalogo/<id>` link and then require the expected exact name on
+the same target. Keep the original search interaction and strict UI click. Do
+not add attributes or runtime behavior, select the first match, expand a timeout
+or change provenance assertions. A missing/non-unique stored slug is a fixture
+failure, not a fallback to another matching name.
+
+Before changing the global name lookup, create two owned real products sharing
+one name, display both under a broad search, and exercise the same lookup the
+original helper uses. The old lookup must return multiple links while the
+corrected lookup returns only the intended stored identity before search
+narrowing. Follow its actual UI click and materialize the typed product GET
+before any later navigation; require the intended id/slug in URL, API and SQL.
+Then run the complete later-import/confirmed-choice case and the actual bounded
+concurrent prefix without removing any original assertion or title. Independent
+latest-head review and a new complete provider gate remain mandatory.
+
+T-057 integration with dev PR367: retain the explicit cardinality-one wait
+before the shared helper clicks, together with the real slug-to-id lookup and
+id-bound row/exact-name target. Resolve the overlapping helper change by keeping
+both invariants, without restoring a global name-only target, adding first(),
+altering the homonym regression or changing budgets. Run the two affected real
+browser cases, preserve both published histories through the merge-preserving
+rebase, and require exact-head review and new provider verification.
+
+### T-058: bounded operator-area failure context
+
+The c479 provider run failed the catalog-editor matrix at its shared heading
+assertion, without identifying the current area. The isolated local case and
+the complete four-role file pass against real API/Postgres; neither establishes
+the provider failure cause. Preserve the independent role matrix, every API and
+UI assertion, original exceptions and timeouts.
+
+On that heading assertion failing, collect one bounded browser snapshot and
+emit only source-controlled role/area indexes plus validated small integers:
+known heading/address indexes, visible heading count, locale and existing
+denied/error/operator-marker flags. Unknown text and addresses become -1; no
+heading text, account data, URL, error message or DOM is forwarded. Copy only
+validated primitives, and keep the snapshot inside a 500 ms diagnostic budget.
+Prove the absent diagnostic RED with a controlled unknown heading, then verify
+the added context suppresses that heading while preserving the failed case.
+Run the unchanged four-role file again. This adds evidence, not a claimed RBAC
+fix; current provider verification and independent review remain required.
+
+The real CI reporter suppresses worker stdout, confirmed by the controlled
+probe. Persist this closed snapshot as a mode-0600 debug artifact instead, under
+the existing sanitized diagnostics upload. Validate the actual file/case id
+with BrowserGate and bound the retry index; one file per attempt preserves
+retries. This folder is separate from the receipts consumed by fan-in.
+
+A later real local run also reproduced a distinct matrix expectation error:
+Receitas legitimately adds `estado` to its address (037/FR-003), while the test
+required an empty query. Match the exact origin and pathname while retaining
+the owned filter query, then keep the original heading, translation and API
+checks. This does not establish the cause of the provider heading failure.
+
+### T-059 — canonical bare counterparts of allowed calls (XNU-522, FR-013)
+
+Review of T-056 asks whether the pinned Bun runtime also drops the namespace
+from the already allowed fill, goto and newPage calls. Prove each actual shape
+with a bounded external Chromium fixture before changing the parser. Inspect
+only fixed prefix booleans and the sanitized enum; never publish the message,
+locator or DOM. An unproved form remains `other`.
+
+For each confirmed bare counterpart that is currently misclassified, first add
+a failing prefix regression and then admit only that specific known API name.
+Retain the anchored structural error prefix, closed enum, own-property/proxy
+guards, size/work bounds, private sentinel rejection and unchanged receipts,
+attempts, gates and timeouts. Unknown API names must still be rejected. This
+maintains the parser's declared allowed calls; it does not infer another cause
+of the product or browser acceptance failures.
+
+T-058 integration with dev PR368 (003/FR-003, FR-023; 037/FR-003): consolidate
+the exact origin/pathname assertion in Claude's expectArea helper and use it in
+both allowed and denied navigation paths. Preserve the original role matrix,
+denied marker, API status assertions and bilingual H1 checks. Keep the closed
+heading diagnostic, identity validation, bounded state, permissions and original
+exception propagation byte-identical. This external reconciliation is delivered
+for the consolidated PR351 only; it neither publishes nor reopens PR363. Verify
+the small diff and browser types/lint, with no new full CI or budget change.
+
+
+### T-060 — reconcile native infrastructure test discovery (XNU-539)
+
+Preserve FR-001 and AC-011.1–2. Provider run 52467076749 executed 671 distinct
+native Bun test files, but Selection inventoried only 670. The sole unexpected
+file is the real infrastructure SourceState SSR regression; no duplicate or
+missing execution exists. Include native `.test.ts` and `.test.tsx` under `infra`
+in both current and historical inventories, retaining generated-directory
+exclusions at every depth. Infrastructure runtime edits remain unknown changes
+and therefore request full verification. Leave CoverageParts, receipt identity,
+source coverage scope and the global 99% threshold unchanged.
+
+Prove the old inventory mismatch with a real two-shard Bun fixture before the
+correction. Verify current/historical TS/TSX, immediate/nested dist and
+node_modules exclusions, unknown-runtime fallback and all existing hostile
+receipt/sub-99% regressions. Reconcile the original provider artifacts without
+editing their receipts, then require a fresh same-head provider run. Retain the
+explicit SSR stage in the real panel runner.
+
+
+### T-061 — native timing-priority fixture precondition (XNU-522)
+
+Preserve 024/AC-011.2 and every strict start/failure/coverage assertion. The
+current benchmark assumes its fixed short-sleep target is learned outside the
+first worker group. Real recorded cost may differ under load, so a target already
+first cannot be strictly earlier. First reproduce that boundary with an actual
+training-only delay in the real Bun child; never fabricate timing JSON. Then
+select the target using actual learned order/cost observations and explicitly
+prove the control target is outside the first worker group before comparing
+priority.start < control.start. Keep native parallel TSX execution, measured
+files, complete inventory, failure visibility and equal nonempty LCOV coverage.
+Do not change runtime Timings, CI gates or timeouts to satisfy the benchmark.

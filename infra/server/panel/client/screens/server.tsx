@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import type { ProcessDetail, ProcessRow } from '../../processes.ts';
 import type { ServiceKey, UnitView } from '../../services.ts';
 import { RangePicker, TimeChart, useRange } from '../chart.tsx';
-import { useAsk, useLive, useNow } from '../live.ts';
+import {
+  useAsk, useLive, useNow, useSources,
+} from '../live.ts';
 import {
   ActionButton,
   Card,
   Chip,
-  Dialog,
   Empty,
   Loading,
   Number,
@@ -19,6 +22,11 @@ import {
 } from '../words.ts';
 import { LogReader } from './logs.tsx';
 import type { LogSource } from '../../log-sources.ts';
+import CpuPanel from '../components/UI/cpu-panel.tsx';
+import {
+  Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { TextButton } from '../components/UI/controls.tsx';
 
 const restart = (action: ActionWords['action'], name: string, does: string): ActionWords => ({
   action,
@@ -139,29 +147,29 @@ function Unit({ unit, onOpen }: { unit: UnitView; onOpen: () => void }) {
   const on = unit.state === 'active';
   const words = actions[unit.key];
   return (
-    <tr>
-      <td>
-        <button type="button" className="link" onClick={onOpen}>
+    <TableRow>
+      <TableCell>
+        <TextButton type="button" onClick={onOpen}>
           {serviceNames[unit.key]}
-        </button>
+        </TextButton>
         <span className="subtle">{unit.unit}</span>
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         <Chip tone={on ? 'good' : 'bad'}>{on ? 'No ar' : 'Parado'}</Chip>
-      </td>
-      <td>{on && unit.since ? lasting(now - unit.since) : '—'}</td>
-      <td>{percent(unit.cpuPercent, 1)}</td>
-      <td>{bytes(unit.memoryBytes)}</td>
-      <td>{bytes(unit.cacheBytes)}</td>
-      <td>{unit.restarts}</td>
-      <td>
+      </TableCell>
+      <TableCell>{on && unit.since ? lasting(now - unit.since) : '—'}</TableCell>
+      <TableCell>{percent(unit.cpuPercent, 1)}</TableCell>
+      <TableCell>{bytes(unit.memoryBytes)}</TableCell>
+      <TableCell>{bytes(unit.cacheBytes)}</TableCell>
+      <TableCell>{unit.restarts}</TableCell>
+      <TableCell>
         <div className="row">
           {(on ? words?.on : (words?.off ?? words?.on))?.map((each) => (
             <ActionButton key={each.action} words={each} />
           ))}
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -185,9 +193,11 @@ function ProcessWindow({
   onClose: () => void;
   onOpen: (pid: number) => void;
 }) {
-  const { value, problem } = useAsk<ProcessDetail>({ kind: 'process', pid: row.pid });
+  const { value, problem } = useAsk<ProcessDetail>({
+    kind: 'process', pid: row.pid, startedAt: row.startedAt,
+  });
   const now = useNow();
-  const fresh = table.find(({ pid }) => pid === row.pid);
+  const fresh = table.find(({ pid, startedAt }) => pid === row.pid && startedAt === row.startedAt);
   const shown = fresh ?? row;
   const parent = table.find(({ pid }) => pid === row.parent);
   const children = table.filter((each) => each.parent === row.pid);
@@ -203,7 +213,7 @@ function ProcessWindow({
     'xnurse-panel-agent.service': 'panel',
   } as Record<string, LogSource>).find(([name]) => name === row.unit)?.[1];
   return (
-    <Dialog wide title={`${shown.name} (${shown.pid})`} onClose={onClose}>
+    <Summary wide title={`${shown.name} (${shown.pid})`} onClose={onClose}>
       <div className="stack">
         {fresh ? null : (
           <p className="hint">Este processo já terminou. Os números são os últimos.</p>
@@ -241,39 +251,39 @@ function ProcessWindow({
         {problem ? <Empty>{problem}</Empty> : null}
         <div className="row">
           {parent ? (
-            <button type="button" className="quiet" onClick={() => onOpen(parent.pid)}>
+            <Button variant="outline" type="button" onClick={() => onOpen(parent.pid)}>
               Quem iniciou: {parent.name}
-            </button>
+            </Button>
           ) : null}
-          {children.slice(0, 12).map((each) => (
-            <button key={each.pid} type="button" className="quiet" onClick={() => onOpen(each.pid)}>
+          {children.map((each) => (
+            <Button variant="outline" key={each.pid} type="button" onClick={() => onOpen(each.pid)}>
               Iniciou: {each.name} {each.pid}
-            </button>
+            </Button>
           ))}
         </div>
         <details>
           <summary>Conexões ({value?.connections.length ?? 0})</summary>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tipo</th>
-                  <th>Aqui</th>
-                  <th>Do outro lado</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="scroll" role="region" aria-label="Conexões do processo" tabIndex={0}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Aqui</TableHead>
+                  <TableHead>Do outro lado</TableHead>
+                  <TableHead>Estado</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {value?.connections.map((each, index) => (
-                  <tr key={`${each.local}${each.remote}${index}`}>
-                    <td>{each.protocol}</td>
-                    <td>{each.local}</td>
-                    <td>{each.remote}</td>
-                    <td>{each.state}</td>
-                  </tr>
+                  <TableRow key={`${each.local}${each.remote}${index}`}>
+                    <TableCell>{each.protocol}</TableCell>
+                    <TableCell>{each.local}</TableCell>
+                    <TableCell>{each.remote}</TableCell>
+                    <TableCell>{each.state}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </details>
         <details>
@@ -296,7 +306,7 @@ function ProcessWindow({
           As variáveis de ambiente nunca aparecem aqui, porque guardam senhas.
         </p>
       </div>
-    </Dialog>
+    </Summary>
   );
 }
 
@@ -328,18 +338,18 @@ function Tree({ rows, onOpen }: { rows: readonly ProcessRow[]; onOpen: (pid: num
   }, [rows, wanted, order, tree, kernel]);
   const most = Math.max(...rows.map(({ memoryBytes }) => memoryBytes), 1);
   const heading = (key: Order, name: string) => (
-    <th aria-sort={order === key ? 'descending' : 'none'}>
-      <button type="button" onClick={() => setOrder(key)}>
+    <TableHead aria-sort={order === key ? 'descending' : 'none'}>
+      <Button variant="ghost" size="xs" type="button" onClick={() => setOrder(key)}>
         {name}
-      </button>
-    </th>
+      </Button>
+    </TableHead>
   );
   return (
     <Card title={`Processos (${shown.length})`} wide>
       <div className="filters" role="search">
         <label>
           Procurar processo
-          <input
+          <Input
             type="search"
             value={find}
             placeholder="Nome, número, usuário ou serviço"
@@ -364,41 +374,41 @@ function Tree({ rows, onOpen }: { rows: readonly ProcessRow[]; onOpen: (pid: num
         </label>
       </div>
       <div className="scroll tall">
-        <table id="processes">
-          <thead>
-            <tr>
-              <th>Processo</th>
+        <Table id="processes">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Processo</TableHead>
               {heading('cpuPercent', 'CPU')}
               {heading('memoryBytes', 'Memória')}
               {heading('startedAt', 'Início')}
-              <th>Usuário</th>
-              <th>Serviço</th>
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead>Usuário</TableHead>
+              <TableHead>Serviço</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {shown.map(({ row, depth }) => (
-              <tr key={row.pid}>
-                <td style={{ paddingLeft: 8 + depth * 18 }}>
-                  <button type="button" className="link" onClick={() => onOpen(row.pid)}>
+              <TableRow key={row.pid}>
+                <TableCell style={{ paddingLeft: 8 + depth * 18 }}>
+                  <TextButton type="button" onClick={() => onOpen(row.pid)}>
                     {row.name}
-                  </button>{' '}
+                  </TextButton>{' '}
                   <span className="subtle">{row.pid}</span>
                   <span className="subtle cut">{row.command}</span>
-                </td>
-                <td>{percent(row.cpuPercent, 1)}</td>
-                <td>
+                </TableCell>
+                <TableCell>{percent(row.cpuPercent, 1)}</TableCell>
+                <TableCell>
                   <span className="mini">
                     <i style={{ width: `${(row.memoryBytes / most) * 100}%` }} />
                   </span>
                   {bytes(row.memoryBytes)}
-                </td>
-                <td>{moment(row.startedAt)}</td>
-                <td>{row.user}</td>
-                <td>{row.unit?.replace('.service', '') ?? '—'}</td>
-              </tr>
+                </TableCell>
+                <TableCell>{moment(row.startedAt)}</TableCell>
+                <TableCell>{row.user}</TableCell>
+                <TableCell>{row.unit?.replace('.service', '') ?? '—'}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {shown.length === 0 ? <Empty>Nenhum processo assim.</Empty> : null}
     </Card>
@@ -410,47 +420,63 @@ export default function Server() {
     host, units, table, processes,
   } = useLive('host', 'units', 'table', 'processes');
   const [range, setRange] = useRange();
-  const [open, setOpen] = useState<ProcessRow | null>(null);
-  const [service, setService] = useState<UnitView | null>(null);
-  if (!host || !units || !table) {
-    return <Loading />;
-  }
-  const find = (pid: number) => setOpen(table.find((row) => row.pid === pid) ?? null);
+  const sources = useSources();
+  const investigation = useInvestigation();
+  const processTarget = investigation.target?.kind === 'process' ? investigation.target : null;
+  const serviceKey = investigation.target?.kind === 'service' ? investigation.target.service : null;
+  const measure = investigation.target?.kind === 'host' && investigation.target.screen === 'servidor'
+    ? investigation.target.measure : null;
+  const rows = table ?? [];
+  const open = processTarget ? rows.find((row) => row.pid === processTarget.pid
+    && row.startedAt === processTarget.startedAt) : null;
+  const service = units?.find((unit) => unit.key === serviceKey);
+  const find = (pid: number) => {
+    const row = rows.find((each) => each.pid === pid);
+    if (row) {
+      investigation.open({
+        screen: 'servidor', kind: 'process', pid: row.pid, startedAt: row.startedAt,
+      });
+    }
+  };
   return (
     <>
       <Card title="Serviços" wide>
-        <div className="scroll">
-          <table id="services">
-            <thead>
-              <tr>
-                <th>Serviço</th>
-                <th>Estado</th>
-                <th>No ar há</th>
-                <th>CPU</th>
-                <th>Memória do programa</th>
-                <th>Cache de arquivos</th>
-                <th>Reinícios</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {units.map((unit) => (
-                <Unit key={unit.key} unit={unit} onOpen={() => setService(unit)} />
+        <div className="scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
+          <Table id="services">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Serviço</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>No ar há</TableHead>
+                <TableHead>CPU</TableHead>
+                <TableHead>Memória do programa</TableHead>
+                <TableHead>Cache de arquivos</TableHead>
+                <TableHead>Reinícios</TableHead>
+                <TableHead>Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {units?.map((unit) => (
+                <Unit key={unit.key} unit={unit} onOpen={() => investigation.open({
+                  screen: 'servidor', kind: 'service', service: unit.key,
+                })} />
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <p className="subtle">
           Memória do programa é o que o serviço ocupa de verdade. Cache de arquivos é o que o Linux
           guarda para abrir mais rápido, e devolve sozinho quando alguém precisa.
         </p>
+        {!units ? <Empty>Os serviços estão sem leitura. Os recursos e processos continuam abaixo.</Empty> : null}
       </Card>
+      {host ? <><CpuPanel cpus={host.cpus} average={host.cpuPercent} range={range} />
       <Card title="Uso" wide tools={<RangePicker value={range} onChange={setRange} />}>
         <Numbers>
           <Number
             label="Fila de trabalho"
             value={decimal(host.load[0] ?? 0, 2)}
-            note={`Folga até ${host.perCore.length}, um por núcleo`}
+            note={`${host.cpus?.filter(({ endedAt }) => endedAt === null).length ?? host.perCore.length} CPUs lógicas disponíveis`}
           />
           <Number
             label="Memória dos programas"
@@ -476,13 +502,6 @@ export default function Server() {
           />
         </Numbers>
         <div className="charts">
-          <TimeChart
-            title="Processador"
-            range={range}
-            top={100}
-            format={(value) => `${Math.round(value)}%`}
-            series={[{ key: 'cpu', name: 'Processador' }]}
-          />
           <TimeChart
             title="Memória do programa, por serviço"
             range={range}
@@ -516,18 +535,28 @@ export default function Server() {
           />
         </div>
       </Card>
-      <Tree rows={table} onOpen={find} />
+      </> : <Card title="Uso" wide><Empty>Os recursos do servidor estão sem leitura.
+        Os serviços e processos continuam disponíveis.</Empty></Card>}
+      {table ? <Tree rows={rows} onOpen={find} /> : <Card title="Processos" wide>
+        <Empty>A lista de processos está sem leitura. As outras fontes continuam disponíveis.</Empty>
+      </Card>}
       {open ? (
         <ProcessWindow
           key={open.pid}
           row={open}
-          table={table}
-          onClose={() => setOpen(null)}
+          table={rows}
+          onClose={investigation.close}
           onOpen={find}
         />
       ) : null}
       {service ? (
-        <Dialog wide title={serviceNames[service.key]!} onClose={() => setService(null)}>
+        <Summary wide title={serviceNames[service.key]!} onClose={investigation.close}>
+          <Numbers>
+            <Number label="Unidade" value={service.unit} />
+            <Number label="Estado" value={service.state} />
+            <Number label="Reinícios" value={whole(service.restarts)} />
+            <Number label="Processo" value={service.pid || 'Sem processo ativo'} />
+          </Numbers>
           <div className="charts">
             <TimeChart
               title="Processador"
@@ -546,8 +575,26 @@ export default function Server() {
             />
           </div>
           <LogReader first={logOf[service.key] ?? 'system'} only />
-        </Dialog>
+        </Summary>
       ) : null}
+      {processTarget && !open ? <Summary title={`Processo ${processTarget.pid}`} onClose={investigation.close}>
+        <Empty>{processTarget.startedAt === null
+          ? 'Esta ocorrência não registrou o início do processo. Selecione um processo atual na tabela para conferir a identidade.'
+          : 'Este processo terminou, a lista está sem leitura ou o número já pertence a outro processo. O painel preserva a identidade original.'}</Empty>
+      </Summary> : null}
+      {serviceKey && !service ? <Summary title={serviceNames[serviceKey] ?? 'Serviço'} onClose={investigation.close}>
+        {!units && !sources.units ? <Loading />
+          : <Empty>Este serviço não está na leitura atual. Confira o estado da fonte.</Empty>}
+      </Summary> : null}
+      {measure ? <Summary title={{
+        cpu: 'Processador', memory: 'Memória', disk: 'Disco', network: 'Rede',
+      }[measure]} onClose={investigation.close}>
+        <RangePicker value={range} onChange={setRange} />
+        <TimeChart title="Histórico do recurso" range={range}
+          format={measure === 'network' ? bytes : (value) => `${decimal(value)}%`}
+          series={measure === 'network' ? [{ key: 'net.in', name: 'Recebido' }, { key: 'net.out', name: 'Enviado' }]
+            : [{ key: measure, name: { cpu: 'Processador', memory: 'Memória', disk: 'Disco' }[measure] }]} />
+      </Summary> : null}
     </>
   );
 }

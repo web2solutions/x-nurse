@@ -83,6 +83,7 @@ export default class ImportGlossaryCli {
       });
       return terms ? (value as GlossarySeed) : null;
     } catch {
+      // Expected: the command refuses this row and says so.
       return null;
     }
   }

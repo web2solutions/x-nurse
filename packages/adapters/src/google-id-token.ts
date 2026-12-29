@@ -82,6 +82,7 @@ export default class HttpGoogleIdTokenVerifier implements GoogleIdTokenVerifier 
         this.#tokenInfoUrl,
       );
     } catch {
+      // Expected: a token that Google refuses. A call without an answer is kept by its step.
       return null;
     }
   }

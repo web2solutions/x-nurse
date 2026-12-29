@@ -539,6 +539,31 @@ export default class FrontEndCoverage {
     await FrontEndCoverage.waitUntilSelector(host, act, selector, timeoutMs, started);
   }
 
+  /** Submit as a scripted browser does; HappyDOM otherwise reports the form as its submitter. */
+  static submit(form: HTMLFormElement): void {
+    const controls = [...form.elements].filter(
+      (node): node is HTMLButtonElement | HTMLInputElement => (
+        node.tagName === 'BUTTON' || node.tagName === 'INPUT'
+      ),
+    );
+    const submitters = controls.filter((node) => (
+      node.form === form && (node.type === 'submit' || node.type === 'image')
+    ));
+    const submitter = submitters.find((node) => !node.disabled && !node.closest('noscript'));
+    if (submitter) {
+      form.requestSubmit(submitter);
+      return;
+    }
+    const implicit = controls.some((node) => (
+      node.tagName === 'INPUT' && !node.disabled && !node.closest('noscript')
+      && /^(text|search|email|password|url|tel|number|date|month|week|time|datetime-local)$/u.test(node.type)
+    ));
+    // Only an active text-like input offers implicit submission in a scripted browser.
+    if (submitters.length > 0 || !implicit || (!form.noValidate && !form.checkValidity())) return;
+    const Submit = form.ownerDocument.defaultView?.SubmitEvent ?? window.SubmitEvent;
+    form.dispatchEvent(new Submit('submit', { bubbles: true, cancelable: true, submitter: null }));
+  }
+
   static async interact(
     host: HTMLElement,
     act: typeof import('react').act,
@@ -604,6 +629,7 @@ export default class FrontEndCoverage {
   }
 
   private static blocked(node: Element): boolean {
+    if (node.closest('noscript')) return true;
     const name = FrontEndCoverage.controlName(node);
     if (FrontEndCoverage.blockedControls.has(node.textContent?.trim() ?? '')) return true;
     if (FrontEndCoverage.blockedControls.has(node.getAttribute('aria-label') ?? '')) return true;
@@ -626,7 +652,8 @@ export default class FrontEndCoverage {
     host: HTMLElement,
     act: typeof import('react').act,
   ): Promise<void> {
-    const boxes = [...host.querySelectorAll('[role="combobox"]')].slice(0, 12);
+    const boxes = [...host.querySelectorAll('[role="combobox"]')]
+      .filter((node) => !node.closest('noscript')).slice(0, 12);
     await FrontEndCoverage.each(boxes, async (node) => {
       const box = node as HTMLInputElement;
       await act(async () => {
@@ -637,7 +664,7 @@ export default class FrontEndCoverage {
         await FrontEndCoverage.pause(5);
       });
       const option = [...host.querySelectorAll('[role="option"]')].find((choice) => (
-        (choice.getAttribute('data-value') ?? '') !== ''
+        !choice.closest('noscript') && (choice.getAttribute('data-value') ?? '') !== ''
       )) as HTMLElement | undefined;
       if (!option) return;
       await act(async () => {
@@ -647,6 +674,7 @@ export default class FrontEndCoverage {
   }
 
   private static click(node: Element): void {
+    if (node.closest('noscript')) return;
     if (node instanceof HTMLElement) node.click();
     else node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   }
@@ -690,7 +718,7 @@ export default class FrontEndCoverage {
       const dialogForm = dialog.querySelector('form');
       if (dialogForm instanceof HTMLFormElement) {
         await act(async () => {
-          dialogForm.requestSubmit();
+          FrontEndCoverage.submit(dialogForm);
         });
         await act(async () => {
           await FrontEndCoverage.pause(40);
@@ -710,6 +738,7 @@ export default class FrontEndCoverage {
       await act(async () => {
         host.querySelectorAll('input, textarea, select').forEach((node) => {
           const field = node as HTMLInputElement;
+          if (field.closest('noscript')) return;
           if (field.type === 'hidden' || field.type === 'search'
             || field.getAttribute('role') === 'combobox') return;
           if (field.type === 'checkbox' || field.type === 'radio') field.click();
@@ -762,7 +791,7 @@ export default class FrontEndCoverage {
     const forms = [...host.querySelectorAll('form')].slice(0, 4);
     await FrontEndCoverage.each(forms, async (node) => {
       await act(async () => {
-        (node as HTMLFormElement).requestSubmit();
+        FrontEndCoverage.submit(node as HTMLFormElement);
       });
       await act(async () => {
         await FrontEndCoverage.pause(40);

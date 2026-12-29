@@ -22,6 +22,7 @@ export default class DatabaseHealth {
       const [rows] = await this.#sequelize.query('SELECT 1 FROM "SequelizeMeta" LIMIT 1');
       return { database: rows.length > 0 ? 'ok' : 'unmigrated' };
     } catch {
+      // Expected: the check says it, its answer is a 503, and its trace has the step that failed.
       return { database: 'unavailable' };
     }
   }
