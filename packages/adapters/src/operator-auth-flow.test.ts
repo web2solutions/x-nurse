@@ -60,6 +60,17 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     await database.close();
   });
 
+  it('lets the version before the renewals open a session during a release (035/AC-016.1)', async () => {
+    await create('old@example.com', 'super admin');
+    // The statement of that version: it names no id.
+    await database.query(
+      `INSERT INTO operator_sessions (token_hash, operator_id, created_at, last_used_at)
+       SELECT 'former', id, now(), now() FROM operators`,
+    );
+    const [rows] = await database.query('SELECT id, renewal_hash FROM operator_sessions');
+    expect(rows).toEqual([{ id: expect.stringMatching(/^[\da-f-]{36}$/u), renewal_hash: null }]);
+  });
+
   it('enrolls a super admin, then accepts each code once, and audits every outcome', async () => {
     await create('Root@Example.com', 'super admin');
     const first = await signIn.signIn({ email: 'root@example.com', password, origin: 'o1' });

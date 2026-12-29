@@ -14,6 +14,8 @@ export const waiting: Readonly<Record<Waiting, readonly [string, Tone, string]>>
 const steps: readonly (readonly [RegExp, string])[] = [
   [/^the package of (\w{8})\w* is the one that main built$/u, 'Pacote $1 conferido: foi feito pela main'],
   [/^the database is empty, so there is nothing to copy$/u, 'Banco vazio: não há o que copiar'],
+  [/^a command stopped the site, so it stays stopped$/u, 'O site foi parado por um comando, e continua parado'],
+  [/^the pages were not all made: start the site in the panel$/u, 'Nem todas as páginas foram feitas: inicie o site em Servidor'],
   [/^the database is ready$/u, 'Banco pronto'],
   [/^(\w{8})\w* is in use$/u, 'Versão $1 em uso'],
   [/^(\w{8})\w* is in use again$/u, 'Versão $1 em uso de novo'],

@@ -1,6 +1,6 @@
 // 035/AC-016.1 (T-037): visitors that send requests through nginx while the instances change. Each
 // request uses a new connection. It prints how many were answered and every failure.
-// Usage: bun load.mjs SECONDS VISITORS
+// Usage: bun load.mjs SECONDS VISITORS [api]     with `api`, nobody asks for the site
 const [seconds, visitors] = process.argv.slice(2).map(Number);
 const end = Date.now() + seconds * 1000;
 const requests = [
@@ -9,7 +9,7 @@ const requests = [
   },
   { method: 'GET', path: '/v1/health', status: 200 },
   { method: 'GET', path: '/robots.txt', status: 200 },
-];
+].filter(({ path }) => process.argv[4] !== 'api' || path.startsWith('/v1/'));
 const failures = {};
 let answered = 0;
 
