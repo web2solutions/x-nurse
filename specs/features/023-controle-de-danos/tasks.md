@@ -140,10 +140,10 @@ proof; a new exact-head provider run and independent review remain required.
 - [x] T-032 (019/FR-010, decision 0041, XNU-522): move only unmerged 351
   migrations after the latest landed migration, preserving egg-group →
   public-diet-notes → food-diets and every SQL byte. Prove the order guard,
-  fresh migration and real upgrade from dev9f047420 with existing data and
+  fresh migration and real upgrade from current dev with existing data and
   least-privileged diet grants preserved. Leave deployed names/ledgers untouched.
 
-T-032 proof: after PR 350 landed, the real pre-commit order guard rejected
+Initial T-032 proof: after PR 350 landed, the real pre-commit order guard rejected
 the two older 351 names. All three unpublished migrations are now ordered
 after the 127 exact migrations exported from dev9f047420, with their original
 relative order and every SQL byte unchanged. The focused guard passes 3/3.
@@ -174,3 +174,18 @@ Provider gates and final integration review remain mandatory.
 The final complete food, peptide and language production files passed 35/35
 with two workers in 2.6 minutes. Their original native controls, public reads,
 accessibility and persisted-data assertions remain in place.
+
+T-032 dev364 follow-up: the real commit hook rejected the still-unmerged
+20270108110000-egg-group.cjs after the landed operator-session-id-default
+migration of the same timestamp. Only egg is renamed to
+20270108110100-egg-group.cjs; the notes/food names and every SQL byte are
+unchanged. The focused order guard passes 3/3. The real PostgreSQL proof exports
+all 128 exact migrations from dev ad0ba423, creates existing foods, nutrients
+and diet content, then applies only the three owned migrations (131 total).
+It preserves every baseline ledger entry and the operator-session id default,
+food ids/names, nutrient rows and diet body/limits/quiz; only the intended egg
+moves to Ovos and unreviewed diets remain null. Public diet column grants and
+body refusal remain intact. A repeated upgrade is a no-op and a separate fresh
+database applies all 131. Both owned proof databases are removed afterwards.
+This newer proof supersedes the initial 127→130 count for the final candidate;
+no existing ledger or landed filename was changed.

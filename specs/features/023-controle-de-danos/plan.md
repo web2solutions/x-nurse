@@ -235,19 +235,24 @@ and absent-glycemic-control assertions. Keep the full snapshot/restoration of al
 other glycemic values and remove only the owned fixture. Verify the original
 ordered browser prefix; no runtime behavior, title, timeout or gate changes.
 
-## T-032 — retain migration order after PR 350 lands (XNU-522)
+## T-032 — retain migration order as dev advances (XNU-522)
 
 019/FR-010 and decision 0041 require every new migration to follow origin/dev.
-After dev9f047420, keep every landed migration name and the deployed ledger
-unchanged. Rename only the three still-unmerged 351 migrations, preserving their
-relative order and exact SQL: egg-group to 20270108110000, public-diet-notes to
-20270108120000, and food-diets to 20270108130000, after the landed 08100000
-operator-renewal-reuse. Verify the order guard, a fresh real PostgreSQL database,
-and an upgrade from the exact dev migration set with pre-existing eggs, other
-foods, nutrients and diet text. Confirm ids/values survive, only the intended
-egg category changes, the new diet column stays null without review, and public
-diet grants expose only the approved columns. Test databases are owned and
-isolated; never rename an applied migration or rewrite any existing ledger.
+The first post-350 correction placed egg-group at 20270108110000, followed by
+public-diet-notes at 20270108120000 and food-diets at 20270108130000, preserving
+all SQL. Dev ad0ba423 subsequently lands operator-session-id-default at
+20270108110000. Move only the still-unmerged egg-group to 20270108110100, after
+that landed migration and before the unchanged notes/food migrations. Every
+landed filename, applied ledger and SQL byte stays unchanged.
+
+Before committing, prove the order guard, a separate fresh PostgreSQL database
+and an upgrade from the exact 128 current dev migrations to 131 with existing
+eggs, other foods, nutrients and diet text. Preserve ids/values, diet body,
+limits/quiz, the operator-session id default and every baseline ledger entry.
+Only the intended egg category changes; unreviewed diets stay null and the
+public role retains only its approved diet columns. A repeated migration run
+must be a no-op. All proof databases are owned and isolated; never rename an
+applied migration or rewrite an existing ledger.
 
 ## T-033 — late review: suggestion focus keeps result expansion (XNU-522)
 
