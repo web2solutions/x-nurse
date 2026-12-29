@@ -194,7 +194,7 @@ test.beforeEach(async () => {
   }
 });
 
-test('choosing Estimate BPC fills the catalog dose and suggests a protocol and a stack', async ({ page, request }) => {
+test('choosing BPC-157 fills the catalog dose and suggests a protocol and a stack', async ({ page, request }) => {
   test.setTimeout(180_000);
   await seedCatalog(50);
   const email = newEmail('estimate-board');
