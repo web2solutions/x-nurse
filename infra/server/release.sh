@@ -36,6 +36,8 @@ allow_stop=""
 previous=""
 former_before=""
 switching=""
+# What this release puts in use. Without `site`, the site stays stopped.
+parts=(api site)
 migrating=""
 copy=""
 started="$(date +%s)"
@@ -58,13 +60,26 @@ point() { ln -sfn "$1" "$2.new" && mv -T "$2.new" "$2"; }
 
 bun_of() { echo "$root/bun/$(tr -d '\r\n' < "$1/.bun-version")"; }
 same_bun() { [ "$(readlink "$root/bun/current")" = "$(bun_of "$1")" ]; }
-running() { systemctl --quiet is-active xnurse-api && systemctl --quiet is-active xnurse-site; }
+running() {
+  local part
+  for part in "${parts[@]}"; do systemctl --quiet is-active "xnurse-$part" || return 1; done
+}
+
+# The owner can stop the site, and a release keeps that choice (AC-016.5). systemd calls it `inactive`. A
+# program that failed is `failed`, and one that did not start yet since the boot has no time of its end.
+keep_stopped() {
+  [ -n "$(readlink -e "$current" || true)" ] || return 0
+  [ "$(systemctl show -p ActiveState --value xnurse-site)" = inactive ] || return 0
+  [ "$(systemctl show -p InactiveEnterTimestampMonotonic --value xnurse-site)" != 0 ] || return 0
+  parts=(api)
+  say "a command stopped the site, so it stays stopped"
+}
 
 # The services take seconds to start. A check that passes proves that every instance stays up.
-check_soon() {
+check_soon() { # check_soon SERVICE...
   local end=$((SECONDS + 40))
-  until instances check > /dev/null 2>&1; do
-    [ "$SECONDS" -lt "$end" ] || { instances check || true; return 1; }
+  until instances check "$@" > /dev/null 2>&1; do
+    [ "$SECONDS" -lt "$end" ] || { instances check "$@" || true; return 1; }
     sleep 1
   done
 }
@@ -89,12 +104,14 @@ stop_services() { # stop_services SECONDS
 # here: each step names its own failure.
 use() {
   if running && same_bun "$1"; then
-    point "$1" "$current" && instances reload && instances check
+    point "$1" "$current" && instances reload "${parts[@]}" && instances check "${parts[@]}"
   else
     stop_services "$2" || return 1
     point "$(bun_of "$1")" "$root/bun/current" && point "$1" "$current" || return 1
     systemctl reset-failed xnurse-api xnurse-site 2>/dev/null || true
-    systemctl start xnurse-api xnurse-site && check_soon
+    # The site asks the API for its pages as soon as it starts.
+    systemctl start xnurse-api && check_soon api || return 1
+    [ "${#parts[@]}" -eq 1 ] || { systemctl start xnurse-site && check_soon "${parts[@]}"; }
   fi
 }
 
@@ -301,6 +318,7 @@ cmd_release() {
   say "the package of $commit is the one that main built"
   unpack
   require_hour "$release"
+  keep_stopped
   "$lib/bun.sh" "$release" > /dev/null || fail "its Bun was not installed"
   back_up
   migrate
@@ -319,6 +337,7 @@ cmd_return() {
   target="$(readlink -e "$former")" || fail "there is no former version"
   announce "$(basename "$target")"
   require_hour "$target"
+  keep_stopped
   # The version that the administrator leaves does not come back by itself (update.sh).
   left="$(basename "$(readlink -e "$current" || true)")"
   prepare_pages "$target" || say "its pages stay as they were: make them again in the backoffice"

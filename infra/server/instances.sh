@@ -4,10 +4,12 @@
 #
 #   instances.sh try RELEASE   starts one instance of RELEASE beside the ones in use, on another
 #                              port, waits for its health and for its public pages (039/FR-002), and
-#                              ends it. Nothing in use changes
-#   instances.sh reload [SERVICE]  replaces the instances by the version that /opt/xnurse/current names.
-#                              No request is lost
-#   instances.sh check         fails unless every instance runs that version, stays up, and answers
+#                              ends it. Nothing in use changes, and a stopped site stays stopped
+#   instances.sh reload [SERVICE...]  replaces the instances by the version that /opt/xnurse/current
+#                              names. No request is lost
+#   instances.sh check [SERVICE...]  fails unless every instance runs that version, stays up, and answers
+#
+# Without a name, reload and check work on the API and on the site.
 #
 # The word of PM2 is not enough: it reports success for a version that ends when it starts.
 
@@ -38,11 +40,44 @@ run_pm2() {
 
 # A command of PM2 that finds no PM2 starts one of its own, outside systemd, and the two then block
 # each other. So nothing here calls PM2 before the one of the service listens.
+listens() { ss -Hxl | grep -qF "/var/lib/xnurse-$1/pm2/rpc.sock"; }
 require_services() {
   local service
+  for service in "$@"; do
+    case "$service" in api | site) ;; *) fail "there is no service $service: use api or site" 2 ;; esac
+    listens "$service" || fail "xnurse-$service is not running: systemctl status xnurse-$service"
+  done
+}
+
+# A stopped site has no PM2 (AC-016.5). Its trial brings one, with the limits of xnurse-site.service and
+# without the instance that visitors reach.
+site_trial=xnurse-site-trial
+start_site_trial() {
+  local end=$((SECONDS + 45)) limits
+  mapfile -t limits < <(sed -nE '/^\[Service\]/,/^\[/{/^(User|Group|StateDirectory(Mode)?|MemoryMax|OOMPolicy|NoNewPrivileges|Protect[A-Za-z]+|Private[A-Za-z]+|RestrictSUIDSGID|CapabilityBoundingSet|UMask)=/s/^/--property=/p}' \
+    /etc/systemd/system/xnurse-site.service)
+  [ "${#limits[@]}" -gt 5 ] || fail "xnurse-site.service has no limits"
+  systemctl reset-failed "$site_trial" 2>/dev/null || true
+  systemd-run --quiet --collect "--unit=$site_trial" "${limits[@]}" \
+    --setenv=HOME=/var/lib/xnurse-site --setenv=PM2_HOME=/var/lib/xnurse-site/pm2 \
+    --setenv=PM2_DISCRETE_MODE=true --setenv=NO_COLOR=1 "--setenv=XNURSE_TRY=$1" \
+    "$bun" "$pm2" start "$1/infra/server/pm2/site.config.cjs" --no-daemon || fail "the new site did not start"
+  # Its PM2 has to listen first, or the question would start another one.
+  until listens site && processes site site-try | grep -q ' online '; do
+    { [ "$SECONDS" -lt "$end" ] && systemctl --quiet is-active "$site_trial"; } \
+      || fail "the new site did not start: journalctl -u $site_trial"
+    sleep 0.5
+  done
+}
+
+end_trial() {
+  local service
+  if systemctl --quiet is-active "$site_trial"; then
+    if listens site; then run_pm2 site -- kill >/dev/null 2>&1 || true; fi
+    systemctl stop "$site_trial" 2>/dev/null || true
+  fi
   for service in api site; do
-    ss -Hxl | grep -qF "/var/lib/xnurse-$service/pm2/rpc.sock" \
-      || fail "xnurse-$service is not running: systemctl status xnurse-$service"
+    if listens "$service"; then run_pm2 "$service" -- delete "$service-try" >/dev/null 2>&1 || true; fi
   done
 }
 
@@ -78,7 +113,7 @@ wait_pages() {
   [ -d "$1/pages" ] || return 0
   until jq -e .complete "$state" >/dev/null 2>&1; do
     [ "$SECONDS" -lt "$end" ] || fail "the pages were not ready in 15 minutes"
-    runs site site-try 1 "$1" >/dev/null || fail "the new site ended while it made the pages: journalctl -u xnurse-site"
+    runs site site-try 1 "$1" >/dev/null || fail "the new site ended while it made the pages: journalctl -u xnurse-site -u $site_trial"
     sleep 3
   done
   failed="$(jq -r '.failures[:3][] | "\(.path) (\(.reason))"' "$state" | paste -sd ' ')"
@@ -92,14 +127,18 @@ cmd_try() {
   [ -f "$release/infra/server/pm2/instances.cjs" ] || fail "$release is not a release" 2
   # PM2 starts the instances with the Bun it runs with, so a new one needs a stop of the services.
   [ "$(cat "$release/.bun-version")" = "$("$bun" --version)" ] || fail "the release needs another Bun: see plan 2.12" 3
-  trap 'for service in api site; do run_pm2 "$service" -- delete "$service-try" >/dev/null 2>&1 || true; done' EXIT
+  trap end_trial EXIT
   for service in api site; do
     port=$(($(setting "$release" "$service" port) + $("$bun" -p "require('$release/infra/server/pm2/instances.cjs').spareOffset")))
     path="$(path_of "$service")"
     # The port must be free, or another program could answer in place of the new version.
     if ss -Hltn "sport = :$port" | grep -q .; then fail "port $port is in use"; fi
-    run_pm2 "$service" "XNURSE_TRY=$release" -- start "$release/infra/server/pm2/$service.config.cjs" >/dev/null \
-      || fail "the new $service did not start"
+    if [ "$service" = site ] && ! listens site; then
+      start_site_trial "$release"
+    else
+      run_pm2 "$service" "XNURSE_TRY=$release" -- start "$release/infra/server/pm2/$service.config.cjs" >/dev/null \
+        || fail "the new $service did not start"
+    fi
     tries=0
     until answers "http://127.0.0.1:$port$path"; do
       tries=$((tries + 1))
@@ -115,9 +154,8 @@ cmd_try() {
 }
 
 cmd_reload() {
-  local service services=(api site)
-  case "${1:-}" in '') ;; api | site) services=("$1") ;; *) fail "usage: instances.sh reload [api | site]" 2 ;; esac
-  for service in "${services[@]}"; do
+  local service
+  for service in "$@"; do
     run_pm2 "$service" -- reload "$current/infra/server/pm2/$service.config.cjs" >/dev/null \
       || fail "$service did not reload"
   done
@@ -137,18 +175,19 @@ check_site_list() {
 
 cmd_check() {
   local release service count port before after i
+  processes_of() { local each; for each in "$@"; do processes "$each" "$each"; done; }
   release="$(readlink -e "$current")" || fail "no release is in use"
   check_site_list
   # PM2 ends a reload some moments before it calls the new instances online.
   for ((i = 0; i < 20; i++)); do
-    before="$(processes api api; processes site site)"
+    before="$(processes_of "$@")"
     grep -qE ' (launching|stopping|waiting restart) ' <<< "$before" || break
     sleep 0.5
   done
   sleep "$steady_seconds"
-  after="$(processes api api; processes site site)"
+  after="$(processes_of "$@")"
   [ "$before" = "$after" ] || fail "an instance started again during the check"
-  for service in api site; do
+  for service in "$@"; do
     count="$(setting "$release" "$service" instances)"
     runs "$service" "$service" "$count" "$release" || fail "$service is not ready"
     port="$(setting "$release" "$service" port)"
@@ -166,10 +205,13 @@ cmd_check() {
 }
 
 [ "$(id -u)" -eq 0 ] || fail "run it as root" 2
-case "${1:-}" in try | reload | check) require_services ;; esac
-case "${1:-}" in
-  try) shift; cmd_try "$@" ;;
-  reload) shift; cmd_reload "$@" ;;
-  check) cmd_check ;;
-  *) fail "usage: instances.sh try RELEASE | reload | check" 2 ;;
+command="${1:-}"
+[ $# -eq 0 ] || shift
+case "$command" in
+  try) require_services api; cmd_try "$@" ;;
+  reload | check)
+    [ $# -gt 0 ] || set -- api site
+    require_services "$@"
+    "cmd_$command" "$@" ;;
+  *) fail "usage: instances.sh try RELEASE | reload [api] [site] | check [api] [site]" 2 ;;
 esac

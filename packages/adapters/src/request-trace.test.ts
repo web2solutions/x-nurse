@@ -16,6 +16,29 @@ function world() {
 }
 
 describe('RequestTrace (038/FR-010 to FR-013)', () => {
+  it('says nothing of a check or a job that went well, and keeps others (AC-012.3)', async () => {
+    const { lines, trace, run } = world();
+    const nothing = async (): Promise<unknown> => null;
+    const ask = (route: string, status: number, work = nothing) => trace.run(
+      { method: route.split(' ')[0]!, route, correlation: 'caller-01' },
+      async () => { await work(); return new Response(null, { status }); },
+    );
+    const quiet = [await ask('GET /v1/health', 200), await ask('POST /v1/jobs/site-refresh', 204)];
+    expect(lines).toEqual([]);
+    // The answer still has its code (FR-010).
+    quiet.forEach(({ headers }) => expect(headers.get('x-request-code')).toHaveLength(32));
+    await ask('GET /v1/health', 503);
+    await ask('POST /v1/jobs/exchange-rate', 200, () => trace.step('call', 'rates', async () => { throw new Error('x'); }).catch(() => {}));
+    await ask('POST /v1/jobs/training-drafts', 200, () => Bun.sleep(1050));
+    await expect(ask('POST /v1/jobs/device-alerts', 200, async () => { throw new Error('x'); })).rejects.toThrow('x');
+    await run(async () => {}, 'GET /v1/health/other');
+    await run(async () => {}, 'POST /v1/jobs/:name/more');
+    expect(lines.map(({ route }) => route)).toEqual([
+      'GET /v1/health', 'POST /v1/jobs/exchange-rate', 'POST /v1/jobs/training-drafts',
+      'POST /v1/jobs/device-alerts', 'GET /v1/health/other', 'POST /v1/jobs/:name/more',
+    ]);
+  });
+
   it('writes the steps in order, with the one that failed (AC-012.1, AC-012.2)', async () => {
     const { lines, trace, run } = world();
     const database = trace.database({

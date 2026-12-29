@@ -23,7 +23,10 @@ export type UnitView = {
   since: number | null;
   restarts: number;
   pid: number;
+  /** Its programs and their data. */
   memoryBytes: number | null;
+  /** Files that Linux keeps in memory for it, and gives back when somebody needs the place. */
+  cacheBytes: number | null;
   cpuPercent: number | null;
 };
 
@@ -31,9 +34,16 @@ export const unitsCommand: readonly string[] = [
   '/usr/bin/systemctl',
   'show',
   '--timestamp=unix',
-  '--property=Id,ActiveState,ActiveEnterTimestamp,NRestarts,MainPID,MemoryCurrent,CPUUsageNSec',
+  '--property=Id,ActiveState,ActiveEnterTimestamp,NRestarts,MainPID,MemoryCurrent,CPUUsageNSec,ControlGroup',
   ...Object.values(units),
 ];
+
+/** The part of `memory.stat` that Linux can give back. The memory that programs share is not. */
+export function cacheOf(stat: string): number | null {
+  const field = (name: string) => Number(new RegExp(`^${name} (\\d+)$`, 'mu').exec(stat)?.[1] ?? NaN);
+  const bytes = field('file') - field('shmem');
+  return Number.isNaN(bytes) ? null : Math.max(0, bytes);
+}
 
 type Before = { at: number; used: ReadonlyMap<string, number> };
 
@@ -44,6 +54,8 @@ export function readUnits(
   text: string,
   at: number,
   before: Before | null,
+  /** The `memory.stat` of each control group. */
+  stats: ReadonlyMap<string, string> = new Map(),
 ): {
     views: UnitView[];
     now: Before;
@@ -74,6 +86,8 @@ export function readUnits(
       used.set(unit, spent);
     }
     const memory = number(values.MemoryCurrent);
+    const total = memory !== null && memory < 1e15 ? memory : null;
+    const cache = total === null ? null : cacheOf(stats.get(values.ControlGroup ?? '') ?? '');
     const since = number(values.ActiveEnterTimestamp?.replace('@', ''));
     return {
       key: key as ServiceKey,
@@ -82,7 +96,8 @@ export function readUnits(
       since: since === null || since === 0 ? null : since * 1000,
       restarts: number(values.NRestarts) ?? 0,
       pid: number(values.MainPID) ?? 0,
-      memoryBytes: memory !== null && memory < 1e15 ? memory : null,
+      memoryBytes: total === null ? null : Math.max(0, total - (cache ?? 0)),
+      cacheBytes: cache,
       cpuPercent:
         spent !== null && former !== undefined && spent >= former && at > before!.at
           ? (spent - former) / ((at - before!.at) * 1e4)

@@ -46,6 +46,7 @@ import {
   explainOf, indexesQuery, planOf, type IndexRule,
 } from './plans.ts';
 import { problemsOf } from './problems.ts';
+import { mailSettings, sendMail } from './mail.ts';
 import Processes from './processes.ts';
 import { queriesView, statements, type QueriesReading } from './queries.ts';
 import {
@@ -55,6 +56,7 @@ import Requests from './requests.ts';
 import {
   readUnits, unitsCommand, type ServiceKey, type UnitView,
 } from './services.ts';
+import SiteNotice from './site-notice.ts';
 import { cacheView, pagesView } from './site.ts';
 import TailFile from './tail-file.ts';
 import Tickets, { type Issue, type IssueState } from './tickets.ts';
@@ -93,6 +95,7 @@ export type AgentPorts = {
   faults: Faults;
   history: History;
   guard: Guard;
+  notice: SiteNotice;
   logs: Logs;
   /** The program that reaches Linear and GitHub. */
   outside: (name: string, body: object) => Promise<unknown>;
@@ -204,7 +207,10 @@ export default class Agent {
   /** The words of the services, and what each uses. */
   async #units(): Promise<UnitView[]> {
     const { text } = await run(unitsCommand, 40_000);
-    const { views, now } = readUnits(text, Date.now(), this.#unitsBefore);
+    const groups = [...text.matchAll(/^ControlGroup=(\/[\w./@\\-]+)$/gmu)].map(([, group]) => group!);
+    const stats = new Map(await Promise.all(groups.map(async (group) => (
+      [group, await readFile(`/sys/fs/cgroup${group}/memory.stat`, 'utf8').catch(() => '')] as const))));
+    const { views, now } = readUnits(text, Date.now(), this.#unitsBefore, stats);
     this.#unitsBefore = now;
     const firewall = views.find(({ key }) => key === 'firewall')!;
     firewall.state = await this.#ports.guard.standing() ? 'active' : 'inactive';
@@ -213,7 +219,8 @@ export default class Agent {
       Object.fromEntries(
         views.flatMap((view) => [
           [`unit.${view.key}.cpu`, view.cpuPercent],
-          [`unit.${view.key}.memory`, view.memoryBytes],
+          [`unit.${view.key}.own`, view.memoryBytes],
+          [`unit.${view.key}.files`, view.cacheBytes],
         ]),
       ),
     );
@@ -364,6 +371,15 @@ export default class Agent {
     const id = /^query:(-?\d{1,20})$/u.exec(key)?.[1];
     if (id) {
       await run(administer(`SELECT pg_stat_statements_reset(0, 0, ${id})`));
+    }
+  }
+
+  /** 040/FR-016: the owner is told that visitors do not reach the site, and that they do again. */
+  async warn(): Promise<void> {
+    const site = this.#live('uptime')?.site;
+    const unit = this.#live('units')?.find(({ key }) => key === 'site');
+    if (site && unit) {
+      await this.#ports.notice.see(site, unit.state === 'inactive', Date.now());
     }
   }
 
@@ -870,6 +886,11 @@ if (import.meta.main) {
   );
   const faults = new Faults(file);
   const history = new History(file);
+  const notice = new SiteNotice(
+    file,
+    async (words) => sendMail(mailSettings(await readFile('/etc/xnurse/api.env', 'utf8')), words),
+    Number(process.env.NOTICE_AFTER ?? 300) * 1000,
+  );
   const agent = new Agent({
     load,
     requests,
@@ -877,6 +898,7 @@ if (import.meta.main) {
     faults,
     history,
     guard,
+    notice,
     outside,
     bootedAt,
     logs: new Logs(run),
@@ -897,6 +919,7 @@ if (import.meta.main) {
   });
   repeat(listenMs, 'requests', () => agent.listen(tail, 'requests'));
   repeat(60_000, 'guard', () => agent.protect());
+  repeat(10_000, 'site notice', () => agent.warn());
   setTimeout(
     () => repeat(Number(process.env.TICKETS_EVERY ?? 120) * 1000, 'tickets', () => agent.follow()),
     20_000,

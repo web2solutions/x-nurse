@@ -65,7 +65,7 @@ server bash -c 'set -e
   for unit in outside agent; do mkdir -p "/etc/systemd/system/xnurse-panel-$unit.service.d"; done
   printf "[Service]\nEnvironment=OUTSIDE_LINEAR=http://127.0.0.1:8098/linear OUTSIDE_GITHUB=http://127.0.0.1:8098/github\n" \
     > /etc/systemd/system/xnurse-panel-outside.service.d/drill.conf
-  printf "[Service]\nEnvironment=TICKETS_EVERY=5\n" > /etc/systemd/system/xnurse-panel-agent.service.d/drill.conf
+  printf "[Service]\nEnvironment=TICKETS_EVERY=5 NOTICE_AFTER=20\n" > /etc/systemd/system/xnurse-panel-agent.service.d/drill.conf
   systemctl daemon-reload
   systemctl restart xnurse-panel-agent
   printf lin_api_example_of_the_drill | /usr/local/sbin/xnurse-secret LINEAR_API_KEY
@@ -105,6 +105,8 @@ link="$(server /usr/local/sbin/xnurse-panel-link owner@example.test)"
 
 # What lasts for five minutes becomes an issue, so this problem begins now (040/AC-012.1).
 server systemctl stop postfix@-
+# The lab sends nothing to the outside service, so its queue keeps every message (040/AC-016.2).
+server postconf -e 'defer_transports = smtp, relay'
 
 server "$bun" /repo/infra/server/test/load.mjs 60 10 > "/tmp/$name.load" &
 visitors=$!
