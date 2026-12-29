@@ -1,4 +1,5 @@
 import type { ReleaseView } from './release.ts';
+import type { LogicalCpuView } from './cpus.ts';
 import type {
   BackupView, CacheView, DatabaseView, JobsView, LoadView, NginxView, PagesView,
 } from './views.ts';
@@ -23,6 +24,8 @@ export type VolumeView = { path: string; totalBytes: number; usedBytes: number }
 export type HostView = {
   cpuPercent: number | null;
   perCore: number[];
+  /** Identified current CPUs and retained earlier epochs; absent on a legacy reading. */
+  cpus?: LogicalCpuView[];
   load: number[];
   /** `cacheBytes` is free for whoever needs it, so it is not in `usedBytes`. */
   memory: { totalBytes: number; usedBytes: number; cacheBytes: number; processBytes: number };

@@ -22,6 +22,8 @@ import {
 import {
   databaseView, prepareReader, readBackups, query, type Reading,
 } from './database.ts';
+import Cpus from './cpus.ts';
+import LinuxCpuSource from './cpu-source.ts';
 import Faults, { recordOf, type ErrorRecord, type LogRecord } from './faults.ts';
 import Guard, { closedHours, isNetwork, type Closed } from './guard.ts';
 import History, { keptDays, openKept } from './history.ts';
@@ -94,6 +96,7 @@ export type AgentPorts = {
   tickets: Tickets;
   faults: Faults;
   history: History;
+  cpus: Cpus;
   guard: Guard;
   notice: SiteNotice;
   logs: Logs;
@@ -657,16 +660,15 @@ export default class Agent {
     const disk = await statfs('/');
     const processBytes = processes.reduce((sum, { memoryBytes }) => sum + memoryBytes, 0);
     const used = { at: Date.now(), ...networkUse(await readFile('/proc/net/dev', 'utf8')) };
+    const logical = await this.#ports.cpus.read(used.at);
     const before = this.#networkBefore;
     this.#networkBefore = used;
     const rate = (value: number, former: number) => (
       Math.max(0, value - former) / ((used.at - before!.at) / 1000));
     const view: HostView = {
-      cpuPercent:
-        perCore.length === 0
-          ? null
-          : perCore.reduce((sum, value) => sum + value, 0) / perCore.length,
+      cpuPercent: logical.average,
       perCore,
+      cpus: logical.cpus,
       load: loadavg(),
       memory: { ...memoryUse(await readFile('/proc/meminfo', 'utf8')), processBytes },
       disks: [
@@ -897,6 +899,7 @@ if (import.meta.main) {
     tickets,
     faults,
     history,
+    cpus: new Cpus(file, history, new LinuxCpuSource()),
     guard,
     notice,
     outside,

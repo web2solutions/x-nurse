@@ -19,6 +19,7 @@ import {
 } from '../words.ts';
 import { LogReader } from './logs.tsx';
 import type { LogSource } from '../../log-sources.ts';
+import CpuPanel from '../components/UI/cpu-panel.tsx';
 
 const restart = (action: ActionWords['action'], name: string, does: string): ActionWords => ({
   action,
@@ -445,12 +446,13 @@ export default function Server() {
           guarda para abrir mais rápido, e devolve sozinho quando alguém precisa.
         </p>
       </Card>
+      <CpuPanel cpus={host.cpus} average={host.cpuPercent} range={range} />
       <Card title="Uso" wide tools={<RangePicker value={range} onChange={setRange} />}>
         <Numbers>
           <Number
             label="Fila de trabalho"
             value={decimal(host.load[0] ?? 0, 2)}
-            note={`Folga até ${host.perCore.length}, um por núcleo`}
+            note={`${host.cpus?.filter(({ endedAt }) => endedAt === null).length ?? host.perCore.length} CPUs lógicas disponíveis`}
           />
           <Number
             label="Memória dos programas"
@@ -476,13 +478,6 @@ export default function Server() {
           />
         </Numbers>
         <div className="charts">
-          <TimeChart
-            title="Processador"
-            range={range}
-            top={100}
-            format={(value) => `${Math.round(value)}%`}
-            series={[{ key: 'cpu', name: 'Processador' }]}
-          />
           <TimeChart
             title="Memória do programa, por serviço"
             range={range}
