@@ -251,7 +251,7 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Visual ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-visual-${suffix}`);
   await expect(page.getByLabel('Tipo', { exact: true })).toHaveCount(0);
-  await page.getByLabel('Categoria').selectOption({ label: categoryPt });
+  await page.getByRole('combobox', { name: 'Categoria' }).selectOption({ label: categoryPt });
   await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
