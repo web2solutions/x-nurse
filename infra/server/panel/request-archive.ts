@@ -165,14 +165,27 @@ export default class RequestArchive {
     const source = `FROM (SELECT request.*,
       CASE WHEN countryVersion <= ? THEN country ELSE NULL END AS snapshotCountry,
       CASE WHEN kindVersion <= ? THEN kind ELSE NULL END AS snapshotKind FROM request) r WHERE`;
-    const causes = this.#file.query<{ cause: Cause; count: number }, Bindings>(
-      `SELECT r.cause, count(*) AS count ${source} ${rules.join(' AND ')} GROUP BY r.cause ORDER BY count(*) DESC`,
+    const groups = this.#file.query<{
+      cause: Cause; count: number; from: number | null; to: number | null;
+    }, Bindings>(
+      `SELECT r.cause, count(*) AS count, min(r.at) AS "from", max(r.at) AS "to"
+       ${source} ${rules.join(' AND ')} GROUP BY r.cause ORDER BY count(*) DESC`,
     ).all(...values);
+    const causes = groups.map(({ cause, count }) => ({ cause, count }));
+    const selected = groups.filter(({ cause }) => {
+      if (ask.cause === null) return true;
+      if (ask.cause === 'errors') return cause != null && cause !== 'fine';
+      return cause === ask.cause;
+    });
+    const starts = selected.flatMap((group) => (group.from === null ? [] : [group.from]));
+    const ends = selected.flatMap((group) => (group.to === null ? [] : [group.to]));
+    const coverage: Coverage = {
+      retained: selected.reduce((sum, group) => sum + group.count, 0),
+      from: starts.length ? Math.min(...starts) : null,
+      to: ends.length ? Math.max(...ends) : null,
+    };
     if (ask.cause === 'errors') add("r.cause <> 'fine'");
     else if (ask.cause !== null) add('r.cause = ?', ask.cause);
-    const coverage = this.#file.query<Coverage, Bindings>(
-      `SELECT min(r.at) AS "from", max(r.at) AS "to", count(*) AS retained ${source} ${rules.join(' AND ')}`,
-    ).get(...values) ?? { from: null, to: null, retained: 0 };
     if (ask.before !== null) {
       const cursor = this.#file.query<{ at: number; id: number }, Bindings>(
         `SELECT r.at, r.id ${source} ${rules.join(' AND ')} AND r.id = ?`,

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import RequestQueryTiming from './request-query-timing.ts';
 
 type Server = (...command: string[]) => string;
 const bun = '/opt/xnurse/bun/current/bun';
@@ -69,10 +70,12 @@ export default class RequestInvestigationProof {
     await expect(requests.getByText('251 pedidos', { exact: true })).toBeVisible();
 
     // A request older than the operational origin retention remains accessible through the real UI.
+    const timing = await RequestQueryTiming.start(page, '1.000.001 pedidos');
     const opened = performance.now();
     await page.evaluate(() => { window.location.hash = 'acessos?q=%2Fvolume-proof%2F&tempo=259200'; });
     await expect(requests.getByText('1.000.001 pedidos', { exact: true })).toBeVisible({ timeout: 30_000 });
     const firstPageMs = performance.now() - opened;
+    await timing.report(page, firstPageMs);
     expect(firstPageMs).toBeLessThan(1000);
     await rows.first().getByRole('button').first().click();
     await expect(page.getByRole('dialog')).toContainText('/volume-proof/');
