@@ -3,17 +3,14 @@ import {
   useId,
   useRef,
   useState,
-  type FormEvent,
   type KeyboardEvent as KeyPress,
   type ReactNode,
 } from 'react';
 import { X } from 'lucide-react';
-import { guardedActions, type ActionName } from '../actions.ts';
 import {
-  Alert, AlertDescription, Badge, Button, ButtonGroup, Card as KitCard, CardAction, CardContent, CardHeader, CardTitle,
-  Dialog as KitDialog, DialogContent, DialogTitle, Empty as KitEmpty, Input, Spinner,
+  Badge, Button, ButtonGroup, Card as KitCard, CardAction, CardContent, CardHeader, CardTitle,
+  Dialog as KitDialog, DialogContent, DialogTitle, Empty as KitEmpty, Spinner,
 } from './kit.ts';
-import { live, type Reply } from './live.ts';
 import type { Tone } from './words.ts';
 
 export function Chip({ tone, children }: { tone: Tone; children: ReactNode }) {
@@ -184,7 +181,7 @@ export function Dialog({
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
-  presentation?: 'modal' | 'summary' | 'full';
+  presentation?: 'modal' | 'summary' | 'full' | 'command' | 'menu';
   onExpand?: (() => void) | undefined;
   onCollapse?: (() => void) | undefined;
   context?: ReactNode;
@@ -240,7 +237,7 @@ export function Dialog({
   return (
     <KitDialog open modal={false} onOpenChange={(open) => { if (!open) onClose(); }}>
       <div
-        className={`veil${presentation === 'modal' ? '' : ` investigation-veil ${presentation}`}`}
+        className={`veil${presentation === 'modal' || presentation === 'command' ? '' : ` investigation-veil ${presentation}`}`}
         aria-hidden="true"
       />
       <DialogContent
@@ -289,155 +286,6 @@ export function Dialog({
         <div className="dialog-body">{children}</div>
       </DialogContent>
     </KitDialog>
-  );
-}
-
-const notices = new Set<(notice: Notice) => void>();
-type Notice = { text: string; tone: Tone; id: number };
-export function say(text: string, tone: Tone): void {
-  notices.forEach((listener) => listener({ text, tone, id: Date.now() }));
-}
-
-export function NoticeBar() {
-  const [notice, setNotice] = useState<Notice | null>(null);
-  useEffect(() => {
-    notices.add(setNotice);
-    return () => {
-      notices.delete(setNotice);
-    };
-  }, []);
-  useEffect(() => {
-    const timer = notice?.tone === 'good' ? setTimeout(() => setNotice(null), 8000) : undefined;
-    return () => clearTimeout(timer);
-  }, [notice]);
-  return (
-    <Alert className="notice" role="status" data-tone={notice?.tone} hidden={notice === null}>
-      <AlertDescription id="notice">{notice?.text}</AlertDescription>
-      <Button type="button" variant="ghost" size="icon" aria-label="Fechar aviso" onClick={() => setNotice(null)}>
-        <X aria-hidden="true" />
-      </Button>
-    </Alert>
-  );
-}
-
-/** What an action does, before it is done. The guarded ones ask for a new code of the phone. */
-export function Confirm({
-  title,
-  action,
-  settings,
-  does,
-  button,
-  done,
-  onClose,
-  children,
-}: {
-  title: string;
-  action: ActionName;
-  settings?: unknown;
-  does?: string;
-  button: string;
-  done: string;
-  onClose: (reply: Reply | null) => void;
-  children?: ReactNode;
-}) {
-  const guarded = guardedActions.includes(action);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const codeId = useId();
-  const go = async (event: FormEvent) => {
-    event.preventDefault();
-    if (guarded && !/^\d{6}$/u.test(code.replace(/\s/gu, ''))) {
-      setProblem('Digite os seis números que o aplicativo do celular mostra agora.');
-      return;
-    }
-    setBusy(true);
-    const reply = await live.act(action, settings, code.replace(/\s/gu, ''));
-    setBusy(false);
-    if (reply.ok) {
-      say(done, 'good');
-      onClose(reply);
-    } else {
-      setCode('');
-      setProblem(reply.message || 'Não foi feito.');
-    }
-  };
-  return (
-    <Dialog title={title} onClose={() => onClose(null)}>
-      <form onSubmit={go} className="stack">
-        {does ? <p>{does}</p> : null}
-        {children}
-        {guarded ? (
-          <div className="field">
-            <label htmlFor={codeId}>Código novo do celular</label>
-            <Input
-              id={codeId}
-              data-first
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={7}
-              value={code}
-              onChange={({ target }) => setCode(target.value)}
-            />
-          </div>
-        ) : null}
-        <p className="problem" role="alert">
-          {problem}
-        </p>
-        <div className="row end">
-          <Button type="button" variant="outline" onClick={() => onClose(null)}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={busy}>
-            {busy ? 'Fazendo…' : button}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
-export type ActionWords = {
-  action: ActionName;
-  name: string;
-  title: string;
-  does: string;
-  done: string;
-  settings?: unknown;
-  quiet?: boolean;
-};
-
-/** A button that always says what will happen before it happens. */
-export function ActionButton({
-  words,
-  disabled = false,
-}: {
-  words: ActionWords;
-  disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        type="button"
-        variant={words.quiet === false ? 'default' : 'outline'}
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        {words.name}
-      </Button>
-      {open ? (
-        <Confirm
-          title={words.title}
-          action={words.action}
-          settings={words.settings}
-          does={words.does}
-          done={words.done}
-          button={words.name}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </>
   );
 }
 

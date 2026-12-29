@@ -20,7 +20,8 @@ import Faults, { recordOf, type ErrorRecord } from '../../../infra/server/panel/
 import Guard, { closedHours, isNetwork, readBanned } from '../../../infra/server/panel/guard.ts';
 import History, { openKept } from '../../../infra/server/panel/history.ts';
 import Logs from '../../../infra/server/panel/logs.ts';
-import { networkOf, readAsked, type Asked } from '../../../infra/server/panel/origins.ts';
+import { networkOf } from '../../../infra/server/panel/guard-address.ts';
+import { readAsked, type Asked } from '../../../infra/server/panel/origins.ts';
 import Outside from '../../../infra/server/panel/outside.ts';
 import { explainOf, planOf } from '../../../infra/server/panel/plans.ts';
 import { mailSettings, sendMail } from '../../../infra/server/panel/mail.ts';

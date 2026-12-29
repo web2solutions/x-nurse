@@ -287,6 +287,13 @@ set_panel() {
     build_panel "$name"
     programs+=("$target/${name##*/}.js")
   done
+  # Each screen of the page is a file with a name of its own (040/AC-023.5). The ones of the former version leave.
+  for name in "$work/panel"/painel-*.js; do put "$name" "$target/${name##*/}"; done
+  for name in "$target"/painel-*.js; do
+    if [ ! -e "$name" ] || [ -e "$work/panel/${name##*/}" ]; then continue; fi
+    rm -f "$name"
+    changed "$name left"
+  done
   build_panel_styles
   for name in entrar.html criar.html celular.html conta.html painel.html icone.svg; do put "$here/panel/$name" "$target/$name"; done
   # 040/FR-020: flags are local files, with their license, and never send an address outside.
@@ -343,7 +350,7 @@ copy_page() {
   local kit=packages/ui/src/components/kit
   if [ -d "$work/page" ]; then return; fi
   mkdir -p "$work/page/infra/server/panel" "$work/page/$kit"
-  tar -C "$here/panel" --exclude=node_modules -cf - . | tar -C "$work/page/infra/server/panel" -xf -
+  tar -C "$here/panel" --exclude=node_modules --exclude=./dev -cf - . | tar -C "$work/page/infra/server/panel" -xf -
   cp -r "$here/../../$kit/." "$work/page/$kit/"
   cp -r /opt/xnurse/panel-page/node_modules "$work/page/"
 }
@@ -367,7 +374,8 @@ build_panel() {
     options=(--production --target browser)
     [ -e "$here/panel/$source" ] || source="$1.tsx"
     copy_page
-    (cd "$work/page/infra/server/panel" && /opt/xnurse/bun/current/bun build "$source" "${options[@]}" --outfile "$work/panel/$file")
+    (cd "$work/page/infra/server/panel" && /opt/xnurse/bun/current/bun build "$source" "${options[@]}" --splitting \
+      --outdir "$work/panel" --entry-naming "$file" --chunk-naming 'painel-[hash].[ext]')
   else
     (cd "$here" && /opt/xnurse/bun/current/bun build "panel/$source" "${options[@]}" --outfile "$work/panel/$file")
   fi > "$work/bundle.log" 2>&1 || { cat "$work/bundle.log" >&2; fail "$1 of the panel was not built"; }

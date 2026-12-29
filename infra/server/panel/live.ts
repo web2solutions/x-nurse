@@ -5,6 +5,7 @@ import type { ProcessRow } from './processes.ts';
 import type { OriginsView } from './requests.ts';
 import type { UnitView } from './services.ts';
 import type { TicketView } from './tickets.ts';
+import type { EventRow } from './action-journal.ts';
 import type { FaultView } from './faults.ts';
 
 export type ProblemsView = {
@@ -19,6 +20,7 @@ export type Live = Omit<Snapshot, 'at'> & {
   table: ProcessRow[];
   uptime: Record<string, UptimeView | null>;
   marks: Mark[];
+  events: EventRow[];
   origins: OriginsView;
   problems: ProblemsView;
   faults: FaultView[];

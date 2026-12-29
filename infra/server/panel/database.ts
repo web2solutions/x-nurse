@@ -38,7 +38,7 @@ SELECT jsonb_build_object(
   'tables', (SELECT coalesce(jsonb_agg(line), '[]') FROM (
     SELECT relname AS name, pg_total_relation_size(relid) AS bytes, n_live_tup AS rows,
       n_dead_tup AS dead, ${milliseconds('greatest(last_vacuum, last_autovacuum)')} AS "cleanedAt"
-    FROM pg_stat_user_tables ORDER BY 2 DESC, 1 LIMIT 10) line))`;
+    FROM pg_stat_user_tables ORDER BY 2 DESC, 1 LIMIT 200) line))`;
 
 /** The counters of the server only grow, so a rate needs the reading before this one. */
 export function databaseView(

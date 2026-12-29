@@ -1,3 +1,5 @@
+import type { PassingView } from './passing.ts';
+import type { JobView } from './job-timers.ts';
 import type { NginxSettings, SiteKey } from './nginx-settings.ts';
 
 export type TableView = {
@@ -33,6 +35,10 @@ export type DatabaseView = {
 /** The cache of the public reads (039/FR-006). `dropped` counts the answers that had no room. */
 export type CacheView = {
   usedBytes: number; mostBytes: number; entries: number; hitPercent: number | null; dropped: number;
+  /** Every question to the cache since its start, found or not. */
+  lookups: number;
+  /** Null until two readings exist, and after a restart of the cache. */
+  lookupsPerSecond: number | null;
 };
 
 /** The generated pages of the site (039/FR-001). */
@@ -62,11 +68,19 @@ export type NginxView = {
   /** x-coach.app holds two apps: the pages, and the one under /app. */
   pages: Traffic;
   app: Traffic;
+  /** Null while the log of the requests does not answer. */
+  passing: PassingView | null;
   settings: NginxSettings;
   defaults: NginxSettings;
 };
 
-export type JobsView = { active: number; failed: string[] };
+export type JobsView = {
+  active: number; failed: string[];
+  /** Absent while systemd did not tell the times. */
+  tasks?: JobView[];
+};
+/** Where the disk went. Asked only when somebody looks, and kept for an hour. */
+export type DiskUseView = { at: number; parts: { key: string; bytes: number }[] };
 
 export type LoadPart = 'site' | 'app' | 'api';
 /** Why a stress test ended (035/AC-017.18). `busy`: a release or a copy was running. */

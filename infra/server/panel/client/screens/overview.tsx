@@ -1,188 +1,127 @@
-import Summary from '../components/UI/summary.tsx';
+import {
+  Activity, ArrowRight, CircleCheck, Cpu, HeartPulse, History, MemoryStick, Route, Server, Timer, TriangleAlert, Users,
+} from 'lucide-react';
 import EvidenceLocation from '../../evidence.ts';
-import { useInvestigation } from '../components/UI/navigation.ts';
+import type { TicketView } from '../../tickets.ts';
+import { TimeChart, useRange } from '../chart.tsx';
+import Rack from '../components/drawings/rack.tsx';
+import TrafficMap, { allPassing } from '../components/drawings/traffic-map.tsx';
 import {
-  Empty,
-  Card, Chip, Meter,
-} from '../parts.tsx';
-import type { UptimeView } from '../../history.ts';
+  familyOf, fixOf, isActive, placeOf,
+} from '../components/widgets/cause.tsx';
+import { Kpi, useSparks } from '../components/widgets/kpi.tsx';
+import { DeedButton } from '../components/widgets/menu.tsx';
+import Spark from '../components/widgets/spark.tsx';
+import { toneText } from '../components/widgets/state.tsx';
+import { Timeline } from '../components/widgets/timeline.tsx';
+import { Button } from '../kit.ts';
+import { useLive, useNow, useTrail } from '../live.ts';
+import { hrefOf } from '../shell/route.ts';
 import {
-  RangePicker, TimeChart, UptimeBars, UptimeNumbers, useRange,
-} from '../chart.tsx';
-import { Button, Card as KitCard, CardContent } from '../kit.ts';
-import { useLive, useNow } from '../live.ts';
+  Board, Kpis, Nothing, Panel, Waiting,
+} from '../shell/shells.tsx';
 import {
   appsOf, servicesOf, share, type ServiceCard,
 } from '../states.ts';
 import {
-  bytes, many, percent, whole,
+  bytes, lasting, many, percent, serviceNames, speed, uptimeWords, whole, type Tone,
 } from '../words.ts';
 
-function Service({
-  card,
-  view,
-  now,
-}: {
-  card: ServiceCard;
-  view: UptimeView | null | undefined;
-  now: number;
+function Headline({ tickets, down, partial }: {
+  tickets: readonly TicketView[];
+  down: readonly ServiceCard[];
+  partial: boolean
 }) {
+  const tone: Tone = (down.length > 0 && 'bad') || ((tickets.length > 0 || partial) && 'warn') || 'good';
+  const Icon = tone === 'good' ? CircleCheck : TriangleAlert;
+  const words = (down.length > 0 && `${down.map(({ name }) => name).join(', ')}: precisa de você`)
+    || (tickets.length > 0 && 'Tudo no ar, com pontos a corrigir')
+    || (partial && 'Há fontes sem leitura') || 'Tudo no ar';
+  // The button corrects what the words name, and nothing else. The others have their own button below.
+  const [worst] = down;
+  const fix = fixOf(worst ? `down:${worst.key}` : (tickets[0]?.key ?? ''));
+  const why = worst ? `${worst.state[0]}. ${worst.lines[0] ?? worst.what}` : tickets[0]?.text;
   return (
-    <article aria-label={card.name}>
-      <KitCard className="h-full"><CardContent className="service">
-      <header className="card-head">
-        <h3>{card.name}</h3>
-        <Chip tone={card.state[1]}>{card.state[0]}</Chip>
-      </header>
-      <p className="subtle">{card.what}</p>
-      {card.address ? (
-        <a href={card.address} target="_blank" rel="noopener">
-          {card.address.replace('https://', '').replace(/\/$/u, '')}
-        </a>
-      ) : null}
-      {card.lines.map((words) => (
-        <p key={words}>{words}</p>
-      ))}
-      {card.errors ? (
-        <a className="count" href={`#acessos?causa=errors&host=${card.errors.host}&tempo=15`}>
-          {many(card.errors.count, 'pedido sem página', 'pedidos sem página')}: ver cada um
-        </a>
-      ) : null}
-      {view ? (
-        <>
-          <UptimeBars view={view} name={card.name} />
-          <UptimeNumbers view={view} now={now} />
-        </>
-      ) : null}
-      <a className="more" href={card.target ? EvidenceLocation.href(card.target) : `#${card.screen}`} aria-label={`Abrir ${card.name}`}>
-        Abrir
-      </a>
-      </CardContent></KitCard>
-    </article>
+    <section aria-label="Agora" data-tone={tone} className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:col-span-12">
+      <span aria-hidden="true" className={`grid size-9 place-items-center rounded-lg bg-muted ${toneText[tone]}`}><Icon className="size-5" /></span>
+      <div className="min-w-0 flex-1 basis-56"><h2 className="text-lg leading-6 font-semibold">{words}</h2>
+        <p className="line-clamp-2 text-[13px] text-muted-foreground lg:line-clamp-1">{why ?? 'O painel mede tudo a cada poucos segundos.'}</p></div>
+      {fix ? <DeedButton deed={fix} variant="default" size="default" /> : null}
+      {!fix && worst ? <Button asChild><a href={worst.target ? EvidenceLocation.href(worst.target) : `#${worst.screen}`}>Abrir {worst.name}<ArrowRight aria-hidden="true" /></a></Button> : null}
+      {tickets.length > 0 ? <Button asChild variant="outline"><a href="#problemas">Ver {many(tickets.length, 'problema', 'problemas')}</a></Button> : null}
+    </section>
   );
 }
 
-export default function Overview() {
-  const investigation = useInvestigation();
-  const selectedPath = investigation.target?.kind === 'page' ? investigation.target.path : null;
-  const state = useLive(
-    'host',
-    'nginx',
-    'uptime',
-    'release',
-    'processes',
-    'services',
-    'database',
-    'cache',
-    'pages',
-    'backup',
-    'jobs',
-    'mailWaiting',
-    'problems',
-  );
+function Causes({ tickets }: { tickets: readonly TicketView[] }) {
   const now = useNow();
-  const [range, setRange] = useRange();
-  const apps = appsOf(state, now);
-  const services = servicesOf(state, now);
-  const down = [...apps, ...services].filter(({ state: [, tone] }) => tone === 'bad');
-  const partial = [...apps, ...services].some(({ state: [label] }) => label === 'Sem leitura');
-  const waiting = (state.problems?.tickets ?? []).filter(
-    (ticket) => ticket.present && ticket.state !== 'muted',
-  );
-  const { host } = state;
-  const disk = host?.disks[0];
-  const waitingNote = waiting.length === 0 ? 'Nenhum problema aberto.' : waiting[0]!.text;
+  if (tickets.length === 0) return <Nothing icon={<CircleCheck />} title="Nada a fazer">Só vira problema o que dura 5 minutos ou volta.</Nothing>;
   return (
-    <>
-      <section
-        className="hero"
-        aria-label="Agora"
-        data-tone={(down.length > 0 && 'bad') || ((waiting.length > 0 || partial) && 'warn') || 'good'}
-      >
-        <div>
-          <h2>
-            {(down.length > 0 && `${down.map(({ name }) => name).join(', ')}: precisa de você`)
-              || (waiting.length > 0 && 'Tudo no ar, com pontos a corrigir')
-              || (partial && 'Visão parcial: há fontes sem leitura')
-              || 'Tudo no ar'}
-          </h2>
-          <p>{partial ? 'Os dados disponíveis continuam abaixo. Confira o estado das fontes.'
-            : waitingNote}</p>
-        </div>
-        {waiting.length > 0 ? (
-          <Button asChild>
-            <a href="#problemas">Ver {many(waiting.length, 'problema', 'problemas')}</a>
-          </Button>
-        ) : null}
-      </section>
-      <Card title="Uso do servidor" wide tools={<RangePicker value={range} onChange={setRange} />}>
-        {host && disk ? <div className="meters">
-          {host.cpuPercent === null ? <div className="meter">
-            <strong>Processador</strong><p className="subtle">Aguardando duas leituras válidas.</p>
-          </div> : <Meter
-            label="Processador"
-            percent={host.cpuPercent}
-            words={percent(host.cpuPercent)}
-          />}
-          <Meter
-            label="Memória"
-            percent={share(host.memory.usedBytes, host.memory.totalBytes)}
-            words={`${bytes(host.memory.usedBytes)} de ${bytes(host.memory.totalBytes)}`}
-          />
-          <Meter
-            label="Disco"
-            percent={share(disk.usedBytes, disk.totalBytes)}
-            words={`${bytes(disk.usedBytes)} de ${bytes(disk.totalBytes)}`}
-          />
-        </div> : <Empty>Os recursos do servidor estão sem leitura. As outras fontes continuam disponíveis.</Empty>}
-        <div className="charts">
-          <TimeChart
-            title="Processador, memória e disco"
-            range={range}
-            top={100}
-            format={(value) => `${Math.round(value)}%`}
-            series={[
-              { key: 'cpu', name: 'Processador' },
-              { key: 'memory', name: 'Memória' },
-              { key: 'disk', name: 'Disco' },
-            ]}
-          />
-          <TimeChart
-            title="Pedidos por minuto"
-            range={range}
-            format={whole}
-            series={[
-              { key: 'asked.all', name: 'Todos' },
-              { key: 'asked.errors', name: 'Sem página' },
-            ]}
-            onOpen={{
-              name: 'Clique para ver os pedidos',
-              go: (at) => {
-                window.location.hash = `acessos?em=${at}`;
-              },
-            }}
-          />
-        </div>
-      </Card>
-      <h2 className="group">Abertos ao público</h2>
-      <div className="cards">
-        {apps.length === 0 ? <Empty>Os endereços estão sem leitura do nginx.</Empty> : null}
-        {apps.map((card) => (
-          <Service key={card.key} card={card} view={state.uptime?.[card.key]} now={now} />
-        ))}
-      </div>
-      <h2 className="group">Por trás</h2>
-      <div className="cards">
-        {services.map((card) => (
-          <Service key={card.key} card={card} view={state.uptime?.[card.key]} now={now} />
-        ))}
-      </div>
-      {selectedPath ? <Summary title={selectedPath} onClose={investigation.close}>
-        {state.pages?.failures.some((page) => page.path === selectedPath)
-          ? <ul className="lines">{state.pages.failures.filter((page) => page.path === selectedPath).map((page) => <li key={page.path}><strong>{page.path}</strong><span>{page.reason}</span></li>)}</ul>
-          : <Empty>Não há falha ativa desta página na leitura atual.
-            A ocorrência original permanece em Problemas.</Empty>}
-      </Summary> : null}
-    </>
+    <ul className="grid gap-2">
+      {tickets.slice(0, 5).map((ticket) => {
+        const { Icon, tone } = familyOf(ticket.key);
+        const fix = fixOf(ticket.key);
+        return (
+          <li key={ticket.key} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-lg border bg-background/60 p-2.5">
+            <span aria-hidden="true" className={`grid size-8 place-items-center rounded-md bg-muted ${toneText[tone]}`}><Icon className="size-4" /></span>
+            <span className="min-w-0"><a href={hrefOf('problemas', { problema: ticket.key })} className="line-clamp-2 text-[13px] font-medium text-foreground no-underline hover:underline">{ticket.text}</a>
+              <span className="text-xs text-muted-foreground">há {lasting(now - ticket.firstAt)}{ticket.identifier ? ` · ${ticket.identifier}` : ''}</span></span>
+            {fix ? <DeedButton deed={fix} size="xs" /> : <Button asChild variant="outline" size="xs"><a href={placeOf(ticket)}>Ver onde<ArrowRight aria-hidden="true" /></a></Button>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** 040/FR-025: whether the server is well, what changed, and what to do, in one look. */
+export default function Overview() {
+  const state = useLive('host', 'nginx', 'uptime', 'release', 'processes', 'services', 'database', 'cache', 'pages', 'backup', 'jobs', 'mailWaiting', 'problems', 'units', 'origins', 'events');
+  const now = useNow();
+  const trail = useTrail();
+  const [range] = useRange();
+  const sparks = useSparks(['asked.all', 'asked.errors', 'asked.p95', 'cpu', 'memory'], range);
+  const { host, uptime, events } = state;
+  const cards = [...appsOf(state, now), ...servicesOf(state, now)];
+  const down = cards.filter(({ state: [, tone] }) => tone === 'bad');
+  const partial = cards.some(({ state: [label] }) => label === 'Sem leitura');
+  const tickets = (state.problems?.tickets ?? []).filter(isActive);
+  const worst = (['site', 'app', 'api'] as const).flatMap((key) => {
+    const value = uptime?.[key]?.percent[1];
+    return value === null || value === undefined ? [] : [{ key, value }];
+  }).sort((one, other) => one.value - other.value)[0];
+  const last = (key: string) => sparks[key]?.points.at(-1)?.[1] ?? null;
+  const asked = last('asked.all');
+  const failed = asked ? ((last('asked.errors') ?? 0) / asked) * 100 : 0;
+  const passing = allPassing(state);
+  const late = last('asked.p95');
+  const active = (host?.cpus ?? []).filter(({ endedAt }) => endedAt === null);
+  const memory = host ? share(host.memory.usedBytes, host.memory.totalBytes) : 0;
+  const days = worst ? uptime![worst.key]!.days.slice(-30) : [];
+  return (
+    <Board className="lg:grid-rows-[auto_auto_minmax(300px,1.15fr)_minmax(230px,1fr)]">
+      <Headline tickets={tickets} down={down} partial={partial} />
+      <Kpis>
+        <Kpi range={range} icon={<HeartPulse />} label="No ar em 24 h" href={hrefOf('servidor', { aba: 'servicos' })} value={uptimeWords(worst?.value ?? null)} note={worst ? serviceNames[worst.key] : undefined} tone={worst && worst.value < 99 ? 'bad' : 'calm'}>
+          <span aria-hidden="true" title="Últimos 30 dias" className="mt-auto flex h-7 items-end gap-px">{days.map(({ at, percent: value }) => <i key={at} className={`h-5 flex-1 rounded-[2px] ${(value === null && 'bg-muted') || (value! >= 99.9 && 'bg-good') || (value! >= 98 && 'bg-warn') || 'bg-bad'}`} />)}</span>
+        </Kpi>
+        <Kpi range={range} icon={<Activity />} label="Pedidos por minuto" href={hrefOf('acessos', { aba: 'pedidos' })} value={asked === null ? '—' : whole(asked)} spark={sparks['asked.all']} />
+        <Kpi range={range} icon={<TriangleAlert />} label="Sem página" href={hrefOf('acessos', { aba: 'pedidos', causa: 'errors' })} value={asked === null ? '—' : `${whole(last('asked.errors') ?? 0)}/min`} note={asked ? `${percent(failed, 1)} dos pedidos` : undefined} spark={sparks['asked.errors']} good="down" tone={failed >= 5 ? 'warn' : 'calm'} />
+        <Kpi range={range} icon={<Timer />} label="95% respondem em" href="#nginx" value={late === null ? '—' : speed(late)} spark={sparks['asked.p95']} good="down" tone={late !== null && late > 3000 ? 'warn' : 'calm'} />
+        <Kpi range={range} icon={<Cpu />} label={`${many(active.length, 'CPU', 'CPUs')}`} href={hrefOf('servidor', { aba: 'resumo' })} value={percent(host?.cpuPercent)} note="média" tone={(host?.cpuPercent ?? 0) >= 90 ? 'bad' : 'calm'} good="down" spark={sparks.cpu}>
+          <span className="mt-auto grid h-7 grid-flow-col gap-2">{active.slice(0, 4).map((cpu) => <span key={cpu.historyKey} title={`CPU ${cpu.id.replace('cpu', '')}: ${percent(cpu.percent)}`} className="min-w-0"><Spark className="h-7" top={100} values={trail.flatMap(({ cpus }) => cpus[cpu.historyKey] ?? [])} /></span>)}</span>
+        </Kpi>
+        <Kpi range={range} icon={<MemoryStick />} label="Memória" href={hrefOf('servidor', { aba: 'resumo' })} value={percent(host ? memory : null)} note={host ? `${bytes(host.memory.usedBytes)}` : undefined} top={100} spark={sparks.memory} good="down" tone={memory >= 90 ? 'bad' : 'calm'} />
+      </Kpis>
+      <Panel title="Caminho das visitas" icon={<Route />} className="lg:col-span-8" topics={['nginx', 'uptime']} note={passing === null ? undefined : `${many(passing, 'pedido', 'pedidos')} em 5 min`} help="Conta cada pedido dos últimos 5 minutos, pelo registro do nginx. O painel e as checagens do servidor não entram. As partes somam o total do nginx. Amarela: houve falha. Vermelha: tudo falhou, ou a parte está fora do ar. O que o firewall descarta não chega ao nginx e não é contado. As transações do PostgreSQL incluem as leituras do painel."><TrafficMap state={state} /></Panel>
+      <Panel title="Servidor" icon={<Server />} className="lg:col-span-4" topics={['host']} note={host ? `ligado há ${lasting(now - host.bootedAt)}` : undefined}>{host ? <Rack host={host} units={state.units} /> : <Waiting />}</Panel>
+      <Panel title="Precisa de você" icon={<TriangleAlert />} className="lg:col-span-4" topics={['problems']}>{state.problems ? <Causes tickets={tickets} /> : <Waiting />}</Panel>
+      <Panel title="Pedidos no tempo" icon={<Users />} className="lg:col-span-5">
+        <TimeChart fill title="Pedidos por minuto" range={range} format={whole} series={[{ key: 'asked.all', name: 'Todos' }, { key: 'asked.errors', name: 'Sem página' }]} onOpen={{ name: 'Clique para ver os pedidos', go: (at) => { window.location.hash = `acessos?aba=pedidos&em=${at}`; } }} />
+      </Panel>
+      <Panel title="Aconteceu" icon={<History />} className="lg:col-span-3" topics={['events']} tools={<Button asChild variant="ghost" size="xs"><a href={hrefOf('firewall', { aba: 'historico' })}>Tudo</a></Button>}>
+        {events ? <Timeline events={events.slice(0, 12)} /> : <Waiting />}
+      </Panel>
+    </Board>
   );
 }

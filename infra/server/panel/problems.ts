@@ -266,13 +266,13 @@ function serverMeasures(snapshot: PartialSnapshot, now: number): Problem[] {
         },
         { screen: 'nginx', kind: 'host', host: name },
       )),
-    ...(jobs?.failed ?? []).map((name) => make('jobs', `job:${name}`, `A tarefa ${name} falhou.`, 'Veja o log em Logs, Tarefas.', 'logs', {
+    ...(jobs?.failed ?? []).map((name) => make('jobs', `job:${name}`, `A tarefa ${name} falhou.`, 'Veja o log dela em Servidor, Tarefas.', 'servidor', {
       title: `The scheduled job ${name} failed`,
       evidence: ['Its last run ended with an error'],
       where: `infra/server/files/jobs and the job \`${name}\` of the API`,
       check: 'The next run of the job ends well',
     }, {
-      screen: 'logs', kind: 'log', source: 'jobs', find: name, at: now,
+      screen: 'servidor', kind: 'job', job: name,
     })),
     ...(pages?.failures ?? []).map(({ path, reason }) => make(
       'pages',
@@ -286,7 +286,7 @@ function serverMeasures(snapshot: PartialSnapshot, now: number): Problem[] {
         where: 'apps/site/src/app and apps/site/src/lib/pages',
         check: 'The page leaves the list of failures',
       },
-      { screen: 'geral', kind: 'page', path },
+      { screen: 'problemas', kind: 'page', path },
     )),
     ...(release?.newest?.state === 'failed' || release?.newest?.state === 'refused'
       ? [
@@ -362,7 +362,7 @@ export function observeProblems(
       text: 'As regras do painel não alcançam o firewall.',
       fix: 'Rode o setup de novo. Os limites do nginx continuam.',
       screen: 'acessos',
-      target: { screen: 'acessos', kind: 'firewall' },
+      target: { screen: 'firewall', kind: 'firewall' },
       issue: {
         title: 'The panel cannot close an address in the firewall',
         evidence: ['The table xnurse_guard of nftables is missing'],

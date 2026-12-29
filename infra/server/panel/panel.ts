@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Server, ServerWebSocket } from 'bun';
 import Access, {
   visitor, type Entry, type Pairing, type Refusal,
 } from './access.ts';
-import { guardedActions, isAction } from './actions.ts';
+import { isAction } from './actions.ts';
 import {
   askOf, isSource, type Ask, type Told,
 } from './asks.ts';
@@ -40,8 +40,11 @@ export type PanelPorts = {
   data: DataPorts['ask'];
   /** An order of the CI (035/AC-017.17). Without a size it asks for the state. */
   load: (token: string, size?: unknown) => Promise<LoadReply>;
-  act: (name: string, settings?: unknown) => Promise<Reply>;
+  /** `by` is the address of the visitor, for the record of the actions. */
+  act: (name: string, settings?: unknown, by?: string) => Promise<Reply>;
   file: (name: string) => string;
+  /** A file of one screen, or null when this version has none with that name. */
+  part: (name: string) => string | null;
   log: (text: string) => void;
 };
 
@@ -151,6 +154,13 @@ export default class Panel {
     const type = assets[pathname];
     if (type) {
       return Panel.#answer(this.#ports.file(pathname.slice(1)), 200, { 'content-type': type });
+    }
+    // A file of one screen. Its name comes from its content, so the browser may keep it.
+    if (/^\/painel-[a-z\d]{8}\.js$/u.test(pathname)) {
+      const text = this.#ports.part(pathname.slice(1));
+      return text === null ? Panel.#answer('', 404) : Panel.#answer(text, 200, {
+        'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable',
+      });
     }
     if (pathname.startsWith('/flags/')) {
       const code = /^\/flags\/([a-z]{2})\.svg$/u.exec(pathname)?.[1];
@@ -298,9 +308,9 @@ export default class Panel {
   }
 
   async #message(socket: ServerWebSocket<Client>, text: string): Promise<void> {
-    const { token, address } = socket.data;
+    const { token, real } = socket.data;
     let message: {
-      type?: unknown; action?: unknown; code?: unknown; settings?: unknown; ask?: unknown;
+      type?: unknown; action?: unknown; settings?: unknown; ask?: unknown;
       id?: unknown; topics?: unknown; source?: unknown; cursor?: unknown; visible?: unknown;
     };
     try {
@@ -347,14 +357,8 @@ export default class Panel {
     const answer = (reply: Reply) => (
       socket.send(JSON.stringify({ type: 'result', action, ...reply }))
     );
-    if (guardedActions.includes(action)
-      && !await this.#ports.access.confirm(address, String(message.code ?? ''))) {
-      this.#ports.log(`action ${action} refused: wrong code`);
-      answer({ ok: false, message: 'Código incorreto ou já usado. Espere o próximo.' });
-      return;
-    }
     this.#ports.log(`action ${action} asked`);
-    answer(await this.#ports.act(action, message.settings).catch(() => ({
+    answer(await this.#ports.act(action, message.settings, real).catch(() => ({
       ok: false, message: 'O servidor não respondeu. Veja o estado antes de repetir.',
     })));
   }
@@ -446,11 +450,12 @@ export default class Panel {
 if (import.meta.main) {
   const directory = import.meta.dir;
   const store = new FileStore(process.env.STATE_DIRECTORY ?? '/var/lib/xnurse-panel');
-  const agent = async (target: string, method: string, body?: unknown): Promise<unknown> => {
+  const agent = async (target: string, method: string, body?: unknown, by = ''): Promise<unknown> => {
     const answer = await fetch(`http://agent${target}`, {
       method,
       unix: '/run/xnurse-panel/agent.sock',
       signal: AbortSignal.timeout(300_000),
+      ...(by === '' ? {} : { headers: { 'x-panel-visitor': by } }),
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (!answer.ok) {
@@ -503,10 +508,11 @@ if (import.meta.main) {
     data: (target, request) => fetch(`http://data${target}`, {
       ...request, unix: '/run/xnurse-pg-view/http.sock',
     }),
-    act: (name, settings) => agent(`/actions/${name}`, 'POST', settings) as Promise<Reply>,
+    act: (name, settings, by) => agent(`/actions/${name}`, 'POST', settings, by) as Promise<Reply>,
     ask: (ask) => agent('/ask', 'POST', ask) as Promise<Told>,
     load: (token, size) => agent('/load', 'POST', { token, size }) as Promise<LoadReply>,
     file: (name) => readFileSync(path.join(directory, name), 'utf8'),
+    part: (name) => (existsSync(path.join(directory, name)) ? readFileSync(path.join(directory, name), 'utf8') : null),
     log: (text) => { process.stdout.write(`${text}\n`); },
   });
   Bun.serve({

@@ -14,7 +14,9 @@ const settings = (text: string) => {
 };
 
 it('040/T-025 isolates only the panel laboratory timer before its first setup', () => {
-  const script = read('test/panel-drill.sh');
+  // The drill and the local panel start the same laboratory.
+  const script = read('test/panel-lab.sh');
+  ['panel-drill.sh', 'panel-dev.sh'].forEach((name) => expect(read(`test/${name}`)).toContain('/panel-lab.sh"'));
   const install = script.indexOf('server install -m 644 /repo/infra/server/test/panel-update.timer.conf');
   expect(install).toBeGreaterThan(0);
   expect(install).toBeLessThan(script.indexOf('server /repo/infra/server/setup.sh'));

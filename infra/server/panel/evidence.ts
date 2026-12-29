@@ -2,35 +2,62 @@ import { logSources, type LogSource } from './log-sources.ts';
 import type { Cause } from './origins.ts';
 import { units, type ServiceKey } from './services.ts';
 
-export type PanelScreen = 'geral' | 'problemas' | 'acessos' | 'logs' | 'servidor'
+export type PanelScreen = 'geral' | 'problemas' | 'acessos' | 'firewall' | 'logs' | 'servidor'
 | 'postgresql' | 'dados' | 'nginx' | 'deploy' | 'carga';
 export type EvidenceTarget =
   | { screen: 'acessos'; kind: 'requests'; host: string | null; path: string | null;
     cause: Cause | 'errors' | null; from: number; to: number }
   | { screen: 'acessos'; kind: 'request'; id: number }
   | { screen: 'acessos'; kind: 'origin'; network: string }
-  | { screen: 'acessos'; kind: 'firewall' }
-  | { screen: 'acessos'; kind: 'origin-list'; list: 'attacks' | 'closed' }
+  | { screen: 'firewall'; kind: 'firewall' }
+  | { screen: 'firewall'; kind: 'origin-list'; list: 'attacks' | 'closed' }
   | { screen: 'servidor'; kind: 'service'; service: ServiceKey }
   | { screen: 'servidor'; kind: 'process'; pid: number; startedAt: number | null }
   | { screen: 'servidor'; kind: 'cpu'; id: string }
+  | { screen: 'servidor'; kind: 'job'; job: string }
   | { screen: 'servidor'; kind: 'host'; measure: 'cpu' | 'memory' | 'disk' | 'network' }
   | { screen: 'postgresql'; kind: 'query'; id: string }
   | { screen: 'postgresql'; kind: 'backup' }
-  | { screen: 'logs'; kind: 'log'; source: LogSource; find: string; at: number | null }
+  | { screen: 'logs'; kind: 'log'; source: LogSource; find: string; at: number | null;
+    /** The place of one line in its log, to find it among the ones around it. */
+    line?: string }
   | { screen: 'logs'; kind: 'trace'; code: string }
   | { screen: 'nginx'; kind: 'host'; host: string }
   | { screen: 'deploy'; kind: 'release'; commit: string | null; at: number | null }
   | { screen: 'carga'; kind: 'load'; at: number }
   | { screen: 'carga'; kind: 'ci-run'; id: string }
-  | { screen: 'geral'; kind: 'page'; path: string };
+  | { screen: 'problemas'; kind: 'page'; path: string };
+type EvidenceKind = EvidenceTarget['kind'];
+
+/** 040/FR-026: the tab that shows each evidence. A new kind without a place does not compile. */
+const tabs: Readonly<Record<EvidenceKind, string | null>> = {
+  requests: 'pedidos',
+  request: 'pedidos',
+  origin: null,
+  firewall: 'bloqueados',
+  'origin-list': 'bloqueados',
+  service: 'servicos',
+  process: 'processos',
+  cpu: 'resumo',
+  job: 'tarefas',
+  host: null,
+  query: 'consultas',
+  backup: 'copias',
+  log: 'linhas',
+  trace: 'pedido',
+  release: null,
+  load: 'capacidade',
+  'ci-run': 'ci',
+  page: null,
+};
+
 export type EvidenceMode = 'summary' | 'full';
 
 /** 040/FR-022: a read-only destination shared by stored incidents and browser links. */
 export default class EvidenceLocation {
   static readonly #causes: readonly (Cause | 'errors')[] = ['errors', 'fine', 'probe', 'gave-up', 'broken-link', 'not-found', 'limited', 'refused', 'entry', 'too-large', 'late', 'failed'];
 
-  static readonly #detailKeys = ['evidencia', 'visao', 'id', 'alvo', 'servico', 'pid', 'inicio', 'consulta', 'fonte', 'busca', 'instante', 'commit', 'execucao', 'medida', 'lista'];
+  static readonly #detailKeys = ['evidencia', 'visao', 'id', 'alvo', 'servico', 'pid', 'inicio', 'consulta', 'fonte', 'busca', 'instante', 'commit', 'execucao', 'medida', 'lista', 'tarefa', 'linha'];
 
   static #record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -96,13 +123,17 @@ export default class EvidenceLocation {
         return screen === 'acessos' && EvidenceLocation.#network(value.network)
           ? { screen, kind, network: value.network } : null;
       case 'firewall':
-        return screen === 'acessos' ? { screen, kind } : null;
+        // The firewall had no screen of its own, and stored problems still name the former one.
+        return screen === 'firewall' || screen === 'acessos' ? { screen: 'firewall', kind } : null;
       case 'origin-list':
-        return screen === 'acessos' && (value.list === 'attacks' || value.list === 'closed')
-          ? { screen, kind, list: value.list } : null;
+        return (screen === 'firewall' || screen === 'acessos') && (value.list === 'attacks' || value.list === 'closed')
+          ? { screen: 'firewall', kind, list: value.list } : null;
       case 'service':
         return screen === 'servidor' && typeof value.service === 'string' && Object.hasOwn(units, value.service)
           ? { screen, kind, service: value.service as ServiceKey } : null;
+      case 'job':
+        return screen === 'servidor' && typeof value.job === 'string' && /^[a-z][a-z\d-]{0,60}$/u.test(value.job)
+          ? { screen, kind, job: value.job } : null;
       case 'process':
         return screen === 'servidor' && EvidenceLocation.#id(value.pid)
           && (value.startedAt === null || EvidenceLocation.#time(value.startedAt))
@@ -132,7 +163,12 @@ export default class EvidenceLocation {
           && Object.hasOwn(logSources, value.source) && EvidenceLocation.#text(value.find, 200)
           && (value.at === null || EvidenceLocation.#time(value.at))
           ? {
-            screen, kind, source: value.source as LogSource, find: value.find, at: value.at,
+            screen,
+            kind,
+            source: value.source as LogSource,
+            find: value.find,
+            at: value.at,
+            ...(EvidenceLocation.#text(value.line, 300) && value.line !== '' ? { line: value.line } : {}),
           } : null;
       case 'release':
         return screen === 'deploy' && (value.commit === null || (typeof value.commit === 'string' && /^[a-f\d]{7,64}$/iu.test(value.commit)))
@@ -147,11 +183,17 @@ export default class EvidenceLocation {
         return screen === 'carga' && typeof value.id === 'string' && /^\d{1,20}$/u.test(value.id)
           ? { screen, kind, id: value.id } : null;
       case 'page':
-        return screen === 'geral' && EvidenceLocation.#path(value.path)
-          ? { screen, kind, path: value.path } : null;
+        return (screen === 'problemas' || screen === 'geral') && EvidenceLocation.#path(value.path)
+          ? { screen: 'problemas', kind, path: value.path } : null;
       default:
         return null;
     }
+  }
+
+  static #tab(target: EvidenceTarget): string | null {
+    if (target.kind === 'origin-list') return target.list === 'attacks' ? 'suspeitos' : 'bloqueados';
+    if (target.kind === 'host') return target.screen === 'servidor' ? 'resumo' : 'enderecos';
+    return tabs[target.kind];
   }
 
   static #params(target: EvidenceTarget, mode: EvidenceMode): URLSearchParams {
@@ -167,6 +209,7 @@ export default class EvidenceLocation {
       case 'request': case 'query': case 'ci-run': case 'cpu': params.set('id', String(target.id)); break;
       case 'origin': params.set('alvo', target.network); break;
       case 'origin-list': params.set('lista', target.list); break;
+      case 'job': params.set('tarefa', target.job); break;
       case 'service': params.set('servico', target.service); break;
       case 'process':
         params.set('pid', String(target.pid));
@@ -181,6 +224,7 @@ export default class EvidenceLocation {
         params.set('fonte', target.source);
         params.set('busca', target.find);
         if (target.at !== null) params.set('instante', String(target.at));
+        if (target.line !== undefined) params.set('linha', target.line);
         break;
       case 'release':
         if (target.commit !== null) params.set('commit', target.commit);
@@ -190,6 +234,8 @@ export default class EvidenceLocation {
       case 'page': params.set('path', target.path); break;
       default: break;
     }
+    const tab = EvidenceLocation.#tab(target);
+    if (tab !== null) params.set('aba', tab);
     params.set('visao', mode);
     return params;
   }
@@ -229,6 +275,8 @@ export default class EvidenceLocation {
       code: params.get('alvo'),
       at: number('instante'),
       commit: params.get('commit'),
+      job: params.get('tarefa'),
+      line: params.get('linha') ?? undefined,
     });
   }
 

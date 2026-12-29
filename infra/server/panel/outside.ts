@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { safeText } from './safe-text.ts';
 import type { Issue, IssueState } from './tickets.ts';
 
 /**
@@ -17,8 +18,22 @@ export type CiRun = {
   endedAt: number | null;
   url: string;
 };
-export type CiStep = { name: string; state: CiRun['state']; seconds: number | null };
-export type CiJob = CiStep & { url: string; steps: CiStep[] };
+export type CiStep = { name: string; state: CiRun['state']; seconds: number | null; skipped?: true };
+export type CiJob = CiStep & { id: string; startedAt: number | null; url: string; steps: CiStep[] };
+/** The runs that made one version: the checks, and then the package that the server takes. */
+export type PipelineView = {
+  commit: string;
+  at: number;
+  checks: PipelineRun | null;
+  package: PipelineRun | null
+};
+export type PipelineRun = CiRun & { jobs: CiJob[] };
+/** One commit between two versions, by its first line. */
+export type CommitView = { sha: string; title: string; author: string; at: number; url: string };
+export type CommitsView = {
+  /** The newest first. GitHub gives 250 at most, so `total` can be larger. */
+  commits: CommitView[]; total: number; migrations: string[]; runtime: boolean;
+};
 export type CiView = {
   runs: CiRun[];
   /** Whether the stress test exists on `main`, which is the only one that GitHub shows. */
@@ -198,11 +213,15 @@ export default class Outside {
     );
   }
 
-  /** One question for each address, however many pages are open. */
-  async #github(target: string, keepMs: number): Promise<unknown> {
+  /**
+   * One question for each address, however many pages are open. An answer from before `after` is
+   * asked again: what a
+   * run said while it moved is not what it says at its end.
+   */
+  async #github(target: string, keepMs: number, after = 0): Promise<unknown> {
     const { now, githubKey, github = 'https://api.github.com' } = this.#ports;
     const kept = this.#kept.get(target);
-    if (kept && now() - kept.at < keepMs) {
+    if (kept && now() - kept.at < keepMs && kept.at >= after) {
       return kept.value;
     }
     const answer = await this.#ports.fetch(`${github}/repos/${repository}${target}`, {
@@ -244,17 +263,7 @@ export default class Outside {
       ])) as [{ workflow_runs?: Record<string, unknown>[] }, { workflows?: { path?: string }[] }];
       return {
         ...base,
-        runs: (found.workflow_runs ?? []).map((run) => ({
-          id: String(run.id),
-          name: String(run.name),
-          title: String(run.display_title ?? '').slice(0, 160),
-          branch: String(run.head_branch),
-          event: String(run.event),
-          state: stateOf(run.status, run.conclusion),
-          at: Date.parse(String(run.run_started_at ?? run.created_at)),
-          endedAt: run.status === 'completed' ? Date.parse(String(run.updated_at)) : null,
-          url: `https://github.com/${repository}/actions/runs/${String(run.id)}`,
-        })),
+        runs: (found.workflow_runs ?? []).map(Outside.#run),
         stress: (workflows.workflows ?? []).some(
           (each) => each.path === '.github/workflows/stress.yml',
         ),
@@ -270,8 +279,27 @@ export default class Outside {
     }
   }
 
+  static #run(this: void, run: Record<string, unknown>): CiRun {
+    return {
+      id: String(run.id),
+      name: String(run.name),
+      title: String(run.display_title ?? '').slice(0, 160),
+      branch: String(run.head_branch),
+      event: String(run.event),
+      state: stateOf(run.status, run.conclusion),
+      at: Date.parse(String(run.run_started_at ?? run.created_at)),
+      endedAt: run.status === 'completed' ? Date.parse(String(run.updated_at)) : null,
+      url: `https://github.com/${repository}/actions/runs/${String(run.id)}`,
+    };
+  }
+
   static #record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  static #time(value: unknown): number | null {
+    const at = typeof value === 'string' ? Date.parse(value) : NaN;
+    return Number.isFinite(at) ? at : null;
   }
 
   static #step(value: unknown): CiStep {
@@ -285,6 +313,7 @@ export default class Outside {
       name: value.name,
       state: stateOf(value.status, value.conclusion),
       seconds: Number.isFinite(from + to) ? Math.max(0, Math.round((to - from) / 1000)) : null,
+      ...(value.conclusion === 'skipped' ? { skipped: true as const } : {}),
     };
   }
 
@@ -314,6 +343,8 @@ export default class Outside {
         id: String(job.id),
         value: {
           ...Outside.#step(job),
+          id: String(job.id),
+          startedAt: Outside.#time(job.started_at),
           url: `https://github.com/${repository}/actions/runs/${run}/job/${String(job.id)}`,
           steps: list.map((step) => Outside.#step(step)),
         },
@@ -322,7 +353,7 @@ export default class Outside {
     return { total: value.total_count, jobs, steps };
   }
 
-  async run(id: string): Promise<CiJob[]> {
+  async run(id: string, keepMs = this.#pace, after = 0): Promise<CiJob[]> {
     if (!/^[1-9]\d{0,19}$/u.test(id)) throw new Error('O identificador da execução não é válido.');
     const jobs: CiJob[] = [];
     const seen = new Set<string>();
@@ -334,7 +365,8 @@ export default class Outside {
       // eslint-disable-next-line no-await-in-loop
       const value = await this.#github(
         `/actions/runs/${id}/jobs?filter=latest&per_page=${jobsPerPage}&page=${page}`,
-        this.#pace,
+        keepMs,
+        after,
       );
       const found = Outside.#jobsPage(value, id);
       total ??= found.total;
@@ -354,6 +386,83 @@ export default class Outside {
       page += 1;
     }
     return jobs;
+  }
+
+  /**
+   * 040/FR-031: the jobs behind one version. A commit has many runs: the ones of its branch, the
+   * ones of a second try,
+   * and the ones that a newer push cut. What runs now says the most, then what passed, then the
+   * newest.
+   */
+  async pipeline(commit: string): Promise<PipelineView> {
+    if (!/^[a-f\d]{40}$/u.test(commit)) throw new Error('A versão não é válida.');
+    // Without a key the questions of an hour are few, and the list of the CI needs them too.
+    const keepMs = this.#ports.githubKey === '' ? this.#pace * 2 : this.#pace;
+    const found = await this.#github(`/actions/runs?head_sha=${commit}&per_page=50`, keepMs);
+    const all = Outside.#record(found) && Array.isArray(found.workflow_runs)
+      ? found.workflow_runs.filter(Outside.#record)
+      : [];
+    const best = async (file: string, passed: boolean): Promise<PipelineRun | null> => {
+      const runs = all.filter(({ path, event }) => path === `.github/workflows/${file}` && event !== 'pull_request')
+        .map(Outside.#run).sort((one, other) => other.at - one.at);
+      const chosen = (passed ? undefined : runs.find(({ state }) => state === 'running' || state === 'waiting'))
+        ?? runs.find(({ state }) => state === 'good') ?? runs[0];
+      if (!chosen) return null;
+      // A run that ended does not change, so it is asked once. GitHub closes the last jobs some
+      // seconds after the run.
+      const rested = (chosen.endedAt ?? Infinity) + 60_000;
+      return {
+        ...chosen,
+        jobs: await (this.#ports.now() < rested
+          ? this.run(chosen.id, keepMs)
+          : this.run(chosen.id, 3_600_000, rested)),
+      };
+    };
+    const made = await best('release-package.yml', false);
+    // Once the package exists, a repeated check of the same commit decides nothing.
+    return {
+      commit, at: this.#ports.now(), checks: await best('ci.yml', made?.state === 'good'), package: made,
+    };
+  }
+
+  /** What one version has and another does not (040/FR-028). A pair of commits never changes. */
+  async commits(from: string, to: string): Promise<CommitsView> {
+    if (![from, to].every((commit) => /^[a-f\d]{7,64}$/u.test(commit))) throw new Error('A versão não é válida.');
+    const found = await this.#github(`/compare/${from}...${to}?per_page=100`, 24 * 3_600_000);
+    if (!Outside.#record(found) || !Array.isArray(found.commits)) throw new Error('O GitHub não comparou estas versões.');
+    const files = (Array.isArray(found.files) ? found.files : []).flatMap((file: unknown) => (
+      Outside.#record(file) && typeof file.filename === 'string' ? [file.filename] : []));
+    return {
+      commits: found.commits.flatMap((each: unknown): CommitView[] => {
+        if (!Outside.#record(each) || !Outside.#record(each.commit)) return [];
+        const author = Outside.#record(each.commit.author) ? each.commit.author : {};
+        return [{
+          sha: String(each.sha),
+          title: String(each.commit.message ?? '').split('\n')[0]!.slice(0, 160),
+          author: String(author.name ?? '').slice(0, 80),
+          at: Outside.#time(author.date) ?? 0,
+          url: `https://github.com/${repository}/commit/${String(each.sha)}`,
+        }];
+      }).reverse(),
+      total: Number(found.total_commits ?? found.commits.length),
+      migrations: files.filter((file) => /(?:^|\/)migrations\/[^/]+$/u.test(file)).slice(0, 50),
+      runtime: files.includes('.bun-version'),
+    };
+  }
+
+  /** The end of what a job wrote. GitHub gives it only with a key. */
+  async log(id: string): Promise<string[]> {
+    const { githubKey, github = 'https://api.github.com' } = this.#ports;
+    if (!/^[1-9]\d{0,19}$/u.test(id)) throw new Error('O identificador do job não é válido.');
+    if (githubKey === '') throw new Error('O GitHub só mostra o log com a chave, e este servidor não tem.');
+    const answer = await this.#ports.fetch(`${github}/repos/${repository}/actions/jobs/${id}/logs`, {
+      headers: { 'user-agent': 'server-panel', authorization: `Bearer ${githubKey}` },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!answer.ok) throw new Error(`O GitHub respondeu ${answer.status}.`);
+    return (await answer.text()).trimEnd().split('\n').slice(-80)
+      // Each line starts with its time, and a colored one has the codes of a terminal.
+      .map((line) => safeText(line.replace(/^\d{4}-[\dT:.]+Z /u, '').split('\u001b').map((piece, index) => (index === 0 ? piece : piece.replace(/^\[[\d;]*m/u, ''))).join(''), 400));
   }
 
   async start(visitors: number, seconds: number): Promise<void> {
@@ -402,6 +511,12 @@ export default class Outside {
         return this.ci();
       case 'run':
         return this.run(String(body.id));
+      case 'pipeline':
+        return this.pipeline(String(body.commit));
+      case 'commits':
+        return this.commits(String(body.from), String(body.to));
+      case 'log':
+        return this.log(String(body.id));
       case 'start':
         return this.start(Number(body.visitors), Number(body.seconds));
       default:

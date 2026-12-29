@@ -14,7 +14,7 @@ case "${XNU_CI_BRANCH:-dev}" in
   dev | main) export PANEL_MODE=complete ;;
   *) export PANEL_MODE=functional ;;
 esac
-bun test ./infra/server/panel/client/components/UI/source-state.test.tsx 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/source-state.log
+bun test ./infra/server/panel/client/shell/sources.test.tsx 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/source-state.log
 bash infra/server/test/request-path-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/request-path.log
 bash infra/server/test/delegation-path-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/delegation-path.log
 bash infra/server/test/panel-limits-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/panel-limits.log

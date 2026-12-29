@@ -5,6 +5,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import ActionJournal from '../../../infra/server/panel/action-journal.ts';
 import Agent, { type AgentPorts } from '../../../infra/server/panel/agent.ts';
 import Cpus from '../../../infra/server/panel/cpus.ts';
 import Faults from '../../../infra/server/panel/faults.ts';
@@ -42,6 +43,7 @@ const world = (runner: ConstructorParameters<typeof Guard>[0] = forbidden) => {
   });
   const ports: AgentPorts = {
     history,
+    journal: new ActionJournal(file),
     requests,
     guard,
     cpus: new Cpus(file, history, {

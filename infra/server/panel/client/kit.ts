@@ -21,3 +21,12 @@ export { Spinner } from '../../../../packages/ui/src/components/kit/spinner.tsx'
 export {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '../../../../packages/ui/src/components/kit/table.tsx';
+export { Checkbox } from '../../../../packages/ui/src/components/kit/checkbox.tsx';
+export {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../../../../packages/ui/src/components/kit/dropdown-menu.tsx';
+export { Popover, PopoverContent, PopoverTrigger } from '../../../../packages/ui/src/components/kit/popover.tsx';
+export { Skeleton } from '../../../../packages/ui/src/components/kit/skeleton.tsx';
+export { Slider } from '../../../../packages/ui/src/components/kit/slider.tsx';
+export { Switch } from '../../../../packages/ui/src/components/kit/switch.tsx';

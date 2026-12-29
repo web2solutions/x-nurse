@@ -8,6 +8,12 @@ export type HistoryView = {
   stepMs: number;
   lines: Record<string, Point[]>;
 };
+/** A small drawing of one measure, with its average now and in the period before (040/FR-025). */
+export type SparkView = {
+  points: [at: number, average: number][];
+  now: number | null;
+  before: number | null
+};
 export type Mark = { at: number; kind: 'release' | 'return' | 'incident'; text: string };
 export type UptimeView = {
   /** When the panel began to count. */
@@ -30,6 +36,7 @@ const zone = -3 * hour;
 const finest = 2 * day;
 export const keptDays = 90;
 const mostPoints = 360;
+const sparkPoints = 40;
 /** Without news for longer than this, nobody knows how the service was. */
 const silence = 3 * minute;
 
@@ -148,6 +155,27 @@ export default class History {
         ]),
       ),
     };
+  }
+
+  /** Many small lines in one question. Each has forty points at most. */
+  sparks(keys: readonly string[], from: number, to: number): Record<string, SparkView> {
+    const length = to - from;
+    const fine = length * 2 <= finest;
+    const least = fine ? minute : hour;
+    const stepMs = Math.max(least, Math.ceil(length / sparkPoints / least) * least);
+    const name = fine ? 'minute' : 'hour';
+    const points = this.#file.query<{ at: number; average: number }, [string, number, number]>(
+      `SELECT at - at % ${stepMs} AS at, avg(average) AS average FROM ${name}
+       WHERE key = ? AND at >= ? AND at < ? GROUP BY 1 ORDER BY 1`,
+    );
+    const mean = this.#file.query<{ average: number | null }, [string, number, number]>(
+      `SELECT avg(average) AS average FROM ${name} WHERE key = ? AND at >= ? AND at < ?`,
+    );
+    return Object.fromEntries(keys.map((key) => [key, {
+      points: points.all(key, from, to).map(({ at, average }): [number, number] => [at, average]),
+      now: mean.get(key, from, to)?.average ?? null,
+      before: mean.get(key, from - length, from)?.average ?? null,
+    }]));
   }
 
   mark(at: number, kind: Mark['kind'], text: string): void {
