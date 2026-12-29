@@ -717,7 +717,15 @@ try {
           found.forEach((href) => {
             const [place, words] = href.split('?');
             const said = new URLSearchParams(words);
-            ways.set([place, said.get('aba'), said.get('evidencia'), said.get('medida')].join(' '), href);
+            const kind = [place, said.get('aba'), said.get('evidencia'), said.get('medida')].join(' ');
+            // The links are opened minutes later, and a short process has ended by then:
+            // the oldest one stays.
+            const began = (each: string) => (
+              Number(new URLSearchParams(each.split('?')[1]).get('inicio')));
+            const former = ways.get(kind);
+            if (said.get('evidencia') !== 'process' || !former || began(href) < began(former)) {
+              ways.set(kind, href);
+            }
           });
         }
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
