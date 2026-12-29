@@ -178,3 +178,53 @@ summed as distinct cases. The historical reimport identity remains
 `c668ddc1cb173731b318-5e89be34b8bea3758a5c` despite shifted source lines.
 Publication, latest-head independent review and the complete new provider gate
 remain required; the precise rendering interleaving is not asserted.
+
+- [x] T-058 (FR-013; 003/FR-003, 003/FR-023; 037/FR-003): add bounded, closed operator-area
+  heading-failure context without logging private text or changing the role
+  matrix, API/UI assertions, timeouts or exception propagation. Verify a
+  controlled unknown-heading diagnostic RED/GREEN and all four real roles.
+
+Initial T-058 evidence: the unchanged catalog-editor case passes alone (1/1,
+9.4s), and all four roles pass in the unchanged real API/Postgres file (4/4,
+16.6s). These local runs use the canonical isolated development-site harness;
+they do not reproduce or explain the c479 production-provider failure.
+
+T-058 final local proof: an unknown-heading probe first fails the unchanged
+heading assertion with no context. The real BrowserReporter confirms worker
+stdout is suppressed, so the final channel is a separate sanitized debug JSON
+artifact, not stdout forwarding or a gate receipt. A real Chromium/API/Postgres
+probe with that reporter preserves the failed attempt and original assertion;
+the private sentinel is absent from its entire output and both JSON artifacts.
+The context is the validated historical case id, retry 0, role 1, area 0 and
+`[-1, 0, 1, 0, 0, 0, 1]`. Previously permissive directory/file modes are tightened
+to 0700/0600. The seven state fields are heading/address indexes, visible
+heading count, document locale (0 pt-BR, 1 en, -1 unknown), and denied/error/
+operator marker flags. Unknown private headings become -1 inside the browser;
+The test runner copies only validated integers.
+
+A separate real full-file RED exposed an exact-URL expectation rejecting the
+legitimate Receitas `estado` query of 037/FR-003. Requiring the same exact origin
+and pathname, while keeping that owned query and every original H1, language,
+role and API check, passes all four roles (17.5s). The CI provider's original
+heading mismatch remains unassigned; these receipts do not claim its cause or
+complete provider verification. One stale external-copy launch was cancelled
+and excluded; setup failures and overlapping role runs are not summed.
+
+- [ ] T-059 (FR-013, XNU-522): verify the actual pinned-Bun bare counterparts
+  of the already allowed fill/goto/newPage calls using Chromium. For each
+  observed misclassification, prove the prefix regression RED before admitting
+  that specific bare method. Preserve all hostile-input/privacy tests, bounded
+  work, enum/receipt/status contracts and unknown-method fallback. Confirm
+  actual output without emitting private messages and obtain independent
+  latest-head review before resolving the review thread.
+
+T-059 local proof: actual Chromium/Bun failures confirm bare fill, page/frame
+goto and newPage prefixes. The previous classifier reports all four as `other`;
+the observed-prefix unit test fails before the correction. The final eight-case
+Chromium probe emits exactly the expected closed kinds, suppresses its private
+sentinel and preserves all testcase identities, attempts and JSON schema.
+Unknown methods and structural-prefix spoof cases remain `other`. The final
+Reporter/Gate/provider group passes 41 tests across three files with 645
+assertions in 746ms; focal lint and strict coverage-harness types pass. The
+independent reviewer checked the actual summaries and byte-identical probe
+source. Remote exact-head confirmation and provider gates remain pending.
