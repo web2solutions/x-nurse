@@ -7,7 +7,7 @@ import {
 } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 // eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
-import { peptideGuideSchema, productSchema } from '../packages/contracts/src/catalog';
+import { peptideGuideSchema, productProvenanceSchema, productSchema } from '../packages/contracts/src/catalog';
 // eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
 import { feedbackListSchema, feedbackSentSchema } from '../packages/contracts/src/feedback';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
@@ -109,6 +109,112 @@ async function ownedDeskPeptide() {
       }
     },
   };
+}
+
+/** Actual source contributions owned by the selected-route criterion (009/T-058). */
+async function ownedRouteConflict() {
+  const suffix = randomUUID();
+  const slug = `desk-route-${suffix}`;
+  const name = `Via da mesa ${suffix}`;
+  const category = {
+    slug, nameEn: name, namePt: name, color: null,
+  };
+  let id: string | null = null;
+  const remove = async () => {
+    const client = await db();
+    try {
+      const removed = await client.query('DELETE FROM products WHERE slug = $1 RETURNING id', [slug]);
+      if (id !== null) expect(removed.rows).toEqual([{ id }]);
+      const values = await client.query('SELECT id FROM product_field_values WHERE product_id = $1', [id]);
+      expect(values.rows).toEqual([]);
+      const categories = await client.query('DELETE FROM product_categories WHERE slug = $1 RETURNING slug', [slug]);
+      if (id !== null) expect(categories.rows).toEqual([{ slug }]);
+    } finally {
+      await client.end();
+    }
+  };
+  const apply = (script: string, values: Record<string, string>) => {
+    const result = spawnSync(process.execPath, new EngineeringProcess().cliArguments(script), {
+      env: { ...process.env, ...values }, encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+  };
+  try {
+    apply('e2e/apply-snapshot.mjs', {
+      SNAPSHOT_DRAFT: JSON.stringify({
+        slug,
+        name,
+        type: 'peptide',
+        categorySlug: slug,
+        categoryNameEn: name,
+        categoryNamePt: name,
+        primaryRoute: 'SubQ',
+        texts: { summary: { pt: 'Conflito de via da mesa.', en: 'Desk route conflict.' } },
+      }),
+      SNAPSHOT_SOURCE: '',
+      SNAPSHOT_PAIRS: '',
+    });
+    apply('e2e/guide-attach.mjs', {
+      GUIDE_ATTACH_ID: suffix,
+      GUIDE_ATTACH: JSON.stringify({
+        slug,
+        name,
+        published: false,
+        category,
+        document: {
+          scalars: { primaryRoute: 'subcutaneous' },
+          texts: {},
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: [],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: null,
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'subcutaneous',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      }),
+    });
+    const client = await db();
+    try {
+      const stored = await client.query<{ id: string; primary_route: string }>('SELECT id, primary_route FROM products WHERE slug = $1', [slug]);
+      expect(stored.rows).toHaveLength(1);
+      const [product] = stored.rows;
+      if (!product) throw new Error('Expected the owned route-conflict product.');
+      id = product.id;
+      expect(product.primary_route).toBe('SubQ');
+      const sources = await client.query(`SELECT value, class, source_key, chosen FROM product_field_values
+         WHERE product_id = $1 AND field = 'primaryRoute' ORDER BY source_key`, [id]);
+      expect(sources.rows).toEqual([
+        {
+          value: 'subcutaneous', class: 'x-synth', source_key: 'imported-guide', chosen: false,
+        },
+        {
+          value: 'SubQ', class: 'import', source_key: 'imported-snapshot', chosen: true,
+        },
+      ]);
+    } finally {
+      await client.end();
+    }
+    return {
+      id, slug, name, remove,
+    };
+  } catch (error) {
+    await remove();
+    throw error;
+  }
 }
 
 /** A new feedback record owned by this criterion, independent of the shared demo (009/T-057). */
@@ -235,6 +341,7 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
 
     await page.goto(`${backoffice}/controle-de-danos/farmacos?aba=proveniencia`);
     await page.getByLabel('Buscar produto').fill('Clascoterone');
+    await expect(page.getByLabel('Buscar produto')).toHaveValue('Clascoterone');
     const provenance = page.getByRole('button').filter({ hasText: 'Clascoterone' });
     await expect(provenance).toContainText('Meia-vida');
     await expect(provenance).toContainText('sem dado');
@@ -246,6 +353,7 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
 
     await page.goto(`${backoffice}/nutricao/alimentos`);
     await page.getByLabel('Buscar', { exact: true }).fill('Abacate');
+    await expect(page.getByLabel('Buscar', { exact: true })).toHaveValue('Abacate');
     const foodRow = page.getByTestId('food-row-59ac98bc-cccf-4115-bb81-e96b3a5ca08e');
     await expect(foodRow).toContainText('Sem índice');
     await expect(foodRow).not.toContainText('—');
@@ -273,10 +381,12 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
     expect(read?.name).toBe(owned.name);
     expect(read?.guide).toEqual(owned.guide);
     await page.getByLabel('Buscar neste catálogo').fill('BPC-157');
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue('BPC-157');
     await expect(page.getByTestId('catalog-table').getByRole('link', {
       name: 'BPC-157', exact: true,
     })).toHaveCount(1);
     await page.getByLabel('Buscar neste catálogo').fill(owned.name);
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue(owned.name);
     const bpc = page.getByRole('row').filter({
       has: page.locator(`a[href="/catalogo/${owned.id}"]`).filter({ hasText: owned.name }),
     });
@@ -323,11 +433,15 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
     await expect(use.getByText(`${syringeUnits} unidades`)).toBeVisible();
 
     await page.getByLabel('Buscar neste catálogo').fill('Acetic');
-    const acetic = page.getByRole('row').filter({ hasText: 'Acetic acid water' });
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue('Acetic');
+    const acetic = page.getByRole('row').filter({
+      has: page.getByRole('link', { name: 'Acetic acid water', exact: true }),
+    });
     await expect(acetic).toContainText('Sem via');
     await expect(acetic).toContainText('Sem meia-vida');
 
     await page.getByLabel('Buscar neste catálogo').fill('Ipamorelin');
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue('Ipamorelin');
     const ipamorelin = page.getByRole('row').filter({
       has: page.getByRole('link', { name: 'Ipamorelin', exact: true }),
     });
@@ -336,7 +450,10 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
 
     await page.goto(`${backoffice}/medicina-esportiva/exercicios`);
     await page.getByLabel('Buscar exercício').fill('Agachamento');
-    await page.getByRole('row').filter({ hasText: 'Agachamento' }).first()
+    await expect(page.getByLabel('Buscar exercício')).toHaveValue('Agachamento');
+    await page.getByRole('row').filter({
+      has: page.getByRole('cell', { name: 'Agachamento', exact: true }),
+    })
       .getByRole('button', { name: 'Abrir linha' })
       .click();
     await expect(page.getByText('legs', { exact: true })).toBeVisible();
@@ -344,7 +461,8 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
 
     await page.goto(`${backoffice}/medicina-esportiva/programas`);
     await page.getByLabel('Buscar programa').fill('Força base');
-    await page.getByRole('row').filter({ hasText: 'Força base 5×5' })
+    await expect(page.getByLabel('Buscar programa')).toHaveValue('Força base');
+    await page.getByRole('row').filter({ has: page.getByText('Força base 5×5', { exact: true }) })
       .getByRole('button', { name: 'Abrir linha' }).click();
     await expect(page.getByText('Dia A')).toBeVisible();
     await expect(page.getByText('Agachamento · 5 séries · 5 repetições').first()).toBeVisible();
@@ -384,7 +502,8 @@ test('009/AC-030.9 stored editorial, account, and feedback text stay whole', asy
     await expect(page).toHaveURL(/\/painel$/u);
 
     // 009/FR-022: support reads facts and their state, without a writer-only provenance action.
-    await page.goto(`${backoffice}/farmacologia/peptideos?q=BPC-157`);
+    await page.goto(`${backoffice}/farmacologia/peptideos?busca=BPC-157`);
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue('BPC-157');
     const supportRow = page.getByTestId('catalog-table').getByRole('row').filter({
       has: page.getByRole('link', { name: 'BPC-157', exact: true }),
     });
@@ -396,8 +515,9 @@ test('009/AC-030.9 stored editorial, account, and feedback text stay whole', asy
     await page.goto(`${backoffice}/contas`);
     // Contas shows the 25 most recent accounts. The seed account is found by search.
     await page.getByLabel('Buscar contas').fill('cliente@x-nurse.test');
+    await expect(page.getByLabel('Buscar contas')).toHaveValue('cliente@x-nurse.test');
     await page.getByRole('button', { name: 'Buscar' }).click();
-    await expect(page.getByTestId('accounts-table').getByText('cliente@x-nurse.test')).toBeVisible();
+    await expect(page.getByTestId('accounts-table').getByText('cliente@x-nurse.test', { exact: true })).toBeVisible();
 
     const reading = page.waitForResponse((response) => {
       const address = new URL(response.url());
@@ -485,8 +605,9 @@ test('009/FR-019, 009/FR-030 unchecking refrigeration persists and an identity e
   await openSheetTab(page, 'Frasco, reconstituição e dose');
   await expect(refrigeration).not.toBeChecked();
 
-  await page.goto(`${backoffice}/farmacologia/peptideos?q=${encodeURIComponent(name)}`);
+  await page.goto(`${backoffice}/farmacologia/peptideos?busca=${encodeURIComponent(name)}`);
   await page.getByLabel('Buscar neste catálogo').fill(name);
+  await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue(name);
   const row = page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) });
   await row.getByRole('button', { name: 'Abrir linha' }).click();
   await page.getByRole('tab', { name: 'Edição', exact: true }).click();
@@ -506,17 +627,63 @@ test('009/FR-019, 009/FR-030 unchecking refrigeration persists and an identity e
 });
 
 test('009/AC-028.3 the selected route fact keeps the real catalog list mounted', async ({ page }) => {
-  await signInEditor(page);
-  await page.goto(`${backoffice}/farmacologia/peptideos?q=BPC-157`);
-  const table = page.getByTestId('catalog-table');
-  const row = table.getByRole('row').filter({ has: page.getByRole('link', { name: 'BPC-157', exact: true }) });
-  await row.getByRole('cell').filter({ hasText: 'Subcutânea' }).getByRole('button').click();
-  await expect(page.getByTestId('product-fact-panel')).toContainText('BPC-157 · Via principal');
-  await expect(page.getByTestId('product-fact-panel')).toContainText('SubQ');
-  await expect(table).toBeVisible();
-  await expect(row).toContainText('Subcutânea');
-  await expect(page).toHaveURL(/fato=primaryRoute/u);
-  await expect(page.getByRole('tab', { name: 'Lista', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const owned = await ownedRouteConflict();
+  try {
+    await signInEditor(page);
+    const products = page.waitForResponse((response) => {
+      const address = new URL(response.url());
+      return address.pathname === '/v1/admin/catalog/products' && address.searchParams.get('type') === 'peptide';
+    });
+    await page.goto(`${backoffice}/farmacologia/peptideos?busca=${encodeURIComponent(owned.name)}`);
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue(owned.name);
+    const productRead = await products;
+    expect(productRead.status()).toBe(200);
+    const body: unknown = await productRead.json();
+    if (!body || typeof body !== 'object' || !('products' in body)) {
+      throw new Error('Expected the real product collection.');
+    }
+    const product = productSchema.array().parse(body.products)
+      .find((one) => one.id === owned.id);
+    expect(product).toMatchObject({ slug: owned.slug, name: owned.name, facts: { primaryRoute: 'SubQ' } });
+    const table = page.getByTestId('catalog-table');
+    const row = table.getByRole('row').filter({
+      has: page.getByRole('link', { name: owned.name, exact: true }),
+    });
+    const provenance = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === `/v1/admin/catalog/products/${owned.id}/provenance`
+    ));
+    await row.getByRole('cell').filter({ hasText: 'Subcutânea' }).getByRole('button').click();
+    const response = await provenance;
+    expect(response.status()).toBe(200);
+    const read = productProvenanceSchema.parse(await response.json());
+    expect(read.fields).toContainEqual({ field: 'primaryRoute', outcome: 'conflict' });
+    const routeValues = read.values.filter((value) => value.field === 'primaryRoute');
+    expect(routeValues).toHaveLength(2);
+    expect(routeValues).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        value: 'SubQ', class: 'import', sourceKey: 'imported-snapshot', chosen: true,
+      }),
+      expect.objectContaining({
+        value: 'subcutaneous', class: 'x-synth', sourceKey: 'imported-guide', chosen: false,
+      }),
+    ]));
+    const panel = page.getByTestId('product-fact-panel');
+    await expect(panel).toContainText(`${owned.name} · Via principal`);
+    await expect(panel).toContainText('SubQ');
+    await expect(panel).toContainText('subcutaneous');
+    await expect(panel).toContainText('em conflito');
+    await expect(panel).toContainText('cópia importada');
+    await expect(panel).toContainText('imported-snapshot');
+    await expect(panel).toContainText('imported-guide');
+    await expect(panel).toContainText('em uso');
+    await expect(panel).toContainText('outra fonte');
+    await expect(table).toBeVisible();
+    await expect(row).toContainText('Subcutânea');
+    await expect(page).toHaveURL(/fato=primaryRoute/u);
+    await expect(page.getByRole('tab', { name: 'Lista', exact: true })).toHaveAttribute('aria-selected', 'true');
+  } finally {
+    await owned.remove();
+  }
 });
 
 test('009/AC-020.15, 009/AC-020.17 outside-use dashboards list stored blends and programs without supplement reconstitution', async ({ page }) => {
@@ -580,8 +747,9 @@ test('009/FR-019, 009/AC-019.13 an edit can assign an unused category and exclud
       expect(created.rows).toHaveLength(1);
     }, Promise.resolve());
     await signInEditor(page);
-    await page.goto(`${backoffice}/farmacologia/esteroides?q=${encodeURIComponent(name)}`);
+    await page.goto(`${backoffice}/farmacologia/esteroides?busca=${encodeURIComponent(name)}`);
     await page.getByLabel('Buscar neste catálogo').fill(name);
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue(name);
     await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Abrir linha' }).click();
     await page.getByRole('tab', { name: 'Edição', exact: true }).click();
     const category = page.getByLabel('Categoria', { exact: true });
@@ -655,8 +823,11 @@ test('009/AC-020.3, 009/AC-020.7, 003/FR-023 current dashboard facts retain unit
     await expect(stock).not.toContainText('Sem meia-vida');
     await expect(stock).toContainText('—');
     await page.getByTestId('language-switch').click();
-    await page.goto(`${backoffice}/farmacologia/esteroides?q=Oxandrolone`);
-    const steroid = page.getByTestId('catalog-table').getByRole('row').filter({ hasText: 'Oxandrolone' });
+    await page.goto(`${backoffice}/farmacologia/esteroides?busca=Oxandrolone`);
+    await expect(page.getByLabel('Search this catalog')).toHaveValue('Oxandrolone');
+    const steroid = page.getByTestId('catalog-table').getByRole('row').filter({
+      has: page.getByRole('link', { name: 'Oxandrolone', exact: true }),
+    });
     await expect(steroid).toContainText('weeks');
     await expect(steroid).not.toContainText('semanas');
   } finally {

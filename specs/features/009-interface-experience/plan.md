@@ -359,3 +359,63 @@ through the real member API, retain the original message plus a unique suffix,
 materialize and validate the real support GET, assert its full stored text in
 the exact row, and remove only the owned record. Preserve every editorial,
 account, audit and support fact assertion. Run the full affected browser file.
+
+T-058 — owned route-conflict acceptance (009/FR-028, AC-028.3; XNU-522,
+XNU-489): audit the ten office-desk-030 criteria against their actual fixture
+preconditions. The selected-route criterion currently opens the shared BPC-157
+record, while catalog readiness proves neither its stored route nor its two
+source contributions. Preserve the provider's exact failure identity and prove
+this boundary using real SQL, the typed provenance API and the browser in the
+agent-owned isolated database. Restore any controlled shared-row change exactly
+in finally; do not attribute a historical writer or interleaving. Distinguish
+missing source data from a rendering defect before choosing a correction.
+Use the existing real snapshot/guide importer pattern to own SubQ and
+subcutaneous contributions under a unique slug and visible name. Verify the
+stored route, conflict outcome, source classes/keys and chosen state against the
+typed read. Keep the fact title, list-mounted and address assertions, source
+literals, actor, baseline test title and original budgets. Remove only the
+created fixture and its owned dependent rows. A missing fixture precondition
+does not justify runtime or normalization changes. Run the focal RED/GREEN and
+complete affected file, then obtain independent review before a single
+consolidated publication. Public and panel bytes remain unchanged.
+
+T-058 bounded audit of the ten office-desk-030 criteria:
+
+| Criterion | Actual precondition and isolation | Disposition |
+| --- | --- | --- |
+| AC-030.1–4 context facts | Canonical named context/stack records, then the real blank form. The criterion does not write these records. | Retain full literal assertions; the bounded named-identity search found no external direct named mutator. This is not a guarantee against every broad import. |
+| AC-030.5–9 catalog facts | T-055 owns the complete guide and checks SQL plus its typed product read. Other named catalog gaps, food, exercise and program facts are canonical reads; fiber/preparation values come from SQL. | Retain the existing owned guide, exact facts and gap assertions. No additional concrete mutation or failure was demonstrated by the bounded audit. |
+| AC-030.9 editorial/account/feedback | Editorial/account are canonical reads; support signs in through real MFA. T-057 owns the new feedback through the API and verifies SQL plus its typed support read. The support route criterion needs the normalized list label, not the specific provenance conflict. | Preserve T-057 and every original editorial/account/support criterion. |
+| AC-030.10 reload | A real authenticated operator session is established before reload. | Retain the identity/session assertions. |
+| FR-020 BI role matrix | Real sign-in produces each role's credential; real endpoint status establishes the allowed/denied matrix. | Retain every HTTP 200/403 assertion. |
+| FR-019/FR-030 refrigeration/preparation | A UUID product is inserted, its preparation is read, and its own form/row is saved and checked in SQL. | Retain its owned identity, preparation equality and accepted-write flow. |
+| AC-028.3 selected route | The original shared BPC lookup did not establish SubQ or the two conflicting contributions; its old q parameter also did not filter this desk, whose canonical key is busca. | T-058 owns two real imports, verifies SQL and typed reads, uses the actual search key and preserves the full fact/list contract. |
+| AC-020.15/17 outside-use dashboards | Expected blend/program names are selected from current SQL rather than assumed from a named seed row. | Retain the SQL-derived names, empty-state branch and no-reconstitution criterion. |
+| FR-019/AC-019.13 category eligibility | UUID categories/products establish unused versus peptide-only usage; the real editor persists the selected owned identity. | Retain both eligibility boundaries and stored result. |
+| AC-020.3/7 and 003/FR-023 units/monographs | UUID food, supplement and stock rows carry explicit 120-unit/oral/scientific-name facts and exact cleanup. The steroid language criterion reads the canonical named cycle. | Retain T-055's explicit oral preparation and every original units/language assertion; no additional named-mutator finding was demonstrated. |
+
+This source audit is limited to this file and its named identities. The exact
+0e35 provider run attempted the first seven criteria, passing six and failing
+the route criterion; its last three criteria had no attempt after fail-fast.
+They require the corrected complete-file local proof and the next exact-head
+provider gate. A passing focal or source audit does not replace either proof.
+
+URL, field and request correspondence, checked against the real full-file traces:
+
+| Criterion | URL or field selection | Actual API boundary |
+| --- | --- | --- |
+| Context facts | colateral and aba select the context filter or stacks; the form's Colateral field selects its real description. | GET /v1/admin/harm-control and /v1/admin/bi/harm supply the stored collection; these are not search-query requests. |
+| Catalog facts/gaps | The visible product, food, exercise and program search fields select their named rows; the exercise is the exact Agachamento cell, not the first partial match. | Typed products?type=peptide plus nutrition/foods and training/exercises/programs collection reads; these searches filter their loaded collection. |
+| Editorial/account/feedback | Peptide busca initializes its asserted field; account search is filled/submitted; feedback selects its own id in the new-state list. | products?type=peptide, accounts?q and feedback?state=new respectively. The account API's q is distinct from the domain desk's busca. |
+| Reload | The authenticated context path is reloaded, without a search selector. | The real session and harm-control reads remain required. |
+| BI role matrix | No browser search: sign-in credentials call each named domain endpoint directly. | GET /v1/admin/bi/{nutrition,pharmacology,sports,harm}; every allowed/denied status stays asserted. |
+| Refrigeration/preparation | The owned sheet uses its id; returning busca initializes the asserted product search field and exact named row. | products/:id for the sheet and products?type=peptide for the locally filtered list. |
+| Selected route | busca initializes the asserted UUID name; clicking the route sets produto and fato=primaryRoute while retaining the list. | products?type=peptide and the exact products/:id/provenance response; both typed responses must match the owned fixture. |
+| Outside-use dashboards | aba/tipo select the visible blend/supplement/program views; expected names are derived from SQL. | Real pharmacology/sports BI reads, not a fabricated server search. |
+| Category eligibility | busca initializes the asserted owned steroid search field; the sheet retains the same id. | products?type=steroid plus the existing all-products/category usage reads and products/:id. |
+| Units/monographs | aba/tipo select the owned dashboard rows; the English steroid busca initializes its asserted English search field and exact named link. | Real nutrition/pharmacology BI and products?type=steroid reads; the list applies busca locally. |
+
+No q alias is added to the runtime. All four old pharmacological q addresses in
+this test file use the existing busca contract. Search-field values and exact
+target identities prevent a first-page coincidence from establishing a false
+precondition. The account API and other families keep their own query contracts.

@@ -408,3 +408,36 @@ equality, full text in the id-scoped row and exact owned cleanup. Finally again
 restored the shared state exactly. Lint and browser types passed. This proves
 the precondition boundary without attributing an unobserved historical writer;
 provider verification remains required on the eventual combined head.
+
+- [ ] T-058 (009/FR-028, AC-028.3; XNU-522, XNU-489): audit all ten
+  office-desk-030 preconditions and reproduce the selected-route failure with
+  real SQL/typed API/UI in the owned isolated database, restoring any controlled
+  shared data exactly. Establish both route contributions through the real
+  importers under a unique visible identity; retain SubQ/subcutaneous, classes,
+  source keys, conflict/chosen state, list-mounted behavior, title and budgets.
+  Verify exact owned cleanup, focal RED/GREEN and complete-file GREEN before
+  technical completion. Do not attribute an unobserved writer or change runtime
+  without a demonstrated runtime defect.
+
+T-058 controlled evidence: the unchanged original focal passes 1/1 in 4.6 s
+when SQL contains SubQ in use and subcutaneous from the other source. In the
+owned 8351 database, changing only the product route and snapshot contribution
+to subcutaneous reproduces the same 515:56 missing-SubQ assertion. The real
+HTTP 200 product/provenance bodies pass their schemas and show subcutaneous plus
+agreement; the UI displays exactly that stored state. Finally restores the
+complete product and route-contribution snapshots exactly. This establishes
+the missing precondition without identifying the historical writer or a
+rendering defect.
+
+The owned two-import fixture passes 1/1 in 4.1 s while that controlled shared
+state remains, with exact restoration afterward. An initial fixture preparation
+used the old q address, which does not filter this desk; that diagnostic is
+retained and corrected to busca without changing runtime or the 120000 ms
+budget. The first complete controlled file passes 10/10 in 27.7 s. The final
+explicit search and exact-target assertions also pass all ten cases in the
+controlled full-file run (10/10 in 30.2 s). Both runs restore the complete shared product and
+route-contribution snapshots exactly; the owned fixture checks its own product,
+contribution and category cleanup. The ten-case audit and family-specific
+URL/field/API matrix are in the plan. Browser TypeScript and file ESLint checks
+pass. Exact-head provider verification and integration remain required before
+T-058 closes.
