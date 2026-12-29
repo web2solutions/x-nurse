@@ -731,8 +731,10 @@ export default class Requests {
     },
     [string, number]
     >(
-      `SELECT host, path, count(*) AS count, max(at) AS lastAt, max(source) AS "from" FROM request
-       WHERE cause = ? AND at >= ? GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 3 DESC LIMIT 20`,
+      `SELECT host, path, count(*) AS count, max(at) AS lastAt, max(source) AS "from"
+       FROM request INDEXED BY request_errors
+       WHERE cause = ? AND cause <> 'fine' AND at >= ?
+       GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 3 DESC LIMIT 20`,
     )
       .all(cause, since);
   }
