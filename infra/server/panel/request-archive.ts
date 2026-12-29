@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
-import type { Cause, OriginKind } from './origins.ts';
+import { networkOf, type Cause, type OriginKind } from './origins.ts';
 import type {
   OriginEvent, OriginEventsView, RequestAsk, RequestRow, RequestsView,
 } from './requests.ts';
@@ -188,7 +188,7 @@ export default class RequestArchive {
     this.#file.query('INSERT INTO origin_event (at, network, action, kind, reasons, until, by) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(
         event.at,
-        event.network,
+        RequestArchive.eventTarget(event.network),
         event.action,
         event.kind,
         JSON.stringify(event.reasons),
@@ -197,10 +197,19 @@ export default class RequestArchive {
       );
   }
 
-  events(network: string, before: number | null = null): OriginEventsView {
-    const rows = this.#file.query<EventRecord, [string, number]>(
-      'SELECT * FROM origin_event WHERE network = ? AND id < ? ORDER BY id DESC LIMIT 101',
-    ).all(network, before ?? Number.MAX_SAFE_INTEGER);
+  /** Equivalent spellings keep the same evidence target; an individual address stays individual. */
+  static eventTarget(network: string): string {
+    if (network.endsWith('/64')) return networkOf(network.slice(0, -3));
+    return network.includes(':') ? new URL(`http://[${network}]`).hostname.slice(1, -1) : network;
+  }
+
+  events(network: string | readonly string[], before: number | null = null): OriginEventsView {
+    const scopes = typeof network === 'string' ? [network] : [...new Set(network)];
+    if (scopes.length === 0 || scopes.length > 2) throw new Error('Invalid origin event scope.');
+    const rows = this.#file.query<EventRecord, Bindings>(
+      `SELECT * FROM origin_event WHERE network IN (${scopes.map(() => '?').join(',')})
+       AND id < ? ORDER BY id DESC LIMIT 101`,
+    ).all(...scopes, before ?? Number.MAX_SAFE_INTEGER);
     const found = rows.slice(0, 100).map(({ reasons, ...row }) => ({
       ...row, reasons: JSON.parse(reasons) as string[],
     }));

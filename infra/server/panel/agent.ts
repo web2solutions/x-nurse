@@ -54,6 +54,7 @@ import { observeProblems } from './problems.ts';
 import { mailSettings, sendMail } from './mail.ts';
 import Processes from './processes.ts';
 import QueryEvidence from './query-evidence.ts';
+import { safeText } from './safe-text.ts';
 import ReleaseEvidence from './release-evidence.ts';
 import { queriesView, statements, type QueriesReading } from './queries.ts';
 import {
@@ -177,6 +178,10 @@ export default class Agent {
 
   #guarded = true;
 
+  #enforcementHealthy = false;
+
+  #enforcementAt: number | null = null;
+
   #requestHealthy = false;
 
   #tracker: ProblemsView['tracker'] = 'away';
@@ -220,6 +225,7 @@ export default class Agent {
       }),
       origins: rule(5 * seconds, null, async () => {
         if (!this.#requestHealthy) throw new Error('A leitura dos pedidos está interrompida. O histórico retido continua disponível.');
+        if (!this.#enforcementHealthy) throw new Error('As regras do firewall estão sem leitura válida. O histórico retido continua disponível.');
         return ports.requests.view(Date.now(), this.#banned, this.#guarded);
       }),
       faults: rule(5 * seconds, null, async () => ports.faults.view(Date.now())),
@@ -395,9 +401,34 @@ export default class Agent {
   async protect(): Promise<void> {
     const { guard, requests } = this.#ports;
     const now = Date.now();
-    this.#guarded = await guard.prepare(requests.closed(now), now);
-    this.#banned = await guard.banned();
-    await requests.settle(now);
+    try {
+      this.#guarded = await guard.prepare(requests.closed(now), now);
+      await this.#readEnforcement();
+    } catch (error) {
+      this.#enforcementHealthy = false;
+      this.#guarded = false;
+      this.topics.hurry('origins', 'problems');
+      throw error;
+    } finally {
+      await requests.settle(now);
+    }
+  }
+
+  /** A failed read never replaces previously observed rules with a fabricated empty list. */
+  async #readEnforcement(): Promise<boolean> {
+    try {
+      const banned = await this.#ports.guard.banned();
+      this.#banned = banned;
+      this.#enforcementAt = Date.now();
+      this.#enforcementHealthy = true;
+      return true;
+    } catch (error) {
+      this.#enforcementHealthy = false;
+      process.stderr.write(`firewall read: ${safeText(error instanceof Error ? error.message : 'failed')}\n`);
+      return false;
+    } finally {
+      this.topics.hurry('origins', 'problems');
+    }
   }
 
   /** The new requests of the visitors, from the log of nginx. */
@@ -417,8 +448,11 @@ export default class Agent {
           throw error;
         }
       }
+      if (tail.historical) {
+        this.#requestHealthy = false;
+        return;
+      }
       this.#requestHealthy = true;
-      if (tail.historical) return;
       const now = Date.now();
       const recent = asked.filter(({ at }) => now - at < 60_000);
       const share = (count: number) => (count * 60_000) / listenMs;
@@ -474,13 +508,26 @@ export default class Agent {
         return Agent.#plan(ask.id);
       case 'nginx-files':
         return { ok: true, value: await Nginx.files() };
-      case 'origin':
-        return found(requests.origin(ask.network, this.#banned), 'Nenhuma evidência retida desta origem.');
+      case 'origin': {
+        const row = requests.origin(ask.network, this.#banned);
+        if (!row && !this.#enforcementHealthy) {
+          return { ok: false, message: 'Não foi possível consultar as regras atuais desta origem. A fonte está sem leitura válida.' };
+        }
+        return found(row ? {
+          ...row,
+          enforcementStatus: {
+            state: this.#enforcementHealthy ? 'current' : 'unavailable', at: this.#enforcementAt,
+          },
+        } : null, 'Nenhuma evidência retida desta origem.');
+      }
       case 'request':
         return found(requests.request(ask.id), 'Esta requisição não está mais no período retido.');
       case 'origin-events':
         return { ok: true, value: requests.events(ask.network, ask.before) };
       case 'origin-list':
+        if (ask.mode === 'closed' && !this.#enforcementHealthy) {
+          return { ok: false, message: 'As regras atuais estão sem leitura válida. A lista anterior foi preservada; tente novamente quando a fonte voltar.' };
+        }
         return { ok: true, value: requests.listOrigins(ask.mode, ask.before, this.#banned) };
       case 'ticket-history':
         return { ok: true, value: this.#ports.tickets.history(ask.from, ask.to, ask.before) };
@@ -589,10 +636,12 @@ export default class Agent {
     if (name === 'origin-open') {
       if (!await guard.open(network)) {
         requests.recordReopenFailure(network);
+        await this.#readEnforcement();
         return { ok: false, message: 'Não foi possível confirmar a abertura. O endereço pode continuar fechado por uma regra ou grupo; atualize e consulte os detalhes antes de tentar de novo.' };
       }
       requests.reopen(network);
-      this.#banned = await guard.banned();
+      // The mutation was verified already; refresh failure marks only its read source unavailable.
+      await this.#readEnforcement();
       return { ok: true, message: '' };
     }
     if (![1, 24, 168, 720].includes(Number(hours))) {
@@ -642,12 +691,13 @@ export default class Agent {
           ...extra,
         ]);
         if (result.code !== 0) {
+          const detail = /^Bun v[\d.]+/u.test(result.last) ? '' : safeText(result.last, 300);
           return {
             ok: false,
             message:
               result.code === 75
                 ? 'Outro trabalho está em curso no servidor. Tente de novo em instantes.'
-                : result.last || `A ação terminou com o código ${result.code}.`,
+                : detail || `A ação terminou com o código ${result.code}. Consulte o log do serviço.`,
           };
         }
         last = result.last;

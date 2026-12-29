@@ -257,12 +257,18 @@ describe('040/T-010–013 request investigation (XNU-532, XNU-533)', () => {
     await take([{ address: '2001:db8:1::8' }]);
     const ipv6 = { network: '2001:db8:1::8', by: 'fail2ban', until: null };
     expect(requests.origin(ipv6.network, [ipv6])).toMatchObject({
-      network: ipv6.network, retained: { count: 1 }, enforcement: [ipv6],
+      network: ipv6.network, retained: { count: 1 }, enforcement: [ipv6], closeTarget: null,
     });
     const group = { network: '2001:db8:1::/64', by: 'nftables', until: null };
     expect(requests.origin('2001:db8:1:0::8', [group])?.enforcement).toEqual([group]);
+    expect(requests.origin(group.network, [group])?.closeTarget).toBe(group.network);
     expect(requests.origin('2001:db8:1:0::8', [ipv6])?.enforcement).toEqual([ipv6]);
     expect(requests.origin('2001:db8:1:0::9', [ipv6])?.enforcement).toEqual([]);
+    requests.recordReopenFailure(ipv6.network);
+    requests.recordReopenFailure('2001:db8:1:0::/64');
+    expect(requests.events(ipv6.network).rows).toHaveLength(2);
+    expect(requests.events(ipv6.network).rows.map(({ network }) => network))
+      .toEqual(expect.arrayContaining([ipv6.network, '2001:db8:1:0::/64']));
     file.close();
   });
 

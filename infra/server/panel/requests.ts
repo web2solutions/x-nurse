@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import type { Closed } from './guard.ts';
+import { isNetwork, type Closed } from './guard.ts';
 import RequestArchive from './request-archive.ts';
 import type { ReplayBatch, ReplayCheckpoint } from './request-replay.ts';
 import PanelSchema from './schema.ts';
@@ -42,6 +42,10 @@ export type OriginRow = {
   events: OriginEvent[];
   moreEvents: boolean;
   enforcement: Closed[];
+  closeTarget: string | null;
+};
+export type OriginInvestigation = OriginRow & {
+  enforcementStatus: { state: 'current' | 'unavailable'; at: number | null };
 };
 export type OriginEvent = {
   id: number; at: number; network: string;
@@ -116,7 +120,7 @@ CREATE INDEX IF NOT EXISTS origin_last ON origin (lastAt);
 CREATE TABLE IF NOT EXISTS place (name TEXT PRIMARY KEY, inode INTEGER, offset INTEGER) WITHOUT ROWID;
 `;
 
-type Stored = Omit<OriginRow, 'verified' | 'reasons' | 'owner' | 'retained' | 'events' | 'moreEvents' | 'kind' | 'enforcement'> & {
+type Stored = Omit<OriginRow, 'verified' | 'reasons' | 'owner' | 'retained' | 'events' | 'moreEvents' | 'kind' | 'enforcement' | 'closeTarget'> & {
   kind: OriginKind;
   address: string;
   verified: number | null;
@@ -556,6 +560,10 @@ export default class Requests {
 
   origin(network: string, banned: readonly Closed[] = []): OriginRow | null {
     const canonical = networkOf(network.replace(/\/64$/u, ''));
+    let closeTarget: string | null = null;
+    const supportedTarget = Boolean(isNetwork(network));
+    if (supportedTarget) closeTarget = network;
+    else if (network.endsWith('/64') && isNetwork(canonical)) closeTarget = canonical;
     const found = this.#origin(network) ?? this.#origin(canonical);
     const enforcement = banned.filter((each) => each.network === network
       || (each.network.endsWith('/64')
@@ -567,10 +575,20 @@ export default class Requests {
       enforcement.push({ network: found.network, until: found.until, by: 'painel' });
     }
     const current = [...new Map(enforcement.map((each) => [`${each.by}:${each.network}`, each])).values()];
-    if (found) return { ...this.#row(found), network, enforcement: current };
+    if (found) {
+      const events = this.events(network);
+      return {
+        ...this.#row(found),
+        network,
+        enforcement: current,
+        closeTarget,
+        events: events.rows,
+        moreEvents: events.more,
+      };
+    }
     const retained = this.#archive.retained(canonical);
     if (current.length === 0 && retained.count === 0) return null;
-    const events = this.events(canonical);
+    const events = this.events(network);
     return {
       network,
       country: null,
@@ -592,6 +610,7 @@ export default class Requests {
       events: events.rows,
       moreEvents: events.more,
       enforcement: current,
+      closeTarget,
     };
   }
 
@@ -608,6 +627,7 @@ export default class Requests {
     moreEvents: this.#archive.events(rest.network).more,
     enforcement: rest.until !== null && rest.until > Date.now()
       ? [{ network: rest.network, until: rest.until, by: 'painel' }] : [],
+    closeTarget: isNetwork(rest.network) ? rest.network : null,
   });
 
   find(ask: RequestAsk): RequestsView {
@@ -617,7 +637,9 @@ export default class Requests {
   request(id: number): RequestRow | null { return this.#archive.request(id); }
 
   events(network: string, before: number | null = null): OriginEventsView {
-    return this.#archive.events(network, before);
+    const exact = RequestArchive.eventTarget(network);
+    const canonical = networkOf(network.replace(/\/64$/u, ''));
+    return this.#archive.events([...new Set([exact, canonical])], before);
   }
 
   listOrigins(mode: 'attacks' | 'closed', before: string | null, banned: readonly Closed[] = []): OriginListView {

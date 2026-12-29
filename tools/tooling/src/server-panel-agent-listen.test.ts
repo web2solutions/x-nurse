@@ -23,11 +23,11 @@ const forbidden = async (): Promise<never> => {
 };
 
 /** Every service is real and lazy; an unexpected external operation fails the test. */
-const world = () => {
+const world = (runner: ConstructorParameters<typeof Guard>[0] = forbidden) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'agent-listen-'));
   const file = new Database(path.join(directory, 'panel.db'), { strict: true });
   const history = new History(file);
-  const guard = new Guard(forbidden);
+  const guard = new Guard(runner);
   const requests = new Requests(file, {
     hosts: Object.values(siteNames),
     country: forbidden,
@@ -107,6 +107,50 @@ it('040/AC-019.2 keeps startup recovery out of current request metrics and resum
     expect(live.lines['site.rate']?.[0]?.[1]).toBeGreaterThan(0);
     expect(live.lines['site.ms']?.[0]?.[1]).toBe(10);
     expect(state.requests.origin('203.0.113.7')?.requests).toBe(2);
+  } finally { state.close(); }
+});
+
+it('040/AC-017.1 preserves the last rules and marks enforcement unavailable after a failed read', async () => {
+  let unavailable = false;
+  const state = world(async (command) => {
+    if (command[0] === '/usr/sbin/nft' && command.includes('list')) return { code: 0, text: '' };
+    if (command[0] === '/usr/bin/fail2ban-client' && command[1] === 'banned') {
+      return unavailable ? { code: 1, text: 'ERROR Failed to access socket path' }
+        : { code: 0, text: "[{'sshd': ['203.0.113.99']}]" };
+    }
+    return forbidden();
+  });
+  try {
+    await state.agent.listen(state.tail, 'requests');
+    await state.agent.protect();
+    const ask = { kind: 'origin', network: '203.0.113.99' } as const;
+    const before = await state.agent.tell(ask);
+    expect(before).toMatchObject({
+      ok: true,
+      value: {
+        enforcement: [{ network: ask.network, by: 'sshd' }],
+        enforcementStatus: { state: 'current' },
+      },
+    });
+    unavailable = true;
+    await state.agent.protect();
+    expect(await state.agent.tell(ask)).toMatchObject({
+      ok: true,
+      value: {
+        enforcement: [{ network: ask.network, by: 'sshd' }],
+        enforcementStatus: { state: 'unavailable' },
+      },
+    });
+    expect(await state.agent.tell({ kind: 'origin-list', mode: 'closed', before: null }))
+      .toMatchObject({ ok: false });
+    unavailable = false;
+    await state.agent.protect();
+    expect(await state.agent.tell(ask)).toMatchObject({
+      ok: true,
+      value: {
+        enforcementStatus: { state: 'current' },
+      },
+    });
   } finally { state.close(); }
 });
 

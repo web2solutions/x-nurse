@@ -114,11 +114,13 @@ export default function Overview() {
       </section>
       <Card title="Uso do servidor" wide tools={<RangePicker value={range} onChange={setRange} />}>
         {host && disk ? <div className="meters">
-          <Meter
+          {host.cpuPercent === null ? <div className="meter">
+            <strong>Processador</strong><p className="subtle">Aguardando duas leituras válidas.</p>
+          </div> : <Meter
             label="Processador"
-            percent={host.cpuPercent ?? 0}
+            percent={host.cpuPercent}
             words={percent(host.cpuPercent)}
-          />
+          />}
           <Meter
             label="Memória"
             percent={share(host.memory.usedBytes, host.memory.totalBytes)}

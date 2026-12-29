@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Cause, OriginKind } from '../../origins.ts';
 import type {
-  OriginRow, RequestAsk, RequestRow, RequestsView, OriginEventsView, OriginListView,
+  OriginInvestigation, RequestAsk, RequestRow, RequestsView, OriginEventsView, OriginListView,
 } from '../../requests.ts';
 import { siteNames } from '../../nginx-settings.ts';
 import { RangePicker, TimeChart, useRange } from '../chart.tsx';
@@ -78,6 +78,7 @@ function filterOf(hash: string): Filter {
 function OriginHistory({ network, revision }: { network: string; revision: number }) {
   const [before, setBefore] = useState<number | null>(null);
   const [older, setOlder] = useState<OriginEventsView['rows']>([]);
+  useEffect(() => { setBefore(null); setOlder([]); }, [network, revision]);
   const { value, busy, problem } = useAsk<OriginEventsView>({ kind: 'origin-events', network, before }, revision);
   const labels = {
     classified: 'Classificação', closed: 'Bloqueio', reopened: 'Reabertura', failed: 'Ação não concluída',
@@ -87,7 +88,7 @@ function OriginHistory({ network, revision }: { network: string; revision: numbe
     {problem ? <Empty>{problem}</Empty> : null}
     {busy && !value ? <Loading /> : null}
     {!busy && value?.rows.length === 0 && older.length === 0 ? <p className="subtle">Nenhum evento registrado neste histórico.</p> : null}
-    <ol className="timeline">{[...older, ...(value?.rows ?? [])].map((event) => <li key={event.id}><time>{exact(event.at)}</time><span><strong>{labels[event.action]}</strong> · {event.by}<br />{event.reasons.join('; ') || 'Sem motivo adicional registrado'}</span></li>)}</ol>
+    <ol className="timeline">{[...older, ...(value?.rows ?? [])].map((event) => <li key={event.id}><time>{exact(event.at)}</time><span><strong>{labels[event.action]}</strong> · {event.by}<br />{event.network !== network ? <><code>{event.network}</code><br /></> : null}{event.reasons.join('; ') || 'Sem motivo adicional registrado'}</span></li>)}</ol>
     {value?.more ? <button type="button" disabled={busy} onClick={() => { setOlder([...older, ...value.rows]); setBefore(value.next); }}>Eventos mais antigos</button> : null}
   </section>;
 }
@@ -102,21 +103,21 @@ function Origin({
   onFilter: () => void;
 }) {
   const [again, setAgain] = useState(0);
-  const { value, problem, busy } = useAsk<OriginRow>({ kind: 'origin', network }, again);
-  const [closing, setClosing] = useState(false);
+  const { value, problem, busy } = useAsk<OriginInvestigation>({ kind: 'origin', network }, again);
+  const [closing, setClosing] = useState<string | null>(null);
   const [hours, setHours] = useState<'1' | '24' | '168' | '720'>('24');
   const shut = (value?.enforcement.length ?? 0) > 0;
   if (closing) {
     return (
       <Confirm
-        title={`Fechar ${network}?`}
+        title={`Fechar ${closing}?`}
         action="origin-close"
-        settings={{ network, hours: globalThis.Number(hours) }}
+        settings={{ network: closing, hours: globalThis.Number(hours) }}
         button="Fechar endereço"
-        done={`${network} está fechado no firewall.`}
+        done={`${closing} está fechado no firewall.`}
         does="Ele deixa de conectar em todos os seus endereços. Se for uma rede com muita gente, todos ali perdem o acesso."
         onClose={(reply) => {
-          setClosing(false);
+          setClosing(null);
           if (reply) {
             setAgain(again + 1);
           }
@@ -160,6 +161,12 @@ function Origin({
             <Number label="Primeira visita" value={value.firstAt ? moment(value.firstAt) : 'Sem visita HTTP'} />
             <Number label="Última visita" value={value.lastAt ? moment(value.lastAt) : 'Sem visita HTTP'} />
           </Numbers>
+          {value.enforcementStatus?.state === 'unavailable' ? <p className="hint" role="status">
+            As regras estão sem atualização. {value.enforcementStatus.at === null
+            ? 'Ainda não há leitura válida do firewall.'
+            : `Última leitura válida: ${exact(value.enforcementStatus.at)}.`}
+            {' '}A lista anterior foi preservada.
+          </p> : null}
           {value.enforcement.length > 0 ? <section aria-label="Regras de bloqueio atuais">
             <h3>Regras de bloqueio atuais</h3>
             <ul>{value.enforcement.map((rule) => <li key={`${rule.by}:${rule.network}`}>
@@ -199,7 +206,9 @@ function Origin({
               </button>
             ) : null}
             {shut || value.owner ? null : (
-              <button type="button" onClick={() => setClosing(true)}>
+              <button type="button" disabled={value.closeTarget === null}
+                title={value.closeTarget === null ? 'O bloqueio manual deste endereço não está disponível.' : undefined}
+                onClick={() => setClosing(value.closeTarget)}>
                 Fechar no firewall
               </button>
             )}
@@ -707,6 +716,7 @@ export default function Access() {
       ) : null}
       {origin ? (
         <Origin
+          key={origin}
           network={origin}
           onClose={() => setOrigin(null)}
           onFilter={() => {

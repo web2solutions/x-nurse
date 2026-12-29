@@ -327,7 +327,7 @@ try {
   await apply.click();
   await dialog.getByLabel('Código novo do celular').fill(await code());
   await dialog.locator('button[type="submit"]').click();
-  await expect(dialog.getByRole('alert')).toContainText('O nginx recusou os valores', patient);
+  await expect(dialog.getByRole('alert')).toContainText('Os modelos de configuração do nginx não são válidos', patient);
   await press('Cancelar', dialog);
   expect(files()).toBe(inUse);
   server('bash', '-c', 'cd /usr/local/lib/xnurse/nginx && mv xnurse-limits.conf.kept xnurse-limits.conf');
