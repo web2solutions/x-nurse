@@ -53,6 +53,18 @@ describe('release package (035/FR-005, NFR-004)', () => {
     expect(found.join()).not.toContain(address);
   });
 
+  it('reads the numbers of a drawing as a drawing, and still refuses an address in it', () => {
+    const address = ['93', '184', '216', '34'].join('.');
+    write('infra/server/panel/flags/a.svg', '<svg><path d="M1 2c 5.4.2.2 7.1.6.2"/></svg>');
+    expect(scan()).toEqual([]);
+    write('infra/server/panel/flags/b.svg', `<svg><text>${address}</text></svg>`);
+    write('infra/server/panel/flags/c.svg', `<svg><a href="http://${address}/x"/></svg>`);
+    expect(scan().sort()).toEqual([
+      'infra/server/panel/flags/b.svg: server-address',
+      'infra/server/panel/flags/c.svg: server-address',
+    ]);
+  });
+
   it('refuses a package without its built pages', () => {
     rmSync(path.join(root, 'apps/web'), { recursive: true });
     expect(scan()).toEqual(['apps/web/dist/: not built']);

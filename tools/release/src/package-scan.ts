@@ -48,18 +48,19 @@ export default class PackageScan {
     const found = secretFindings(text);
     if (/^\.env(?:\.(?!example$).*)?$/u.test(path.basename(file))) found.push('settings-file');
     const bundled = PackageScan.bundles.some((bundle) => file.startsWith(bundle));
-    if (PackageScan.holdsServerAddress(text, bundled)) found.push('server-address');
+    const drawn = bundled || file.endsWith('.svg');
+    if (PackageScan.holdsServerAddress(text, drawn)) found.push('server-address');
     return found;
   }
 
   /**
    * An IPv4 address of the internet: not a version, and not a private or documentation range. In a
-   * bundle it must be a whole text or the host of a URL, because the numbers of a drawing are
-   * written in the same way.
+   * bundle or a drawing it must be a whole text or the host of a URL, because the numbers of a
+   * drawing are written in the same way.
    */
-  private static holdsServerAddress(text: string, bundled: boolean): boolean {
-    const quads = text.matchAll(bundled
-      ? /(?<=["'`@]|:\/\/)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?=["'`:/])/gu
+  private static holdsServerAddress(text: string, drawn: boolean): boolean {
+    const quads = text.matchAll(drawn
+      ? /(?<=["'`@>]|:\/\/)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?=["'`:/<])/gu
       : /(?<=^|[^\w./-]|:\/\/)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\w.-])/gmu);
     return [...quads].some(([address, ...parts]) => {
       const plain = parts.every((part) => String(Number(part)) === part && Number(part) <= 255);
