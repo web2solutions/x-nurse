@@ -152,3 +152,41 @@ the old 670-atom inventory omitted the native SourceState JSX test under `infra`
 The correction belongs in current/historical discovery, with complete receipt
 integrity and the line threshold preserved. Cancelled main-browser jobs are not
 passed, and this receipt alone does not authorize integration.
+
+## T-029 — complete-window aggregation and fresh panel proof
+
+Consolidated PR #351 at `df940ece` failed its required panel stage in Actions
+[52482742593](https://github.com/web2solutions/x-nurse/actions/runs/52482742593/job/162361158633):
+the original complete first-page action measured 1062.233467 ms, above its unchanged
+1000 ms limit. Numeric browser diagnostics did not establish that SQL alone caused
+the complete interval. Fail-fast cancelled the remaining gates; no combined
+provider verification is claimed.
+
+Read-only queries against the retained local laboratory found the existing temporal
+index took 244–335 ms for the complete-volume aggregation, versus 166 ms through
+the integer primary key, with identical results. These are warm diagnostic
+measurements, not an OS-cold benchmark. The correction selects the primary-key
+range only when two bounded index seeks prove that an unrestricted requested
+interval covers every retained non-null time. Narrow/equality-filtered aggregates,
+row reads and cursors retain their original planner. The existing predicates and
+snapshot versions remain unchanged; there is no new index, cache or migration.
+
+The regression failed before the runtime change because the actual aggregate
+used `request_window`. After correction, the five affected test files passed
+37 tests with 5397 assertions. Additional exclusive-end/lower-bound checks and
+formatting were followed by a focused 4/4 run with 92 assertions. The regression
+also proves 100001 matching rows, coverage/histogram parity, pinned late-arrival
+exclusion and explicit refresh. Independent source review found no semantic
+must-fix.
+
+A new disposable laboratory then ran the complete original `panel-drill.sh`
+successfully. The [source-bound local receipt](local-panel-wide-aggregate.json)
+records a 250.1 ms complete first-page action for 1000001 retained requests,
+250 equal-time rows paged exactly once, five first screens below 100 ms and
+2.071% complete agent-cgroup CPU over 60 seconds. All ten screens, service and
+firewall actions, opaque Data permissions, downloads, real backup, outage/recovery
+mail and the ten-minute quiet-page proof passed. The source-state, request-path,
+delegation-path and panel-limits standalone stages were not rerun in this local
+pass. The mandatory complete provider workflow still must verify the final
+combined SHA; this local panel result does not replace it or prove production
+product endpoints/external mutations.

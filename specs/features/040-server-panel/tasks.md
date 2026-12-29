@@ -44,3 +44,4 @@ real proof is recorded. Linear is the source of task ownership and coordination.
 | T-024 | Security, accessibility and resource budget | NFR-001–004, AC-001.1–3 | XNU-539 | Ten screens; five pages; redacted traces and measured budget | [ ] |
 | T-025 | Integrated journeys against actual services | FR-001–022 | XNU-539 | Mandatory panel e2e and real-provider evidence where applicable | [ ] |
 | T-026 | Independent review, verified dev PR and records | FR-001–022 | XNU-539 | Latest-SHA review; one-provider three green gates; Linear/memory | [ ] |
+| T-029 | Diagnose and reduce retained investigation first-page work without changing its budget | FR-001, FR-009, AC-009.2–3, NFR-001 | XNU-539, XNU-522 | Read-only real query/RPC/browser phases; regression before correction; unchanged <1000 ms action interval and <3% complete cgroup; fresh full panel gate | [ ] |

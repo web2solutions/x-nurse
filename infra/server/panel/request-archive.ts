@@ -132,6 +132,20 @@ export default class RequestArchive {
     return row ? RequestArchive.#row(row) : null;
   }
 
+  /** A temporal index cannot narrow this aggregate when its window covers every retained time. */
+  #coversRetained(ask: RequestAsk, to: number): boolean {
+    if (ask.host !== null || ask.network !== null || ask.origin !== null
+      || ask.path != null || ask.country != null) return false;
+    const oldest = this.#file.query<{ at: number }, []>(
+      'SELECT at FROM request WHERE at IS NOT NULL ORDER BY at ASC LIMIT 1',
+    ).get();
+    if (!oldest || ask.from > oldest.at) return false;
+    const newest = this.#file.query<{ at: number }, []>(
+      'SELECT at FROM request WHERE at IS NOT NULL ORDER BY at DESC LIMIT 1',
+    ).get();
+    return newest !== null && to > newest.at;
+  }
+
   find(ask: RequestAsk, legacyAsk?: RequestAsk): RequestsView {
     const to = ask.to ?? Number.MAX_SAFE_INTEGER;
     if (!Number.isSafeInteger(ask.from) || !Number.isSafeInteger(to)
@@ -162,14 +176,17 @@ export default class RequestArchive {
         ask.text.trim(),
       );
     }
-    const source = `FROM (SELECT request.*,
+    const projection = `FROM (SELECT request.*,
       CASE WHEN countryVersion <= ? THEN country ELSE NULL END AS snapshotCountry,
-      CASE WHEN kindVersion <= ? THEN kind ELSE NULL END AS snapshotKind FROM request) r WHERE`;
+      CASE WHEN kindVersion <= ? THEN kind ELSE NULL END AS snapshotKind FROM request`;
+    const source = `${projection}) r WHERE`;
+    // Keep the temporal/equality planner for row/cursor reads and selective windows.
+    const aggregateSource = `${projection}${this.#coversRetained(ask, to) ? ' NOT INDEXED' : ''}) r WHERE`;
     const groups = this.#file.query<{
       cause: Cause; count: number; from: number | null; to: number | null;
     }, Bindings>(
       `SELECT r.cause, count(*) AS count, min(r.at) AS "from", max(r.at) AS "to"
-       ${source} ${rules.join(' AND ')} GROUP BY r.cause ORDER BY count(*) DESC`,
+       ${aggregateSource} ${rules.join(' AND ')} GROUP BY r.cause ORDER BY count(*) DESC`,
     ).all(...values);
     const causes = groups.map(({ cause, count }) => ({ cause, count }));
     const selected = groups.filter(({ cause }) => {

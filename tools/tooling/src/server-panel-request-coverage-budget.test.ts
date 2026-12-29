@@ -3,6 +3,8 @@ import { expect, it, spyOn } from 'bun:test';
 import { closedHours } from '../../../infra/server/panel/guard.ts';
 import Requests, { type RequestAsk, type RequestsView } from '../../../infra/server/panel/requests.ts';
 
+type Bindings = (string | number)[];
+
 const at = 1_800_000_000_000;
 const query: RequestAsk = {
   host: null, cause: null, origin: null, network: null, text: '', from: at, to: at + 100, before: null,
@@ -137,5 +139,66 @@ it('040/AC-009.2 keeps a snapshot coverage fixed across late arrivals and repeat
     expect(next.more).toBe(true);
     expect(requests.find(query).total).toBe(261);
     expect(() => requests.find({ ...query, country: 'BR', snapshot: first.snapshot })).toThrow();
+  } finally { file.close(); }
+});
+
+it('040/T-029 uses the existing primary key only for a complete unrestricted retained extent', () => {
+  const { file, requests } = world();
+  try {
+    file.exec('DELETE FROM request');
+    file.query(`WITH RECURSIVE n(value) AS
+      (VALUES(1) UNION ALL SELECT value+1 FROM n WHERE value<100001)
+      INSERT INTO request(at,network,address,host,method,path,status,bytes,ms,agent,source,odd,code,cause)
+      SELECT ?, '203.0.113.8', '203.0.113.8', 'example.test', 'GET',
+        '/volume-proof/' || value, 200, 1, 1, 'lab', '', 0, '', 'fine' FROM n`).run(at);
+    const max = file.query<{ id: number }, []>('SELECT max(id) AS id FROM request').get()?.id;
+    if (max === undefined) throw new Error('Expected the actual retained fixture.');
+    const capture = spyOn(file, 'query');
+    const view = requests.find({ ...query, text: '/volume-proof/' });
+    const aggregate = capture.mock.calls.map(([sql]) => sql).find((sql) => sql.includes('GROUP BY r.cause'));
+    capture.mockRestore();
+    if (!aggregate) throw new Error('Expected the actual aggregate statement.');
+    const bindings = [
+      max, max, at, at + 100, max,
+      '%/volume-proof/%', '%/volume-proof/%', '%/volume-proof/%', '/volume-proof/',
+    ];
+    const plan = file.query<{ detail: string }, Bindings>(`EXPLAIN QUERY PLAN ${aggregate}`)
+      .all(...bindings).map((row) => row.detail).join('\n');
+    expect(view.total).toBe(100001);
+    expect(view.rows).toHaveLength(100);
+    expect(view.more).toBe(true);
+    expect(view.coverage).toEqual({ retained: 100001, from: at, to: at });
+    expect(view.causes).toEqual([{ cause: 'fine', count: 100001 }]);
+    expect(plan).toContain('INTEGER PRIMARY KEY');
+    expect(plan).not.toContain('USING INDEX request_window');
+    const pinned = view.snapshot;
+    file.query(`INSERT INTO request(at,network,address,host,method,path,status,bytes,ms,agent,source,odd,code,cause)
+      VALUES (?, '203.0.113.8', '203.0.113.8', 'example.test', 'GET',
+        '/volume-proof/late', 200, 1, 1, 'lab', '', 0, '', 'fine')`).run(at);
+    expect(requests.find({ ...query, text: '/volume-proof/', snapshot: pinned }).total).toBe(100001);
+    expect(requests.find({ ...query, text: '/volume-proof/' }).total).toBe(100002);
+  } finally { file.close(); }
+});
+
+it('040/T-029 preserves the ordinary aggregate planner for narrow intervals and equality filters', () => {
+  const { file, requests } = world();
+  const filters: Partial<RequestAsk>[] = [
+    { from: at + 20, to: at + 80 },
+    { to: at + 100 }, { from: at },
+    { host: 'example.test' }, { network: '203.0.113.8' },
+    { origin: 'person' }, { country: 'BR' }, { path: '/shared' },
+  ];
+  try {
+    filters.forEach((filter) => {
+      const capture = spyOn(file, 'query');
+      try {
+        requests.find({
+          ...query, from: at - 100, to: at + 200, ...filter,
+        });
+        const aggregate = capture.mock.calls.map(([sql]) => sql).find((sql) => sql.includes('GROUP BY r.cause'));
+        expect(aggregate).toBeDefined();
+        expect(aggregate).not.toContain('NOT INDEXED');
+      } finally { capture.mockRestore(); }
+    });
   } finally { file.close(); }
 });

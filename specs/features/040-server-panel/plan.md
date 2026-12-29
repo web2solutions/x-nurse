@@ -124,3 +124,30 @@ new address or key. The agent still does not reach the internet (decision 0069).
 
 `setup.sh` puts it on the server, without a release. The former panel comes back with the former `setup.sh`. The keys of
 Linear and GitHub are optional: without them the problems stay on the panel, and the CI is only watched.
+# T-029 — retained investigation first-page performance (XNU-539, XNU-522)
+
+Keep the original complete user-action interval below 1,000 ms and the full
+five-page agent cgroup below 3%. Actions 52482742593 on df940ece failed the
+first-page limit at 1,062.233 ms; its browser numeric diagnostics show a 539.964 ms
+request round trip and a 562.2 ms post-hash frame. These different boundaries do
+not by themselves assign the remaining delay to SQL, rendering, nginx or polling.
+
+Profile the actual retained SQLite query and browser/RPC phases in an explicitly
+isolated local panel laboratory. Open retained data read-only for query-plan
+diagnosis, emit only counts/times/plans, and qualify warm versus fresh evidence.
+Do not replace the existing acceptance timer, add retries, reduce fixture volume
+or relax any threshold. Use the measured cause to choose the smallest reduction
+of real work; prove equivalence and a failing regression before runtime changes.
+Preserve every filter, [from,to) boundary, ingestion/enrichment snapshot, cursor,
+late-arrival exclusion, total, histogram and stale-response guard. Snapshot-token
+adoption must not silently refresh page one or change its ingestion boundary.
+Independent review and the complete fresh panel/provider gates remain required.
+
+The retained read-only diagnosis found the existing temporal index costs
+244–335 ms for the complete-volume aggregation, versus 166 ms through the
+existing integer primary key with identical results. Prove an adaptive aggregate
+plan: only without equality filters and when the requested interval covers the
+entire non-null retained time extent, use the existing primary-key range for the
+aggregate. Obtain extent with two bounded seeks on the existing time index. Keep
+the normal planner for narrow/equality-filtered queries and for the ordered row
+and cursor reads. No new index, cache, migration or substring-search shortcut.
