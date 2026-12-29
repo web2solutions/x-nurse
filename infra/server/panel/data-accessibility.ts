@@ -62,12 +62,30 @@ export default class DataAccessibility {
     return false;
   }
 
+  static #page(button: HTMLButtonElement): string | null {
+    const footer = button.parentElement;
+    if (!footer || !/Page\s+\d+\s+of\s+\d+.*Rows\s+\d+[–-]\d+\s+of\s+\d+/u
+      .test(footer.textContent ?? '')) return null;
+    const controls = [...footer.querySelectorAll<HTMLButtonElement>('button')];
+    if (controls.length !== 2) return null;
+    const [previous, next] = controls;
+    if (!previous?.querySelector('[class~="i-lucide:chevron-left"]')
+      || !next?.querySelector('[class~="i-lucide:chevron-right"]')) return null;
+    if (button === previous) return 'Previous page';
+    return button === next ? 'Next page' : null;
+  }
+
   #apply(): void {
     const adapter = this.constructor as typeof DataAccessibility;
     document.querySelectorAll<HTMLButtonElement>('button[role="combobox"]').forEach((button) => {
       if (!adapter.#named(button) && adapter.#column(button)) {
         button.setAttribute('aria-label', 'Filter column');
       }
+    });
+    document.querySelectorAll<HTMLButtonElement>('button[type="button"]').forEach((button) => {
+      if (adapter.#named(button) || button.textContent?.trim()) return;
+      const label = adapter.#page(button);
+      if (label) button.setAttribute('aria-label', label);
     });
     const current = new Set(document.querySelectorAll<HTMLElement>('.min-h-0.flex-1.overflow-auto'));
     this.#panes.forEach((pane) => {

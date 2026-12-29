@@ -31,12 +31,29 @@ export default class DataAccessibilityProof {
             aria-label="Existing results" tabindex="3" style="height:60px;width:180px;overflow:auto">
             <div style="height:200px">Rows</div></div>
           <div id="proof-resize" class="min-h-0 flex-1 overflow-auto"
-            style="height:400px;width:180px;overflow:auto"><div style="height:200px">Rows</div></div>`;
+            style="height:400px;width:180px;overflow:auto"><div style="height:200px">Rows</div></div>
+          <div><button id="proof-previous" type="button" disabled>
+            <span class="i-lucide:chevron-left" aria-hidden="true"></span></button>
+            <span>Page 1 of 2 - Rows 1-50 of 59</span><button id="proof-next" type="button">
+            <span class="i-lucide:chevron-right" aria-hidden="true"></span></button></div>
+          <div><button id="proof-custom-previous" type="button" aria-label="Earlier results">
+            <span class="i-lucide:chevron-left" aria-hidden="true"></span></button>
+            <span>Page 1 of 2 - Rows 1-50 of 59</span>
+            <button type="button" aria-label="Later results">
+            <span class="i-lucide:chevron-right" aria-hidden="true"></span></button></div>
+          <div><button id="proof-unrelated" type="button">
+            <span class="i-lucide:chevron-right" aria-hidden="true"></span></button></div>`;
         body.append(fixture);
       });
       await expect(host.locator('#proof-column')).toHaveAttribute('aria-label', 'Filter column');
       await expect(host.locator('#proof-schema')).not.toHaveAttribute('aria-label');
       await expect(host.locator('#proof-named')).toHaveAttribute('aria-label', 'Existing column');
+      await expect(host.locator('#proof-previous')).toHaveAttribute('aria-label', 'Previous page');
+      await expect(host.locator('#proof-previous')).toBeDisabled();
+      await expect(host.locator('#proof-next')).toHaveAttribute('aria-label', 'Next page');
+      await expect(host.locator('#proof-next')).toBeEnabled();
+      await expect(host.locator('#proof-custom-previous')).toHaveAttribute('aria-label', 'Earlier results');
+      await expect(host.locator('#proof-unrelated')).not.toHaveAttribute('aria-label');
       await expect(host.locator('#proof-preserved')).toHaveAttribute('role', 'log');
       await expect(host.locator('#proof-preserved')).toHaveAttribute('aria-label', 'Existing results');
       await expect(host.locator('#proof-preserved')).toHaveAttribute('tabindex', '3');

@@ -54,6 +54,8 @@ it('040/NFR-002 T-021 adapts actual DataTool HTML without widening its session o
   const adapter = scripts[1]!;
   expect(adapter).toContain('Filter column');
   expect(adapter).toContain('Data grid');
+  expect(adapter).toContain('Previous page');
+  expect(adapter).toContain('Next page');
   expect(adapter).toContain('MutationObserver');
   expect(adapter).toContain('ResizeObserver');
   const parser = new Bun.Transpiler({ loader: 'js' });
