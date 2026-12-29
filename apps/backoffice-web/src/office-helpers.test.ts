@@ -51,7 +51,7 @@ describe('024/FR-006 office helper branches', () => {
     expect(catalogFailure(new ApiFailure(400, 'category_missing', []), en)).toContain('category');
     expect(catalogFailure(invalid, pt)).toContain('campos');
     expect(catalogFailure(missing, en)).toContain('found');
-    expect(catalogFailure(null, pt)).toContain('concluir');
+    expect(catalogFailure(null, pt)).toContain('não respondeu');
     expect(categoryFailure(denied, en)).toContain('reads');
     expect(categoryFailure(ended, pt)).toContain('sessão');
     expect(categoryFailure(invalid, en)).toContain('identifier');
@@ -162,7 +162,7 @@ describe('024/FR-006 office helper branches', () => {
       error: null,
       triggeredByEmail: null,
     });
-    expect(duration(run(null))).toBe('—');
+    expect(duration(run(null))).toBe('Em andamento');
     expect(duration(run('2026-12-20T10:00:02.000Z'))).toContain('s');
     expect(duration(run('2026-12-20T10:03:00.000Z'))).toContain('min');
   });

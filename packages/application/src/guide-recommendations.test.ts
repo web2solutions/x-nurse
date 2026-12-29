@@ -40,7 +40,7 @@ class MemoryRecommendations implements RecommendationStore {
   save(_owner: RecommendationOwner, id: string, value: typeof draft): Promise<void> {
     const citation = this.citationsForOwner.find((row) => row.id === value.citationId) ?? null;
     this.rows.push({
-      id, ...value, citation,
+      id, ...value, citation, published: false,
     });
     return Promise.resolve();
   }

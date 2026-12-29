@@ -112,6 +112,28 @@ export const productInputSchema = z.object({
     foodTiming: languages.optional(),
     consensus: languages.optional(),
   }),
+  // Absent on a save that did not show the field: the stored cycle and reconstitution stay.
+  doseFrequency: optional(80).optional(),
+  cycleMinWeeks: z.number().int().min(0).max(520)
+    .nullable()
+    .optional(),
+  cycleMaxWeeks: z.number().int().min(0).max(520)
+    .nullable()
+    .optional(),
+  reconstitution: z.array(z.object({
+    vial: z.union([z.string(), z.number()]).nullable().optional(),
+    ml: z.union([z.string(), z.number()]).nullable().optional(),
+    concentration: z.union([z.string(), z.number()]).nullable().optional(),
+  })).max(20).nullable().optional(),
+  syringe: z.object({
+    vial: z.union([z.string(), z.number()]).nullable().optional(),
+    ml: z.union([z.string(), z.number()]).nullable().optional(),
+    concentration: z.union([z.string(), z.number()]).nullable().optional(),
+    units: z.union([z.string(), z.number()]).nullable().optional(),
+    targetMcg: z.union([z.string(), z.number()]).nullable().optional(),
+    targetUnit: z.union([z.string(), z.number()]).nullable().optional(),
+    dosesPerVial: z.union([z.string(), z.number()]).nullable().optional(),
+  }).nullable().optional(),
 });
 
 /** Short published guide fields a public list searches, sorts and shows on cards (C1–C5). */

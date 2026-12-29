@@ -1,7 +1,7 @@
 import { PostgresBackofficeReadStore, PostgresRevealStore } from '@x-nurse/adapters';
 import {
-  AccountSearch, AccountSupport, AuditQuery, DashboardSummary, GroupMembers, HealthReveals,
-  OperatorAdmin,
+  AccountSearch, AccountSupport, AuditQuery, DashboardSummary, DomainBi, GroupMembers,
+  HealthReveals, OperatorAdmin,
 } from '@x-nurse/application';
 import {
   adminAuthPaths, auditPaths, backofficePaths, operatorPaths,
@@ -64,6 +64,7 @@ export default class OperatorModule implements Module {
       operators,
       new AccountSupport(ports, (row) => readsStore.audit(row)),
       new GroupMembers(readsStore, (row) => readsStore.audit(row), clock),
+      new DomainBi(readsStore, (row) => readsStore.audit(row), clock),
     );
     this.#reveal = new RevealController(new HealthReveals({
       store: new PostgresRevealStore(database),
@@ -80,6 +81,7 @@ export default class OperatorModule implements Module {
       .add('POST', adminAuthPaths.enroll, (request) => this.#admin.enroll(request))
       .add('POST', adminAuthPaths.removeFactor, (request) => this.#admin.removeFactor(request))
       .add('POST', adminAuthPaths.signOut, (request) => this.#admin.signOut(request))
+      .add('POST', adminAuthPaths.renew, (request) => this.#admin.renew(request))
       .add('GET', adminAuthPaths.me, (request) => this.#admin.me(request))
       .add('POST', operatorPaths.acceptInvite, (request) => (
         this.#operatorAdmin.acceptInvite(request)
@@ -112,6 +114,10 @@ export default class OperatorModule implements Module {
       .add('GET', backofficePaths.adminReveal, (request) => this.#reveal.read(request))
       .add('PUT', backofficePaths.adminRevealMinutes, (request) => this.#reveal.setMinutes(request))
       .add('GET', backofficePaths.adminDashboard, (request) => this.#reads.dashboard(request))
+      .add('GET', backofficePaths.adminBiNutrition, (request) => this.#reads.nutritionBi(request))
+      .add('GET', backofficePaths.adminBiPharmacology, (request) => this.#reads.pharmacologyBi(request))
+      .add('GET', backofficePaths.adminBiSports, (request) => this.#reads.sportsBi(request))
+      .add('GET', backofficePaths.adminBiHarm, (request) => this.#reads.harmBi(request))
       .routes();
   }
 }

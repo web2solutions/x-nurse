@@ -356,6 +356,7 @@ export default class CatalogEditor {
 
   /** The content a publication snapshot holds: everything the editor writes. */
   static #snapshot(product: ProductRecord): ProductDraft {
+    const guide = CatalogEditor.#guideTables(product.guide);
     return {
       slug: product.slug,
       name: product.name,
@@ -363,6 +364,26 @@ export default class CatalogEditor {
       categoryId: product.categoryId,
       facts: product.facts,
       texts: product.texts,
+      doseFrequency: product.profile.doseFrequency,
+      cycleMinWeeks: product.profile.cycleMinWeeks,
+      cycleMaxWeeks: product.profile.cycleMaxWeeks,
+      ...(guide.reconstitution === undefined ? {} : { reconstitution: guide.reconstitution }),
+      ...(guide.syringe === undefined ? {} : { syringe: guide.syringe }),
+    };
+  }
+
+  static #guideTables(guide: unknown): {
+    reconstitution?: ProductDraft['reconstitution'];
+    syringe?: ProductDraft['syringe'];
+  } {
+    if (typeof guide !== 'object' || guide === null) return {};
+    const reconstitution = Reflect.get(guide, 'reconstitution');
+    const syringe = Reflect.get(guide, 'syringe');
+    return {
+      ...(Array.isArray(reconstitution) ? { reconstitution } : {}),
+      ...(typeof syringe === 'object' && syringe !== null && !Array.isArray(syringe)
+        ? { syringe }
+        : {}),
     };
   }
 

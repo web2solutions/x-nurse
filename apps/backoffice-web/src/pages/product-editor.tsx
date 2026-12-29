@@ -2,14 +2,14 @@ import {
   type FormEvent, useEffect, useRef, useState,
 } from 'react';
 import {
-  Link, useBlocker, useNavigate, useParams,
+  Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams,
 } from 'react-router';
 import {
   Archive, ArrowLeft, RotateCcw, Save, Send,
 } from 'lucide-react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, ConfirmDialog, Dialog, Field, Input,
-  PageHeader, Select, Textarea, TypeToConfirmDialog,
+  PageHeader, Select, Tabs, Textarea, TypeToConfirmDialog,
 } from '@x-nurse/ui';
 import {
   ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductPublication,
@@ -18,31 +18,45 @@ import {
 import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
+import { useOfficeTrailLabel } from '../office-trail';
 import { useOfficeSession } from '../session';
 import {
-  canWriteCatalog, catalogFailure, productStatusLabel, typeName,
+  canWriteCatalog, catalogFailure, productStatusLabel, provenanceFieldLabel, typeName,
 } from './catalog';
+import { missingFact } from './desk-labels';
+import {
+  categoriesForDomain, cycleLabel, domainOfType, domainPath, monograph, present, sequenceOf,
+} from './catalog-domains';
+import {
+  PeptidePrepFields, prepRowsOf, reconstitutionPayload, syringeOf, syringePayload,
+  type PrepRow, type SyringeFields,
+} from './catalog-form';
+import { CatalogUse } from './catalog-use';
+import {
+  firstOpenFact, ProductFactList, ProductFactPanel, storedFact,
+} from './fact-panel';
 import { RecommendationForm } from './recommendation-form';
+import { LoadBar, PanelSkeleton } from '../load-state';
 
 type Translate = (pt: string, en: string) => string;
+type NativeInvalidControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+type SheetReadSource = 'categories' | 'product' | 'citations' | 'provenance' | 'history';
+type SheetReadFailure = { source: SheetReadSource; failure: unknown };
+const sheetReadLabels: Record<SheetReadSource, readonly [string, string]> = {
+  categories: ['Categorias', 'Categories'],
+  product: ['Ficha', 'Sheet'],
+  citations: ['Citações', 'Citations'],
+  provenance: ['Proveniência', 'Provenance'],
+  history: ['Histórico', 'History'],
+};
 
-function sourceClassLabel(sourceClass: string, t: Translate): string {
-  if (sourceClass === 'import' || sourceClass === 'x-synth') {
-    return t('snapshot importado', 'imported snapshot');
-  }
-  if (sourceClass === 'pubchem') {
-    return 'PubChem';
-  }
-  if (sourceClass === 'publication') {
-    return t('publicação científica', 'scientific publication');
-  }
-  if (sourceClass === 'catalog') {
-    return t('página de catálogo', 'catalog page');
-  }
-  if (sourceClass === 'community') {
-    return t('relato da comunidade', 'community report');
-  }
-  return t('fonte', 'source');
+function provenanceIssueText(outcome: string, field: string, t: Translate): string {
+  if (outcome === 'gap') return missingFact(field, t);
+  if (field === 'primaryRoute') return t('Duas vias gravadas', 'Two stored routes');
+  return t(
+    `Dois valores gravados em ${provenanceFieldLabel(field, t)}`,
+    `Two stored values for ${provenanceFieldLabel(field, t)}`,
+  );
 }
 
 type TextKind = keyof ProductInput['texts'];
@@ -111,13 +125,20 @@ const badgeVariant: Record<Product['lifecycle'], 'success' | 'warning' | 'second
 
 type FactFieldName = Exclude<keyof Product['facts'], 'needsRefrigeration'>;
 
-function factFields(t: Translate): readonly (readonly [FactFieldName, string])[] {
+function factFields(
+  t: Translate,
+  type: ProductType | null,
+): readonly (readonly [FactFieldName, string])[] {
+  const peptide = type === 'peptide';
+  const cycle = type === 'steroid' || type === 'SARM';
   return [
     ['regulatoryStatus', t('Situação regulatória', 'Regulatory status')],
-    ['halfLife', t('Meia-vida', 'Half-life')],
-    ['vialSize', t('Apresentação', 'Presentation')],
-    ['commonDose', t('Dose usual', 'Usual dose')],
-    ['primaryRoute', t('Via principal', 'Primary route')],
+    ['halfLife', cycle
+      ? t('Meia-vida do simulador', 'Simulator half-life')
+      : t('Meia-vida', 'Half-life')],
+    ['vialSize', peptide ? t('Frasco', 'Vial') : t('Apresentação', 'Presentation')],
+    ['commonDose', peptide ? t('Dose de exemplo', 'Example dose') : t('Dose usual', 'Usual dose')],
+    ['primaryRoute', t('Via', 'Route')],
     ['storageTemperature', t('Armazenamento', 'Storage')],
   ] as const;
 }
@@ -160,12 +181,27 @@ function missingNames(field: string, t: Translate): string {
   return t(`${pt} ${label}`, `${en} ${label}`);
 }
 
-function read(form: HTMLFormElement, guide: GuideValues): ProductInput {
+function keptText(
+  data: FormData,
+  name: string,
+  fallback: string | null,
+): string | null {
+  if (!data.has(name)) return fallback;
+  const value = String(data.get(name) ?? '').trim();
+  return value || null;
+}
+
+function keptDays(data: FormData, name: string, fallback: number | null): number | null {
+  if (!data.has(name)) return fallback;
+  const value = String(data.get(name) ?? '').trim();
+  return value === '' ? null : Number(value);
+}
+
+function read(form: HTMLFormElement, guide: GuideValues, saved: Product | null): ProductInput {
   const data = new FormData(form);
   const text = (name: string) => String(data.get(name) ?? '').trim();
-  const nullable = (name: string) => text(name) || null;
-  const grade = (name: string) => (nullable(name) as 'A' | 'B' | 'C' | 'D' | null);
-  const days = (name: string) => (text(name) === '' ? null : Number(text(name)));
+  const grade = (name: string) => (keptText(data, name, saved?.facts.evidenceGrade ?? null) as 'A' | 'B' | 'C' | 'D' | null);
+  const facts = saved?.facts;
   const texts = Object.fromEntries(
     (['summary', 'description', ...guideSections.map(([kind]) => kind)] as TextKind[])
       .map((kind) => [kind, kind === 'summary' || kind === 'description'
@@ -178,17 +214,21 @@ function read(form: HTMLFormElement, guide: GuideValues): ProductInput {
     type: text('type') as ProductType,
     categoryId: text('categoryId'),
     facts: {
-      evidenceGrade: grade('evidenceGrade'),
-      safetyGrade: grade('safetyGrade'),
-      regulatoryStatus: nullable('regulatoryStatus'),
-      halfLife: nullable('halfLife'),
-      vialSize: nullable('vialSize'),
-      commonDose: nullable('commonDose'),
-      primaryRoute: nullable('primaryRoute'),
-      storageTemperature: nullable('storageTemperature'),
-      needsRefrigeration: data.get('needsRefrigeration') === 'on',
-      sealedShelfDays: days('sealedShelfDays'),
-      reconstitutedShelfDays: days('reconstitutedShelfDays'),
+      evidenceGrade: data.has('evidenceGrade') ? grade('evidenceGrade') : (facts?.evidenceGrade ?? null),
+      safetyGrade: data.has('safetyGrade')
+        ? (keptText(data, 'safetyGrade', facts?.safetyGrade ?? null) as 'A' | 'B' | 'C' | 'D' | null)
+        : (facts?.safetyGrade ?? null),
+      regulatoryStatus: keptText(data, 'regulatoryStatus', facts?.regulatoryStatus ?? null),
+      halfLife: keptText(data, 'halfLife', facts?.halfLife ?? null),
+      vialSize: keptText(data, 'vialSize', facts?.vialSize ?? null),
+      commonDose: keptText(data, 'commonDose', facts?.commonDose ?? null),
+      primaryRoute: keptText(data, 'primaryRoute', facts?.primaryRoute ?? null),
+      storageTemperature: keptText(data, 'storageTemperature', facts?.storageTemperature ?? null),
+      needsRefrigeration: form.elements.namedItem('needsRefrigeration') !== null
+        ? data.get('needsRefrigeration') === 'on'
+        : (facts?.needsRefrigeration ?? false),
+      sealedShelfDays: keptDays(data, 'sealedShelfDays', facts?.sealedShelfDays ?? null),
+      reconstitutedShelfDays: keptDays(data, 'reconstitutedShelfDays', facts?.reconstitutedShelfDays ?? null),
     },
     texts,
   };
@@ -221,25 +261,51 @@ function fieldError(
 }
 
 /** Creates and edits a product, then publishes or archives it (003/FR-006 to FR-008). */
-export function ProductEditorPage() {
+function ProductEditor() {
   const { id = 'novo' } = useParams();
   const creating = id === 'novo';
+  const [search] = useSearchParams();
+  const presetType = productTypes.find((type) => type === search.get('tipo')) ?? '';
   const go = useNavigate();
+  const location = useLocation();
+  const navigationState: unknown = location.state;
+  const savedReceipt = typeof navigationState === 'object' && navigationState !== null
+    && Reflect.get(navigationState, 'savedProductId') === id;
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
   const [product, setProduct] = useState<Product | null>(null);
+  const [productReading, setProductReading] = useState(!creating);
+  const [initialReadAttempt, setInitialReadAttempt] = useState(0);
   const [citations, setCitations] = useState<
-  Awaited<ReturnType<typeof api.adminProductCitations>>
-  >([]);
+  Awaited<ReturnType<typeof api.adminProductCitations>> | null
+  >(null);
+  const [citationsReading, setCitationsReading] = useState(false);
   const [provenance, setProvenance] = useState<
   Awaited<ReturnType<typeof api.adminProductProvenance>>
   >({ values: [], fields: [], identityPairs: [] });
+  const [provenanceReady, setProvenanceReady] = useState(false);
+  const [provenanceReading, setProvenanceReading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[] | null>(null);
+  const [categoryUsageFailure, setCategoryUsageFailure] = useState<unknown>(null);
+  const [categoryUsageReading, setCategoryUsageReading] = useState(false);
+  const [categoryUsageAttempt, setCategoryUsageAttempt] = useState(0);
+  const [sheetReadFailures, setSheetReadFailures] = useState<SheetReadFailure[]>([]);
+  const [chosenType, setChosenType] = useState<ProductType | ''>('');
+  const [prepRows, setPrepRows] = useState<PrepRow[]>(prepRowsOf(null));
+  const prepChanged = useRef(false);
+  const syringeChanged = useRef(false);
+  const [syringe, setSyringe] = useState<SyringeFields>(syringeOf(null));
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [reloadFailed, setReloadFailed] = useState(false);
   const reloadGeneration = useRef(0);
+  const activeEditor = useRef(true);
+  useEffect(() => {
+    activeEditor.current = true;
+    return () => { activeEditor.current = false; };
+  }, []);
   const [sitePending, setSitePending] = useState(false);
   const sitePendingRef = useRef(false);
   const sitePendingTextRef = useRef<string | null>(null);
@@ -247,18 +313,22 @@ export function ProductEditorPage() {
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   // 003/FR-009, AC-009.1: the version history, and the version waiting on the restore confirm.
-  const [history, setHistory] = useState<ProductPublication[]>([]);
+  const [history, setHistory] = useState<ProductPublication[] | null>(null);
+  const [historyReading, setHistoryReading] = useState(false);
+  const historyGeneration = useRef(0);
   const [recommendationRevision, setRecommendationRevision] = useState(0);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
   const [confirmValue, setConfirmValue] = useState<{
     field: string; valueId: string; revision: number;
   } | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
+  const nativeInvalid = useRef<NativeInvalidControl | null>(null);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   // Guide sections beyond summary/description (003/FR-007): controlled, so the per-language
   // preview renders the text on the screen, not the last saved draft.
   const [guideValues, setGuideValues] = useState<GuideValues>(emptyGuideValues);
   const [activeGuide, setActiveGuide] = useState<GuideKind>('mechanism');
+  const guideSeed = useRef<string | null>(null);
   const [guidePreview, setGuidePreview] = useState<'pt' | 'en' | null>(null);
   // The ref decides at navigation time (state lags one render and would block the
   // post-save redirect).
@@ -297,71 +367,143 @@ export function ProductEditorPage() {
     writeGuide(saved, savedGuide(saved));
   };
 
+  const replacePreparation = (saved: Product) => {
+    setPrepRows(prepRowsOf(saved));
+    setSyringe(syringeOf(saved));
+    prepChanged.current = false;
+    syringeChanged.current = false;
+  };
+
+  const clearReadFailure = (source: SheetReadSource) => {
+    setSheetReadFailures((current) => current.filter((entry) => entry.source !== source));
+  };
+  const showReadFailure = (source: SheetReadSource, failure: unknown) => {
+    setSheetReadFailures((current) => [
+      ...current.filter((entry) => entry.source !== source), { source, failure },
+    ]);
+  };
+
+  const reloadHistory = async (token: string, productId: string) => {
+    const generation = historyGeneration.current + 1;
+    historyGeneration.current = generation;
+    const current = () => activeEditor.current && generation === historyGeneration.current;
+    setHistoryReading(true);
+    try {
+      const rows = await api.adminProductHistory(token, productId);
+      if (!current()) return;
+      setHistory(rows);
+      clearReadFailure('history');
+    } catch (failure) {
+      if (current()) showReadFailure('history', failure);
+    } finally {
+      if (current()) setHistoryReading(false);
+    }
+  };
+
   useEffect(() => {
     if (!session) {
-      return;
+      return undefined;
     }
-    void api.adminCategories(session.token).then(setCategories, (failure: unknown) => {
-      setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+    let live = true;
+    const generation = reloadGeneration.current + 1;
+    reloadGeneration.current = generation;
+    void api.adminCategories(session.token).then((rows) => {
+      if (live) {
+        setCategories(rows);
+        clearReadFailure('categories');
+      }
+    }, (failure: unknown) => {
+      if (live) showReadFailure('categories', failure);
     });
     if (!creating) {
-      if (dirtyRef.current) {
-        reloadGeneration.current += 1;
-        return;
+      if (!dirtyRef.current) {
+        setProductReading(true);
+        void api.adminProduct(session.token, id).then((saved) => {
+          if (generation !== reloadGeneration.current) return;
+          setProductReading(false);
+          clearReadFailure('product');
+          if (dirtyRef.current) return;
+          setProduct(saved);
+          replacePreparation(saved);
+          hydrateGuide(saved);
+        }, (failure: unknown) => {
+          if (generation !== reloadGeneration.current) {
+            return;
+          }
+          setProductReading(false);
+          showReadFailure('product', failure);
+        });
       }
-      const generation = reloadGeneration.current + 1;
-      reloadGeneration.current = generation;
-      void api.adminProduct(session.token, id).then((saved) => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setProduct(saved);
-        hydrateGuide(saved);
-      }, (failure: unknown) => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-      });
+      setCitations(null);
+      setCitationsReading(true);
       void api.adminProductCitations(session.token, id).then((rows) => {
-        if (generation !== reloadGeneration.current) {
+        if (!live) {
           return;
         }
         setCitations(rows);
-      }, () => {
-        if (generation !== reloadGeneration.current) {
+        setCitationsReading(false);
+        clearReadFailure('citations');
+      }, (failure: unknown) => {
+        if (!live) {
           return;
         }
-        setCitations([]);
+        setCitationsReading(false);
+        showReadFailure('citations', failure);
       });
       if (canWriteCatalog(session.roles)) {
+        setProvenanceReady(false);
+        setProvenanceReading(true);
         void api.adminProductProvenance(session.token, id)
           .then((view) => {
             if (generation !== reloadGeneration.current) {
               return;
             }
             setProvenance(view);
+            setProvenanceReady(true);
+            setProvenanceReading(false);
+            clearReadFailure('provenance');
           }, (failure: unknown) => {
             if (generation !== reloadGeneration.current) {
               return;
             }
             setProvenance({ values: [], fields: [], identityPairs: [] });
-            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            setProvenanceReady(true);
+            setProvenanceReading(false);
+            showReadFailure('provenance', failure);
           });
+      } else {
+        setProvenanceReady(true);
       }
-      void api.adminProductHistory(session.token, id).then((rows) => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setHistory(rows);
-      }, () => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setHistory([]);
-      });
+      void reloadHistory(session.token, id);
     }
-  }, [session, id, creating, t, language]);
+    return () => {
+      live = false;
+      reloadGeneration.current += 1;
+      historyGeneration.current += 1;
+    };
+  }, [session, id, creating, initialReadAttempt]);
+
+  useEffect(() => {
+    if (!session) return undefined;
+    let live = true;
+    setCategoryUsageReading(true);
+    void api.adminProducts(session.token).then((rows) => {
+      if (live) {
+        setAllProducts(rows);
+        setCategoryUsageFailure(null);
+        setCategoryUsageReading(false);
+      }
+    }, (failure: unknown) => {
+      if (live) {
+        setAllProducts(null);
+        setCategoryUsageFailure(failure);
+        setCategoryUsageReading(false);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [session, id, categoryUsageAttempt]);
 
   // The saved draft replaces the working copy after load and after each save.
   useEffect(() => {
@@ -371,8 +513,17 @@ export function ProductEditorPage() {
     hydrateGuide(product);
   }, [product]);
 
+  // Only the success receipt crosses a create redirect; the record still comes from the API.
+  useEffect(() => {
+    if (!savedReceipt || !product) return;
+    setMessage({ tone: 'success', text: t('Rascunho salvo.', 'Draft saved.') });
+    go(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
+  }, [savedReceipt, product?.id, go, location.pathname, location.search, location.hash, t]);
+
   // Unsaved edits block in-app navigation and warn on tab close or reload.
-  const blocker = useBlocker(() => dirtyRef.current);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => (
+    dirtyRef.current && currentLocation.pathname !== nextLocation.pathname
+  ));
   useEffect(() => {
     if (!dirty) {
       return undefined;
@@ -390,19 +541,33 @@ export function ProductEditorPage() {
     const generation = reloadGeneration.current + 1;
     reloadGeneration.current = generation;
     const saved = await api.adminProduct(token, productId);
-    const view = canWriteCatalog(session?.roles ?? [])
-      ? await api.adminProductProvenance(token, productId)
-      : null;
-    if (generation !== reloadGeneration.current) {
+    if (generation !== reloadGeneration.current) return saved;
+    clearReadFailure('product');
+    if (canWriteCatalog(session?.roles ?? [])) {
+      setProvenanceReading(true);
+    }
+    try {
+      const view = canWriteCatalog(session?.roles ?? [])
+        ? await api.adminProductProvenance(token, productId)
+        : null;
+      if (generation !== reloadGeneration.current) {
+        return saved;
+      }
+      setProduct(saved);
+      replacePreparation(saved);
+      hydrateGuide(saved);
+      if (view) {
+        setProvenance(view);
+        setProvenanceReady(true);
+        clearReadFailure('provenance');
+      }
+      setReloadFailed(false);
       return saved;
+    } finally {
+      if (generation === reloadGeneration.current) {
+        setProvenanceReading(false);
+      }
     }
-    setProduct(saved);
-    hydrateGuide(saved);
-    if (view) {
-      setProvenance(view);
-    }
-    setReloadFailed(false);
-    return saved;
   };
 
   const run = async (
@@ -414,7 +579,9 @@ export function ProductEditorPage() {
     setMessage(null);
     try {
       const saved = await work();
+      if (!activeEditor.current) return;
       setProduct(saved);
+      replacePreparation(saved);
       setInvalid([]);
       setFailureCode(null);
       setDirty(false);
@@ -429,10 +596,14 @@ export function ProductEditorPage() {
         setMessage({ tone: 'danger', text: pendingText });
       }
       if (!creating) {
+        // Every accepted write refreshes history even when the following snapshot read fails.
+        void reloadHistory(session!.token, saved.id);
         if (canWriteCatalog(session?.roles ?? [])) {
           try {
             await reloadSaved(session!.token, saved.id);
+            if (!activeEditor.current) return;
           } catch (failure) {
+            if (!activeEditor.current) return;
             setReloadFailed(true);
             if (!pendingText) {
               setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
@@ -440,13 +611,6 @@ export function ProductEditorPage() {
             return;
           }
         }
-        const generation = reloadGeneration.current;
-        void api.adminProductHistory(session!.token, saved.id).then((rows) => {
-          if (generation !== reloadGeneration.current) {
-            return;
-          }
-          setHistory(rows);
-        }, () => undefined);
         setRecommendationRevision((current) => current + 1);
       }
       if (!pendingText) {
@@ -456,9 +620,10 @@ export function ProductEditorPage() {
         setMessage({ tone: 'success', text: typeof done === 'function' ? done(saved) : done });
       }
       if (creating) {
-        go(`/catalogo/${saved.id}`, { replace: true });
+        go(`/catalogo/${saved.id}`, { replace: true, state: { savedProductId: saved.id } });
       }
     } catch (failure) {
+      if (!activeEditor.current) return;
       const code = failure instanceof ApiFailure ? failure.code : null;
       setFailureCode(code);
       if (failure instanceof ApiFailure && (code === 'translation_missing' || code === 'validation_failed')) {
@@ -484,13 +649,37 @@ export function ProductEditorPage() {
           : catalogFailure(failure, t),
       });
     } finally {
-      setBusy(false);
+      if (activeEditor.current) setBusy(false);
     }
   };
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const input = read(event.currentTarget, guideValues);
+    const input = read(event.currentTarget, guideValues, product);
+    const savedType = product?.type ?? (chosenType || presetType);
+    if (savedType === 'peptide') {
+      const nextPrep = reconstitutionPayload(prepRows);
+      const storedPrep = product?.guide && typeof product.guide === 'object'
+        ? Reflect.get(product.guide, 'reconstitution')
+        : undefined;
+      // An untouched empty form must not turn a stored null into an empty list (005/AC-019.1).
+      if ((creating || prepChanged.current) && (nextPrep.length > 0 || Array.isArray(storedPrep))) {
+        input.reconstitution = nextPrep;
+      }
+      if (creating || syringeChanged.current) input.syringe = syringePayload(syringe);
+    }
+    const data = new FormData(event.currentTarget);
+    if (data.has('doseFrequency')) {
+      input.doseFrequency = String(data.get('doseFrequency') ?? '').trim() || null;
+    }
+    if (savedType === 'steroid' || savedType === 'SARM') {
+      const weeks = (name: string) => {
+        const value = String(data.get(name) ?? '').trim();
+        return value === '' ? null : Number(value);
+      };
+      input.cycleMinWeeks = weeks('cycleMinWeeks');
+      input.cycleMaxWeeks = weeks('cycleMaxWeeks');
+    }
     if (!await confirmWrite(t('Salvar rascunho?', 'Save draft?'), input.name || input.slug)) return;
     void run(
       () => (product
@@ -560,19 +749,192 @@ export function ProductEditorPage() {
     return () => window.clearInterval(timer);
   }, [sitePending, session]);
 
+  useEffect(() => {
+    const key = product?.id ?? (creating ? `novo:${presetType}` : null);
+    if (!key || guideSeed.current === key) return;
+    guideSeed.current = key;
+    const type = product?.type ?? (presetType || null);
+    if (type === 'steroid' || type === 'SARM') setActiveGuide('cycleInfo');
+    else if (type === 'supplement' || type === 'supply' || type === 'blend') {
+      setActiveGuide('usageOverview');
+    } else setActiveGuide('mechanism');
+  }, [product, creating, presetType]);
+
+  useEffect(() => {
+    const field = invalid[0];
+    if (!field) {
+      return;
+    }
+    let tab = 'dados-de-uso';
+    if (field === 'name' || field === 'slug' || field === 'type' || field === 'categoryId'
+      || field === 'recommendation.publication') {
+      tab = 'identidade';
+    } else if (field.startsWith('summary.') || field.startsWith('description.')) {
+      tab = 'textos';
+    } else if (guideSections.some(([section]) => field === section || field.startsWith(`${section}.`))) {
+      tab = 'guia';
+    }
+    if (location.hash !== `#${tab}`) {
+      go(`${location.pathname}${location.search}#${tab}`, { replace: true });
+    }
+    // Jump when a refusal names a field. A later tab click stays on the tab the operator chose.
+  }, [go, invalid, location.pathname, location.search]);
+
+  // Native validation happens before submit. Reveal the first invalid field before focusing it.
+  useEffect(() => {
+    const field = nativeInvalid.current;
+    if (!field || field.closest('[hidden]')) return;
+    for (let ancestor = field.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+    }
+    nativeInvalid.current = null;
+    field.focus();
+  }, [invalid, location.hash]);
+
+  const trailType = product?.type ?? (presetType || null);
+  const trailDomain = trailType ? domainOfType(trailType) : null;
+  useOfficeTrailLabel(trailDomain
+    ? [
+      t(trailDomain.group[0], trailDomain.group[1]),
+      t(trailDomain.title[0], trailDomain.title[1]),
+      product?.name ?? t('Novo produto', 'New product'),
+    ]
+    : null);
+
   if (!creating && !product) {
-    return <p role={message ? 'alert' : 'status'} className="text-sm text-muted">{message?.text ?? t('Carregando…', 'Loading…')}</p>;
+    const productFailure = sheetReadFailures.find((entry) => entry.source === 'product');
+    const failure = productFailure ? catalogFailure(productFailure.failure, t) : message?.text;
+    if (productReading || !failure) {
+      return <PanelSkeleton label={t('Carregando a ficha', 'Loading the sheet')} />;
+    }
+    return (
+      <div className="space-y-3">
+        <p role="alert" className="text-sm text-danger">{failure}</p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setProductReading(true);
+            setInitialReadAttempt((current) => current + 1);
+          }}
+        >
+          {t('Tentar de novo', 'Try again')}
+        </Button>
+      </div>
+    );
   }
   const status = product
     ? [badgeVariant[product.lifecycle], productStatusLabel(product.lifecycle, t)] as const
     : null;
   const writer = canWriteCatalog(session?.roles ?? []);
+  const evidenceTab = writer ? 'proveniencia' : 'guia';
   const readOnlyStatus = status ? <Badge variant={status[0]} data-testid="product-status">{status[1]}</Badge> : null;
+  const sheetType = product?.type ?? (chosenType || presetType || null);
+  const isMonograph = product ? monograph(product) : false;
+  const showFact = (name: FactFieldName): boolean => {
+    if (!product) {
+      return sheetType === 'peptide' || sheetType === 'steroid' || sheetType === 'SARM' || !sheetType;
+    }
+    if (present(product.facts[name])) return true;
+    if (isMonograph) return false;
+    if (sheetType === 'peptide') return true;
+    if (name === 'storageTemperature' || name === 'regulatoryStatus' || name === 'commonDose') {
+      return present(product.facts[name]);
+    }
+    if (sheetType === 'steroid' || sheetType === 'SARM' || sheetType === 'supply') {
+      return name === 'halfLife' || name === 'primaryRoute';
+    }
+    return sheetType === 'supplement' && (name === 'halfLife' || name === 'primaryRoute');
+  };
+  const hiddenFacts = factFields(t, sheetType).filter(([name]) => (
+    !showFact(name) && present(product?.facts[name])
+  ));
+  const categoryChoices = categoriesForDomain(
+    categories,
+    allProducts?.filter((item) => item.type === sheetType) ?? [],
+    product?.categoryId ?? null,
+    allProducts,
+  );
+  const primaryShelves = shelfFields(t).filter(([name]) => {
+    if (sheetType === 'peptide') return true;
+    return product !== null && product.facts[name] !== null;
+  });
+  const usageTitle = (() => {
+    if (isMonograph) return t('Monografia', 'Monograph');
+    if (sheetType === 'peptide') return t('Frasco, reconstituição e dose', 'Vial, reconstitution, and dose');
+    if (sheetType === 'steroid' || sheetType === 'SARM') return t('Simulador', 'Simulator');
+    if (sheetType === 'supplement') return t('Uso do suplemento', 'Supplement use');
+    if (sheetType === 'supply') return t('Controle de danos', 'Harm control');
+    return t('Dados de uso', 'Usage data');
+  })();
+  let guideOrder: string[] = [];
+  if (sheetType === 'steroid' || sheetType === 'SARM') {
+    guideOrder = [
+      'cycleInfo', 'usageOverview', 'dosingProtocol', 'risks', 'contraindications',
+      'drugInteractions', 'storageInstructions',
+    ];
+  } else if (sheetType === 'peptide') {
+    guideOrder = [
+      'mechanism', 'usageOverview', 'dosingProtocol', 'titrationProtocol',
+      'reconstitutionSteps', 'requiredMaterials', 'applicationTechnique',
+      'administrationSteps', 'storageInstructions', 'risks', 'contraindications',
+      'drugInteractions', 'importantNotes', 'faq',
+    ];
+  } else if (sheetType === 'supplement') {
+    guideOrder = [
+      'usageOverview', 'dosingProtocol', 'benefits', 'risks', 'contraindications',
+      'foodTiming', 'storageInstructions',
+    ];
+  } else if (sheetType === 'supply') {
+    guideOrder = [
+      'usageOverview', 'risks', 'contraindications', 'drugInteractions',
+      'storageInstructions', 'importantNotes',
+    ];
+  } else if (sheetType === 'blend') {
+    guideOrder = ['usageOverview', 'dosingProtocol', 'risks', 'storageInstructions'];
+  }
+  const orderedGuides = [
+    ...guideOrder.flatMap((kind) => guideSections.filter(([section]) => section === kind)),
+    ...guideSections.filter(([kind]) => !guideOrder.includes(kind)),
+  ];
+  const guideFilled = (kind: GuideKind) => (
+    guideValues[kind].pt.trim() !== ''
+    || guideValues[kind].en.trim() !== ''
+    || incompletePair(guideValues[kind])
+  );
+  const primaryGuides = orderedGuides.filter(([kind]) => (
+    guideOrder.includes(kind) || guideFilled(kind) || kind === activeGuide
+  ));
+  const extraGuides = orderedGuides.filter(([kind]) => (
+    !primaryGuides.some(([primary]) => primary === kind)
+  ));
+  let backPath = '/farmacologia/peptideos';
+  if (product) backPath = domainPath(product.type);
+  else if (presetType) backPath = domainPath(presetType);
+  let backLabel = t('Catálogo', 'Catalog');
+  if (product) {
+    backLabel = t(domainOfType(product.type).title[0], domainOfType(product.type).title[1]);
+  } else if (presetType) {
+    backLabel = t(domainOfType(presetType).title[0], domainOfType(presetType).title[1]);
+  }
+  const writerProvenance = Boolean(product) && canWriteCatalog(session?.roles ?? []);
+  const sheetTabs = [
+    { id: 'identidade', label: t('Identidade', 'Identity') },
+    { id: 'dados-de-uso', label: usageTitle },
+    { id: 'textos', label: t('Textos', 'Texts') },
+    { id: 'guia', label: t('Guia', 'Guide') },
+    ...(writerProvenance ? [{ id: 'proveniencia', label: t('Proveniência', 'Provenance') }] : []),
+  ];
+  const requestedTab = location.hash.replace('#', '');
+  const sheetTab = sheetTabs.some((tab) => tab.id === requestedTab) ? requestedTab : 'identidade';
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Link to="/catalogo" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+      <Link
+        to={backPath}
+        className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
+      >
         <ArrowLeft className="size-4" aria-hidden />
-        {t('Catálogo', 'Catalog')}
+        {backLabel}
       </Link>
       {writeDialog}
       <PageHeader
@@ -601,16 +963,51 @@ export function ProductEditorPage() {
           </>
         ) : readOnlyStatus}
       />
-      {product ? (
+      {product && sheetTab === 'dados-de-uso' ? <CatalogUse product={product} t={t} /> : null}
+      {product && sheetTab === 'identidade' ? (
         <p className="text-sm text-muted" data-testid="product-origin">
           {t(
-            `Origem: ${product.contentOrigin === 'x-synth' ? 'snapshot importado' : product.contentOrigin}${product.importedAt ? ` · importado em ${new Date(product.importedAt).toLocaleString('pt-BR')}` : ''}`,
-            `Origin: ${product.contentOrigin === 'x-synth' ? 'imported snapshot' : product.contentOrigin}${product.importedAt ? ` · imported on ${new Date(product.importedAt).toLocaleString('en-US')}` : ''}`,
+            `Origem: ${product.contentOrigin === 'import' || product.contentOrigin === 'x-synth' ? 'cópia importada' : product.contentOrigin}${product.importedAt ? ` · importado em ${new Date(product.importedAt).toLocaleString('pt-BR')}` : ''}`,
+            `Origin: ${product.contentOrigin === 'import' || product.contentOrigin === 'x-synth' ? 'imported copy' : product.contentOrigin}${product.importedAt ? ` · imported on ${new Date(product.importedAt).toLocaleString('en-US')}` : ''}`,
           )}
         </p>
       ) : null}
+      <Tabs
+        label={t('Seções do produto', 'Product sections')}
+        value={sheetTab}
+        onChange={(next) => {
+          go(`${location.pathname}${location.search}#${next}`, { replace: true });
+        }}
+        tabs={sheetTabs}
+      />
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
+      ) : null}
+      {sheetReadFailures.map(({ source, failure }) => (
+        <p key={source} role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          {t(sheetReadLabels[source][0], sheetReadLabels[source][1])}
+          {': '}
+          {catalogFailure(failure, t)}
+        </p>
+      ))}
+      {categoryUsageReading ? <LoadBar label={t('Carregando categorias', 'Loading categories')} /> : null}
+      {categoryUsageFailure !== null ? (
+        <div data-testid="sheet-category-error" className="space-y-2">
+          <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+            {catalogFailure(categoryUsageFailure, t)}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={categoryUsageReading || busy}
+            onClick={() => {
+              setCategoryUsageReading(true);
+              setCategoryUsageAttempt((current) => current + 1);
+            }}
+          >
+            {t('Recarregar categorias', 'Reload categories')}
+          </Button>
+        </div>
       ) : null}
       {reloadFailed && product && session ? (
         <Button
@@ -620,15 +1017,7 @@ export function ProductEditorPage() {
           onClick={() => {
             setBusy(true);
             void reloadSaved(session.token, product.id).then(async () => {
-              const generation = reloadGeneration.current;
-              try {
-                const rows = await api.adminProductHistory(session.token, product.id);
-                if (generation === reloadGeneration.current) {
-                  setHistory(rows);
-                }
-              } catch {
-                // A failed history read keeps the versions already on screen.
-              }
+              await reloadHistory(session.token, product.id);
               setRecommendationRevision((current) => current + 1);
               if (sitePendingRef.current && sitePendingTextRef.current) {
                 setMessage({ tone: 'danger', text: sitePendingTextRef.current });
@@ -674,22 +1063,42 @@ export function ProductEditorPage() {
       <form
         key={product?.updatedAt ?? 'new'}
         onSubmit={save}
+        onInvalidCapture={(event) => {
+          // Other invalid controls fire in the same validation pass; the first one owns focus.
+          event.preventDefault();
+          const field = event.target;
+          if (nativeInvalid.current || !(field instanceof HTMLInputElement
+            || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+          const first = Array.from(event.currentTarget.elements).find((control) => (
+            (control instanceof HTMLInputElement || control instanceof HTMLSelectElement
+              || control instanceof HTMLTextAreaElement)
+              && control.willValidate && !control.validity.valid
+          ));
+          if (field !== first) return;
+          nativeInvalid.current = field;
+          setFailureCode(null);
+          setInvalid([field.name]);
+        }}
         onChange={() => { setDirty(true); setInvalid([]); setFailureCode(null); }}
         className="space-y-6"
       >
         <fieldset disabled={!writer || locked} className="contents">
-        <Card>
+        <Card id="identidade" hidden={sheetTab !== 'identidade'}>
           <CardHeader><CardTitle>{t('Identidade', 'Identity')}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field label={t('Nome', 'Name')} error={fieldError('name', invalid, failureCode, t)}>{(fieldId) => <Input id={fieldId} name="name" required maxLength={160} defaultValue={product?.name} />}</Field>
             <Field label="Slug" hint={t('Letras minúsculas, números e hífens.', 'Lowercase letters, numbers, and hyphens.')} error={fieldError('slug', invalid, failureCode, t)}>{(fieldId) => <Input id={fieldId} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" defaultValue={product?.slug} />}</Field>
+            {creating && !presetType ? (
             <Field label={t('Tipo', 'Type')} error={fieldError('type', invalid, failureCode, t)}>{(fieldId) => (
               <Select
                 id={fieldId}
                 name="type"
                 required
-                defaultValue={product?.type ?? ''}
-                onInvalid={() => setInvalid(['type'])}
+                defaultValue=""
+                onChange={(event) => {
+                  const next = productTypes.find((type) => type === event.target.value) ?? '';
+                  setChosenType(next);
+                }}
               >
                 <option value="" disabled>{t('Escolha', 'Choose')}</option>
                 {productTypes.map((type) => (
@@ -698,10 +1107,18 @@ export function ProductEditorPage() {
               </Select>
             )}
             </Field>
+            ) : null}
+            {(creating && !presetType) || !sheetType ? null : (
+              <p className="text-sm">
+                <span className="block text-xs text-muted">{t('Tipo', 'Type')}</span>
+                {typeName(sheetType, language)}
+                <input type="hidden" name="type" value={sheetType} />
+              </p>
+            )}
             <Field label={t('Categoria', 'Category')} error={fieldError('categoryId', invalid, failureCode, t)}>{(fieldId) => (
               <Select id={fieldId} name="categoryId" required defaultValue={product?.categoryId ?? ''}>
                 <option value="" disabled>{t('Escolha', 'Choose')}</option>
-                {categories.map((category) => (
+                {categoryChoices.map((category) => (
                   <option key={category.id} value={category.id}>
                     {t(category.namePt, category.nameEn)}
                   </option>
@@ -709,6 +1126,151 @@ export function ProductEditorPage() {
               </Select>
             )}
             </Field>
+            {product ? (
+              <p className="text-sm sm:col-span-2">
+                <span className="block text-xs text-muted">{t('Nome científico', 'Scientific name')}</span>
+                {product.scientificName || t('Sem nome científico', 'No scientific name')}
+                <span className="mt-1 block text-xs text-muted">{t('Vem da importação', 'Comes from the import')}</span>
+              </p>
+            ) : null}
+            {product ? (
+              <p className="text-sm">
+                <span className="block text-xs text-muted">{t('Classe', 'Class')}</span>
+                {product.profile.productClass || t('Sem classe gravada', 'No stored class')}
+                <span className="mt-1 block text-xs text-muted">{t('Vem da importação', 'Comes from the import')}</span>
+              </p>
+            ) : null}
+            {product && (product.type === 'peptide' || sequenceOf(product)) ? (
+              <p className="text-sm sm:col-span-2">
+                <span className="block text-xs text-muted">{t('Sequência', 'Sequence')}</span>
+                <span className="font-mono text-xs">{sequenceOf(product) || missingFact('sequence', t)}</span>
+                <span className="mt-1 block text-xs text-muted">{t('Vem da importação', 'Comes from the import')}</span>
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+        {sheetType === 'peptide' || showFact('halfLife') || showFact('primaryRoute') || showFact('vialSize') || showFact('commonDose') || showFact('storageTemperature') || showFact('regulatoryStatus') ? (
+        <Card id="dados-de-uso" hidden={sheetTab !== 'dados-de-uso'}>
+          <CardHeader><CardTitle>{usageTitle}</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-3">
+            {factFields(t, sheetType).filter(([name]) => showFact(name)).map(([name, label]) => (
+              <Field
+                key={name}
+                label={label}
+                error={fieldError(name, invalid, failureCode, t)}
+              >{(fieldId) => <Input id={fieldId} name={name} maxLength={120} defaultValue={product?.facts[name] ?? ''} />}</Field>
+            ))}
+            {primaryShelves.map(([name, label]) => (
+              <Field key={name} label={label} error={fieldError(name, invalid, failureCode, t)}>
+                {(fieldId) => (
+                  <Input
+                    id={fieldId}
+                    name={name}
+                    type="number"
+                    min={1}
+                    max={3650}
+                    step={1}
+                    defaultValue={product?.facts[name] ?? ''}
+                  />
+                )}
+              </Field>
+            ))}
+            {(sheetType === 'supplement' || sheetType === 'supply')
+              && (present(product?.profile.doseFrequency) || (sheetType === 'supplement' && !isMonograph)) ? (
+                <Field label={t('Frequência', 'Frequency')} error={fieldError('doseFrequency', invalid, failureCode, t)}>
+                  {(fieldId) => (
+                    <Input
+                      id={fieldId}
+                      name="doseFrequency"
+                      maxLength={80}
+                      defaultValue={product?.profile.doseFrequency ?? ''}
+                    />
+                  )}
+                </Field>
+              ) : null}
+            {sheetType === 'peptide' || product?.facts.needsRefrigeration ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="needsRefrigeration" defaultChecked={product?.facts.needsRefrigeration ?? false} className="size-4 accent-primary" />
+                {t('Precisa de refrigeração', 'Needs refrigeration')}
+              </label>
+            ) : null}
+            {sheetType === 'peptide' ? (
+              <PeptidePrepFields
+                rows={prepRows}
+                syringe={syringe}
+                onRows={(next) => { prepChanged.current = true; setPrepRows(next); }}
+                onSyringe={(next) => { syringeChanged.current = true; setSyringe(next); }}
+                t={t}
+              />
+            ) : null}
+          </CardContent>
+        </Card>
+        ) : null}
+        {sheetType === 'steroid' || sheetType === 'SARM' ? (
+          <Card hidden={sheetTab !== 'dados-de-uso'}>
+            <CardHeader><CardTitle>{t('Ciclo do protocolo', 'Protocol cycle')}</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-3">
+              <Field label={t('Frequência', 'Frequency')} error={fieldError('doseFrequency', invalid, failureCode, t)}>
+                {(fieldId) => (
+                  <Input
+                    id={fieldId}
+                    name="doseFrequency"
+                    maxLength={80}
+                    defaultValue={product?.profile.doseFrequency ?? ''}
+                  />
+                )}
+              </Field>
+              <Field label={t('Ciclo mínimo (semanas)', 'Minimum cycle (weeks)')} error={fieldError('cycleMinWeeks', invalid, failureCode, t)}>
+                {(fieldId) => (
+                  <Input
+                    id={fieldId}
+                    name="cycleMinWeeks"
+                    type="number"
+                    min={0}
+                    max={520}
+                    defaultValue={product?.profile.cycleMinWeeks ?? ''}
+                  />
+                )}
+              </Field>
+              <Field label={t('Ciclo máximo (semanas)', 'Maximum cycle (weeks)')} error={fieldError('cycleMaxWeeks', invalid, failureCode, t)}>
+                {(fieldId) => (
+                  <Input
+                    id={fieldId}
+                    name="cycleMaxWeeks"
+                    type="number"
+                    min={0}
+                    max={520}
+                    defaultValue={product?.profile.cycleMaxWeeks ?? ''}
+                  />
+                )}
+              </Field>
+              {product ? (
+                <>
+              <p><span className="block text-xs text-muted">{t('Classe', 'Class')}</span>{product.profile.productClass || t('Sem classe gravada', 'No stored class')}</p>
+              <p><span className="block text-xs text-muted">{t('Ciclo gravado', 'Stored cycle')}</span>{cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t) || missingFact('cycle', t)}</p>
+              <p><span className="block text-xs text-muted">{t('Pós-ciclo', 'Post-cycle')}</span>{product.profile.pctRequired ? t('Marcado', 'Marked') : t('Não marcado', 'Not marked')}</p>
+              <p><span className="block text-xs text-muted">{t('Auxiliar', 'Ancillary')}</span>{product.profile.ancillaryRequired ? t('Marcado', 'Marked') : t('Não marcado', 'Not marked')}</p>
+              <p className="sm:col-span-2"><span className="block text-xs text-muted">{t('Notas da fonte', 'Source notes')}</span>{product.profile.sourceNotes || t('Sem notas da fonte', 'No source notes')}</p>
+              <p className="sm:col-span-2 text-xs text-muted">{t('Vem da importação', 'Comes from the import')}</p>
+                </>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
+        {product && sheetType === 'blend' ? (
+          <Card hidden={sheetTab !== 'identidade'}>
+            <CardHeader><CardTitle>{t('Fórmula', 'Formula')}</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              {product.components.length === 0 ? <p>{t('Fórmula vazia', 'Empty formula')}</p> : product.components.map((part) => (
+                <p key={`${part.name}-${part.unit}`}>{part.name} {part.quantity} {part.unit}</p>
+              ))}
+              <p className="text-xs text-muted">{t('Vem da importação', 'Comes from the import')}</p>
+            </CardContent>
+          </Card>
+        ) : null}
+        <details className="rounded-xl border border-border bg-card p-4" hidden={sheetTab !== 'dados-de-uso'}>
+            <summary className="cursor-pointer text-sm font-medium">{t('Outros dados do cadastro', 'Other record data')}</summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <Field label={t('Nota de evidência', 'Evidence grade')} error={fieldError('evidenceGrade', invalid, failureCode, t)}>{(fieldId) => (
               <Select id={fieldId} name="evidenceGrade" defaultValue={product?.facts.evidenceGrade ?? ''}>
                 <option value="">{t('Sem nota', 'No grade')}</option>{['A', 'B', 'C', 'D'].map((grade) => <option key={grade}>{grade}</option>)}
@@ -721,24 +1283,14 @@ export function ProductEditorPage() {
               </Select>
             )}
             </Field>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>{t('Dados de uso', 'Usage data')}</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-3">
-            {factFields(t).map(([name, label]) => (
-              <Field key={name} label={label} error={fieldError(name, invalid, failureCode, t)}>{(fieldId) => <Input id={fieldId} name={name} maxLength={120} defaultValue={product?.facts[name] ?? ''} />}</Field>
-            ))}
-            {shelfFields(t).map(([name, label]) => (
-              <Field key={name} label={label}>{(fieldId) => <Input id={fieldId} name={name} type="number" min={1} max={3650} step={1} defaultValue={product?.facts[name] ?? ''} />}</Field>
-            ))}
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="needsRefrigeration" defaultChecked={product?.facts.needsRefrigeration ?? false} className="size-4 accent-primary" />
-              {t('Precisa de refrigeração', 'Needs refrigeration')}
-            </label>
-          </CardContent>
-        </Card>
-        <Card>
+              {hiddenFacts.map(([name, label]) => (
+                <Field key={name} label={label} error={fieldError(name, invalid, failureCode, t)}>
+                  {(fieldId) => <Input id={fieldId} name={name} maxLength={120} defaultValue={product?.facts[name] ?? ''} />}
+                </Field>
+              ))}
+            </div>
+          </details>
+        <Card id="textos" hidden={sheetTab !== 'textos'}>
           <CardHeader><CardTitle>{t('Textos EN/PT', 'EN/PT texts')}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {textFields(t).map(([kind, textLanguage, label]) => (
@@ -746,7 +1298,7 @@ export function ProductEditorPage() {
             ))}
           </CardContent>
         </Card>
-        <Card>
+        <Card id="guia" hidden={sheetTab !== 'guia'}>
           <CardHeader><CardTitle>{t('Guia do produto', 'Product guide')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted">
@@ -756,7 +1308,7 @@ export function ProductEditorPage() {
               )}
             </p>
             <div role="tablist" aria-label={t('Seções do guia', 'Guide sections')} className="flex flex-wrap gap-1">
-              {guideSections.map(([kind, pt, en]) => {
+              {primaryGuides.map(([kind, pt, en]) => {
                 const incomplete = incompletePair(guideValues[kind]);
                 return (
                   <button
@@ -779,7 +1331,38 @@ export function ProductEditorPage() {
                 );
               })}
             </div>
-            {guideSections.map(([kind, pt, en]) => (
+            {extraGuides.length > 0 ? (
+              <details className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {t('Outras seções do guia', 'Other guide sections')}
+                </summary>
+                <div role="tablist" aria-label={t('Outras seções do guia', 'Other guide sections')} className="mt-3 flex flex-wrap gap-1">
+                  {extraGuides.map(([kind, pt, en]) => {
+                    const incomplete = incompletePair(guideValues[kind]);
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeGuide === kind}
+                        data-testid={`guide-tab-${kind}`}
+                        aria-label={incomplete ? t(`${pt} (seção incompleta)`, `${en} (incomplete section)`) : undefined}
+                        className={
+                          activeGuide === kind
+                            ? 'rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground'
+                            : 'rounded-full border border-border px-3 py-1 text-xs font-medium text-muted hover:text-foreground'
+                        }
+                        onClick={() => setActiveGuide(kind)}
+                      >
+                        {t(pt, en)}
+                        {incomplete ? <span aria-hidden className="ml-1 text-warning">!</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+            ) : null}
+            {orderedGuides.map(([kind, pt, en]) => (
               <div
                 key={kind}
                 role="tabpanel"
@@ -871,7 +1454,7 @@ export function ProductEditorPage() {
           </CardContent>
         </Card>
         </fieldset>
-        {writer ? (
+        {writer && sheetTab !== 'proveniencia' ? (
           <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/90 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
             <p className="text-xs text-muted" data-testid="editor-state">
               {dirty ? t('Alterações não salvas.', 'Unsaved changes.') : t('Tudo salvo.', 'All saved.')}
@@ -888,25 +1471,37 @@ export function ProductEditorPage() {
               <Save /> {t('Salvar rascunho', 'Save draft')}
             </Button>
           </div>
-        ) : <p className="text-sm text-muted">{t('Seu papel lê o catálogo, mas não o altera.', 'Your role reads the catalog but does not change it.')}</p>}
+        ) : null}
+        {!writer ? (
+          <p className="text-sm text-muted">{t('Seu papel lê o catálogo, mas não o altera.', 'Your role reads the catalog but does not change it.')}</p>
+        ) : null}
       </form>
-      {creating || !product ? null : (
+      {creating || !product || sheetTab !== 'identidade' ? null : (
         <RecommendationForm
           owner={{ kind: 'product', id: product.id, name: product.name }}
           revision={recommendationRevision}
         />
       )}
       {creating || !canWriteCatalog(session?.roles ?? []) ? null : (
-        <Card>
+        <Card id="proveniencia" hidden={sheetTab !== 'proveniencia'}>
           <CardHeader><CardTitle>{t('Proveniência', 'Provenance')}</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm" data-testid="product-provenance">
+            <p className="text-muted">
+              {t(
+                'Falta: nenhuma fonte trouxe o dado. Dois valores: as fontes discordam. Usar este valor escolhe o valor em uso. Um campo vazio continua em falta.',
+                'Missing: no source brought the fact. Two values: the sources disagree. Use this value chooses the value in use. An empty field stays missing.',
+              )}
+            </p>
+            {!provenanceReady ? (
+              <PanelSkeleton label={t('Carregando proveniência', 'Loading provenance')} />
+            ) : (
+            <>
+            {provenanceReading ? <LoadBar label={t('Carregando proveniência', 'Loading provenance')} /> : null}
             <ul className="space-y-1" data-testid="provenance-open-issues">
               {provenance.fields.filter((entry) => entry.outcome === 'gap' || entry.outcome === 'conflict')
                 .map((entry) => (
                   <li key={`${entry.outcome}-${entry.field}`}>
-                    {entry.outcome === 'gap'
-                      ? t(`Lacuna em ${entry.field}`, `Gap on ${entry.field}`)
-                      : t(`Conflito em ${entry.field}`, `Conflict on ${entry.field}`)}
+                    {provenanceIssueText(entry.outcome, entry.field, t)}
                   </li>
                 ))}
               {provenance.identityPairs.length === 0 ? (
@@ -921,97 +1516,58 @@ export function ProductEditorPage() {
                 </li>
               ))}
             </ul>
-            {provenance.values.length === 0 ? (
-              <p>{t('Nenhum valor contribuinte neste produto.', 'No contributing value on this product.')}</p>
-            ) : null}
-            {provenance.fields.map((entry) => {
-              const rows = provenance.values.filter((value) => value.field === entry.field);
-              const labels = {
-                agreement: t('Acordo', 'Agreement'),
-                conflict: t('Conflito', 'Conflict'),
-                gap: t('Lacuna', 'Gap'),
-                distinct: t('Fatos distintos', 'Distinct facts'),
-              } as const;
-              return (
-                <section key={entry.field} className="space-y-2" data-testid="provenance-field">
-                  <h3 className="font-medium">{entry.field} · {labels[entry.outcome]}</h3>
-                  {entry.outcome === 'distinct' ? (
-                    <p className="text-muted">
-                      {t(
-                        'Meia-vida no plasma e duração no tecido são fatos distintos.',
-                        'Plasma half-life and tissue duration are distinct facts.',
-                      )}
-                    </p>
-                  ) : null}
-                  {rows.map((value) => {
-                    const citationParts = value.class === 'publication' ? [
-                      value.citationTitle,
-                      value.citationJournal,
-                      value.citationYear === null ? null : String(value.citationYear),
-                      value.citationPublicId,
-                    ].filter((part) => part !== null && part !== '') : [];
-                    return (
-                      <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
-                        <p className="font-medium">{value.field}: {value.value}</p>
-                        <p className="text-muted">
-                          {sourceClassLabel(value.class, t)}
-                          {' · '}
-                          {value.sourceKey}
-                          {' · '}
-                          {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
-                          {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
-                          {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
-                        </p>
-                        {value.class === 'pubchem' && value.citationCid ? (
-                          <p className="text-muted">{`CID ${value.citationCid}`}</p>
-                        ) : null}
-                        {citationParts.length > 0 ? (
-                          <p className="text-muted">{citationParts.join(' · ')}</p>
-                        ) : null}
-                        {(canWriteCatalog(session?.roles ?? [])
-                          && !value.confirmed
-                          && [
-                            'name', 'halfLife', 'primaryRoute',
-                            'summary.pt', 'summary.en', 'description.pt', 'description.en',
-                          ].includes(value.field)) ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              className="mt-2"
-                              disabled={dirty || locked}
-                              onClick={() => {
-                                if (dirty) {
-                                  return;
-                                }
-                                setConfirmValue({
-                                  field: value.field,
-                                  valueId: value.id,
-                                  revision: value.revision,
-                                });
-                              }}
-                            >
-                              {t('Confirmar este valor', 'Confirm this value')}
-                            </Button>
-                          ) : null}
-                      </div>
-                    );
-                  })}
-                </section>
-              );
-            })}
+            {product && (search.get('fato') ?? firstOpenFact(provenance)) ? (
+              <>
+                <ProductFactList
+                  provenance={provenance}
+                  selected={search.get('fato') ?? firstOpenFact(provenance) ?? 'name'}
+                  t={t}
+                  onSelect={(field) => {
+                    const copy = new URLSearchParams(search);
+                    copy.set('fato', field);
+                    go(`${location.pathname}?${copy.toString()}#proveniencia`, { replace: true });
+                  }}
+                />
+                <ProductFactPanel
+                  productName={product.name}
+                  field={search.get('fato') ?? firstOpenFact(provenance) ?? 'name'}
+                  provenance={provenance}
+                  stored={storedFact(product, search.get('fato') ?? firstOpenFact(provenance) ?? 'name', t)}
+                  language={language}
+                  t={t}
+                  canConfirm={canWriteCatalog(session?.roles ?? [])}
+                  dirty={dirty || locked}
+                  onConfirm={(valueId, revision) => {
+                    const field = search.get('fato') ?? firstOpenFact(provenance) ?? 'name';
+                    if (dirty) return;
+                    setConfirmValue({ field, valueId, revision });
+                  }}
+                />
+              </>
+            ) : (
+              <p>{t('Nenhuma fonte trouxe dado deste produto.', 'No source brought a fact for this product.')}</p>
+            )}
+            </>
+            )}
           </CardContent>
         </Card>
       )}
       {creating ? null : (
-        <Card>
+        <Card hidden={sheetTab !== evidenceTab}>
           <CardHeader><CardTitle>{t('Citações', 'Citations')}</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
-            {citations.length === 0 ? (
+            {citations === null && citationsReading ? (
+              <div data-testid="product-citations-skeleton">
+                <PanelSkeleton label={t('Carregando citações', 'Loading citations')} />
+              </div>
+            ) : null}
+            {citations !== null && citationsReading ? <LoadBar label={t('Carregando citações', 'Loading citations')} /> : null}
+            {citations !== null && citations.length === 0 ? (
               <p>
                 {t('Nenhuma citação neste composto. Uma linha sem chave química não é gravada, e o catálogo não inventa uma.', 'No citation for this compound. A line without a chemical key is not recorded, and the catalog does not invent one.')}
               </p>
-            ) : citations.map((citation) => (
+            ) : null}
+            {citations !== null && citations.length > 0 ? citations.map((citation) => (
               <p key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`}>
                 {citation.title || citation.chemicalKey}
                 {citation.journal ? ` · ${citation.journal}` : ''}
@@ -1019,17 +1575,28 @@ export function ProductEditorPage() {
                 {citation.publicId ? ` · ${citation.publicId}` : ''}
                 {citation.labeledCommunity ? t(' · Relato da comunidade, não é artigo.', ' · Community report, not an article.') : ''}
               </p>
-            ))}
+            )) : null}
           </CardContent>
         </Card>
       )}
       {creating ? null : (
-        <Card>
+        <Card hidden={sheetTab !== evidenceTab}>
           <CardHeader><CardTitle>{t('Histórico de publicações', 'Publication history')}</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
-            {history.length === 0 ? (
-              <p>{t('Ainda não publicado.', 'Not published yet.')}</p>
-            ) : (
+            {history === null && historyReading ? (
+              <div data-testid="product-history-skeleton">
+                <PanelSkeleton label={t('Carregando o histórico', 'Loading the history')} />
+              </div>
+            ) : null}
+            {history !== null && historyReading ? <LoadBar label={t('Carregando o histórico', 'Loading the history')} /> : null}
+            {history !== null && history.length === 0 ? (
+              <p>
+                {product?.lifecycle === 'published'
+                  ? t('Publicado. Nenhuma versão de publicação está gravada.', 'Published. No publication version is stored.')
+                  : t('Ainda não publicado.', 'Not published yet.')}
+              </p>
+            ) : null}
+            {history !== null && history.length > 0 ? (
               <ol className="space-y-2" data-testid="product-history-list">
                 {history.map((publication) => (
                   <li key={publication.version} className="flex flex-wrap items-center justify-between gap-2">
@@ -1056,7 +1623,7 @@ export function ProductEditorPage() {
                   </li>
                 ))}
               </ol>
-            )}
+            ) : null}
           </CardContent>
         </Card>
       )}
@@ -1102,10 +1669,10 @@ export function ProductEditorPage() {
 
       <ConfirmDialog
         open={confirmValue !== null}
-        title={t('Confirmar este valor?', 'Confirm this value?')}
+        title={t('Usar este valor?', 'Use this value?')}
         description={t(
-          `${product?.name} · ${confirmValue?.field}. O valor escolhido passa a ser o valor de trabalho. Os outros valores continuam visíveis.`,
-          `${product?.name} · ${confirmValue?.field}. The chosen value becomes the working value. The other values stay visible.`,
+          `${product?.name} · ${confirmValue?.field}. O valor escolhido passa a ser o valor em uso. Os outros valores continuam visíveis.`,
+          `${product?.name} · ${confirmValue?.field}. The chosen value becomes the value in use. The other values stay visible.`,
         )}
         confirmLabel={t('Confirmar o valor', 'Confirm the value')}
         busy={busy}
@@ -1190,7 +1757,16 @@ export function ProductEditorPage() {
         footer={(
           <>
             <Button variant="ghost" onClick={() => blocker.reset?.()}>{t('Continuar editando', 'Keep editing')}</Button>
-            <Button variant="destructive" onClick={() => blocker.proceed?.()}>{t('Sair sem salvar', 'Leave without saving')}</Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (blocker.state !== 'blocked') return;
+                activeEditor.current = false;
+                blocker.proceed();
+              }}
+            >
+              {t('Sair sem salvar', 'Leave without saving')}
+            </Button>
           </>
         )}
       >
@@ -1198,4 +1774,10 @@ export function ProductEditorPage() {
       </Dialog>
     </div>
   );
+}
+
+/** A working copy belongs to one record, including after confirmed SPA navigation. */
+export function ProductEditorPage() {
+  const { id = 'novo' } = useParams();
+  return <ProductEditor key={id} />;
 }

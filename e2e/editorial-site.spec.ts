@@ -63,11 +63,11 @@ async function sitemapXml(page: Page): Promise<string> {
   return response.text();
 }
 
-test('XNU-154 a term published in the backoffice appears on the site and disappears when withdrawn', async ({ page }) => {
+test('XNU-154 a term published in the backoffice appears on the site and disappears when withdrawn', async ({ page, request }) => {
   test.setTimeout(180_000);
   const suffix = randomUUID().slice(0, 6);
   const slug = `meia-vida-${suffix}`;
-  const { email } = await editorToken(page.request);
+  const { email } = await editorToken(request);
   await editorSignIn(page, email);
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Glossário' }).click();
   await page.getByRole('button', { name: 'Novo termo' }).click();

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Navigate, useLocation, useNavigate } from 'react-router';
 import {
   Check, Copy, KeyRound, ShieldAlert, ShieldCheck,
 } from 'lucide-react';
@@ -12,6 +12,7 @@ import { devLogin } from '../dev-login';
 import { enrollmentQr } from '../enrollment-qr';
 import { useOfficeSession } from '../session';
 import { LanguageSwitch, useLanguage } from '../language';
+import { SessionSkeleton } from '../load-state';
 
 type Step =
   | { kind: 'password' }
@@ -55,7 +56,7 @@ export function officeAddress(asked: unknown): string {
 export function OfficeSignIn() {
   const go = useNavigate();
   const from = officeAddress((useLocation().state as { from?: unknown } | null)?.from);
-  const { start } = useOfficeSession();
+  const { start, session, ready } = useOfficeSession();
   const { t } = useLanguage();
   const [step, setStep] = useState<Step>({ kind: 'password' });
   const [error, setError] = useState<string | null>(null);
@@ -90,8 +91,8 @@ export function OfficeSignIn() {
       } else if (step.kind === 'code') {
         follow(await api.adminSignIn({ email: step.email, password: step.password, code: value(form, 'code') }), step.email, step.password);
       } else {
-        const session = await api.adminEnroll(step.ticket, value(form, 'code'));
-        start(session);
+        const enrolled = await api.adminEnroll(step.ticket, value(form, 'code'));
+        start(enrolled);
         go(from, { replace: true });
       }
     } catch (failure) {
@@ -144,6 +145,13 @@ export function OfficeSignIn() {
   };
   const [title, description] = titles[step.kind];
   const login = devLogin('operator');
+
+  if (!ready) {
+    return <SessionSkeleton label={t('Abrindo a sessão', 'Opening the session')} />;
+  }
+  if (session) {
+    return <Navigate to={from} replace />;
+  }
 
   return (
     <AuthLayout

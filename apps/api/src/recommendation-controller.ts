@@ -10,6 +10,7 @@ type OperatorSession = { id: string; roles: string[] };
 
 const view = (row: StoredRecommendation) => ({
   id: row.id,
+  published: row.published,
   textPt: row.textPt,
   textEn: row.textEn,
   populationPt: row.populationPt,

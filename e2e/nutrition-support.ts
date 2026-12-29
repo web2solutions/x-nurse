@@ -271,12 +271,59 @@ export async function openNutrition(page: Page): Promise<void> {
 /** Signs a catalog editor in on the backoffice and opens the food screen (008/T-105). */
 export async function signInCatalogEditorUi(page: Page, email: string): Promise<void> {
   await page.goto(`${backoffice}/entrar`);
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill('operator long password');
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  const form = page.getByLabel('E-mail');
+  const desk = page.getByTestId('operator-email');
+  await expect(form.or(desk)).toBeVisible();
+  if (await form.isVisible()) {
+    await form.fill(email);
+    await page.getByLabel('Senha').fill('operator long password');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+  }
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Alimentos' }).first().click();
-  await expect(page).toHaveURL(/\/alimentos$/u);
+  await expect(page).toHaveURL(/\/nutricao\/alimentos$/u);
+}
+
+/** The food desk pages 25 rows. A named row is found by search (009/FR-019). */
+export async function findFood(page: Page, name: string, foodId: string): Promise<void> {
+  await page.getByLabel('Buscar', { exact: true }).fill(name);
+  await expect(page.getByTestId(`food-row-${foodId}`)).toBeVisible();
+}
+
+/** Provenance and estimates sit on the opened food row. */
+export async function openFoodRow(page: Page, foodId: string): Promise<void> {
+  const detail = page.getByTestId(`food-detail-${foodId}`);
+  if (await detail.isVisible()) return;
+  await page.getByTestId(`food-row-${foodId}`)
+    .getByRole('button', { name: 'Abrir linha' })
+    .click();
+  await expect(detail).toBeVisible();
+}
+
+const foodFactFields: Record<string, string> = {
+  Calorias: 'calories',
+  Proteína: 'protein',
+  Cálcio: 'calcium',
+  'Vitamina A': 'vitaminA',
+  'Vitamina B9': 'vitaminB9',
+  'Vitamina C': 'vitaminC',
+  'Índice glicêmico': 'glycemicIndex',
+};
+
+/** The provenance panel shows one chosen fact. */
+export async function openFoodFact(page: Page, foodId: string, factLabel: string): Promise<void> {
+  const field = foodFactFields[factLabel];
+  if (field === undefined) {
+    throw new Error(`unknown food fact ${factLabel}`);
+  }
+  await openFoodRow(page, foodId);
+  const panel = page.getByTestId(`provenance-panel-${foodId}`);
+  if (!await panel.isVisible()) {
+    await page.getByTestId(`provenance-${foodId}`).click();
+  }
+  await expect(panel).toBeVisible();
+  await panel.getByTestId(`food-fact-${field}`).click();
+  await expect(panel.locator('h2')).toContainText(factLabel);
 }
 
 // 024/T-017: the committed seed and several subsets share food source IDs.

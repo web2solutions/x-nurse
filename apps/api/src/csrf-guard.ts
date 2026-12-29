@@ -1,4 +1,5 @@
-import { csrfCookieName, csrfHeaderName } from '@x-nurse/contracts';
+import { csrfCookieName, csrfHeaderName, operatorCsrfCookieName } from '@x-nurse/contracts';
+import { operatorRenewCookie } from './admin-auth-controller';
 import { renewCookie } from './auth-controller';
 
 /** The routes that act on the HttpOnly renewal cookie (002/FR-026). */
@@ -6,6 +7,11 @@ const cookieRoutes = new Set([
   '/v1/app/auth/renew',
   '/v1/app/auth/sign-out',
   '/v1/app/auth/change-password',
+]);
+
+const operatorCookieRoutes = new Set([
+  '/v1/admin/auth/renew',
+  '/v1/admin/auth/sign-out',
 ]);
 
 /** Parses a cookie header into name/value pairs. */
@@ -31,10 +37,20 @@ const jar = (header: string | undefined): Map<string, string> => {
 export default class CsrfGuard {
   /** True when the request may proceed to the router. */
   static allows(method: string, path: string, headers: Record<string, string>): boolean {
-    if (method.toUpperCase() !== 'POST' || !CsrfGuard.#cookieRoute(path)) {
+    if (method.toUpperCase() !== 'POST') {
       return true;
     }
     const cookies = jar(headers.cookie);
+    if (operatorCookieRoutes.has(path)) {
+      if (!cookies.has(operatorRenewCookie)) {
+        return true;
+      }
+      const marker = cookies.get(operatorCsrfCookieName);
+      return marker !== undefined && headers[csrfHeaderName] === marker;
+    }
+    if (!CsrfGuard.#cookieRoute(path)) {
+      return true;
+    }
     if (!cookies.has(renewCookie)) {
       return true;
     }
