@@ -1,7 +1,8 @@
+import { isIP } from 'node:net';
 import { isNetwork } from './guard.ts';
 import { logSources, type LogSource } from './log-sources.ts';
 import type { LogAsk } from './logs.ts';
-import type { Cause, OriginKind } from './origins.ts';
+import { networkOf, type Cause, type OriginKind } from './origins.ts';
 import type { RequestAsk } from './requests.ts';
 
 /** What a page may ask of the server (040, plan 5). There is no other question. */
@@ -33,6 +34,8 @@ const isTime = (value: unknown): value is number => (
   Number.isInteger(value) && Number(value) >= 0 && Number(value) < 1e14);
 const isText = (value: unknown, longest: number): value is string => (
   typeof value === 'string' && value.length <= longest);
+const isOrigin = (value: unknown): value is string => (
+  isNetwork(value) || (typeof value === 'string' && isIP(value) === 6));
 const one = <T extends string>(list: readonly T[], value: unknown): value is T => (
   (list as readonly unknown[]).includes(value));
 
@@ -66,7 +69,7 @@ export function askOf(value: unknown): Ask | null {
     case 'request':
       return isTime(asked.id) && asked.id > 0 ? { kind: 'request', id: asked.id } : null;
     case 'origin-events':
-      return isNetwork(asked.network) && (asked.before === null || isTime(asked.before))
+      return isOrigin(asked.network) && (asked.before === null || isTime(asked.before))
         ? { kind: 'origin-events', network: asked.network, before: asked.before } : null;
     case 'origin-list':
       return (asked.mode === 'attacks' || asked.mode === 'closed')
@@ -83,7 +86,7 @@ export function askOf(value: unknown): Ask | null {
     case 'trace':
       return typeof asked.code === 'string' && /^[\w-]{8,64}$/u.test(asked.code) ? { kind: 'trace', code: asked.code } : null;
     case 'origin':
-      return isNetwork(asked.network) ? { kind: 'origin', network: asked.network } : null;
+      return isOrigin(asked.network) ? { kind: 'origin', network: asked.network } : null;
     case 'nginx-files': case 'data':
       return { kind: asked.kind };
     case 'log': {
@@ -107,13 +110,13 @@ export function askOf(value: unknown): Ask | null {
       if (country !== undefined && country !== null
         && (typeof country !== 'string' || !/^[A-Z]{2}$/u.test(country))) return null;
       return (host === null || isText(host, 100)) && (cause === null || one(causes, cause))
-        && (origin === null || one(kinds, origin)) && (network === null || isNetwork(network))
+        && (origin === null || one(kinds, origin)) && (network === null || isOrigin(network))
         && isText(text, 200) && isTime(from) && (before === null || isTime(before))
         ? {
           kind: 'requests',
           host,
           cause,
-          network,
+          network: network !== null && !isNetwork(network) ? networkOf(network) : network,
           text,
           from,
           before,

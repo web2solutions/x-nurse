@@ -1,3 +1,10 @@
+import Summary from '../components/UI/summary.tsx';
+import EvidenceLocation from '../../evidence.ts';
+import { useInvestigation } from '../components/UI/navigation.ts';
+import {
+  Empty,
+  Card, Chip, Loading, Meter,
+} from '../parts.tsx';
 import type { UptimeView } from '../../history.ts';
 import {
   RangePicker, TimeChart, UptimeBars, UptimeNumbers, useRange,
@@ -6,9 +13,6 @@ import { useLive, useNow } from '../live.ts';
 import {
   appsOf, servicesOf, share, type ServiceCard,
 } from '../states.ts';
-import {
-  Card, Chip, Loading, Meter,
-} from '../parts.tsx';
 import {
   bytes, many, percent, whole,
 } from '../words.ts';
@@ -48,7 +52,7 @@ function Service({
           <UptimeNumbers view={view} now={now} />
         </>
       ) : null}
-      <a className="more" href={`#${card.screen}`} aria-label={`Abrir ${card.name}`}>
+      <a className="more" href={card.target ? EvidenceLocation.href(card.target) : `#${card.screen}`} aria-label={`Abrir ${card.name}`}>
         Abrir
       </a>
     </article>
@@ -56,6 +60,8 @@ function Service({
 }
 
 export default function Overview() {
+  const investigation = useInvestigation();
+  const selectedPath = investigation.target?.kind === 'page' ? investigation.target.path : null;
   const state = useLive(
     'host',
     'nginx',
@@ -164,6 +170,12 @@ export default function Overview() {
           <Service key={card.key} card={card} view={state.uptime?.[card.key]} now={now} />
         ))}
       </div>
+      {selectedPath ? <Summary title={selectedPath} onClose={investigation.close}>
+        {state.pages?.failures.some((page) => page.path === selectedPath)
+          ? <ul className="lines">{state.pages.failures.filter((page) => page.path === selectedPath).map((page) => <li key={page.path}><strong>{page.path}</strong><span>{page.reason}</span></li>)}</ul>
+          : <Empty>Não há falha ativa desta página na leitura atual.
+            A ocorrência original permanece em Problemas.</Empty>}
+      </Summary> : null}
     </>
   );
 }

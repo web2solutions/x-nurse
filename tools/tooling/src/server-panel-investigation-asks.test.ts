@@ -53,10 +53,27 @@ describe('investigation boundary (040/FR-016, AC-009.2, AC-016.3)', () => {
     expect(askOf({ ...base, snapshot: 'x'.repeat(2001) })).toBeNull();
   });
 
+  it('normalizes a bare external IPv6 only for the retained HTTP request lookup', () => {
+    const ask: Extract<Ask, { kind: 'requests' }> = {
+      kind: 'requests',
+      host: null,
+      cause: null,
+      origin: null,
+      network: '2001:db8::1',
+      text: '',
+      from: 100,
+      before: null,
+    };
+    expect(askOf(ask)).toEqual({ ...ask, network: '2001:db8:0:0::/64' });
+    expect(askOf({ ...ask, network: '2001:db8::not-an-ip' })).toBeNull();
+  });
+
   it('accepts read-only detail queries and checks every identifier', () => {
     const accepted: Ask[] = [
       { kind: 'request', id: 12 },
       { kind: 'origin-events', network: '203.0.113.1', before: null },
+      { kind: 'origin', network: '2001:db8::1' },
+      { kind: 'origin-events', network: '2001:db8::1', before: null },
       { kind: 'origin-list', mode: 'attacks', before: null },
       { kind: 'query', id: '-123' },
       { kind: 'load-run', at: 1234 },

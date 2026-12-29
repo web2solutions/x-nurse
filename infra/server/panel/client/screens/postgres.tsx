@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import { hierarchy, treemap } from 'd3-hierarchy';
 import type { PlanView } from '../../plans.ts';
 import type { QueryView, TableView } from '../../views.ts';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import { reasonOf } from '../../advice.ts';
 import { RangePicker, TimeChart, useRange } from '../chart.tsx';
 import { useAsk, useLive, useNow } from '../live.ts';
 import {
-  ActionButton, Card, Chip, Dialog, Empty, Loading, Number, Numbers,
+  ActionButton, Card, Chip, Empty, Loading, Number, Numbers,
 } from '../parts.tsx';
 import {
   bytes, decimal, lasting, many, moment, percent, speed, whole,
@@ -67,7 +69,7 @@ function Query({ query, onClose }: { query: QueryView; onClose: () => void }) {
   const first = reasonOf(query);
   const { text, fix } = plan ?? first;
   return (
-    <Dialog wide title={`${query.verb} ${query.tables.join(', ') || 'o banco'}`} onClose={onClose}>
+    <Summary title={`${query.verb} ${query.tables.join(', ') || 'o banco'}`} onClose={onClose}>
       <div className="stack">
         <div className="cause">
           <p>
@@ -121,15 +123,21 @@ function Query({ query, onClose }: { query: QueryView; onClose: () => void }) {
           <pre className="whole">{query.text}</pre>
         </details>
       </div>
-    </Dialog>
+    </Summary>
   );
+}
+
+function QueryInvestigation({ id, onClose }: { id: string; onClose: () => void }) {
+  const { value, problem } = useAsk<QueryView>({ kind: 'query', id });
+  return value ? <Query query={value} onClose={onClose} /> : <Summary title={`Consulta ${id}`} onClose={onClose}>{problem ? <Empty>{problem}</Empty> : <Loading />}</Summary>;
 }
 
 export default function Postgres() {
   const { database, backups } = useLive('database', 'backups');
   const now = useNow();
   const [range, setRange] = useRange();
-  const [open, setOpen] = useState<QueryView | null>(null);
+  const investigation = useInvestigation();
+  const queryId = investigation.target?.kind === 'query' ? investigation.target.id : null;
   if (database === undefined || !backups) {
     return <Loading />;
   }
@@ -240,7 +248,7 @@ export default function Postgres() {
               <ul className="lines">
                 {slow.map((query) => (
                   <li key={query.id}>
-                    <button type="button" onClick={() => setOpen(query)}>
+                    <button type="button" onClick={() => investigation.open({ screen: 'postgresql', kind: 'query', id: query.id })}>
                       <strong>
                         {query.verb} {query.tables.join(', ') || 'o banco'}
                       </strong>
@@ -295,7 +303,7 @@ export default function Postgres() {
                 </tr>
               </thead>
               <tbody>
-                {backups.slice(0, 15).map((each) => (
+                {backups.map((each) => (
                   <tr key={each.at}>
                     <td>{moment(each.at)}</td>
                     <td>{bytes(each.bytes)}</td>
@@ -306,7 +314,10 @@ export default function Postgres() {
           </div>
         )}
       </Card>
-      {open ? <Query query={open} onClose={() => setOpen(null)} /> : null}
+      {queryId ? <QueryInvestigation key={queryId} id={queryId} onClose={investigation.close} /> : null}
+      {investigation.target?.kind === 'backup' ? <Summary title="Cópias do banco" onClose={investigation.close}>
+        {backups.length === 0 ? <Empty>Nenhuma cópia retida disponível.</Empty> : <ul className="lines">{backups.map((copy) => <li key={copy.at}><span>{moment(copy.at)}</span><strong>{bytes(copy.bytes)}</strong></li>)}</ul>}
+      </Summary> : null}
     </>
   );
 }

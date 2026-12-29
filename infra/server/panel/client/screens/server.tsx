@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import type { ProcessDetail, ProcessRow } from '../../processes.ts';
 import type { ServiceKey, UnitView } from '../../services.ts';
 import { RangePicker, TimeChart, useRange } from '../chart.tsx';
@@ -7,7 +9,6 @@ import {
   ActionButton,
   Card,
   Chip,
-  Dialog,
   Empty,
   Loading,
   Number,
@@ -186,9 +187,11 @@ function ProcessWindow({
   onClose: () => void;
   onOpen: (pid: number) => void;
 }) {
-  const { value, problem } = useAsk<ProcessDetail>({ kind: 'process', pid: row.pid });
+  const { value, problem } = useAsk<ProcessDetail>({
+    kind: 'process', pid: row.pid, startedAt: row.startedAt,
+  });
   const now = useNow();
-  const fresh = table.find(({ pid }) => pid === row.pid);
+  const fresh = table.find(({ pid, startedAt }) => pid === row.pid && startedAt === row.startedAt);
   const shown = fresh ?? row;
   const parent = table.find(({ pid }) => pid === row.parent);
   const children = table.filter((each) => each.parent === row.pid);
@@ -204,7 +207,7 @@ function ProcessWindow({
     'xnurse-panel-agent.service': 'panel',
   } as Record<string, LogSource>).find(([name]) => name === row.unit)?.[1];
   return (
-    <Dialog wide title={`${shown.name} (${shown.pid})`} onClose={onClose}>
+    <Summary wide title={`${shown.name} (${shown.pid})`} onClose={onClose}>
       <div className="stack">
         {fresh ? null : (
           <p className="hint">Este processo já terminou. Os números são os últimos.</p>
@@ -246,7 +249,7 @@ function ProcessWindow({
               Quem iniciou: {parent.name}
             </button>
           ) : null}
-          {children.slice(0, 12).map((each) => (
+          {children.map((each) => (
             <button key={each.pid} type="button" className="quiet" onClick={() => onOpen(each.pid)}>
               Iniciou: {each.name} {each.pid}
             </button>
@@ -297,7 +300,7 @@ function ProcessWindow({
           As variáveis de ambiente nunca aparecem aqui, porque guardam senhas.
         </p>
       </div>
-    </Dialog>
+    </Summary>
   );
 }
 
@@ -411,12 +414,25 @@ export default function Server() {
     host, units, table, processes,
   } = useLive('host', 'units', 'table', 'processes');
   const [range, setRange] = useRange();
-  const [open, setOpen] = useState<ProcessRow | null>(null);
-  const [service, setService] = useState<UnitView | null>(null);
+  const investigation = useInvestigation();
+  const processTarget = investigation.target?.kind === 'process' ? investigation.target : null;
+  const serviceKey = investigation.target?.kind === 'service' ? investigation.target.service : null;
+  const measure = investigation.target?.kind === 'host' && investigation.target.screen === 'servidor'
+    ? investigation.target.measure : null;
   if (!host || !units || !table) {
     return <Loading />;
   }
-  const find = (pid: number) => setOpen(table.find((row) => row.pid === pid) ?? null);
+  const open = processTarget ? table.find((row) => row.pid === processTarget.pid
+    && (processTarget.startedAt === null || row.startedAt === processTarget.startedAt)) : null;
+  const service = units.find((unit) => unit.key === serviceKey);
+  const find = (pid: number) => {
+    const row = table.find((each) => each.pid === pid);
+    if (row) {
+      investigation.open({
+        screen: 'servidor', kind: 'process', pid: row.pid, startedAt: row.startedAt,
+      });
+    }
+  };
   return (
     <>
       <Card title="Serviços" wide>
@@ -436,7 +452,9 @@ export default function Server() {
             </thead>
             <tbody>
               {units.map((unit) => (
-                <Unit key={unit.key} unit={unit} onOpen={() => setService(unit)} />
+                <Unit key={unit.key} unit={unit} onOpen={() => investigation.open({
+                  screen: 'servidor', kind: 'service', service: unit.key,
+                })} />
               ))}
             </tbody>
           </table>
@@ -517,12 +535,18 @@ export default function Server() {
           key={open.pid}
           row={open}
           table={table}
-          onClose={() => setOpen(null)}
+          onClose={investigation.close}
           onOpen={find}
         />
       ) : null}
       {service ? (
-        <Dialog wide title={serviceNames[service.key]!} onClose={() => setService(null)}>
+        <Summary wide title={serviceNames[service.key]!} onClose={investigation.close}>
+          <Numbers>
+            <Number label="Unidade" value={service.unit} />
+            <Number label="Estado" value={service.state} />
+            <Number label="Reinícios" value={whole(service.restarts)} />
+            <Number label="Processo" value={service.pid || 'Sem processo ativo'} />
+          </Numbers>
           <div className="charts">
             <TimeChart
               title="Processador"
@@ -541,8 +565,24 @@ export default function Server() {
             />
           </div>
           <LogReader first={logOf[service.key] ?? 'system'} only />
-        </Dialog>
+        </Summary>
       ) : null}
+      {processTarget && !open ? <Summary title={`Processo ${processTarget.pid}`} onClose={investigation.close}>
+        <Empty>Este processo terminou ou o número já pertence a outro processo.
+          O painel não substitui a ocorrência original pelo processo atual.</Empty>
+      </Summary> : null}
+      {serviceKey && !service ? <Summary title="Serviço indisponível" onClose={investigation.close}>
+        <Empty>Este serviço não está na leitura atual. Confira o estado da fonte.</Empty>
+      </Summary> : null}
+      {measure ? <Summary title={{
+        cpu: 'Processador', memory: 'Memória', disk: 'Disco', network: 'Rede',
+      }[measure]} onClose={investigation.close}>
+        <RangePicker value={range} onChange={setRange} />
+        <TimeChart title="Histórico do recurso" range={range}
+          format={measure === 'network' ? bytes : (value) => `${decimal(value)}%`}
+          series={measure === 'network' ? [{ key: 'net.in', name: 'Recebido' }, { key: 'net.out', name: 'Enviado' }]
+            : [{ key: measure, name: { cpu: 'Processador', memory: 'Memória', disk: 'Disco' }[measure] }]} />
+      </Summary> : null}
     </>
   );
 }

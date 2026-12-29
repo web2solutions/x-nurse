@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import { loadProblems } from '../../advice.ts';
 import type { Snapshot } from '../../metrics.ts';
 import { mostVisitors, stepSeconds, type LoadSize } from '../../load-sizes.ts';
@@ -10,7 +12,6 @@ import {
   Card,
   Chip,
   Confirm,
-  Dialog,
   Empty,
   Loading,
   Number,
@@ -64,15 +65,18 @@ function Steps({ run }: { run: LoadRun }) {
  * inside another.
  */
 export function CiWindow({
-  id,
   view,
   onClose,
 }: {
-  id: string | null;
   view: CiView;
   onClose: () => void;
 }) {
-  const [chosen, setChosen] = useState(id);
+  const investigation = useInvestigation();
+  const chosen = investigation.target?.kind === 'ci-run' ? investigation.target.id : null;
+  const setChosen = (next: string | null) => {
+    if (next === null) investigation.close();
+    else investigation.open({ screen: 'carga', kind: 'ci-run', id: next });
+  };
   const now = useNow();
   const {
     value: jobs,
@@ -80,8 +84,9 @@ export function CiWindow({
     busy,
   } = useAsk<CiJob[]>(chosen ? { kind: 'ci-run', id: chosen } : null, view.at);
   const run = view.runs.find((each) => each.id === chosen);
+  const fallbackTitle = chosen ? `Execução do CI ${chosen}` : 'Execuções do CI';
   return (
-    <Dialog wide title={run ? run.name : 'Execuções do CI'} onClose={onClose}>
+    <Summary title={run?.name ?? fallbackTitle} onClose={onClose}>
       {!chosen ? (
         <>
           {view.problem ? <Empty>{view.problem}</Empty> : null}
@@ -148,7 +153,7 @@ export function CiWindow({
           ? 'Atualiza a cada 10 segundos.'
           : 'Sem a chave do GitHub, atualiza a cada 2 minutos e meio, que é o limite dele.'}
       </p>
-    </Dialog>
+    </Summary>
   );
 }
 
@@ -215,10 +220,45 @@ function Start({ onClose }: { onClose: (how: 'server' | 'ci' | null) => void }) 
   );
 }
 
+function LoadInvestigation({ at, onClose }:{ at:number;onClose:()=>void }) {
+  const { value, problem } = useAsk<LoadRun>({ kind: 'load-run', at });
+  return <Summary title="Execução do teste de carga" onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{!value && !problem ? <Loading/> : null}{value ? <div className="stack">
+<p>{moment(value.at)} · {whole(value.visitors)} visitantes · {value.seconds} s</p>
+<Chip tone={value.end ? ends[value.end][1] : 'calm'}>{value.end ? ends[value.end][0] : 'Em andamento'}</Chip>
+<Steps run={value}/>
+<div className="scroll">
+<table>
+<thead>
+<tr>
+<th>Visitantes</th>
+<th>Pedidos/s</th>
+<th>50% em até</th>
+<th>95% em até</th>
+<th>Falhas</th>
+<th>CPU</th>
+<th>Memória</th>
+</tr>
+</thead>
+<tbody>{value.steps.map((step) => <tr key={step.visitors}>
+<td>{whole(step.visitors)}</td>
+<td>{decimal(pace(step))}</td>
+<td>{speed(step.halfMs)}</td>
+<td>{speed(step.slowMs)}</td>
+<td>{whole(step.failed)}</td>
+<td>{percent(step.cpuPercent)}</td>
+<td>{percent(step.memoryPercent)}</td>
+</tr>)}</tbody>
+</table>
+</div>
+</div> : null}</Summary>;
+}
+
 export default function Load() {
   const { load, ci: view } = useLive('load', 'ci');
+  const investigation = useInvestigation();
+  const selected = investigation.target?.kind === 'load' ? investigation.target.at : null;
   const [starting, setStarting] = useState(false);
-  const [open, setOpen] = useState<{ id: string | null } | null>(null);
+  const [open, setOpen] = useState<{ id: string | null } | null>(() => (investigation.target?.kind === 'ci-run' ? { id: investigation.target.id } : null));
   if (!load) {
     return <Loading />;
   }
@@ -349,7 +389,9 @@ export default function Load() {
                   const best = each.steps.filter((one) => one.held).at(-1);
                   return (
                     <tr key={each.at}>
-                      <td>{moment(each.at)}</td>
+                      <td>
+<button type="button" className="link" onClick={() => investigation.open({ screen: 'carga', kind: 'load', at: each.at })}>{moment(each.at)}</button>
+</td>
                       <td>{best ? whole(best.visitors) : '—'}</td>
                       <td>{best ? speed(best.slowMs) : '—'}</td>
                       <td>
@@ -360,7 +402,10 @@ export default function Load() {
                           <button
                             type="button"
                             className="link"
-                            onClick={() => setOpen({ id: each.job })}
+                            onClick={() => {
+                              setOpen({ id: null });
+                              investigation.open({ screen: 'carga', kind: 'ci-run', id: each.job! });
+                            }}
                           >
                             No CI
                           </button>
@@ -395,7 +440,10 @@ export default function Load() {
         <ul className="lines">
           {view?.runs.slice(0, 4).map((each) => (
             <li key={each.id}>
-              <button type="button" onClick={() => setOpen({ id: each.id })}>
+              <button type="button" onClick={() => {
+                setOpen({ id: null });
+                investigation.open({ screen: 'carga', kind: 'ci-run', id: each.id });
+              }}>
                 <strong>{each.name}</strong>
                 <Chip tone={ci[each.state][1]}>{ci[each.state][0]}</Chip>
                 <span>{each.title}</span>
@@ -405,6 +453,7 @@ export default function Load() {
           ))}
         </ul>
       </Card>
+      {selected !== null ? <LoadInvestigation key={selected} at={selected} onClose={investigation.close}/> : null}
       {starting ? (
         <Start
           onClose={(how) => {
@@ -415,7 +464,7 @@ export default function Load() {
           }}
         />
       ) : null}
-      {open && view ? <CiWindow id={open.id} view={view} onClose={() => setOpen(null)} /> : null}
+      {(open || investigation.target?.kind === 'ci-run') && view ? <CiWindow view={view} onClose={() => { setOpen(null); investigation.close(); }} /> : null}
     </>
   );
 }

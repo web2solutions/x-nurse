@@ -1,4 +1,5 @@
 import type { Live } from '../live.ts';
+import type { EvidenceTarget } from '../evidence.ts';
 import type { SiteKey } from '../nginx-settings.ts';
 import {
   bytes, decimal, lasting, many, percent, short, speed, whole, type Tone,
@@ -12,6 +13,7 @@ export type ServiceCard = {
   state: State;
   lines: string[];
   screen: string;
+  target?: EvidenceTarget;
   address?: string;
   errors?: { count: number; host: string };
 };
@@ -65,6 +67,7 @@ export function appsOf(
       state: stateOf(),
       address: found.published ? `https://${found.name}${end}` : undefined,
       screen: service === '' ? 'nginx' : 'servidor',
+      target: { screen: 'nginx', kind: 'host', host: found.name },
       lines: [
         traffic.requests === 0
           ? 'Nenhum pedido em 15 min'
@@ -150,6 +153,7 @@ export function servicesOf(
       name: 'Servidor',
       what: 'Máquina inteira',
       screen: 'servidor',
+      target: { screen: 'servidor', kind: 'host', measure: 'cpu' },
       state: up('server'),
       lines: [
         `Ligado há ${lasting(now - host.bootedAt)}`,
@@ -161,6 +165,7 @@ export function servicesOf(
       name: 'nginx',
       what: 'Porta de entrada',
       screen: 'nginx',
+      target: { screen: 'servidor', kind: 'service', service: 'nginx' },
       state: up('nginx'),
       lines: [
         nginx.status
@@ -176,6 +181,7 @@ export function servicesOf(
       name: 'PostgreSQL',
       what: 'Banco do produto',
       screen: 'postgresql',
+      target: { screen: 'servidor', kind: 'service', service: 'database' },
       state:
         uptime.database?.up !== false && slow > 0
           ? [many(slow, 'consulta lenta', 'consultas lentas'), 'warn']
@@ -193,6 +199,7 @@ export function servicesOf(
       name: 'Redis',
       what: 'Respostas prontas da API',
       screen: 'servidor',
+      target: { screen: 'servidor', kind: 'service', service: 'cache' },
       state: up('cache'),
       lines:
         cache === null
@@ -209,6 +216,7 @@ export function servicesOf(
       name: 'Proteção',
       what: 'Firewall e fail2ban',
       screen: 'acessos',
+      target: { screen: 'acessos', kind: 'firewall' },
       state: up('guard'),
       lines: ['Fecha quem ataca, por mais tempo a cada volta'],
     },
@@ -217,6 +225,7 @@ export function servicesOf(
       name: 'E-mail do servidor',
       what: 'Fila de saída',
       screen: 'servidor',
+      target: { screen: 'servidor', kind: 'service', service: 'mail' },
       state: up('mail'),
       lines: [mailWaiting === 0 ? 'Fila vazia' : `${mailWaiting} na fila`],
     },
@@ -225,6 +234,7 @@ export function servicesOf(
       name: 'pg-view',
       what: 'Aba Dados',
       screen: 'dados',
+      target: { screen: 'servidor', kind: 'service', service: 'data' },
       state: up('data'),
       lines: ['Só lê o que um visitante pode ver'],
     },
@@ -248,6 +258,7 @@ export function servicesOf(
       name: 'Cópia do banco',
       what: 'Todo dia às 3h',
       screen: 'postgresql',
+      target: { screen: 'postgresql', kind: 'backup' },
       state: backup !== null && now - backup.at < 2 * day ? good('Em dia') : ['Atrasada', 'bad'],
       lines: [
         backup === null
@@ -260,6 +271,11 @@ export function servicesOf(
       name: 'Deploy automático',
       what: `Em uso: ${short(release.current)}`,
       screen: 'deploy',
+      ...(release.newest ? {
+        target: {
+          screen: 'deploy', kind: 'release', commit: release.newest.commit, at: release.newest.at,
+        } as const,
+      } : {}),
       state: deploy(),
       lines: [`Na main: ${short(release.newest?.commit)}`],
     },

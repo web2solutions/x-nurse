@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { adviceOf } from '../../advice.ts';
+import { useInvestigation } from '../components/UI/navigation.ts';
+import Summary from '../components/UI/summary.tsx';
 import {
   fields,
   pausable,
@@ -134,7 +136,14 @@ export default function Nginx() {
   const { nginx } = useLive('nginx');
   const now = useNow();
   const [range, setRange] = useRange();
-  const [draft, setDraft] = useState<NginxSettings>({});
+  const [draft, saveDraft] = useState<NginxSettings>({});
+  const [base, setBase] = useState<NginxSettings | null>(null);
+  const investigation = useInvestigation();
+  const setDraft = (value: NginxSettings) => {
+    if (Object.keys(value).length === 0) setBase(null);
+    else if (base === null && nginx) setBase({ ...nginx.defaults, ...nginx.settings });
+    saveDraft(value);
+  };
   const [open, setOpen] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
   const [files, setFiles] = useState(false);
@@ -142,8 +151,14 @@ export default function Nginx() {
     return <Loading />;
   }
   const inUse: NginxSettings = { ...nginx.defaults, ...nginx.settings };
-  const next: NginxSettings = { ...inUse, ...draft };
-  const changes = Object.keys(next).filter((key) => next[key] !== inUse[key]);
+  const expected = base ?? inUse;
+  const next: NginxSettings = { ...expected, ...draft };
+  const conflict = base !== null
+    && Object.keys({ ...base, ...inUse }).some((key) => base[key] !== inUse[key]);
+  const changes = Object.keys(next).filter((key) => next[key] !== expected[key]);
+  const selectedHost = investigation.target?.kind === 'host'
+    && investigation.target.screen === 'nginx' ? investigation.target.host : null;
+  const selectedSite = nginx.sites.find((site) => site.name === selectedHost);
   const current = profileOf(nginx.defaults, inUse);
   const row = (key: string) => {
     const { use, suggest } = adviceOf(key, globalThis.Number(inUse[key]), nginx);
@@ -228,7 +243,9 @@ export default function Nginx() {
                 return (
                   <tr key={site.key}>
                     <td>
-                      <strong>{names[site.key]}</strong>
+                      <button type="button" className="link" onClick={() => investigation.open({
+                        screen: 'nginx', kind: 'host', host: site.name,
+                      })}>{names[site.key]}</button>
                       <span className="subtle">{site.name}</span>
                     </td>
                     <td>
@@ -325,6 +342,14 @@ export default function Nginx() {
         <p className="subtle">Só para ler. Os valores acima entram neles sozinhos.</p>
         {files ? <Files /> : null}
       </Card>
+      {conflict ? (
+        <div className="hint" role="status">
+          <p>A configuração mudou enquanto você editava. O rascunho está preservado.</p>
+          <button type="button" onClick={() => { setBase({ ...inUse }); setApplying(false); }}>
+            Revisar com valores atuais
+          </button>
+        </div>
+      ) : null}
       {changes.length > 0 && !applying ? (
         <div className="tray" role="region" aria-label="Mudanças a aplicar">
           <span>
@@ -333,7 +358,7 @@ export default function Nginx() {
           <button type="button" className="quiet" onClick={() => setDraft({})}>
             Descartar
           </button>
-          <button type="button" onClick={() => setApplying(true)}>
+          <button type="button" disabled={conflict} onClick={() => setApplying(true)}>
             Ver e aplicar
           </button>
         </div>
@@ -366,7 +391,7 @@ export default function Nginx() {
           <Confirm
             title="O que muda"
             action="nginx-settings"
-            settings={next}
+            settings={{ expected, next }}
             button="Aplicar"
             done="Valores do nginx salvos e em uso."
             does="O servidor testa antes de usar. Se o nginx recusar, os valores de agora continuam."
@@ -390,7 +415,7 @@ export default function Nginx() {
                   {changes.map((key) => (
                     <tr key={key}>
                       <td>{labelOf(key)}</td>
-                      <td>{withUnit(key, inUse[key]!)}</td>
+                      <td>{withUnit(key, expected[key]!)}</td>
                       <td>
                         <strong>{withUnit(key, next[key]!)}</strong>
                       </td>
@@ -401,6 +426,15 @@ export default function Nginx() {
             </div>
           </Confirm>
       ) : null}
+      {selectedHost ? <Summary title={selectedHost} onClose={investigation.close}>
+        {selectedSite ? <Numbers>
+          <Number label="Publicado" value={selectedSite.published ? 'Sim' : 'Não'} />
+          <Number label="Pedidos em 15 minutos" value={whole(selectedSite.traffic.requests)} />
+          <Number label="Tempo médio" value={speed(selectedSite.traffic.averageMs)} />
+          <Number label="Enviado" value={bytes(selectedSite.traffic.bytes)} />
+          <Number label="Certificado" value={selectedSite.certificateEnds ? new Date(selectedSite.certificateEnds).toLocaleString('pt-BR') : 'Sem certificado registrado'} />
+        </Numbers> : <Empty>Este host não está mais na configuração disponível.</Empty>}
+      </Summary> : null}
     </>
   );
 }
