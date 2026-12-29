@@ -68,7 +68,7 @@ export default function Flow({ nodes, links, label }: {
               key, name, color, href, x0 = 0, x1 = 0, y0 = 0, y1 = 0,
             }) => {
               const left = x0 < width / 2;
-              // A narrow drawing has space for a short name only. The link has the count.
+              // A narrow drawing has space for a short name only. The description of the link has all of it.
               const narrow = width < 480;
               const words = narrow && name.length > 11 ? `${name.slice(0, 10)}…` : name;
               const drawing = (
@@ -77,7 +77,7 @@ export default function Flow({ nodes, links, label }: {
                   <text x={left ? x1 + 6 : x0 - 6} y={(y0 + y1) / 2} dy="0.35em" textAnchor={left ? 'start' : 'end'} className="fill-foreground text-[11px]" paintOrder="stroke" stroke="var(--card)" strokeWidth={3} opacity={narrow && y1 - y0 < 11 ? 0 : 1}>{words}{narrow ? null : <tspan className="fill-muted-foreground"> {whole(countOf(key))}</tspan>}</text>
                 </g>
               );
-              return href ? <a key={key} href={href} aria-label={`${name}: ${whole(countOf(key))}`}>{drawing}</a> : <g key={key}>{drawing}</g>;
+              return href ? <a key={key} href={href} aria-description={`${name}: ${whole(countOf(key))}`}>{drawing}</a> : <g key={key}>{drawing}</g>;
             })}
           </svg>
         );

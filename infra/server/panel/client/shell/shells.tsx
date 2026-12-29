@@ -1,5 +1,5 @@
 import {
-  createContext, useContext, type ReactNode,
+  createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject,
 } from 'react';
 import { ArrowLeft, CircleHelp } from 'lucide-react';
 import { cn } from 'cn';
@@ -34,6 +34,31 @@ export function useStale(topics: readonly TopicName[]): string | null {
   return found.lastValidAt === null ? 'Sem leitura' : `Parado há ${lasting(Math.max(0, now - found.lastValidAt))}`;
 }
 
+/** Whether a region has more than it shows. Only then the keyboard has to reach it, to scroll it (040/NFR-002). */
+function useScrolls(box: RefObject<HTMLElement | null>): boolean {
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const node = box.current;
+    if (!node) return undefined;
+    const measure = () => setScrolls(
+      node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth,
+    );
+    const sizes = new ResizeObserver(measure);
+    const follow = () => {
+      sizes.disconnect();
+      [node, ...node.children].forEach((each) => sizes.observe(each));
+    };
+    const parts = new MutationObserver(follow);
+    parts.observe(node, { childList: true });
+    follow();
+    return () => {
+      sizes.disconnect();
+      parts.disconnect();
+    };
+  }, [box]);
+  return scrolls;
+}
+
 /** One region of a screen. Its content scrolls, and the page does not. */
 export function Panel({
   title, icon, note, help, tools, children, className, flush = false, topics = [], label,
@@ -51,6 +76,8 @@ export function Panel({
   label?: string;
 }) {
   const stale = useStale(topics);
+  const body = useRef<HTMLDivElement>(null);
+  const scrolls = useScrolls(body);
   return (
     <Card role="region" aria-label={label ?? title} className={cn('min-h-0 min-w-0 gap-0 py-0', className)}>
       <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2 pb-1">
@@ -62,7 +89,7 @@ export function Panel({
         {tools ? <div className="ml-auto flex flex-wrap items-center gap-1.5">{tools}</div> : null}
       </header>
       <Stale value={stale}>
-        <div className={cn('min-h-0 flex-1 overflow-auto', flush ? '' : 'px-4 pt-1 pb-4', stale && 'opacity-85 grayscale')}>{children}</div>
+        <div ref={body} tabIndex={scrolls ? 0 : undefined} className={cn('min-h-0 flex-1 overflow-auto', flush ? '' : 'px-4 pt-1 pb-4', stale && 'opacity-85 grayscale')}>{children}</div>
       </Stale>
     </Card>
   );
