@@ -36,7 +36,7 @@ try {
       "SELECT at FROM request WHERE path = '/pagination-proof/1' ORDER BY id DESC LIMIT 1",
     ).get();
     if (!latest?.at) throw new Error('Create the pagination fixture before adding a late arrival.');
-    addLateRequest(file, latest.at);
+    addLateRequest(file, latest.at, '203.0.113.8');
     process.stdout.write(JSON.stringify({ late: true }));
   } else {
     const at = now - 60_000;

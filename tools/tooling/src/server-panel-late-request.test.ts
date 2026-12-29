@@ -28,7 +28,7 @@ it('040/AC-009.3 an open list stays the same when a country is discovered before
   const { snapshot, total } = requests.find(all);
   expect(total).toBe(1);
 
-  addLateRequest(file, 1);
+  addLateRequest(file, 1, '203.0.113.8');
 
   expect(requests.find({ ...all, snapshot }).total).toBe(1);
   expect(requests.find(all).total).toBe(2);
