@@ -1,5 +1,5 @@
 import {
-  type FormEvent, useCallback, useEffect, useMemo, useState,
+  type FormEvent, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -604,25 +604,45 @@ export function NutritionAdminPage() {
     ));
   }, [foods, query, category, onlyGap, onlyRetired, lacuna, leitura, uso, diaryIds]);
 
+  const inputsNow = useRef({ session, t, uso });
+  inputsNow.current = { session, t, uso };
+  const operatorEmail = session?.email ?? null;
+  const readScope = useMemo(() => ({
+    operatorEmail, active: true, generation: 0,
+  }), [operatorEmail]);
   const load = useCallback(async () => {
-    if (!session) {
+    const { session: owner, t: translate, uso: selectedUse } = inputsNow.current;
+    if (!readScope.active || !owner || owner.email !== readScope.operatorEmail) {
       return;
     }
+    readScope.generation += 1;
+    const { generation } = readScope;
+    const current = () => readScope.active && generation === readScope.generation;
     setReading(true);
     try {
-      setFoods(await api.adminNutritionFoods(session.token));
-      if (uso === 'diario' || uso === 'fora') {
-        const bi = await api.adminBiNutrition(session.token);
+      const list = await api.adminNutritionFoods(owner.token);
+      if (!current()) return;
+      setFoods(list);
+      if (selectedUse === 'diario' || selectedUse === 'fora') {
+        const bi = await api.adminBiNutrition(owner.token);
+        if (!current()) return;
         setDiaryIds(new Set(bi.foods.map((row) => row.id)));
       }
       setError(null);
     } catch (failure) {
-      setError(nutritionFailure(failure, t));
+      if (current()) setError(nutritionFailure(failure, translate));
     } finally {
-      setReading(false);
+      if (current()) setReading(false);
     }
-  }, [session, t, uso]);
-  useEffect(() => { void load(); }, [load]);
+  }, [readScope]);
+  useEffect(() => {
+    readScope.active = true;
+    return () => {
+      readScope.active = false;
+      readScope.generation += 1;
+    };
+  }, [readScope]);
+  useEffect(() => { void load(); }, [load, session, t, uso]);
   useOfficeTrailLabel([t('Nutrição', 'Nutrition'), t('Alimentos', 'Foods')]);
 
   return (
