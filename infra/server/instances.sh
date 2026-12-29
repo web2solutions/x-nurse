@@ -58,6 +58,11 @@ start_site_trial() {
   mapfile -t limits < <(sed -nE '/^\[Service\]/,/^\[/{/^(User|Group|StateDirectory(Mode)?|MemoryMax|OOMPolicy|NoNewPrivileges|Protect[A-Za-z]+|Private[A-Za-z]+|RestrictSUIDSGID|CapabilityBoundingSet|UMask)=/s/^/--property=/p}' \
     /etc/systemd/system/xnurse-site.service)
   [ "${#limits[@]}" -gt 5 ] || fail "xnurse-site.service has no limits"
+  # A site that just started has no PM2 for a moment, and the trial would stop it again.
+  case "$(systemctl show -p ActiveState --value xnurse-site)" in
+    inactive | failed) ;;
+    *) fail "the site is starting, so this trial does not begin" ;;
+  esac
   systemctl reset-failed "$site_trial" 2>/dev/null || true
   # Both use one PM2. Who starts the site ends the trial first, and the release then changes nothing.
   systemd-run --quiet --collect "--unit=$site_trial" "${limits[@]}" \
