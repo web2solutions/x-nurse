@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type Locator, type Page,
 } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { adminSessionSchema } from '../packages/contracts/src/admin-auth';
 import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorInviteLink, operatorPassword } from './support';
@@ -59,10 +61,23 @@ async function showOperator(page: Page, email: string): Promise<Locator> {
   return findRow(row, table.getByRole('button', { name: 'Próxima' }), 10);
 }
 
-test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, request }) => {
+test('XNU-67 the super admin invites, regrants and deactivates', async ({ browser, page, request }) => {
   test.setTimeout(180_000);
   const root = createOperator('super admin');
   await signIn(page, root, operatorPassword, true);
+  // 003/FR-033, T-050: another tab for this operator resumes the real shared credential.
+  const resumedAdmin = await page.context().newPage();
+  try {
+    await resumedAdmin.goto(`${backoffice}/entrar`);
+    await expect(resumedAdmin).toHaveURL(/\/painel$/u);
+    await expect(resumedAdmin.getByRole('banner')).toContainText(root);
+  } finally {
+    await resumedAdmin.close();
+  }
+  // Renewal replaces the in-memory bearer; the original tab reloads its current credential.
+  await page.reload();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await expect(page.getByRole('banner')).toContainText(root);
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await menu.getByRole('link', { name: 'Operadores' }).click();
   await expect(page).toHaveURL(/\/operadores$/u);
@@ -82,63 +97,88 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   await expect(row).toContainText('Convite pendente');
   await expect(row).toContainText('Editor de catálogo');
 
-  // The invitee opens the mailed link in another tab, sets a password, and signs in.
-  const invitee = await page.context().newPage();
-  await invitee.goto(await operatorInviteLink(request, email));
-  await invitee.getByLabel('Nova senha').fill(invitedPassword);
-  await invitee.getByLabel('Repita a senha').fill(invitedPassword);
-  await invitee.getByRole('button', { name: 'Definir senha' }).click();
-  await confirmOfficeWrite(invitee);
-  await expect(invitee.getByTestId('invite-accepted')).toBeVisible();
-  expect(new URL(invitee.url()).hash).toBe('');
-  await invitee.getByRole('link', { name: 'Ir para a entrada' }).click();
-  await signIn(invitee, email, invitedPassword, false);
-  await expect(invitee.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Operadores' }))
-    .toHaveCount(0);
+  const inviteeContext = await browser.newContext();
+  try {
+    // The invitee is another person, with an independent browser session.
+    const invitee = await inviteeContext.newPage();
+    await invitee.goto(await operatorInviteLink(request, email));
+    await invitee.getByLabel('Nova senha').fill(invitedPassword);
+    await invitee.getByLabel('Repita a senha').fill(invitedPassword);
+    await invitee.getByRole('button', { name: 'Definir senha' }).click();
+    await confirmOfficeWrite(invitee);
+    await expect(invitee.getByTestId('invite-accepted')).toBeVisible();
+    expect(new URL(invitee.url()).hash).toBe('');
+    await invitee.getByRole('link', { name: 'Ir para a entrada' }).click();
+    await signIn(invitee, email, invitedPassword, false);
+    await expect(invitee.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Operadores' }))
+      .toHaveCount(0);
 
-  // A used link is refused.
-  const reuse = await page.context().newPage();
-  await reuse.goto(await operatorInviteLink(request, email));
-  await reuse.getByLabel('Nova senha').fill(invitedPassword);
-  await reuse.getByLabel('Repita a senha').fill(invitedPassword);
-  await reuse.getByRole('button', { name: 'Definir senha' }).click();
-  await confirmOfficeWrite(reuse);
-  await expect(reuse.getByRole('alert')).toContainText('expirou ou já foi usado');
-  await reuse.close();
+    const reuseContext = await browser.newContext();
+    try {
+      // A used link is refused.
+      const reuse = await reuseContext.newPage();
+      await reuse.goto(await operatorInviteLink(request, email));
+      await reuse.getByLabel('Nova senha').fill(invitedPassword);
+      await reuse.getByLabel('Repita a senha').fill(invitedPassword);
+      await reuse.getByRole('button', { name: 'Definir senha' }).click();
+      await confirmOfficeWrite(reuse);
+      await expect(reuse.getByRole('alert')).toContainText('expirou ou já foi usado');
+    } finally {
+      await reuseContext.close();
+    }
 
-  // The super admin's list reloads in-app (a reload would end the in-memory session).
-  await menu.getByRole('link', { name: 'Painel' }).click();
-  await menu.getByRole('link', { name: 'Operadores' }).click();
-  await showOperator(page, email);
-  await expect(row).toContainText('Ativo');
+    // The administrator reloads the list while retaining their own operator session.
+    await menu.locator('a[href="/painel"]').click();
+    await menu.getByRole('link', { name: 'Operadores' }).click();
+    await showOperator(page, email);
+    await expect(row).toContainText('Ativo');
 
-  // Grant support as well, after a confirmation.
-  await row.click();
-  const detail = page.getByTestId('operator-detail');
-  await detail.getByLabel('Suporte').check();
-  await detail.getByRole('button', { name: 'Salvar papéis' }).click();
-  await page.getByRole('dialog', { name: 'Salvar os papéis?' })
-    .getByRole('button', { name: 'Salvar papéis' }).click();
-  await expect(page.getByTestId('operators-notice')).toHaveText('Papéis salvos.');
-  await expect(row).toContainText('Editor de catálogo, Suporte');
+    // Grant support as well, after a confirmation.
+    await row.click();
+    const detail = page.getByTestId('operator-detail');
+    await detail.getByLabel('Suporte').check();
+    await detail.getByRole('button', { name: 'Salvar papéis' }).click();
+    await page.getByRole('dialog', { name: 'Salvar os papéis?' })
+      .getByRole('button', { name: 'Salvar papéis' }).click();
+    await expect(page.getByTestId('operators-notice')).toHaveText('Papéis salvos.');
+    await expect(row).toContainText('Editor de catálogo, Suporte');
 
-  // Deactivation asks for the e-mail, then the invitee's next action is refused.
-  await detail.getByRole('button', { name: 'Desativar' }).click();
-  const confirm = page.getByRole('dialog', { name: 'Desativar este operador?' });
-  await expect(confirm.getByRole('button', { name: 'Desativar' })).toBeDisabled();
-  await confirm.getByLabel(/Digite para confirmar/u).fill(email);
-  await confirm.getByRole('button', { name: 'Desativar' }).click();
-  await expect(page.getByTestId('operators-notice')).toHaveText('Operador desativado; as sessões dele terminaram.');
-  await expect(detail.getByTestId('operator-status')).toHaveText('Desativado');
+    // Support now requires its own real second-factor enrollment before revocation is tested.
+    const enrollment = invitee.waitForResponse((answer) => new URL(answer.url()).pathname === '/v1/admin/auth/enroll' && answer.request().method() === 'POST');
+    await signIn(invitee, email, invitedPassword, true);
+    const enrolled = await enrollment;
+    expect(enrolled.status()).toBe(200);
+    const liveSession = adminSessionSchema.parse(await enrolled.json());
+    expect(liveSession.email).toBe(email);
+    expect(liveSession.roles).toContain('support');
 
-  await invitee.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Auditoria' }).click();
-  await expect(invitee).toHaveURL(/\/entrar$/u);
+    // 003/FR-004, 009/T-050: a live credential must work before revocation is tested.
+    const authorization = `Bearer ${liveSession.token}`;
+    const active = await invitee.request.get(`${origins.api}/v1/admin/audit`, { headers: { authorization } });
+    expect(active.status()).toBe(200);
 
-  // The super admin's own row offers no deactivation.
-  await detail.getByRole('button', { name: 'Fechar' }).click();
-  await (await showOperator(page, root)).click();
-  await expect(detail.getByRole('button', { name: 'Desativar' })).toHaveCount(0);
-  await expect(detail).toContainText('Esta é a sua conta');
+    // Deactivation asks for the e-mail, then the invitee's next action is refused.
+    await detail.getByRole('button', { name: 'Desativar' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Desativar este operador?' });
+    await expect(confirm.getByRole('button', { name: 'Desativar' })).toBeDisabled();
+    await confirm.getByLabel(/Digite para confirmar/u).fill(email);
+    await confirm.getByRole('button', { name: 'Desativar' }).click();
+    await expect(page.getByTestId('operators-notice')).toHaveText('Operador desativado; as sessões dele terminaram.');
+    await expect(detail.getByTestId('operator-status')).toHaveText('Desativado');
+
+    const revoked = await invitee.request.get(`${origins.api}/v1/admin/audit`, { headers: { authorization } });
+    expect(revoked.status()).toBe(401);
+    await invitee.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Auditoria' }).click();
+    await expect(invitee).toHaveURL(/\/entrar$/u);
+
+    // The super admin's own row offers no deactivation.
+    await detail.getByRole('button', { name: 'Fechar' }).click();
+    await (await showOperator(page, root)).click();
+    await expect(detail.getByRole('button', { name: 'Desativar' })).toHaveCount(0);
+    await expect(detail).toContainText('Esta é a sua conta');
+  } finally {
+    await inviteeContext.close();
+  }
 });
 
 test('XNU-67 only the super admin sees and calls operator administration', async ({ page, request }) => {

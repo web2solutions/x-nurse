@@ -87,7 +87,7 @@ test('XNU-67 a new terms version blocks the customer app until accepted', async 
   await expect(page).toHaveURL(/\/hoje$/u);
   await expect(page.getByTestId('legal-gate')).toHaveCount(0);
   const nav = office.getByRole('navigation', { name: 'Principal' });
-  await nav.getByRole('link', { name: 'Painel' }).click();
+  await nav.locator('a[href="/painel"]').click();
   await nav.getByRole('link', { name: 'Termos' }).click();
   await expect(office.getByTestId('legal-history-list').getByRole('listitem').first())
     .toContainText('1 aceite');

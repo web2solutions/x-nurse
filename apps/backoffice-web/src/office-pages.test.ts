@@ -21,7 +21,8 @@ import { OperatorAttendancePage } from './pages/attendance';
 import { AccountsPage } from './pages/accounts';
 import { AffiliatesPage } from './pages/affiliates';
 import { AuditPage } from './pages/audit';
-import { CatalogPage } from './pages/catalog';
+import { CatalogDomainPage } from './pages/catalog-domain';
+import { DomainDashboardPage } from './pages/domain-dashboard';
 import { CategoriesPage } from './pages/categories';
 import { DashboardPage } from './pages/dashboard';
 import { DeletionsPage } from './pages/deletions';
@@ -36,7 +37,7 @@ import { OutOfScope } from './pages/out-of-scope';
 import { ProductEditorPage } from './pages/product-editor';
 import { ProfessionalsPage } from './pages/professionals';
 import { OfficeSignIn } from './pages/sign-in';
-import { TrainingAdminPage } from './pages/training';
+import { TrainingExercisesPage, TrainingProgramsPage } from './pages/training';
 import { OfficeShell } from './shell';
 
 const api = new LiveCoverageApi();
@@ -58,13 +59,18 @@ const pages: { path: string; route: string; view: ReactElement }[] = [
   { path: '/afiliados', route: '/afiliados', view: createElement(AffiliatesPage) },
   { path: '/rotinas', route: '/rotinas', view: createElement(JobsPage) },
   { path: '/cambio', route: '/cambio', view: createElement(RatesPage) },
-  { path: '/catalogo', route: '/catalogo', view: createElement(CatalogPage) },
+  { path: '/farmacologia/peptideos', route: '/farmacologia/peptideos', view: createElement(CatalogDomainPage) },
   { path: `/catalogo/${productId}`, route: '/catalogo/:id', view: createElement(ProductEditorPage) },
-  { path: '/controle-de-danos', route: '/controle-de-danos', view: createElement(HarmControlAdminPage) },
+  { path: '/controle-de-danos/contextos', route: '/controle-de-danos/contextos', view: createElement(HarmControlAdminPage) },
   { path: '/auditoria', route: '/auditoria', view: createElement(AuditPage) },
   { path: '/operadores', route: '/operadores', view: createElement(OperatorsPage) },
-  { path: '/treinos', route: '/treinos', view: createElement(TrainingAdminPage) },
-  { path: '/alimentos', route: '/alimentos', view: createElement(NutritionAdminPage) },
+  { path: '/medicina-esportiva/exercicios', route: '/medicina-esportiva/exercicios', view: createElement(TrainingExercisesPage) },
+  { path: '/medicina-esportiva/programas', route: '/medicina-esportiva/programas', view: createElement(TrainingProgramsPage) },
+  { path: '/nutricao', route: '/nutricao', view: createElement(DomainDashboardPage) },
+  { path: '/farmacologia', route: '/farmacologia', view: createElement(DomainDashboardPage) },
+  { path: '/medicina-esportiva', route: '/medicina-esportiva', view: createElement(DomainDashboardPage) },
+  { path: '/controle-de-danos', route: '/controle-de-danos', view: createElement(DomainDashboardPage) },
+  { path: '/nutricao/alimentos', route: '/nutricao/alimentos', view: createElement(NutritionAdminPage) },
   { path: '/fora', route: '/fora', view: createElement(OutOfScope) },
   { path: '/painel', route: '/painel', view: createElement(OfficeShell) },
 ];
@@ -209,7 +215,7 @@ describe('024/FR-006 office pages against the live API', () => {
       const host = document.createElement('div');
       document.body.append(host);
       const root = createRoot(host);
-      const router = createMemoryRouter([
+      const routes = [
         {
           path: page.route,
           element: createElement(
@@ -219,7 +225,15 @@ describe('024/FR-006 office pages against the live API', () => {
             page.view,
           ),
         },
-      ], { initialEntries: [page.path] });
+      ];
+      if (page.path === '/entrar') {
+        routes.push({
+          path: '/painel',
+          element: createElement('h1', null, 'Painel'),
+        });
+      }
+      const router = createMemoryRouter(routes, { initialEntries: [page.path] });
+      const tree = createElement(RouterProvider, { router });
       await act(async () => {
         root.render(createElement(
           LanguageProvider,
@@ -227,7 +241,7 @@ describe('024/FR-006 office pages against the live API', () => {
           createElement(
             OfficeSessionProvider,
             null,
-            createElement(SignedIn, null, createElement(RouterProvider, { router })),
+            page.path === '/entrar' ? tree : createElement(SignedIn, null, tree),
           ),
         ));
       });

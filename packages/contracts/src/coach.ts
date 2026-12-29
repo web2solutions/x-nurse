@@ -141,6 +141,7 @@ export const recommendationInputSchema = z.object({
 });
 
 export const recommendationViewSchema = recommendationInputSchema.extend({
+  published: z.boolean().default(false),
   id: z.string().uuid(),
   citation: z.object({
     id: z.string(),

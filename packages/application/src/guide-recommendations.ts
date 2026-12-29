@@ -14,6 +14,7 @@ export type RecommendationOwner =
 export type StoredRecommendation = AcceptedRecommendation & {
   id: string;
   citation: RecommendationCitation | null;
+  published: boolean;
 };
 
 export type LinkableCitation = RecommendationCitation & {
@@ -77,7 +78,9 @@ export default class GuideRecommendations {
       : null;
     return {
       status: 'ok',
-      value: { id, ...accepted.value, citation },
+      value: {
+        id, ...accepted.value, citation, published: false,
+      },
     };
   }
 

@@ -13,6 +13,7 @@ import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import { PairsDrawer } from './comparison-pairs';
+import { DeskSkeleton } from '../load-state';
 
 type Translate = (pt: string, en: string) => string;
 
@@ -137,8 +138,8 @@ export function CategoriesPage() {
         <span className="flex min-w-0 items-center gap-2">
           {row.color ? <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} /> : null}
           <span className="min-w-0">
-            <span className="block truncate font-medium">{row.namePt}</span>
-            <span className="block truncate text-[11px] text-subtle" lang="en">{row.nameEn}</span>
+            <span className="block font-medium">{row.namePt}</span>
+            <span className="block text-[11px] text-subtle" lang="en">{row.nameEn}</span>
           </span>
         </span>
       ),
@@ -146,7 +147,6 @@ export function CategoriesPage() {
     {
       key: 'slug',
       header: t('Identificador', 'Identifier'),
-      hideBelow: 'md',
       sortValue: (row) => row.slug,
       cell: (row) => <span className="font-mono text-xs text-muted">{row.slug}</span>,
     },
@@ -215,7 +215,7 @@ export function CategoriesPage() {
   ];
 
   const shown = rows === null
-    ? t('Carregando…', 'Loading…')
+    ? t('Carregando categorias', 'Loading categories')
     : t(`${rows.length} ${rows.length === 1 ? 'categoria' : 'categorias'}`, `${rows.length} ${rows.length === 1 ? 'category' : 'categories'}`);
 
   return (
@@ -230,7 +230,8 @@ export function CategoriesPage() {
       />
       {notice ? <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm" data-testid="categories-notice">{notice}</p> : null}
       <Tabs label={t('Tipo de categoria', 'Category type')} tabs={kinds} value={kind} onChange={(next) => { setNotice(null); setKind(next); }} />
-      <DataTable
+      {rows === null ? <DeskSkeleton label={t('Carregando categorias', 'Loading categories')} /> : null}
+      {rows === null ? null : <DataTable
         caption={kind === 'product' ? t('Categorias de produtos', 'Product categories') : t('Categorias do guia', 'Guide categories')}
         columns={columns}
         rows={rows ?? []}
@@ -240,9 +241,9 @@ export function CategoriesPage() {
         empty={{
           icon: <Tags />,
           title: t('Nenhuma categoria', 'No category'),
-          description: rows === null ? t('Carregando…', 'Loading…') : t('Crie a primeira com “Nova categoria”.', 'Create the first one with “New category”.'),
+          description: t('Crie a primeira com “Nova categoria”.', 'Create the first one with “New category”.'),
         }}
-      />
+      />}
       <Dialog
         open={draft !== null}
         onClose={() => setDraft(null)}

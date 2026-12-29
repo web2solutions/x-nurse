@@ -38,7 +38,7 @@ test('AC-003.1 an affiliate finance operator is denied the catalog, and the API 
   const email = createOperator('affiliate finance');
   await signIn(page, email);
   const menu = page.getByRole('navigation', { name: 'Principal' });
-  await expect(menu.getByRole('link', { name: 'Catálogo' })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Peptídeos' })).toHaveCount(0);
   await page.evaluate(() => {
     window.history.pushState({}, '', '/catalogo');
     window.dispatchEvent(new PopStateEvent('popstate'));

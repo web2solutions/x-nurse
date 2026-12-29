@@ -16,6 +16,7 @@ import { useConfirmWrite } from '../confirm-write';
 import { roleLabels, roleLabelsEn } from '../areas';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 
 type Translate = (pt: string, en: string) => string;
 
@@ -222,7 +223,7 @@ export function OperatorsPage() {
   const self = selected !== null && selected.email === session?.email;
   const rolesChanged = selected !== null && (roles.length !== selected.roles.length
     || roles.some((role) => !selected.roles.includes(role)));
-  const count = operators === null ? t('Carregando…', 'Loading…')
+  const count = operators === null ? t('Carregando operadores', 'Loading operators')
     : `${operators.length} ${operators.length === 1 ? t('operador', 'operator') : t('operadores', 'operators')}`;
 
   const columns: Column<AdminOperator>[] = [
@@ -233,7 +234,7 @@ export function OperatorsPage() {
       cell: (operator) => (
         <span className="flex min-w-0 items-center gap-3">
           <Avatar name={operator.email} className="size-7 text-[11px]" />
-          <span className="truncate font-medium">{operator.email}</span>
+          <span className="font-medium">{operator.email}</span>
         </span>
       ),
     },
@@ -256,7 +257,6 @@ export function OperatorsPage() {
     {
       key: 'secondFactor',
       header: t('Segundo fator', 'Second factor'),
-      hideBelow: 'md',
       sortValue: (operator) => (operator.secondFactor ? 1 : 0),
       cell: (operator) => (operator.secondFactor
         ? <span className="inline-flex items-center gap-1 text-success"><ShieldCheck className="size-4" aria-hidden />{t('Ativo', 'Active')}</span>
@@ -265,7 +265,6 @@ export function OperatorsPage() {
     {
       key: 'createdAt',
       header: t('Criado', 'Created'),
-      hideBelow: 'lg',
       sortValue: (operator) => operator.createdAt,
       cell: (operator) => <span className="text-muted">{formatDay(operator.createdAt, language)}</span>,
     },
@@ -285,10 +284,11 @@ export function OperatorsPage() {
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" data-testid="operators-notice" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm">{notice}</p> : null}
-      <DataTable
+      {operators === null && !error ? <DeskSkeleton label={t('Carregando operadores', 'Loading operators')} /> : null}
+      {operators === null ? null : <DataTable
         caption={t('Operadores do backoffice', 'Backoffice operators')}
         columns={columns}
-        rows={operators ?? []}
+        rows={operators}
         rowKey={(operator) => operator.id}
         onRowSelect={select}
         selectedKey={selected?.id ?? null}
@@ -296,9 +296,9 @@ export function OperatorsPage() {
         rowTestId={(operator) => `operator-row-${operator.email}`}
         empty={{
           icon: <UserCog />,
-          title: operators === null ? t('Carregando…', 'Loading…') : t('Nenhum operador', 'No operators'),
+          title: t('Nenhum operador', 'No operators'),
         }}
-      />
+      />}
 
       <DetailDrawer
         open={inviting}

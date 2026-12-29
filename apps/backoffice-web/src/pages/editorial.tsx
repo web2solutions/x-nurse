@@ -14,6 +14,7 @@ import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton, LoadBar, PanelSkeleton } from '../load-state';
 import { RecommendationForm } from './recommendation-form';
 
 type Translate = (pt: string, en: string) => string;
@@ -160,8 +161,8 @@ export function editorialFailure(failure: unknown, kind: EditorialKindValue, t: 
 }
 
 function when(value: string | null, language: OfficeLanguage): string {
-  return value === null ? '—'
-    : new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  if (value === null) return language === 'en' ? 'No stored date' : 'Sem data gravada';
+  return new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 /** datetime-local works in local time; the API keeps UTC ISO. */
@@ -218,7 +219,8 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
   const [rows, setRows] = useState<EditorialEntryView[] | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [current, setCurrent] = useState<EditorialEntryView | null>(null);
-  const [history, setHistory] = useState<PublicationView[]>([]);
+  const [history, setHistory] = useState<PublicationView[] | null>(null);
+  const [historyReading, setHistoryReading] = useState(false);
   const [categories, setCategories] = useState<Option[]>([]);
   const [products, setProducts] = useState<Option[]>([]);
   const [terms, setTerms] = useState<Option[]>([]);
@@ -271,7 +273,8 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     setProblem(null);
     setPreview(null);
     setCurrent(entry);
-    setHistory([]);
+    setHistory(entry ? null : []);
+    setHistoryReading(Boolean(entry));
     setEditing(entry
       ? { id: entry.id, slug: entry.slug, fields: { ...entry.fields } }
       : { id: null, slug: '', fields: {} });
@@ -279,7 +282,9 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
       try {
         setHistory(await api.adminEditorialHistory(session.token, kind, entry.id));
       } catch {
-        setHistory([]);
+        setProblem(t('Não foi possível ler o histórico. Tente de novo.', 'Could not read the history. Try again.'));
+      } finally {
+        setHistoryReading(false);
       }
     }
   };
@@ -288,7 +293,14 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     setCurrent(entry);
     setEditing({ id: entry.id, slug: entry.slug, fields: { ...entry.fields } });
     if (session) {
-      setHistory(await api.adminEditorialHistory(session.token, kind, entry.id));
+      setHistoryReading(true);
+      try {
+        setHistory(await api.adminEditorialHistory(session.token, kind, entry.id));
+      } catch {
+        setProblem(t('Não foi possível ler o histórico. Tente de novo.', 'Could not read the history. Try again.'));
+      } finally {
+        setHistoryReading(false);
+      }
     }
     await load();
   };
@@ -443,8 +455,8 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
       sortValue: (row) => String(row.fields[spec.titleField] ?? row.slug),
       cell: (row) => (
         <span className="min-w-0">
-          <span className="block truncate font-medium">{String(row.fields[spec.titleField] ?? '') || row.slug}</span>
-          <span className="block truncate font-mono text-[11px] text-subtle">{row.slug}</span>
+          <span className="block font-medium">{String(row.fields[spec.titleField] ?? '') || row.slug}</span>
+          <span className="block font-mono text-[11px] text-subtle">{row.slug}</span>
         </span>
       ),
     },
@@ -465,20 +477,18 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     {
       key: 'version',
       header: t('Versão', 'Version'),
-      hideBelow: 'md',
       sortValue: (row) => row.version,
-      cell: (row) => <span className="tabular-nums text-muted">{row.version === 0 ? '—' : `v${row.version}`}</span>,
+      cell: (row) => <span className="tabular-nums text-muted">{row.version === 0 ? 'Sem versão publicada' : `v${row.version}`}</span>,
     },
     {
       key: 'updated',
       header: t('Alterado em', 'Changed at'),
-      hideBelow: 'lg',
       sortValue: (row) => row.updatedAt,
       cell: (row) => <span className="tabular-nums text-muted">{when(row.updatedAt, language)}</span>,
     },
   ];
 
-  const shown = rows === null ? t('Carregando…', 'Loading…')
+  const shown = rows === null ? t('Carregando a publicação', 'Loading publication')
     : `${rows.length} ${rows.length === 1 ? t('item', 'item') : t('itens', 'items')}`;
   const previewFields = spec.fields.filter((field) => field.lang === preview);
 
@@ -493,7 +503,8 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
           : undefined}
       />
       {notice && editing === null ? <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm">{notice}</p> : null}
-      <DataTable
+      {rows === null ? <DeskSkeleton label={t('Carregando a publicação', 'Loading publication')} /> : null}
+      {rows === null ? null : <DataTable
         caption={spec.title}
         columns={columns}
         rows={rows ?? []}
@@ -505,9 +516,9 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
         empty={{
           icon: spec.icon,
           title: t(`Nenhum ${spec.singular}`, `No ${spec.singular}`),
-          description: rows === null ? t('Carregando…', 'Loading…') : t(`Crie o primeiro com “${spec.newLabel}”.`, `Create the first one with “${spec.newLabel}”.`),
+          description: t(`Crie o primeiro com “${spec.newLabel}”.`, `Create the first one with “${spec.newLabel}”.`),
         }}
-      />
+      />}
       <DetailDrawer
         open={editing !== null}
         onClose={() => { setEditing(null); setCurrent(null); }}
@@ -611,7 +622,14 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
                 ) : null}
                 <section aria-labelledby="editorial-history" className="space-y-2">
                   <h3 id="editorial-history" className="text-sm font-semibold">{t('Histórico de publicações', 'Publication history')}</h3>
-                  {history.length === 0 ? <p className="text-sm text-muted">{t('Ainda não publicado.', 'Not published yet.')}</p> : (
+                  {history === null && historyReading ? (
+                    <div data-testid="editorial-history-skeleton">
+                      <PanelSkeleton label={t('Carregando o histórico', 'Loading the history')} />
+                    </div>
+                  ) : null}
+                  {history !== null && historyReading ? <LoadBar label={t('Carregando o histórico', 'Loading the history')} /> : null}
+                  {history !== null && history.length === 0 ? <p className="text-sm text-muted">{t('Ainda não publicado.', 'Not published yet.')}</p> : null}
+                  {history !== null && history.length > 0 ? (
                     <ol className="space-y-2" data-testid="editorial-history-list">
                       {history.map((publication) => (
                         <li key={publication.version} className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
@@ -636,7 +654,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
                         </li>
                       ))}
                     </ol>
-                  )}
+                  ) : null}
                 </section>
               </>
             ) : null}

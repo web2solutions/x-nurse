@@ -27,6 +27,8 @@ export type OperatorSession = {
   email: string;
   roles: string[];
   canRemoveFactor?: true;
+  /** Set by the controller as an HttpOnly cookie and omitted from the JSON body (003/FR-033). */
+  renewal?: string;
 };
 
 export type OperatorSignInResult =
@@ -184,6 +186,83 @@ export default class OperatorSignIn {
     return { id: operator.id, email: operator.email, roles: operator.roles };
   }
 
+  /** Opens a new access token from a live renewal credential and replaces that credential. */
+  async renew(renewal: string): Promise<OperatorSession | null> {
+    const { store, clock, tokens } = this.#ports;
+    if (!store.findRenewal || !store.rotateRenewal) {
+      return null;
+    }
+    const renewalHash = tokens.hash(renewal);
+    const found = await store.findRenewal(renewalHash);
+    if (!found) {
+      const spent = store.findSpentRenewal ? await store.findSpentRenewal(renewalHash) : null;
+      if (spent && store.endSessionById) {
+        await store.endSessionById(spent.sessionId, clock.now());
+      }
+      return null;
+    }
+    if (found.ended) {
+      return null;
+    }
+    const now = clock.now();
+    if (this.#policy.idle(found.lastUsedAt, now)) {
+      await store.endSession(found.tokenHash, now);
+      return null;
+    }
+    const operator = await store.findById(found.operatorId);
+    if (!operator || operator.disabled) {
+      return null;
+    }
+    if (!operator.totpSecretSealed && this.#policy.requiresSecondFactor(operator.roles)) {
+      await store.endSession(found.tokenHash, now);
+      return null;
+    }
+    const token = tokens.newToken();
+    const nextRenewal = tokens.newToken();
+    if (!await store.rotateRenewal(
+      renewalHash,
+      tokens.hash(token),
+      tokens.hash(nextRenewal),
+      now,
+    )) {
+      if (store.endSessionById) {
+        await store.endSessionById(found.sessionId, now);
+      }
+      return null;
+    }
+    return {
+      status: 'signed_in',
+      token,
+      renewal: nextRenewal,
+      email: operator.email,
+      roles: operator.roles,
+      ...(operator.totpSecretSealed && this.#optional(operator.roles)
+        ? { canRemoveFactor: true as const } : {}),
+    };
+  }
+
+  async signOutRenewal(renewal: string, origin: string): Promise<void> {
+    const { store, tokens } = this.#ports;
+    if (!store.findRenewal) {
+      return;
+    }
+    const renewalHash = tokens.hash(renewal);
+    const found = await store.findRenewal(renewalHash);
+    if (!found || found.ended) {
+      const spent = store.findSpentRenewal ? await store.findSpentRenewal(renewalHash) : null;
+      if (spent && store.endSessionById) {
+        await store.endSessionById(spent.sessionId, this.#ports.clock.now());
+      }
+      return;
+    }
+    const operator = await store.findById(found.operatorId);
+    if (!operator) {
+      return;
+    }
+    await store.endSession(found.tokenHash, this.#ports.clock.now());
+    await this.#audit(operator, origin, 'operator_sign_out', 'allowed');
+  }
+
   async signOut(token: string, origin: string): Promise<void> {
     const { store, clock, tokens } = this.#ports;
     const hash = tokens.hash(token);
@@ -216,14 +295,21 @@ export default class OperatorSignIn {
     action: 'operator_sign_in',
   ): Promise<OperatorSession | { status: 'rejected' }> {
     const token = this.#ports.tokens.newToken();
+    const renewal = this.#ports.tokens.newToken();
     const { store, tokens, clock } = this.#ports;
-    if (!await store.createSession(tokens.hash(token), operator, clock.now())) {
+    if (!await store.createSession(
+      tokens.hash(token),
+      operator,
+      clock.now(),
+      tokens.hash(renewal),
+    )) {
       return this.#refuse(operator, origin);
     }
     await this.#audit(operator, origin, action, 'allowed');
     return {
       status: 'signed_in',
       token,
+      renewal,
       email: operator.email,
       roles: operator.roles,
       ...(operator.totpSecretSealed && this.#optional(operator.roles)

@@ -7,11 +7,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
-import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
-  resetAttempts, signInCatalogEditorUi, site, ptSite,
+  findFood, openFoodFact, resetAttempts, signInCatalogEditorUi, site, ptSite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -210,17 +209,10 @@ test('AC-001.2 vitamin C of 0 stays 0 after the import and a later estimate', as
 
   const email = createOperator('catalog editor');
   await signInCatalogEditorUi(page, email);
-  await page.getByTestId(`provenance-${foodId}`).click();
-  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
-  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('vitaminC');
-  await page.getByTestId(`estimate-value-${foodId}`).fill('12');
-  await page.getByTestId(`estimate-min-${foodId}`).fill('8');
-  await page.getByTestId(`estimate-max-${foodId}`).fill('16');
-  await page.getByTestId(`estimate-submit-${foodId}`).click();
-  await confirmOfficeWrite(page);
-  await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
-    'Estimativas servem apenas para dados ausentes.',
-  );
+  await findFood(page, name, foodId);
+  await openFoodFact(page, foodId, 'Vitamina C');
+  // Vitamin C of 0 is a stored value, so the desk offers no estimate form.
+  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toHaveCount(0);
 
   const token = await operatorToken(page.request, email);
   const estimate = await page.request.post(`${api}/v1/admin/nutrition/foods/${foodId}/estimates`, {

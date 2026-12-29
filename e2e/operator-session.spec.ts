@@ -46,19 +46,19 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   // 003/T-102 AC-002.3. StrictMode can start a second load. Each product read
   // starts one chain ending in import-runs and then provenance-issues.
   let loads = 0;
-  let imports = 0;
-  let issues = 0;
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/v1/admin/catalog/products') loads += 1;
   });
-  page.on('response', (response) => {
-    if (response.status() !== 200) return;
-    const path = new URL(response.url()).pathname;
-    if (path === '/v1/admin/catalog/import-runs') imports += 1;
-    if (path === '/v1/admin/catalog/provenance-issues') issues += 1;
-  });
   const waitForLoads = async (previous: number) => {
-    await expect.poll(() => loads > previous && imports === loads && issues === loads).toBe(true);
+    await expect.poll(() => loads > previous).toBe(true);
+    // A late catalog answer must not refresh the idle clock after the test expires it.
+    let seen = -1;
+    await expect.poll(async () => {
+      const current = loads;
+      const stable = current === seen;
+      seen = current;
+      return stable;
+    }, { intervals: [400] }).toBe(true);
   };
   const beforeNavigation = sessionChecks;
   const checkedNavigation = page.waitForResponse((response) => (
@@ -70,17 +70,9 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   const loadedCategories = page.waitForResponse((response) => (
     new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
   ));
-  const loadedImportRuns = page.waitForResponse((response) => (
-    new URL(response.url()).pathname === '/v1/admin/catalog/import-runs' && response.status() === 200
-  ));
-  const loadedProvenanceIssues = page.waitForResponse((response) => (
-    new URL(response.url()).pathname === '/v1/admin/catalog/provenance-issues' && response.status() === 200
-  ));
-  await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
-  await Promise.all([
-    checkedNavigation, loadedCatalog, loadedCategories, loadedImportRuns, loadedProvenanceIssues,
-  ]);
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
+  await Promise.all([checkedNavigation, loadedCatalog, loadedCategories]);
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
   expect(sessionChecks).toBeGreaterThan(beforeNavigation);
 
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
@@ -101,23 +93,11 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
     // A real accepted catalog request, without changing the route, must still renew activity.
     const beforeActivity = remainingSeconds(await page.getByTestId('session-countdown').innerText());
     const filteredCatalog = page.waitForResponse((response) => (
-      new URL(response.url()).pathname === '/v1/admin/catalog/products'
-      && new URL(response.url()).searchParams.get('type') === 'peptide'
-      && response.status() === 200
+      new URL(response.url()).pathname === '/v1/admin/catalog/products' && response.status() === 200
     ));
-    const refreshedCategories = page.waitForResponse((response) => (
-      new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
-    ));
-    const refreshedImportRuns = page.waitForResponse((response) => (
-      new URL(response.url()).pathname === '/v1/admin/catalog/import-runs' && response.status() === 200
-    ));
-    const refreshedProvenanceIssues = page.waitForResponse((response) => (
-      new URL(response.url()).pathname === '/v1/admin/catalog/provenance-issues' && response.status() === 200
-    ));
-    await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
-    await Promise.all([
-      filteredCatalog, refreshedCategories, refreshedImportRuns, refreshedProvenanceIssues,
-    ]);
+    await page.getByRole('navigation', { name: 'Principal' }).locator('a[href="/farmacologia"]').click();
+    await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
+    await filteredCatalog;
     await expect.poll(async () => remainingSeconds(await page.getByTestId('session-countdown').innerText()))
       .toBeGreaterThan(beforeActivity);
     const renewed = await owner.query(
@@ -135,7 +115,7 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
     const refused = page.waitForResponse((response) => (
       isSessionCheck(response) && response.status() === 401
     ));
-    await page.getByRole('link', { name: 'Painel', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).locator('a[href="/painel"]').click();
     await refused;
     await expect(page).toHaveURL(/\/entrar$/u);
     await expect(page.getByLabel('E-mail')).toBeVisible();

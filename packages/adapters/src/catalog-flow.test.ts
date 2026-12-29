@@ -60,6 +60,57 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     return created.value;
   };
 
+  it('003/FR-006, 009/T-032 keeps the complete guide envelope and omitted stored preparation', async () => {
+    const { id: categoryId } = await category();
+    const preparation = [{ vial: '5 mg', ml: '2', concentration: '2500 mcg/ml' }];
+    const draft: ProductDraft = {
+      slug: 'operator-preparation',
+      name: 'Operator preparation',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+      reconstitution: preparation,
+    };
+    const created = await catalog.create(editor, draft);
+    if (created.status !== 'ok') throw new Error('expected a product');
+    expect(created.value.guide).toEqual({
+      scalars: {},
+      texts: {},
+      reconstitution: preparation,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: [],
+    });
+    const guide = {
+      scalars: { halfLife: '4 horas', molarMass: 1419 },
+      texts: { mechanism: { pt: 'Texto guardado.', en: 'Stored text.' } },
+      reconstitution: preparation,
+      syringe: { units: '10', targetUnit: 'mcg', dosesPerVial: 20 },
+      protocolTiers: [{ name: 'Stored protocol', dose: '250 mcg' }],
+      blendComponents: [{ slug: 'component', name: 'Stored component' }],
+      gaps: ['Stored gap'],
+      source: { importId: 'stored-source', citation: 'Stored citation' },
+    };
+    await database.query('UPDATE products SET guide = :guide::jsonb WHERE id = :id', {
+      replacements: { id: created.value.id, guide: JSON.stringify(guide) },
+    });
+    const { reconstitution: omitted, ...identity } = draft;
+    const partial = await catalog.update(editor, created.value.id, { ...identity, syringe: { units: '20' } });
+    if (partial.status !== 'ok') throw new Error('expected a partial syringe update');
+    const expected = { ...guide, syringe: { ...guide.syringe, units: '20' } };
+    expect(partial.value.guide).toEqual(expected);
+    const [stored] = await database.query('SELECT guide FROM products WHERE id = :id', {
+      replacements: { id: created.value.id },
+    });
+    expect(stored).toEqual([{ guide: expected }]);
+    const updated = await catalog.update(editor, created.value.id, { ...identity, syringe: null });
+    if (updated.status !== 'ok') throw new Error('expected an update');
+    expect(updated.value.guide).toEqual({ ...guide, syringe: null });
+    expect(omitted).toEqual(preparation);
+  });
+
   it('publishes only with both languages (AC-023.1) and shows only published products publicly', async () => {
     const { id: categoryId } = await category();
     const draft: ProductDraft = {

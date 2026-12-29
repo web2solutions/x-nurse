@@ -194,6 +194,10 @@ new image-approval round and instructed implementation of the approved public ex
 | 0068 | pg-view is the data screen of the panel, isolated | Accepted (spec 040) |
 | 0069 | The panel is a React page over one live connection, with a history in SQLite | Accepted (spec 040) |
 
+| 0075 | Backoffice menu by product domain | Accepted (spec 009) |
+| 0076 | Backoffice dashboards by product domain | Accepted (spec 009) |
+| 0077 | Long backoffice screens as tabs | Accepted (spec 009) |
+
 ## Security
 
 | Document | Purpose | Status |

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { legalDocumentListSchema } from '../packages/contracts/src/legal';
 import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 
@@ -87,11 +89,24 @@ test('009/NFR-001 mobile menu exposes its expanded state and controlled navigati
   await expect(navigation).toBeHidden();
 });
 
-test('legal section index reaches the complete text', async ({ page }) => {
+// 005/FR-015, 009/T-051: an official publication replaces the preliminary draft.
+test('legal section index reaches the complete text', async ({ page, request }) => {
+  const response = await request.get(`${site}/v1/public/legal`);
+  expect(response.status()).toBe(200);
+  const { documents } = legalDocumentListSchema.parse(await response.json());
+  const published = documents.find((document) => document.kind === 'privacy');
   await page.goto(`${ptSite(site, '/privacidade')}`);
-  await page.getByRole('navigation', { name: 'Seções do documento' }).getByRole('link', { name: '4. Seus direitos' }).click();
-  await expect(page).toHaveURL(/#secao-4$/u);
-  await expect(page.locator('#secao-4')).toContainText('remoção de uma conta começa no suporte');
+  if (published) {
+    const legal = page.locator('[data-design="public-legal"]');
+    await expect(legal).toBeVisible();
+    await expect(legal.getByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeVisible();
+    await expect(legal.getByText(`Versão ${published.version}`, { exact: true })).toBeVisible();
+    await expect(legal.locator('article p')).toHaveText(published.bodyPt.split(/\n{2,}/u));
+  } else {
+    await page.getByRole('navigation', { name: 'Seções do documento' }).getByRole('link', { name: '4. Seus direitos' }).click();
+    await expect(page).toHaveURL(/#secao-4$/u);
+    await expect(page.locator('#secao-4')).toContainText('remoção de uma conta começa no suporte');
+  }
 });
 
 test('public route families fit 390px and load actual display font', async ({ page }) => {

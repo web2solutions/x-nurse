@@ -6,6 +6,7 @@ import {
   confirmResponseSchema,
   csrfCookieName,
   csrfHeaderName,
+  operatorCsrfCookieName,
   forgotPasswordResponseSchema,
   meResponseSchema,
   languageResponseSchema,
@@ -47,8 +48,16 @@ import {
   adminAccountSearchSchema,
   adminDashboardSchema,
   backofficePaths,
+  harmBiSchema,
+  nutritionBiSchema,
+  pharmacologyBiSchema,
+  sportsBiSchema,
   type AdminAccountSearch,
   type AdminDashboard,
+  type HarmBi,
+  type NutritionBi,
+  type PharmacologyBi,
+  type SportsBi,
   revealedContentSchema,
   revealMinutesSchema,
   revealOpenedSchema,
@@ -490,6 +499,8 @@ export default class ApiClient {
 
   #csrfToken = '';
 
+  #operatorCsrf = '';
+
   constructor(baseUrl: string, fetchImpl: FetchLike) {
     this.#baseUrl = baseUrl.replace(/\/$/u, '');
     this.#fetch = fetchImpl;
@@ -631,11 +642,15 @@ export default class ApiClient {
   }
 
   async adminSignIn(input: AdminSignInRequest): Promise<AdminSignInResponse> {
-    return adminSignInResponseSchema.parse(await this.#post(adminAuthPaths.signIn, input));
+    const answer = adminSignInResponseSchema.parse(await this.#post(adminAuthPaths.signIn, input));
+    if (answer.status === 'signed_in') this.#rememberOperator(answer);
+    return answer;
   }
 
   async adminEnroll(ticket: string, code: string): Promise<AdminSession> {
-    return adminSessionSchema.parse(await this.#post(adminAuthPaths.enroll, { ticket, code }));
+    return this.#rememberOperator(adminSessionSchema.parse(
+      await this.#post(adminAuthPaths.enroll, { ticket, code }),
+    ));
   }
 
   async adminRemoveFactor(token: string, input: AdminRemoveFactorRequest): Promise<void> {
@@ -649,8 +664,19 @@ export default class ApiClient {
     }));
   }
 
-  async adminSignOut(token: string): Promise<void> {
-    await this.#post(adminAuthPaths.signOut, {}, { authorization: `Bearer ${token}` });
+  async adminSignOut(token?: string): Promise<void> {
+    await this.#post(adminAuthPaths.signOut, {}, {
+      ...this.#operatorCsrfMarker(),
+      ...(token ? ApiClient.#bearer(token) : {}),
+    });
+    this.#operatorCsrf = '';
+  }
+
+  /** Restores the operator session from the HttpOnly renewal cookie (003/FR-033). */
+  async adminRenew(): Promise<AdminSession> {
+    return this.#rememberOperator(adminSessionSchema.parse(
+      await this.#post(adminAuthPaths.renew, {}, this.#operatorCsrfMarker()),
+    ));
   }
 
   async adminCategories(token: string): Promise<Category[]> {
@@ -1442,6 +1468,26 @@ export default class ApiClient {
   /** The aggregate home dashboard (003/FR-021); no name, e-mail, or health data. */
   async adminDashboard(token: string): Promise<AdminDashboard> {
     return adminDashboardSchema.parse(await this.#get(backofficePaths.adminDashboard, token));
+  }
+
+  /** Aggregate diary use of catalog foods (009/FR-020). No account, grams, or meal. */
+  async adminBiNutrition(token: string): Promise<NutritionBi> {
+    return nutritionBiSchema.parse(await this.#get(backofficePaths.adminBiNutrition, token));
+  }
+
+  /** Aggregate stock and dose-state counts (009/FR-020). No house, dose value, or member. */
+  async adminBiPharmacology(token: string): Promise<PharmacologyBi> {
+    return pharmacologyBiSchema.parse(await this.#get(backofficePaths.adminBiPharmacology, token));
+  }
+
+  /** Aggregate session and set counts (009/FR-020). No member and no load. */
+  async adminBiSports(token: string): Promise<SportsBi> {
+    return sportsBiSchema.parse(await this.#get(backofficePaths.adminBiSports, token));
+  }
+
+  /** Products in household stock for harm control (009/FR-020). Steroid and SARM stay out. */
+  async adminBiHarm(token: string): Promise<HarmBi> {
+    return harmBiSchema.parse(await this.#get(backofficePaths.adminBiHarm, token));
   }
 
   async publicProducts(type?: ProductType): Promise<Product[]> {
@@ -3435,6 +3481,22 @@ export default class ApiClient {
   #remember(session: SessionResponse): SessionResponse {
     this.#csrfToken = session.csrfToken;
     return session;
+  }
+
+  #rememberOperator(session: AdminSession): AdminSession {
+    if (session.csrfToken) this.#operatorCsrf = session.csrfToken;
+    return session;
+  }
+
+  /** The backoffice marker: memory after sign-in or renewal, else the readable cookie. */
+  #operatorCsrfMarker(): Record<string, string> {
+    if (this.#operatorCsrf) {
+      return { [csrfHeaderName]: this.#operatorCsrf };
+    }
+    const jar = (globalThis as { document?: { cookie?: string } }).document?.cookie ?? '';
+    const found = jar.split(';').map((pair) => pair.trim().split('='))
+      .find(([name]) => name === operatorCsrfCookieName);
+    return found?.[1] ? { [csrfHeaderName]: decodeURIComponent(found[1]) } : {};
   }
 
   /**

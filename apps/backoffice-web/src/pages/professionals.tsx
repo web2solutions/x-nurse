@@ -13,6 +13,7 @@ import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 
 type Translate = (pt: string, en: string) => string;
 
@@ -123,7 +124,6 @@ export function ProfessionalsPage() {
     {
       key: 'registration',
       header: t('Registro', 'Registration'),
-      hideBelow: 'md',
       sortValue: (row) => `${row.council} ${row.region} ${row.registration}`,
       cell: (row) => <span className="tabular-nums">{`${row.council} ${row.region} · ${row.registration}`}</span>,
     },
@@ -139,7 +139,6 @@ export function ProfessionalsPage() {
     {
       key: 'created',
       header: t('Cadastro', 'Signed up'),
-      hideBelow: 'lg',
       sortValue: (row) => row.createdAt,
       cell: (row) => <span className="tabular-nums text-muted">{when(row.createdAt, language)}</span>,
     },
@@ -153,7 +152,7 @@ export function ProfessionalsPage() {
     ), t('Registro aprovado.', 'Registration approved.'), approve.label),
   };
   const shown = rows === null
-    ? t('Carregando…', 'Loading…')
+    ? t('Carregando profissionais', 'Loading professionals')
     : t(`${rows.length} ${rows.length === 1 ? 'conta' : 'contas'}`, `${rows.length} ${rows.length === 1 ? 'account' : 'accounts'}`);
 
   return (
@@ -254,10 +253,11 @@ export function ProfessionalsPage() {
         </FilterField>
         <Button type="submit" variant="secondary" size="sm" className="h-9">{t('Atualizar', 'Refresh')}</Button>
       </FilterBar>
-      <DataTable
+      {rows === null && !error ? <DeskSkeleton label={t('Carregando profissionais', 'Loading professionals')} /> : null}
+      {rows === null ? null : <DataTable
         caption={t('Contas profissionais', 'Professional accounts')}
         columns={columns}
-        rows={rows ?? []}
+        rows={rows}
         rowKey={(row) => row.id}
         rowTestId={(row) => `professional-row-${row.id}`}
         onRowSelect={(row) => { setNotice(null); setReason(''); setSelected(row); }}
@@ -266,9 +266,9 @@ export function ProfessionalsPage() {
         empty={{
           icon: <Stethoscope />,
           title: t('Nenhuma conta', 'No account'),
-          description: rows === null ? t('Carregando…', 'Loading…') : t('Nada nesta situação. Troque o filtro para ver as outras.', 'Nothing in this state. Switch the filter to see the others.'),
+          description: t('Nada nesta situação. Troque o filtro para ver as outras.', 'Nothing in this state. Switch the filter to see the others.'),
         }}
-      />
+      />}
       <DetailDrawer
         open={selected !== null}
         onClose={() => setSelected(null)}
