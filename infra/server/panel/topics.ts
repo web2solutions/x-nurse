@@ -1,11 +1,27 @@
+import { safeText } from './safe-text.ts';
+
 /** One group of measures, with its own pace: fast while a page follows it, slow while none does. */
 export type TopicRule = {
   read: () => Promise<unknown>;
   everyMs: number;
   /** Null for what nobody needs while no page is open. */
   quietMs: number | null;
+  /** A collector can distinguish an unavailable sentinel from a legitimate empty value. */
+  available?: (value: unknown) => boolean;
+  dependsOn?: readonly string[];
 };
 export type Changed = Record<string, { version: number; value: unknown }>;
+
+/** Measurement validity is separate from the transport and from the value's revision. */
+export type TopicSource = {
+  version: number;
+  state: 'current' | 'stale' | 'unavailable';
+  lastValidAt: number | null;
+  attemptedAt: number;
+  everyMs: number;
+  error: string | null;
+};
+export type Sources = Record<string, TopicSource>;
 
 type Kept = { at: number; version: number; text: string; value: unknown; reading: boolean };
 
@@ -21,11 +37,15 @@ export default class Topics<Name extends string> {
 
   readonly #followed = new Map<Name, number>();
 
+  readonly #sources = new Map<Name, TopicSource>();
+
   constructor(rules: Readonly<Record<Name, TopicRule>>) {
     this.#rules = rules;
   }
 
   has = (name: string): name is Name => Object.hasOwn(this.#rules, name);
+
+  static sourceKey = (name: string): string => `source:${name}`;
 
   value(name: Name): unknown {
     return this.#kept.get(name)?.value;
@@ -64,17 +84,57 @@ export default class Topics<Name extends string> {
   async #read(name: Name, kept: Kept, now: number): Promise<void> {
     Object.assign(kept, { reading: true, at: now });
     try {
-      const value = await this.#rules[name].read();
+      const rule = this.#rules[name];
+      const dependencies = (rule.dependsOn ?? []).map((dependency) => (
+        this.has(dependency) ? this.#sources.get(dependency) : undefined));
+      if (dependencies.some((source) => !source || source.state !== 'current')) {
+        throw new Error('A required measurement source is unavailable.');
+      }
+      const value = await rule.read();
+      if (rule.available && !rule.available(value)) {
+        throw new Error('The collector could not provide a valid measurement.');
+      }
       const text = JSON.stringify(value) ?? 'null';
       if (text !== kept.text) {
         Object.assign(kept, { text, value, version: kept.version + 1 });
       }
+      this.#source(name, now, true, dependencies);
     } catch (error) {
-      // The former value stays. The journal says why.
-      process.stderr.write(`topic ${name}: ${error instanceof Error ? error.message : 'failed'}\n`);
+      this.#source(name, now, false);
+      // The former value stays, but its validity changes and the journal is redacted.
+      process.stderr.write(`topic ${name}: ${safeText(error instanceof Error ? error.message : 'failed')}\n`);
     } finally {
       Object.assign(kept, { reading: false });
     }
+  }
+
+  #source(
+    name: Name,
+    now: number,
+    valid: boolean,
+    dependencies: (TopicSource | undefined)[] = [],
+  ): void {
+    const former = this.#sources.get(name);
+    const measuredAt = Math.min(now, ...dependencies.map((source) => source?.lastValidAt ?? now));
+    const lastValidAt = valid ? measuredAt : former?.lastValidAt ?? null;
+    const failedState = lastValidAt === null ? 'unavailable' : 'stale';
+    const intervals = dependencies.map((source) => source?.everyMs ?? 0);
+    this.#sources.set(name, {
+      version: (former?.version ?? 0) + 1,
+      state: valid ? 'current' : failedState,
+      lastValidAt,
+      attemptedAt: now,
+      everyMs: Math.max(this.#rules[name].everyMs, ...intervals),
+      error: valid ? null : 'Não foi possível atualizar esta fonte.',
+    });
+  }
+
+  /** 040/FR-017: unchanged values keep their revision; measurement validity has its own. */
+  sources(follow: readonly string[], seen: Readonly<Record<string, number>>): Sources {
+    return Object.fromEntries(follow.filter(this.has).flatMap((name) => {
+      const source = this.#sources.get(name);
+      return source && source.version !== seen[Topics.sourceKey(name)] ? [[name, source]] : [];
+    }));
   }
 
   changed(follow: readonly string[], seen: Readonly<Record<string, number>>, now: number): Changed {

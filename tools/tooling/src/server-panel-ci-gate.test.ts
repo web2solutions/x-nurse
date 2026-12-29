@@ -1,0 +1,66 @@
+import {
+  mkdirSync, mkdtempSync, readFileSync, rmSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { YAML } from 'bun';
+import { expect, it } from 'bun:test';
+
+type Workflow = {
+  jobs: Record<string, {
+    if?: string;
+    needs?: string[];
+    steps: Array<{ run?: string; if?: string; env?: Record<string, string> }>;
+  }>;
+};
+
+it('040/T-009,T-025 requires the real panel laboratory before the e2e gate', () => {
+  const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8')) as Workflow;
+  const panel = workflow.jobs['panel-e2e'];
+  expect(panel).toBeDefined();
+  expect(panel?.if).toBe("vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'");
+  expect(workflow.jobs.e2e?.needs).toContain('panel-e2e');
+  const drill = panel?.steps.find(({ run }) => run?.includes('bash infra/server/test/ci-panel.sh'));
+  expect(drill).toBeDefined();
+  expect(drill?.if).toBeUndefined();
+  expect(drill?.run).toContain('test -s panel-reports/result.json');
+  expect(JSON.stringify(panel)).not.toContain('secrets.');
+});
+
+it('040/T-025 creates success evidence only after both drills and labels external proof honestly', () => {
+  const runner = readFileSync('infra/server/test/ci-panel.sh', 'utf8');
+  expect(runner).toContain('set -euo pipefail');
+  expect(runner).toContain('unset DRILL_KEEP');
+  expect(runner).toContain('rm -f panel-reports/result.json');
+  const paths = runner.indexOf('bash infra/server/test/request-path-drill.sh');
+  const panel = runner.indexOf('bash infra/server/test/panel-drill.sh');
+  const receipt = runner.indexOf('await Bun.write');
+  expect(paths).toBeGreaterThan(0);
+  expect(panel).toBeGreaterThan(paths);
+  expect(receipt).toBeGreaterThan(panel);
+  expect(runner).toContain('externalProviderProof:false');
+  expect(runner).toContain('productRuntimeProof:false');
+});
+
+it('040/AC-015.1 redacts secrets before keeping or printing drill output', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'panel-report-'));
+  mkdirSync(path.join(directory, 'panel-reports'));
+  const script = path.resolve('infra/server/test/redact-drill.ts');
+  try {
+    const run = Bun.spawn([process.execPath, script, 'panel-reports/check.log'], {
+      cwd: directory,
+      stdin: new Blob(['password=drill-only-password token=drill-only-token ana@example.test\n']),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const output = await new Response(run.stdout).text();
+    expect(await run.exited).toBe(0);
+    const kept = readFileSync(path.join(directory, 'panel-reports/check.log'), 'utf8');
+    expect(output).toBe(kept);
+    ['drill-only-password', 'drill-only-token', 'ana@example.test'].forEach((secret) => {
+      expect(kept).not.toContain(secret);
+    });
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+});

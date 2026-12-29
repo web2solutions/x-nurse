@@ -29,7 +29,7 @@ import Guard, { closedHours, isNetwork, type Closed } from './guard.ts';
 import History, { keptDays, openKept } from './history.ts';
 import type { Live, ProblemsView, TopicName } from './live.ts';
 import Load, { follow, readKeys } from './load.ts';
-import Logs from './logs.ts';
+import Logs, { LogCursor } from './logs.ts';
 import {
   coreUse,
   diskUse,
@@ -62,7 +62,7 @@ import SiteNotice from './site-notice.ts';
 import { cacheView, pagesView } from './site.ts';
 import TailFile from './tail-file.ts';
 import Tickets, { type Issue, type IssueState } from './tickets.ts';
-import Topics from './topics.ts';
+import Topics, { type TopicRule } from './topics.ts';
 import type { DatabaseView, JobsView } from './views.ts';
 
 const services = ['api', 'site'] as const;
@@ -169,28 +169,35 @@ export default class Agent {
     this.#ports = ports;
     this.#processes = new Processes(ports.bootedAt);
     const seconds = 1000;
-    const rule = (everyMs: number, quietMs: number | null, read: () => Promise<unknown>) => ({
+    const rule = (
+      everyMs: number,
+      quietMs: number | null,
+      read: () => Promise<unknown>,
+      validity: Pick<TopicRule, 'available' | 'dependsOn'> = {},
+    ) => ({
       everyMs,
       quietMs,
       read,
+      ...validity,
     });
+    const measured = { available: (value: unknown) => value !== null };
     this.topics = new Topics<TopicName>({
       host: rule(2 * seconds, 15 * seconds, () => this.#host()),
       processes: rule(5 * seconds, 30 * seconds, () => Agent.#everyInstance()),
       table: rule(3 * seconds, null, () => this.#processes.list()),
       units: rule(5 * seconds, 15 * seconds, () => this.#units()),
-      services: rule(2 * seconds, 5 * seconds, async () => Object.fromEntries((this.#live('units') ?? []).map(({ key, state: word }) => [key, word]))),
-      database: rule(10 * seconds, 60 * seconds, () => this.#readDatabase()),
+      services: rule(2 * seconds, 5 * seconds, async () => Object.fromEntries((this.#live('units') ?? []).map(({ key, state: word }) => [key, word])), { dependsOn: ['units'] }),
+      database: rule(10 * seconds, 60 * seconds, () => this.#readDatabase(), measured),
       backups: rule(15 * seconds, 60 * seconds, () => readBackups(`${state}/backups`)),
-      backup: rule(5 * seconds, 15 * seconds, async () => this.#live('backups')?.[0] ?? null),
+      backup: rule(5 * seconds, 15 * seconds, async () => this.#live('backups')?.[0] ?? null, { dependsOn: ['backups'] }),
       nginx: rule(2 * seconds, 15 * seconds, () => this.#readNginx()),
       load: rule(1 * seconds, 10 * seconds, async () => ports.load.view()),
-      cache: rule(5 * seconds, 30 * seconds, () => this.#readCache()),
-      pages: rule(3 * seconds, 30 * seconds, () => readFile(`${root}/current/pages/.state.json`, 'utf8').then(pagesView, () => null)),
+      cache: rule(5 * seconds, 30 * seconds, () => this.#readCache(), measured),
+      pages: rule(3 * seconds, 30 * seconds, () => readFile(`${root}/current/pages/.state.json`, 'utf8').then(pagesView, () => null), measured),
       jobs: rule(15 * seconds, 60 * seconds, () => Agent.#jobs()),
       mailWaiting: rule(15 * seconds, 60 * seconds, () => Agent.#mailWaiting()),
       release: rule(3 * seconds, 30 * seconds, () => this.#readRelease()),
-      uptime: rule(10 * seconds, 15 * seconds, () => this.#readUptime()),
+      uptime: rule(10 * seconds, 15 * seconds, () => this.#readUptime(), { dependsOn: ['units'] }),
       marks: rule(30 * seconds, null, async () => {
         const now = Date.now();
         return ports.history.marks(now - keptDays * 86_400_000, now);
@@ -209,7 +216,8 @@ export default class Agent {
 
   /** The words of the services, and what each uses. */
   async #units(): Promise<UnitView[]> {
-    const { text } = await run(unitsCommand, 40_000);
+    const { code, text } = await run(unitsCommand, 40_000);
+    if (code !== 0) throw new Error('The service measurements are unavailable.');
     const groups = [...text.matchAll(/^ControlGroup=(\/[\w./@\\-]+)$/gmu)].map(([, group]) => group!);
     const stats = new Map(await Promise.all(groups.map(async (group) => (
       [group, await readFile(`/sys/fs/cgroup${group}/memory.stat`, 'utf8').catch(() => '')] as const))));
@@ -777,7 +785,7 @@ export default class Agent {
   }
 
   static async #jobs(): Promise<JobsView> {
-    const { text } = await run(
+    const { code, text } = await run(
       [
         '/usr/bin/systemctl',
         'list-units',
@@ -790,6 +798,7 @@ export default class Agent {
       ],
       20_000,
     );
+    if (code !== 0) throw new Error('The job measurements are unavailable.');
     const units = text
       .trim()
       .split('\n')
@@ -808,7 +817,6 @@ export default class Agent {
     const queues = await Promise.all(
       ['active', 'deferred', 'incoming', 'maildrop'].map((name) => readdir(`/var/spool/postfix/${name}`, { recursive: true, withFileTypes: true }).then(
         (entries) => entries.filter((entry) => entry.isFile()).length,
-        () => 0,
       )),
     );
     return queues.reduce((sum, count) => sum + count, 0);
@@ -999,27 +1007,38 @@ if (import.meta.main) {
         requests.own((owners ?? []).filter((each) => isIP(each) !== 0));
         const at = Date.now();
         const changed = agent.topics.changed(wanted ?? [], seen ?? {}, at);
-        return Response.json({ at, changed });
+        const sources = agent.topics.sources(wanted ?? [], seen ?? {});
+        return Response.json({ at, changed, sources });
       }
       if (pathname === '/ask') {
         const ask = askOf(body);
         return ask ? Response.json(await agent.tell(ask)) : new Response(null, { status: 400 });
       }
       if (pathname === '/tail') {
-        const { source } = Object(body) as { source?: unknown };
+        const { source, cursor } = Object(body) as { source?: unknown; cursor?: unknown };
         if (!isSource(source)) {
           return new Response(null, { status: 400 });
         }
+        const resumed = LogCursor.read(source, cursor);
+        if (!resumed.ok) return new Response(null, { status: 400 });
         const stop = new AbortController();
+        const abort = () => stop.abort();
+        request.signal.addEventListener('abort', abort, { once: true });
+        if (request.signal.aborted) stop.abort();
         return new Response(
           new ReadableStream({
             start(stream) {
               Logs.follow(source, stop.signal, (lines) => {
                 stream.enqueue(new TextEncoder().encode(`${JSON.stringify(lines)}\n`));
+              }, resumed.after, (gap) => {
+                if (!stop.signal.aborted) {
+                  stream.enqueue(new TextEncoder().encode(`${JSON.stringify({ gap })}\n`));
+                }
               });
             },
             cancel() {
               stop.abort();
+              request.signal.removeEventListener('abort', abort);
             },
           }),
         );
