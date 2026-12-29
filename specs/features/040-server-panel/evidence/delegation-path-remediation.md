@@ -71,3 +71,21 @@ bare path, trailing slash, suffix and query cases, alongside unchanged public as
 `request-path-drill.sh` remains the independent
 original-public-asset routing/classification regression. Real browser evidence remains required
 before the UI acceptance criteria are closed.
+
+## Existing laboratory repair and actual recapture
+
+The retained disposable laboratory contained 1,001,259 requests before the repair,
+including 654 recognized raw delegation paths. Applying the corrected setup and
+restarting both the panel and agent preserved the request count and its minimum
+and maximum IDs; the raw-path count became zero. A read-only scan of text columns
+across all 19 application SQLite tables found zero recognized raw capability
+paths. This measures structured records, not physical erasure from old files.
+
+Twenty new real browser captures passed at 1440 px and 390 px. Each capture was
+checked for visible raw capabilities, complete-frame WCAG 2.1 AA violations and
+page-level horizontal overflow before it was saved. The Server captures also
+required actual populated service and process tables. No pixels were edited.
+
+This targeted laboratory evidence does not replace the complete fresh mandatory
+runner, the product's real-PostgreSQL CI suite or the separately authorized
+production remediation in XNU-545.

@@ -12,6 +12,12 @@ invitation-link and failure captures are excluded. The images preserve each page
 from its top, including navigation. The full-page Access capture deliberately
 contains one complete page of one hundred request records.
 
+The 2026-12-29 recapture follows the Data-path privacy repair. Both panel processes
+were restarted, invalidating earlier laboratory capabilities. All twenty captures
+passed visible-text capability checks, complete-frame accessibility scans and
+page-width checks. The Server captures include actual readable service and process
+tables as well as both logical CPUs. No pixels were generated or edited.
+
 | Screen | Desktop (1440 px) | Phone (390 px) |
 | --- | --- | --- |
 | Overview | [View](geral-1440.png) | [View](geral-390.png) |
