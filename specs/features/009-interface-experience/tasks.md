@@ -275,3 +275,41 @@ T-053 final proof: the initial local row-opening setup failure is not the regres
 The analogous in-place-renewal concern on the sheet was not a reachable current flow: runtime start() is used at initial restoration or login/enrollment, which navigates; check() calls adminMe and activity changes expiresAt without replacing session. A real adminMe activity unit passes (1 case, 3 assertions, 1.57s) with no new metadata read or lost selection. The sheet runtime is therefore unchanged. All twelve frontend files that use CatalogDomain pass together in isolate/four-worker mode: 149 tests, 709 assertions, 33.84s. This includes the new transition/activity cases; the counts are not added together as separate suites. Focal lint passes.
 
 T-054 final proof: the production ordered prefix first passes two cases and fails the preset case with a discarded response resource. The corrected fixture waits for the actual created-product heading, observes the new reload request and consumes HTTP 200 plus the typed GET body before another navigation. The same three-case prefix passes in 15.4s; existing preparation/syringe/cycle/SQL assertions, title and timeout remain. The independent reviewer confirmed the final test-only patch. The distinct catalog-provenance CI failure at line 299 remains unreproduced locally; its isolated and five-case prefix passes do not establish a root cause or provider success. Bounded failure locations under 024/T-055 improve the next diagnosis without weakening its gate.
+
+- [x] T-055 (009/FR-030, AC-030.7, XNU-522): prove the partial-guide SQL/API/UI
+  readiness failure, then isolate the desk's BPC criterion with unique real
+  id/slug and a complete contract-valid committed guide. Assert the exact
+  typed API/stored sequence, four preparation rows and syringe units in the
+  intended record, preserving actor/title/budget and every other assertion.
+  Restore controlled RED data and clean up only owned fixture rows; keep the
+  actual CI writer qualified unless demonstrated.
+
+T-055 complete-file precondition: also make the owned monograph's asserted oral
+route explicit (AC-020.3, AC-020.7). A failed real trace must establish the
+arbitrary inherited route before the fixture-only correction, and the complete
+file must pass without removing its scientific-name/no-reconstitution checks.
+
+T-055 structural proof: the original isolated criterion passes against a complete
+shared seed. A controlled partial guide then preserves the exact SQL sequence
+and the legacy readiness shortcut, while the real HTTP 200 product collection
+passes productSchema with the invalid guide omitted. The original sequence
+visibility assertion fails with element-not-found. The prior database guide is
+restored exactly in finally. This establishes the fixture boundary, not the
+historical CI writer; the cycle fixture had finished before the office case.
+
+With the same partial shared-guide precondition, the corrected real criterion
+passes 1/1 in 5.8 seconds (3.8-second case). It creates a uniquely identified
+draft BPC row, validates the complete committed guide and persisted copy with
+peptideGuideSchema, consumes its real typed HTTP 200 read, and checks the named
+sequence fact, all four stored preparation lines and syringe units within that
+record. Finally removes exactly its id/slug. The draft does not enter the public
+projection. All original non-peptide criteria, actor, title and budgets remain.
+
+The complete-file follow-up first records an actual monograph response with
+primaryRoute null and the UI reading Planta de revisão · Sem via; the inherited
+assertion requires Oral. The owned clone now explicitly stores oral. The final
+complete office file passes 10/10 in 26.0 seconds, including the unchanged
+scientific-name/no-reconstitution, units and monograph assertions. Focal lint
+and canonical typecheck pass. Runtime/controller/schema and the browser baseline
+identities are preserved. These local proofs do not replace the new exact-head
+provider gates and independent integration review.

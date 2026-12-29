@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { peptideGuideSchema, productSchema } from '../packages/contracts/src/catalog';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import { createOperator, openSheetTab, operatorPassword } from './support';
@@ -54,6 +56,51 @@ async function ensureCatalog() {
     await client.query('SELECT pg_advisory_unlock($1::bigint)', [SEED_LOCK]);
     await client.end();
   }
+}
+
+/** A complete stored guide, independent of other files that edit the shared seed (009/T-055). */
+async function ownedDeskPeptide() {
+  const source: unknown = JSON.parse(readFileSync('seed/peptide-guide.json', 'utf8'));
+  if (!source || typeof source !== 'object' || !('guides' in source) || !Array.isArray(source.guides)) {
+    throw new Error('Expected the committed guide collection.');
+  }
+  const record = source.guides.find((one: unknown) => (
+    one !== null && typeof one === 'object' && 'slug' in one && one.slug === 'bpc-157'
+  ));
+  const guide = peptideGuideSchema.parse(record);
+  const id = randomUUID();
+  const slug = `desk-bpc-${id}`;
+  const owner = await db();
+  try {
+    const inserted = await owner.query(
+      `INSERT INTO products
+       SELECT (jsonb_populate_record(NULL::products,
+         to_jsonb(p) || jsonb_build_object(
+           'id', $1::text, 'slug', $2::text, 'name', 'BPC-157',
+           'lifecycle', 'draft', 'guide', $3::jsonb
+         ))).*
+         FROM products p WHERE p.slug = 'bpc-157' RETURNING id, guide`,
+      [id, slug, JSON.stringify(guide)],
+    );
+    expect(inserted.rows).toHaveLength(1);
+    expect(peptideGuideSchema.parse(inserted.rows[0]?.guide)).toEqual(guide);
+  } finally {
+    await owner.end();
+  }
+  return {
+    id,
+    slug,
+    guide,
+    remove: async () => {
+      const cleanup = await db();
+      try {
+        const removed = await cleanup.query('DELETE FROM products WHERE id = $1 AND slug = $2 RETURNING id', [id, slug]);
+        expect(removed.rows).toEqual([{ id }]);
+      } finally {
+        await cleanup.end();
+      }
+    },
+  };
 }
 
 async function signInEditor(page: Page) {
@@ -110,120 +157,147 @@ test('009/AC-030.1 to AC-030.4 the context desk names the stored harm facts', as
 });
 
 test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the named gaps', async ({ page }) => {
-  await signInEditor(page);
-
-  const client = await db();
-  let sequence = '';
-  let fiber = '';
+  const owned = await ownedDeskPeptide();
   try {
-    const product = await client.query<{ sequence: string | null }>(
-      `SELECT guide->'scalars'->>'aminoAcidSequence' AS sequence
-         FROM products WHERE slug = 'bpc-157'`,
-    );
-    sequence = product.rows[0]?.sequence ?? '';
-    const food = await client.query<{ fiber: string | null }>(
-      `SELECT n.working::text AS fiber FROM foods f
-         JOIN food_nutrients n ON n.food_id = f.id
-        WHERE f.name_pt = 'Abacate' AND n.nutrient = 'fiber' LIMIT 1`,
-    );
-    fiber = food.rows[0]?.fiber ?? '';
+    await signInEditor(page);
+
+    const client = await db();
+    let sequence = '';
+    let fiber = '';
+    try {
+      const product = await client.query<{ sequence: string | null }>(
+        `SELECT guide->'scalars'->>'aminoAcidSequence' AS sequence
+           FROM products WHERE id = $1 AND slug = $2`,
+        [owned.id, owned.slug],
+      );
+      sequence = product.rows[0]?.sequence ?? '';
+      const food = await client.query<{ fiber: string | null }>(
+        `SELECT n.working::text AS fiber FROM foods f
+           JOIN food_nutrients n ON n.food_id = f.id
+          WHERE f.name_pt = 'Abacate' AND n.nutrient = 'fiber' LIMIT 1`,
+      );
+      fiber = food.rows[0]?.fiber ?? '';
+    } finally {
+      await client.end();
+    }
+    const storedSequence = sequence;
+
+    await page.goto(`${backoffice}/controle-de-danos/farmacos?aba=proveniencia`);
+    await page.getByLabel('Buscar produto').fill('Clascoterone');
+    const provenance = page.getByRole('button').filter({ hasText: 'Clascoterone' });
+    await expect(provenance).toContainText('Meia-vida');
+    await expect(provenance).toContainText('sem dado');
+    await provenance.click();
+    await expect(page.getByTestId('product-fact-panel')).toContainText('Clascoterone · Meia-vida');
+    await expect(page.getByTestId('product-fact-panel')).toContainText('Falta a meia-vida');
+    await expect(page.getByTestId('product-fact-panel')).toContainText('Nenhuma fonte trouxe este dado');
+    await expect(page.getByTestId('catalog-open-issues')).toHaveCount(0);
+
+    await page.goto(`${backoffice}/nutricao/alimentos`);
+    await page.getByLabel('Buscar', { exact: true }).fill('Abacate');
+    const foodRow = page.getByTestId('food-row-59ac98bc-cccf-4115-bb81-e96b3a5ca08e');
+    await expect(foodRow).toContainText('Sem índice');
+    await expect(foodRow).not.toContainText('—');
+    await foodRow.getByRole('button', { name: 'Abrir linha' }).click();
+    await expect(page.getByText('Falta o índice glicêmico')).toBeVisible();
+    await expect(page.getByText('Avocado')).toBeVisible();
+    if (fiber) {
+      await expect(page.getByTestId('food-detail-59ac98bc-cccf-4115-bb81-e96b3a5ca08e')).toContainText(`${fiber} g`);
+    }
+
+    const productRead = page.waitForResponse((answer) => {
+      const url = new URL(answer.url());
+      return url.pathname === '/v1/admin/catalog/products' && url.searchParams.get('type') === 'peptide';
+    }).then(async (answer) => {
+      expect(answer.status()).toBe(200);
+      const payload: unknown = await answer.json();
+      if (!payload || typeof payload !== 'object' || !('products' in payload)) {
+        throw new Error('Expected the real product collection.');
+      }
+      return productSchema.array().parse(payload.products).find((one) => one.id === owned.id);
+    });
+    await page.goto(`${backoffice}/farmacologia/peptideos`);
+    const read = await productRead;
+    expect(read?.slug).toBe(owned.slug);
+    expect(read?.guide).toEqual(owned.guide);
+    await page.getByLabel('Buscar neste catálogo').fill('BPC-157');
+    const bpc = page.getByRole('row').filter({
+      has: page.locator(`a[href="/catalogo/${owned.id}"]`).filter({ hasText: /^BPC-157$/u }),
+    });
+    await bpc.getByRole('button', { name: 'Abrir linha' }).click();
+    const detail = bpc.locator('xpath=following-sibling::tr[1]');
+    const sequenceFact = detail.locator('dl > div').filter({
+      has: page.locator('dt').filter({ hasText: /^Sequência$/u }),
+    }).locator('dd');
+    expect(storedSequence).toBe('Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val');
+    await expect(sequenceFact).toHaveText(storedSequence);
+    await expect(sequenceFact).toBeVisible();
+    const prep = await db();
+    let reconstitution: { vial?: string; ml?: string; concentration?: string }[] = [];
+    let syringeUnits: string | null = null;
+    try {
+      const stored = await prep.query<{
+        reconstitution: { vial?: string; ml?: string; concentration?: string }[] | null;
+        syringe: string | null;
+      }>(
+        `SELECT guide->'reconstitution' AS reconstitution,
+                guide->'syringe'->>'units' AS syringe
+           FROM products WHERE id = $1 AND slug = $2`,
+        [owned.id, owned.slug],
+      );
+      reconstitution = stored.rows[0]?.reconstitution ?? [];
+      syringeUnits = stored.rows[0]?.syringe ?? null;
+    } finally {
+      await prep.end();
+    }
+    const use = detail.getByTestId('catalog-use');
+    expect(reconstitution.length).toBe(4);
+    await reconstitution.reduce(async (previous, line) => {
+      await previous;
+      const vial = line.vial ? String(line.vial) : 'Sem frasco';
+      const ml = line.ml ? `${String(line.ml)} ml` : 'Sem volume gravado';
+      const concentration = line.concentration
+        ? String(line.concentration)
+        : 'Sem concentração gravada';
+      await expect(use.getByText(`Frasco ${vial} · ${ml} · ${concentration}`)).toBeVisible();
+    }, Promise.resolve());
+    expect(syringeUnits).toBeTruthy();
+    await expect(use.getByText(`${syringeUnits} unidades`)).toBeVisible();
+
+    await page.getByLabel('Buscar neste catálogo').fill('Acetic');
+    const acetic = page.getByRole('row').filter({ hasText: 'Acetic acid water' });
+    await expect(acetic).toContainText('Sem via');
+    await expect(acetic).toContainText('Sem meia-vida');
+
+    await page.getByLabel('Buscar neste catálogo').fill('Ipamorelin');
+    const ipamorelin = page.getByRole('row').filter({
+      has: page.getByRole('link', { name: 'Ipamorelin', exact: true }),
+    });
+    await expect(ipamorelin).toContainText('Sem meia-vida');
+    await expect(ipamorelin).not.toContainText('—');
+
+    await page.goto(`${backoffice}/medicina-esportiva/exercicios`);
+    await page.getByLabel('Buscar exercício').fill('Agachamento');
+    await page.getByRole('row').filter({ hasText: 'Agachamento' }).first()
+      .getByRole('button', { name: 'Abrir linha' })
+      .click();
+    await expect(page.getByText('legs', { exact: true })).toBeVisible();
+    await expect(page.getByText('barbell', { exact: true })).toBeVisible();
+
+    await page.goto(`${backoffice}/medicina-esportiva/programas`);
+    await page.getByLabel('Buscar programa').fill('Força base');
+    await page.getByRole('row').filter({ hasText: 'Força base 5×5' })
+      .getByRole('button', { name: 'Abrir linha' }).click();
+    await expect(page.getByText('Dia A')).toBeVisible();
+    await expect(page.getByText('Agachamento · 5 séries · 5 repetições').first()).toBeVisible();
+
+    await page.goto(`${backoffice}/auditoria`);
+    await page.locator('tbody tr').first().click();
+    await expect(page.getByText('Justificativa', { exact: true })).toBeVisible();
+    await expect(page.getByText('Sem justificativa gravada')).toBeVisible();
   } finally {
-    await client.end();
+    await owned.remove();
   }
-  const storedSequence = sequence;
-
-  await page.goto(`${backoffice}/controle-de-danos/farmacos?aba=proveniencia`);
-  await page.getByLabel('Buscar produto').fill('Clascoterone');
-  const provenance = page.getByRole('button').filter({ hasText: 'Clascoterone' });
-  await expect(provenance).toContainText('Meia-vida');
-  await expect(provenance).toContainText('sem dado');
-  await provenance.click();
-  await expect(page.getByTestId('product-fact-panel')).toContainText('Clascoterone · Meia-vida');
-  await expect(page.getByTestId('product-fact-panel')).toContainText('Falta a meia-vida');
-  await expect(page.getByTestId('product-fact-panel')).toContainText('Nenhuma fonte trouxe este dado');
-  await expect(page.getByTestId('catalog-open-issues')).toHaveCount(0);
-
-  await page.goto(`${backoffice}/nutricao/alimentos`);
-  await page.getByLabel('Buscar', { exact: true }).fill('Abacate');
-  const foodRow = page.getByTestId('food-row-59ac98bc-cccf-4115-bb81-e96b3a5ca08e');
-  await expect(foodRow).toContainText('Sem índice');
-  await expect(foodRow).not.toContainText('—');
-  await foodRow.getByRole('button', { name: 'Abrir linha' }).click();
-  await expect(page.getByText('Falta o índice glicêmico')).toBeVisible();
-  await expect(page.getByText('Avocado')).toBeVisible();
-  if (fiber) {
-    await expect(page.getByTestId('food-detail-59ac98bc-cccf-4115-bb81-e96b3a5ca08e')).toContainText(`${fiber} g`);
-  }
-
-  await page.goto(`${backoffice}/farmacologia/peptideos`);
-  await page.getByLabel('Buscar neste catálogo').fill('BPC-157');
-  await page.getByRole('row').filter({
-    has: page.getByRole('link', { name: 'BPC-157', exact: true }),
-  }).getByRole('button', { name: 'Abrir linha' }).click();
-  expect(storedSequence).toBe('Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val');
-  await expect(page.getByText(storedSequence)).toBeVisible();
-  const prep = await db();
-  let reconstitution: { vial?: string; ml?: string; concentration?: string }[] = [];
-  let syringeUnits: string | null = null;
-  try {
-    const stored = await prep.query<{
-      reconstitution: { vial?: string; ml?: string; concentration?: string }[] | null;
-      syringe: string | null;
-    }>(
-      `SELECT guide->'reconstitution' AS reconstitution,
-              guide->'syringe'->>'units' AS syringe
-         FROM products WHERE slug = 'bpc-157'`,
-    );
-    reconstitution = stored.rows[0]?.reconstitution ?? [];
-    syringeUnits = stored.rows[0]?.syringe ?? null;
-  } finally {
-    await prep.end();
-  }
-  const use = page.getByTestId('catalog-use');
-  expect(reconstitution.length).toBe(4);
-  await reconstitution.reduce(async (previous, line) => {
-    await previous;
-    const vial = line.vial ? String(line.vial) : 'Sem frasco';
-    const ml = line.ml ? `${String(line.ml)} ml` : 'Sem volume gravado';
-    const concentration = line.concentration
-      ? String(line.concentration)
-      : 'Sem concentração gravada';
-    await expect(use.getByText(`Frasco ${vial} · ${ml} · ${concentration}`)).toBeVisible();
-  }, Promise.resolve());
-  expect(syringeUnits).toBeTruthy();
-  await expect(use.getByText(`${syringeUnits} unidades`)).toBeVisible();
-
-  await page.getByLabel('Buscar neste catálogo').fill('Acetic');
-  const acetic = page.getByRole('row').filter({ hasText: 'Acetic acid water' });
-  await expect(acetic).toContainText('Sem via');
-  await expect(acetic).toContainText('Sem meia-vida');
-
-  await page.getByLabel('Buscar neste catálogo').fill('Ipamorelin');
-  const ipamorelin = page.getByRole('row').filter({
-    has: page.getByRole('link', { name: 'Ipamorelin', exact: true }),
-  });
-  await expect(ipamorelin).toContainText('Sem meia-vida');
-  await expect(ipamorelin).not.toContainText('—');
-
-  await page.goto(`${backoffice}/medicina-esportiva/exercicios`);
-  await page.getByLabel('Buscar exercício').fill('Agachamento');
-  await page.getByRole('row').filter({ hasText: 'Agachamento' }).first()
-    .getByRole('button', { name: 'Abrir linha' })
-    .click();
-  await expect(page.getByText('legs', { exact: true })).toBeVisible();
-  await expect(page.getByText('barbell', { exact: true })).toBeVisible();
-
-  await page.goto(`${backoffice}/medicina-esportiva/programas`);
-  await page.getByLabel('Buscar programa').fill('Força base');
-  await page.getByRole('row').filter({ hasText: 'Força base 5×5' })
-    .getByRole('button', { name: 'Abrir linha' }).click();
-  await expect(page.getByText('Dia A')).toBeVisible();
-  await expect(page.getByText('Agachamento · 5 séries · 5 repetições').first()).toBeVisible();
-
-  await page.goto(`${backoffice}/auditoria`);
-  await page.locator('tbody tr').first().click();
-  await expect(page.getByText('Justificativa', { exact: true })).toBeVisible();
-  await expect(page.getByText('Sem justificativa gravada')).toBeVisible();
 });
 
 test('009/AC-030.9 stored editorial, account, and feedback text stay whole', async ({ page }) => {
@@ -481,7 +555,7 @@ test('009/AC-020.3, 009/AC-020.7, 003/FR-023 current dashboard facts retain unit
       `INSERT INTO products
        SELECT (jsonb_populate_record(NULL::products, to_jsonb(p) || jsonb_build_object(
          'id', $1::text, 'slug', $2::text, 'name', $3::text,
-         'scientific_name', 'Planta de revisão', 'half_life', NULL,
+         'scientific_name', 'Planta de revisão', 'half_life', NULL, 'primary_route', 'oral',
          'lifecycle', 'published', 'published_at', now()))).*
        FROM products p WHERE p.type = 'supplement' LIMIT 1 RETURNING id`,
       [supplementId, `monograph-review-${suffix}`, supplementName],

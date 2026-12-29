@@ -283,3 +283,23 @@ T-050 positive deactivation control: after the support role is granted, perform 
 T-053 — preserve a category working copy through metadata changes (009/FR-019, FR-029): keep a nullable draft carrying its actual known category identity/label, independently of incoming Product objects. A failed usage read or a successful read that makes the draft ineligible keeps the selected option visible but blocks submission until it is valid or explicitly replaced. Initial failure without a draft remains saved-category-only. Reconcile the draft functionally only when the saved category confirms the same id; preserve newer edits during pending writes. Validate at submission and again after confirmation, and remove the empty FormData-to-saved-category fallback. Prove real failure/recovery, retained name/preparation/table and final accepted API/Postgres values; assess the equivalent sheet boundary before broadening the change.
 
 T-054 — preset acceptance response lifetime (003/FR-006, 009/FR-019): the real preset-create browser proof must wait for the created sheet and consume a matching successful GET body before another navigation discards its response resource. Preserve every preset/preparation/syringe/cycle and SQL assertion, original title, timeouts and runtime; reproduce the prior ordered browser prefix and verify the corrected case.
+
+T-055 — contract-valid owned office-desk fixtures (009/FR-030, AC-030.7):
+reproduce the readiness boundary where an exact SQL sequence survives in a
+partial guide but the real controller omits that contract-invalid guide. A
+controlled local probe restores any shared row exactly after the RED receipt;
+it does not identify the historical CI writer. The permanent criterion uses a
+uniquely identified real BPC record with the complete committed guide validated
+by peptideGuideSchema, verifies its real typed GET and persisted facts, and
+scopes the sequence/preparation assertions to that record and named fact.
+Create and remove only owned fixture rows. Preserve every original assertion,
+actor, title and budget; do not weaken the controller/schema, deduplicate UI or
+use first() to conceal ambiguity. Confirm the complete affected browser file
+and forward the reviewed test-only correction to canonical PR 363.
+
+T-055 complete-file follow-up (009/AC-020.3, AC-020.7): the owned monograph
+criterion must explicitly store its intended oral route instead of inheriting
+the route of an arbitrary supplement selected with LIMIT 1. Confirm the
+divergent route in the real failed trace, set that fixture field only and retain
+its scientific-name, no-reconstitution, units and monograph assertions. Product
+runtime, controller/schema, actor and budgets remain unchanged.
