@@ -1,7 +1,10 @@
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { Problem } from './problems.ts';
-import { publicText } from './safe-text.ts';
+import type { Problem, ProblemSample } from './problems.ts';
+import { DelegationPath, publicText } from './safe-text.ts';
+import EvidenceLocation, { type EvidenceTarget } from './evidence.ts';
+import PanelSchema from './schema.ts';
+import ProblemFamilyResolver from './problem-family.ts';
 
 /**
  * seen: not long enough to be sure. waiting: Linear did not take it yet. open, started: an agent
@@ -14,6 +17,7 @@ export type TicketView = {
   text: string;
   fix: string;
   screen: string;
+  target: EvidenceTarget | null;
   state: TicketState;
   firstAt: number;
   lastAt: number;
@@ -23,6 +27,14 @@ export type TicketView = {
   completedAt: number | null;
   reopened: number;
   note: string;
+  observation?: { state: 'current' | 'unavailable'; at: number | null; healthySince: number | null };
+};
+export type TicketHistoryView = {
+  rows: TicketView[];
+  total: number;
+  more: boolean;
+  next: string | null;
+  coverage: { from: number | null; to: number | null; retained: number; transitions: false };
 };
 export type Issue = { id: string; identifier: string; url: string };
 export type IssueState = { id: string; type: string; at: number | null };
@@ -50,6 +62,10 @@ type Row = {
   reopened: number;
   note: string;
   sent: number;
+};
+type Observation = {
+  key: string; available: number; observedAt: number | null; present: number;
+  validSince: number | null; healthySince: number | null;
 };
 
 const minute = 60_000;
@@ -90,11 +106,125 @@ export default class Tickets {
     this.#tracker = tracker;
     this.#begin = begin;
     file.exec(table);
+    new PanelSchema(file).migrate('ticket-observation', 2, () => {
+      file.exec(`CREATE TABLE IF NOT EXISTS ticket_observation (
+        key TEXT PRIMARY KEY, available INTEGER NOT NULL, observedAt INTEGER,
+        present INTEGER NOT NULL, validSince INTEGER, healthySince INTEGER
+      ) WITHOUT ROWID`);
+      file.query<Row, []>('SELECT * FROM ticket').all().forEach((row) => {
+        this.#registerFamily(row.key, JSON.parse(row.body) as Problem);
+      });
+    });
+  }
+
+  #registerFamily(key: string, problem: Problem): Problem['family'] {
+    const family = ProblemFamilyResolver.read(problem);
+    if (family && family !== problem.family) {
+      this.#set(key, { body: JSON.stringify({ ...problem, family }) });
+      // Inferred coverage never inherits a clock accumulated before its family was known.
+      this.#file.query(`UPDATE ticket_observation SET available=0,validSince=NULL,
+        healthySince=NULL WHERE key=?`).run(key);
+    }
+    return family;
+  }
+
+  static #members(problem: Problem): readonly string[] | null {
+    const ledger = problem.aggregate;
+    if (!problem.key.startsWith('rest:') || ledger?.complete !== true
+      || !Array.isArray(ledger.members) || ledger.members.length === 0
+      || ledger.members.some((key) => typeof key !== 'string' || key.length === 0
+        || key.length > 2000 || key.startsWith('rest:'))) return null;
+    return [...new Set(ledger.members)];
+  }
+
+  #observation(key: string): Observation | null {
+    return this.#file.query<Observation, [string]>(
+      'SELECT * FROM ticket_observation WHERE key = ?',
+    ).get(key);
+  }
+
+  static #current(observation: Observation, now: number): boolean {
+    return observation.available === 1 && observation.observedAt !== null
+      && now >= observation.observedAt && now - observation.observedAt <= goneMs;
+  }
+
+  /** Missing families pause their own clock; another family's valid sample cannot clear them. */
+  observe(sample: ProblemSample): void {
+    if (!Number.isSafeInteger(sample.at) || sample.at < 0) throw new Error('Invalid observation time.');
+    const covered = new Set(sample.observed);
+    if (sample.problems.some(({ family }) => family === undefined || !covered.has(family))) {
+      throw new Error('A problem must belong to an observed family.');
+    }
+    this.#file.transaction(() => {
+      const incoming = new Map(sample.problems.map((problem) => [problem.key, problem]));
+      const existing = this.#file.query<Row, []>('SELECT * FROM ticket').all();
+      const rows = new Map(existing.map((row) => [row.key, row]));
+      const definitions = new Map<string, Problem>();
+      existing.forEach(({ key, body }) => definitions.set(key, JSON.parse(body) as Problem));
+      definitions.forEach((problem, key) => { this.#registerFamily(key, problem); });
+      const aliases = new Map<string, string>();
+      definitions.forEach((problem, key) => {
+        const identity = ProblemFamilyResolver.identity(problem);
+        if (identity && identity !== key && !rows.has(identity) && !aliases.has(identity)) {
+          aliases.set(identity, key);
+        }
+      });
+      const normalized = sample.problems.map((problem) => {
+        const key = aliases.get(problem.key) ?? problem.key;
+        return { ...definitions.get(key), ...problem, key };
+      });
+      const keys = new Set(rows.keys());
+      normalized.forEach(({ key }) => keys.add(key));
+      const presentCause = (key: string): boolean => {
+        if (incoming.has(key)) return true;
+        const definition = definitions.get(key);
+        const identity = definition ? ProblemFamilyResolver.identity(definition) : undefined;
+        return identity !== undefined && incoming.has(identity);
+      };
+      keys.forEach((key) => {
+        const row = rows.get(key);
+        const previous = this.#observation(key);
+        const stored = definitions.get(key);
+        const family = incoming.get(key)?.family
+          ?? (stored ? ProblemFamilyResolver.read(stored) : undefined);
+        const members = stored ? Tickets.#members(stored) : null;
+        const memberFamilies = members?.map((member) => {
+          const definition = incoming.get(member) ?? definitions.get(member);
+          return definition ? ProblemFamilyResolver.read(definition) : undefined;
+        });
+        const available = members !== null
+          ? memberFamilies?.every((known) => known !== undefined && covered.has(known)) === true
+          : family !== undefined && covered.has(family);
+        const present = members?.some(presentCause) ?? presentCause(key);
+        const continuous = previous !== null && Tickets.#current(previous, sample.at);
+        const resumedAt = continuous ? previous.validSince ?? sample.at : sample.at;
+        const validSince = available ? resumedAt : null;
+        let healthySince: number | null = null;
+        if (available && !present) {
+          healthySince = continuous && previous.present === 0
+            ? previous.healthySince ?? sample.at : sample.at;
+        }
+        const lastPresent = previous?.present ?? (row?.state === 'solved' || row?.state === 'muted' ? 0 : 1);
+        this.#file.query(`INSERT INTO ticket_observation VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(key) DO UPDATE SET available=excluded.available, observedAt=excluded.observedAt,
+          present=excluded.present, validSince=excluded.validSince, healthySince=excluded.healthySince`)
+          .run(
+            key,
+            available ? 1 : 0,
+            available ? sample.at : previous?.observedAt ?? null,
+            available || present ? Number(present) : lastPresent,
+            validSince,
+            healthySince,
+          );
+      });
+      this.see(normalized, sample.at);
+    })();
   }
 
   /** Since when a problem counts: what is older belongs to before its correction. */
   since = (key: string): number => {
-    const row = this.#row(key);
+    const row = this.#row(key) ?? this.#rows('checking', 'solved').find((candidate) => (
+      ProblemFamilyResolver.identity(JSON.parse(candidate.body) as Problem) === key));
     return row && (row.state === 'checking' || row.state === 'solved') ? (row.completedAt ?? 0) : 0;
   };
 
@@ -131,7 +261,10 @@ export default class Tickets {
             .run(problem.key, body, now, now);
           return;
         }
-        const back = now - row.lastAt > goneMs;
+        const observation = this.#observation(problem.key);
+        const unknownGap = observation?.validSince !== null
+          && observation?.validSince !== undefined && observation.validSince > row.lastAt;
+        const back = now - row.lastAt > goneMs && !unknownGap;
         if (row.state === 'solved' || (row.state === 'seen' && back)) {
           this.#set(problem.key, {
             body,
@@ -146,7 +279,10 @@ export default class Tickets {
       });
       this.#rows('seen').forEach((row) => {
         const { key } = row;
-        const lasts = now - row.lastAt <= goneMs && now - row.firstAt >= lastsMs;
+        const observation = this.#observation(key);
+        if (observation && !Tickets.#current(observation, now)) return;
+        const start = Math.max(row.firstAt, observation?.validSince ?? 0);
+        const lasts = now - row.lastAt <= goneMs && now - start >= lastsMs;
         if (lasts || row.returns >= 2) {
           this.#set(key, { state: 'waiting', returns: 0 });
         } else if (now - row.lastAt > 60 * minute) {
@@ -156,6 +292,7 @@ export default class Tickets {
       this.#file
         .query("DELETE FROM ticket WHERE state IN ('solved', 'muted') AND lastAt < ?")
         .run(now - 180 * day);
+      this.#file.exec('DELETE FROM ticket_observation WHERE key NOT IN (SELECT key FROM ticket)');
     })();
   }
 
@@ -175,6 +312,8 @@ export default class Tickets {
       .get(now - day)!.count;
     await this.#rows('waiting').reduce(async (former, row) => {
       await former;
+      const observation = this.#observation(row.key);
+      if (observation && !Tickets.#current(observation, now)) return;
       const problem = JSON.parse(row.body) as Problem;
       if (row.issue !== null && row.identifier !== null) {
         // It was solved once, so the same issue tells that it came back.
@@ -233,6 +372,7 @@ export default class Tickets {
           key,
           JSON.stringify({
             key,
+            aggregate: { members: [row.key], complete: true },
             text: 'Mais de dez problemas em um dia: os outros estão neste ticket.',
             fix: 'Muitos problemas juntos costumam ter uma causa só.',
             screen: 'problemas',
@@ -251,6 +391,22 @@ export default class Tickets {
           now,
         );
       rest = this.#row(key)!;
+    }
+    const definition = JSON.parse(rest.body) as Problem;
+    const members = Tickets.#members(definition);
+    if (members && !members.includes(row.key)) {
+      this.#set(key, {
+        body: JSON.stringify({
+          ...definition, aggregate: { members: [...members, row.key], complete: true },
+        } satisfies Problem),
+        ...(rest.state === 'solved' ? {
+          state: 'checking',
+          completedAt: now,
+          note: 'Nova causa acrescentada. Medição reiniciada.',
+        } : {}),
+      });
+      this.#file.query(`UPDATE ticket_observation SET available=0,present=1,
+        validSince=NULL,healthySince=NULL WHERE key=?`).run(key);
     }
     await this.#tracker.comment(
       rest.issue!,
@@ -295,15 +451,25 @@ export default class Tickets {
 
   async #check(row: Row, now: number, releaseSince: number | null): Promise<void> {
     const problem = JSON.parse(row.body) as Problem;
+    const observation = this.#observation(row.key);
+    if (observation && !Tickets.#current(observation, now)) {
+      const note = row.key.startsWith('rest:') && Tickets.#members(problem) === null
+        ? 'A medição deste agregado legado está pausada: a lista completa de causas não foi registrada.'
+        : 'A medição está pausada: a evidência necessária não está disponível.';
+      this.#set(row.key, { note });
+      return;
+    }
     const completed = row.completedAt ?? now;
     const released = releaseSince !== null && releaseSince > (row.openedAt ?? 0);
     // The measure starts with the version that has the correction.
-    const start = Math.max(completed, released ? releaseSince : 0);
+    const start = Math.max(completed, released ? releaseSince : 0, observation?.validSince ?? 0);
     if (now - start < checkMs) {
       return;
     }
-    const present = now - row.lastAt <= goneMs;
+    const present = observation ? observation.present === 1 : now - row.lastAt <= goneMs;
     if (!present) {
+      if (observation && (observation.healthySince === null
+        || now - Math.max(start, observation.healthySince) < checkMs)) return;
       if (!row.key.startsWith(restKey)) {
         await this.#tracker.comment(
           row.issue!,
@@ -333,32 +499,89 @@ export default class Tickets {
     });
   }
 
+  static #view(row: Row, now: number, observation: Observation | null): TicketView {
+    const {
+      text, fix, screen, target,
+    } = JSON.parse(row.body) as Problem;
+    const {
+      key, state, firstAt, lastAt, identifier, url, completedAt, reopened, note,
+    } = row;
+    return {
+      key,
+      text,
+      fix,
+      screen,
+      target: EvidenceLocation.read(target),
+      state,
+      firstAt,
+      lastAt,
+      present: observation ? observation.present === 1 : now - lastAt <= goneMs,
+      identifier,
+      url,
+      completedAt,
+      reopened,
+      note,
+      ...(observation ? {
+        observation: {
+          state: Tickets.#current(observation, now) ? 'current' as const : 'unavailable' as const,
+          at: observation.observedAt,
+          healthySince: observation.healthySince,
+        },
+      } : {}),
+    };
+  }
+
+  /** The last retained occurrence of every cause. Old transitions were never stored. */
+  history(from: number, to: number, before: string | null): TicketHistoryView {
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || to <= from) {
+      throw new Error('Período de histórico inválido.');
+    }
+    let cursor: { at: number; key: string } | null = null;
+    if (before !== null) {
+      let parsed: unknown;
+      try { parsed = JSON.parse(before); } catch { throw new Error('Cursor de histórico inválido.'); }
+      if (!Array.isArray(parsed) || parsed.length !== 2 || !Number.isSafeInteger(parsed[0])
+        || parsed[0] < 0 || typeof parsed[1] !== 'string' || parsed[1].length > 2000) {
+        throw new Error('Cursor de histórico inválido.');
+      }
+      if (DelegationPath.identity(parsed[1]) !== parsed[1]) {
+        // Rekeying changes equal-time ordering. Guessing a replacement cursor can omit history.
+        throw new Error('O histórico foi atualizado para proteger dados. Volte à primeira página da consulta.');
+      }
+      cursor = { at: parsed[0] as number, key: parsed[1] };
+    }
+    const where = 'lastAt >= ? AND firstAt < ?';
+    const values: (number | string)[] = [from, to];
+    if (cursor) values.push(cursor.at, cursor.at, cursor.key);
+    type Binding = number | string;
+    const rows = this.#file.query<Row, Binding[]>(`SELECT * FROM ticket WHERE ${where}
+      ${cursor ? 'AND (firstAt < ? OR (firstAt = ? AND key < ?))' : ''}
+      ORDER BY firstAt DESC, key DESC LIMIT 51`).all(...values);
+    const count = this.#file.query<{ total: number }, [number, number]>(
+      `SELECT COUNT(*) AS total FROM ticket WHERE ${where}`,
+    ).get(from, to)!.total;
+    type Coverage = { from: number | null; to: number | null; retained: number };
+    const coverage = this.#file.query<Coverage, []>(
+      'SELECT MIN(firstAt) AS "from", MAX(lastAt) AS "to", COUNT(*) AS retained FROM ticket',
+    ).get()!;
+    const page = rows.slice(0, 50);
+    const last = page.at(-1);
+    return {
+      rows: page.map((row) => Tickets.#view(row, Date.now(), this.#observation(row.key))),
+      total: count,
+      more: rows.length > 50,
+      next: rows.length > 50 && last ? JSON.stringify([last.firstAt, last.key]) : null,
+      coverage: { ...coverage, transitions: false },
+    };
+  }
+
   view(now: number): TicketView[] {
     return this.#file
       .query<Row, [number]>(
-      "SELECT * FROM ticket WHERE state <> 'solved' OR completedAt > ? ORDER BY firstAt DESC LIMIT 100",
+      `SELECT * FROM ticket WHERE state NOT IN ('solved', 'muted')
+        OR COALESCE(completedAt,lastAt) > ? ORDER BY firstAt DESC`,
     )
       .all(now - 7 * day)
-      .map((row) => {
-        const { text, fix, screen } = JSON.parse(row.body) as Problem;
-        const {
-          key, state, firstAt, lastAt, identifier, url, completedAt, reopened, note,
-        } = row;
-        return {
-          key,
-          text,
-          fix,
-          screen,
-          state,
-          firstAt,
-          lastAt,
-          present: now - lastAt <= goneMs,
-          identifier,
-          url,
-          completedAt,
-          reopened,
-          note,
-        };
-      });
+      .map((row) => Tickets.#view(row, now, this.#observation(row.key)));
   }
 }

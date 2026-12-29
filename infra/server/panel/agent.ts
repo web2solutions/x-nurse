@@ -22,12 +22,16 @@ import {
 import {
   databaseView, prepareReader, readBackups, query, type Reading,
 } from './database.ts';
+import Cpus from './cpus.ts';
+import LinuxCpuSource from './cpu-source.ts';
 import Faults, { recordOf, type ErrorRecord, type LogRecord } from './faults.ts';
-import Guard, { closedHours, isNetwork, type Closed } from './guard.ts';
+import Guard, {
+  closedHours, isNetwork, isOpenTarget, type Closed,
+} from './guard.ts';
 import History, { keptDays, openKept } from './history.ts';
 import type { Live, ProblemsView, TopicName } from './live.ts';
 import Load, { follow, readKeys } from './load.ts';
-import Logs from './logs.ts';
+import Logs, { LogCursor } from './logs.ts';
 import {
   coreUse,
   diskUse,
@@ -36,23 +40,29 @@ import {
   processView,
   type HostView,
   type ProcessView,
-  type Snapshot,
+  type PartialSnapshot,
 } from './metrics.ts';
 import Nginx from './nginx.ts';
-import { problemOf, siteNames } from './nginx-settings.ts';
+import NginxChange from './nginx-change.ts';
+import { siteNames } from './nginx-settings.ts';
 import { sizeOf } from './load-sizes.ts';
 import { networkOf, readAsked } from './origins.ts';
 import {
   explainOf, indexesQuery, planOf, type IndexRule,
 } from './plans.ts';
-import { problemsOf } from './problems.ts';
+import { observeProblems } from './problems.ts';
 import { mailSettings, sendMail } from './mail.ts';
 import Processes from './processes.ts';
+import QueryEvidence from './query-evidence.ts';
+import { safeText } from './safe-text.ts';
+import ReleaseEvidence from './release-evidence.ts';
 import { queriesView, statements, type QueriesReading } from './queries.ts';
 import {
   readLines, readSteps, type ReleaseEvent, type ReleaseView,
 } from './release.ts';
 import Requests from './requests.ts';
+import RequestReplay from './request-replay.ts';
+import LogExport from './log-export.ts';
 import {
   readUnits, unitsCommand, type ServiceKey, type UnitView,
 } from './services.ts';
@@ -60,7 +70,7 @@ import SiteNotice from './site-notice.ts';
 import { cacheView, pagesView } from './site.ts';
 import TailFile from './tail-file.ts';
 import Tickets, { type Issue, type IssueState } from './tickets.ts';
-import Topics from './topics.ts';
+import Topics, { type TopicRule } from './topics.ts';
 import type { DatabaseView, JobsView } from './views.ts';
 
 const services = ['api', 'site'] as const;
@@ -86,6 +96,10 @@ const reader = [
   '-qtAX',
 ];
 const shownEvents = 20;
+const snapshotNames = [
+  'host', 'processes', 'services', 'release', 'database', 'backup', 'backups',
+  'nginx', 'load', 'cache', 'pages', 'jobs', 'mailWaiting',
+] as const;
 
 type Reply = { ok: boolean; message: string };
 export type AgentPorts = {
@@ -94,6 +108,7 @@ export type AgentPorts = {
   tickets: Tickets;
   faults: Faults;
   history: History;
+  cpus: Cpus;
   guard: Guard;
   notice: SiteNotice;
   logs: Logs;
@@ -114,9 +129,12 @@ type Socket = {
 function run(
   command: readonly string[],
   longest = 2000,
+  input?: string,
 ): Promise<{ code: number; text: string; last: string }> {
   return new Promise((resolve) => {
-    const child = spawn(command[0]!, command.slice(1), { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command[0]!, command.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
+    child.stdin.on('error', () => { /* An early command exit is reported by its exit status. */ });
+    child.stdin.end(input);
     let text = '';
     const keep = (part: Buffer) => {
       text = `${text}${part.toString()}`.slice(-longest);
@@ -160,40 +178,56 @@ export default class Agent {
 
   #guarded = true;
 
+  #enforcementHealthy = false;
+
+  #enforcementAt: number | null = null;
+
+  #requestHealthy = false;
+
   #tracker: ProblemsView['tracker'] = 'away';
 
   constructor(ports: AgentPorts) {
     this.#ports = ports;
     this.#processes = new Processes(ports.bootedAt);
     const seconds = 1000;
-    const rule = (everyMs: number, quietMs: number | null, read: () => Promise<unknown>) => ({
+    const rule = (
+      everyMs: number,
+      quietMs: number | null,
+      read: () => Promise<unknown>,
+      validity: Pick<TopicRule, 'available' | 'dependsOn'> = {},
+    ) => ({
       everyMs,
       quietMs,
       read,
+      ...validity,
     });
+    const measured = { available: (value: unknown) => value !== null };
     this.topics = new Topics<TopicName>({
       host: rule(2 * seconds, 15 * seconds, () => this.#host()),
       processes: rule(5 * seconds, 30 * seconds, () => Agent.#everyInstance()),
       table: rule(3 * seconds, null, () => this.#processes.list()),
       units: rule(5 * seconds, 15 * seconds, () => this.#units()),
-      services: rule(2 * seconds, 5 * seconds, async () => Object.fromEntries((this.#live('units') ?? []).map(({ key, state: word }) => [key, word]))),
-      database: rule(10 * seconds, 60 * seconds, () => this.#readDatabase()),
+      services: rule(2 * seconds, 5 * seconds, async () => Object.fromEntries((this.#live('units') ?? []).map(({ key, state: word }) => [key, word])), { dependsOn: ['units'] }),
+      database: rule(10 * seconds, 60 * seconds, () => this.#readDatabase(), measured),
       backups: rule(15 * seconds, 60 * seconds, () => readBackups(`${state}/backups`)),
-      backup: rule(5 * seconds, 15 * seconds, async () => this.#live('backups')?.[0] ?? null),
+      backup: rule(5 * seconds, 15 * seconds, async () => this.#live('backups')?.[0] ?? null, { dependsOn: ['backups'] }),
       nginx: rule(2 * seconds, 15 * seconds, () => this.#readNginx()),
       load: rule(1 * seconds, 10 * seconds, async () => ports.load.view()),
-      cache: rule(5 * seconds, 30 * seconds, () => this.#readCache()),
-      pages: rule(3 * seconds, 30 * seconds, () => readFile(`${root}/current/pages/.state.json`, 'utf8').then(pagesView, () => null)),
+      cache: rule(5 * seconds, 30 * seconds, () => this.#readCache(), measured),
+      pages: rule(3 * seconds, 30 * seconds, () => readFile(`${root}/current/pages/.state.json`, 'utf8').then(pagesView, () => null), measured),
       jobs: rule(15 * seconds, 60 * seconds, () => Agent.#jobs()),
       mailWaiting: rule(15 * seconds, 60 * seconds, () => Agent.#mailWaiting()),
       release: rule(3 * seconds, 30 * seconds, () => this.#readRelease()),
-      uptime: rule(10 * seconds, 15 * seconds, () => this.#readUptime()),
+      uptime: rule(10 * seconds, 15 * seconds, () => this.#readUptime(), { dependsOn: ['units'] }),
       marks: rule(30 * seconds, null, async () => {
         const now = Date.now();
         return ports.history.marks(now - keptDays * 86_400_000, now);
       }),
-      origins: rule(5 * seconds, null, async () => (
-        ports.requests.view(Date.now(), this.#banned, this.#guarded))),
+      origins: rule(5 * seconds, null, async () => {
+        if (!this.#requestHealthy) throw new Error('A leitura dos pedidos está interrompida. O histórico retido continua disponível.');
+        if (!this.#enforcementHealthy) throw new Error('As regras do firewall estão sem leitura válida. O histórico retido continua disponível.');
+        return ports.requests.view(Date.now(), this.#banned, this.#guarded);
+      }),
       faults: rule(5 * seconds, null, async () => ports.faults.view(Date.now())),
       problems: rule(5 * seconds, 10 * seconds, () => this.#readProblems()),
       ci: rule(10 * seconds, null, () => ports.outside('ci', {})),
@@ -206,7 +240,8 @@ export default class Agent {
 
   /** The words of the services, and what each uses. */
   async #units(): Promise<UnitView[]> {
-    const { text } = await run(unitsCommand, 40_000);
+    const { code, text } = await run(unitsCommand, 40_000);
+    if (code !== 0) throw new Error('The service measurements are unavailable.');
     const groups = [...text.matchAll(/^ControlGroup=(\/[\w./@\\-]+)$/gmu)].map(([, group]) => group!);
     const stats = new Map(await Promise.all(groups.map(async (group) => (
       [group, await readFile(`/sys/fs/cgroup${group}/memory.stat`, 'utf8').catch(() => '')] as const))));
@@ -307,47 +342,27 @@ export default class Agent {
     );
   }
 
-  /**
-   * The state in one piece, for the rules that look at several topics. Null until all were read.
-   */
-  snapshot(): Snapshot | null {
-    const names = [
-      'host',
-      'processes',
-      'services',
-      'release',
-      'database',
-      'backup',
-      'backups',
-      'nginx',
-      'load',
-      'cache',
-      'pages',
-      'jobs',
-      'mailWaiting',
-    ] as const;
-    const values = names.map((name) => [name, this.#live(name)] as const);
-    return values.some(([, value]) => value === undefined)
-      ? null
-      : ({ at: Date.now(), ...Object.fromEntries(values) } as Snapshot);
+  /** Available values remain readable when an unrelated measurement source fails. */
+  snapshot(): PartialSnapshot {
+    const values = snapshotNames.map((name) => [name, this.#live(name)] as const)
+      .filter(([, value]) => value !== undefined);
+    return { at: Date.now(), ...Object.fromEntries(values) } as PartialSnapshot;
   }
 
   async #readProblems(): Promise<ProblemsView> {
     const { tickets, requests, faults } = this.#ports;
-    const snapshot = this.snapshot();
     const now = Date.now();
-    if (snapshot) {
-      tickets.see(
-        problemsOf(snapshot, {
-          units: this.#live('units') ?? [],
-          requests,
-          since: tickets.since,
-          incidents: faults.incidents(now, tickets.since),
-          guarded: this.#guarded,
-        }),
-        now,
-      );
-    }
+    const sources = this.topics.sources([...snapshotNames, 'units'], {});
+    const values = snapshotNames.filter((name) => sources[name]?.state === 'current')
+      .map((name) => [name, this.#live(name)] as const);
+    const current = { at: now, ...Object.fromEntries(values) } as PartialSnapshot;
+    tickets.observe(observeProblems(current, {
+      units: sources.units?.state === 'current' ? this.#live('units') : undefined,
+      requests: this.#requestHealthy ? requests : undefined,
+      since: tickets.since,
+      incidents: faults.incidents(now, tickets.since),
+      guarded: this.#guarded,
+    }));
     return { tickets: tickets.view(now), tracker: this.#tracker };
   }
 
@@ -376,6 +391,8 @@ export default class Agent {
 
   /** 040/FR-016: the owner is told that visitors do not reach the site, and that they do again. */
   async warn(): Promise<void> {
+    const sources = this.topics.sources(['uptime', 'units'], {});
+    if (sources.uptime?.state !== 'current' || sources.units?.state !== 'current') return;
     const site = this.#live('uptime')?.site;
     const unit = this.#live('units')?.find(({ key }) => key === 'site');
     if (site && unit) {
@@ -386,38 +403,82 @@ export default class Agent {
   async protect(): Promise<void> {
     const { guard, requests } = this.#ports;
     const now = Date.now();
-    this.#guarded = await guard.prepare(requests.closed(now), now);
-    this.#banned = await guard.banned();
-    await requests.settle(now);
+    try {
+      this.#guarded = await guard.prepare(requests.closed(now), now);
+      await this.#readEnforcement();
+    } catch (error) {
+      this.#enforcementHealthy = false;
+      this.#guarded = false;
+      this.topics.hurry('origins', 'problems');
+      throw error;
+    } finally {
+      await requests.settle(now);
+    }
+  }
+
+  /** A failed read never replaces previously observed rules with a fabricated empty list. */
+  async #readEnforcement(): Promise<boolean> {
+    try {
+      const banned = await this.#ports.guard.banned();
+      this.#banned = banned;
+      this.#enforcementAt = Date.now();
+      this.#enforcementHealthy = true;
+      return true;
+    } catch (error) {
+      this.#enforcementHealthy = false;
+      process.stderr.write(`firewall read: ${safeText(error instanceof Error ? error.message : 'failed')}\n`);
+      return false;
+    } finally {
+      this.topics.hurry('origins', 'problems');
+    }
   }
 
   /** The new requests of the visitors, from the log of nginx. */
   async listen(tail: TailFile, name: string): Promise<void> {
     const { requests, history } = this.#ports;
-    const asked = (await tail.lines()).flatMap((line) => readAsked(line) ?? []);
-    const now = Date.now();
-    const recent = asked.filter(({ at }) => now - at < 60_000);
-    const share = (count: number) => (count * 60_000) / listenMs;
-    const of = (host: string) => recent.filter((each) => each.host === host);
-    history.keep(now, {
-      'asked.all': share(recent.length),
-      'asked.errors': share(recent.filter(({ status }) => status >= 400).length),
-      'asked.failed': share(recent.filter(({ status }) => status >= 500).length),
-      ...Object.fromEntries(
-        (['site', 'api'] as const).flatMap((key) => {
-          const own = of(siteNames[key]).filter(({ status }) => status !== 101);
-          return [
-            [`${key}.rate`, share(own.length)],
-            [
-              `${key}.ms`,
-              own.length === 0 ? null : own.reduce((sum, { ms }) => sum + ms, 0) / own.length,
-            ],
-          ];
-        }),
-      ),
-    });
-    if (asked.length > 0) {
-      await requests.take(asked, { name, ...tail.place });
+    try {
+      const saved = tail.place;
+      const asked = (await tail.lines()).flatMap((line) => readAsked(line) ?? []);
+      if (!tail.available) throw new Error('A fonte de pedidos não está disponível.');
+      if (tail.place.inode !== saved.inode || tail.place.offset !== saved.offset) {
+        try {
+          await requests.take(asked, { name, ...tail.place }, tail.historical);
+        } catch (error) {
+          tail.retry(saved);
+          const committed = requests.place(name);
+          if (committed) tail.retry(committed);
+          throw error;
+        }
+      }
+      if (tail.historical) {
+        this.#requestHealthy = false;
+        return;
+      }
+      this.#requestHealthy = true;
+      const now = Date.now();
+      const recent = asked.filter(({ at }) => now - at < 60_000);
+      const share = (count: number) => (count * 60_000) / listenMs;
+      const of = (host: string) => recent.filter((each) => each.host === host);
+      history.keep(now, {
+        'asked.all': share(recent.length),
+        'asked.errors': share(recent.filter(({ status }) => status >= 400).length),
+        'asked.failed': share(recent.filter(({ status }) => status >= 500).length),
+        ...Object.fromEntries(
+          (['site', 'api'] as const).flatMap((key) => {
+            const own = of(siteNames[key]).filter(({ status }) => status !== 101);
+            return [
+              [`${key}.rate`, share(own.length)],
+              [
+                `${key}.ms`,
+                own.length === 0 ? null : own.reduce((sum, { ms }) => sum + ms, 0) / own.length,
+              ],
+            ];
+          }),
+        ),
+      });
+    } catch (error) {
+      this.#requestHealthy = false;
+      throw error;
     }
   }
 
@@ -434,14 +495,54 @@ export default class Agent {
       case 'history':
         history.flush();
         return { ok: true, value: history.read(ask.keys, ask.from, ask.to) };
-      case 'process':
-        return found(await this.#processes.detail(ask.pid), 'Este processo já terminou.');
+      case 'process': {
+        const detail = await this.#processes.detail(ask.pid);
+        if (ask.startedAt !== undefined) {
+          const rows = await this.#processes.list();
+          const same = rows.find((row) => row.pid === ask.pid);
+          if (!same || same.startedAt !== ask.startedAt) {
+            return { ok: false, message: 'Este processo terminou ou seu identificador foi reutilizado.' };
+          }
+        }
+        return found(detail, 'Este processo já terminou.');
+      }
       case 'plan':
         return Agent.#plan(ask.id);
       case 'nginx-files':
         return { ok: true, value: await Nginx.files() };
-      case 'origin':
-        return found(requests.origin(ask.network), 'Nenhum pedido deste endereço.');
+      case 'origin': {
+        const row = requests.origin(ask.network, this.#banned);
+        if (!row && !this.#enforcementHealthy) {
+          return { ok: false, message: 'Não foi possível consultar as regras atuais desta origem. A fonte está sem leitura válida.' };
+        }
+        return found(row ? {
+          ...row,
+          enforcementStatus: {
+            state: this.#enforcementHealthy ? 'current' : 'unavailable', at: this.#enforcementAt,
+          },
+        } : null, 'Nenhuma evidência retida desta origem.');
+      }
+      case 'request':
+        return found(requests.request(ask.id), 'Esta requisição não está mais no período retido.');
+      case 'origin-events':
+        return { ok: true, value: requests.events(ask.network, ask.before) };
+      case 'origin-list':
+        if (ask.mode === 'closed' && !this.#enforcementHealthy) {
+          return { ok: false, message: 'As regras atuais estão sem leitura válida. A lista anterior foi preservada; tente novamente quando a fonte voltar.' };
+        }
+        return { ok: true, value: requests.listOrigins(ask.mode, ask.before, this.#banned) };
+      case 'ticket-history':
+        return { ok: true, value: this.#ports.tickets.history(ask.from, ask.to, ask.before) };
+      case 'query': {
+        const evidence = new QueryEvidence((sql, id) => run([
+          ...reader, '-d', 'postgres', '--set', `query_id=${id}`, '--file=-',
+        ], 200_000, sql));
+        return found(await evidence.find(ask.id), 'As estatísticas desta consulta expiraram.');
+      }
+      case 'load-run':
+        return found(await this.#ports.load.find(ask.at), 'Esta execução de carga não está mais disponível.');
+      case 'release-run':
+        return found(await new ReleaseEvidence(run).find(ask.commit, ask.at), 'Esta execução não está mais disponível.');
       case 'requests':
         return { ok: true, value: requests.find(ask) };
       case 'log':
@@ -531,13 +632,18 @@ export default class Agent {
         }),
       );
     }
-    if (!isNetwork(network)) {
+    if (!isOpenTarget(network) || (name !== 'origin-open' && !isNetwork(network))) {
       return { ok: false, message: 'O endereço não é válido.' };
     }
     if (name === 'origin-open') {
-      await guard.open(network);
+      if (!await guard.open(network)) {
+        requests.recordReopenFailure(network);
+        await this.#readEnforcement();
+        return { ok: false, message: 'Não foi possível confirmar a abertura. O endereço pode continuar fechado por uma regra ou grupo; atualize e consulte os detalhes antes de tentar de novo.' };
+      }
       requests.reopen(network);
-      this.#banned = await guard.banned();
+      // The mutation was verified already; refresh failure marks only its read source unavailable.
+      await this.#readEnforcement();
       return { ok: true, message: '' };
     }
     if (![1, 24, 168, 720].includes(Number(hours))) {
@@ -560,7 +666,8 @@ export default class Agent {
       this.topics.hurry('origins', 'load', 'ci');
       return reply;
     }
-    const problem = name === 'nginx-settings' ? problemOf(settings) : null;
+    const change = name === 'nginx-settings' ? NginxChange.read(settings) : null;
+    const problem = change && !change.ok ? change.message : null;
     if (problem) {
       return { ok: false, message: problem };
     }
@@ -586,12 +693,13 @@ export default class Agent {
           ...extra,
         ]);
         if (result.code !== 0) {
+          const detail = /^Bun v[\d.]+/u.test(result.last) ? '' : safeText(result.last, 300);
           return {
             ok: false,
             message:
               result.code === 75
                 ? 'Outro trabalho está em curso no servidor. Tente de novo em instantes.'
-                : result.last || `A ação terminou com o código ${result.code}.`,
+                : detail || `A ação terminou com o código ${result.code}. Consulte o log do serviço.`,
           };
         }
         last = result.last;
@@ -657,16 +765,15 @@ export default class Agent {
     const disk = await statfs('/');
     const processBytes = processes.reduce((sum, { memoryBytes }) => sum + memoryBytes, 0);
     const used = { at: Date.now(), ...networkUse(await readFile('/proc/net/dev', 'utf8')) };
+    const logical = await this.#ports.cpus.read(used.at);
     const before = this.#networkBefore;
     this.#networkBefore = used;
     const rate = (value: number, former: number) => (
       Math.max(0, value - former) / ((used.at - before!.at) / 1000));
     const view: HostView = {
-      cpuPercent:
-        perCore.length === 0
-          ? null
-          : perCore.reduce((sum, value) => sum + value, 0) / perCore.length,
+      cpuPercent: logical.average,
       perCore,
+      cpus: logical.cpus,
       load: loadavg(),
       memory: { ...memoryUse(await readFile('/proc/meminfo', 'utf8')), processBytes },
       disks: [
@@ -775,7 +882,7 @@ export default class Agent {
   }
 
   static async #jobs(): Promise<JobsView> {
-    const { text } = await run(
+    const { code, text } = await run(
       [
         '/usr/bin/systemctl',
         'list-units',
@@ -788,6 +895,7 @@ export default class Agent {
       ],
       20_000,
     );
+    if (code !== 0) throw new Error('The job measurements are unavailable.');
     const units = text
       .trim()
       .split('\n')
@@ -806,7 +914,6 @@ export default class Agent {
     const queues = await Promise.all(
       ['active', 'deferred', 'incoming', 'maildrop'].map((name) => readdir(`/var/spool/postfix/${name}`, { recursive: true, withFileTypes: true }).then(
         (entries) => entries.filter((entry) => entry.isFile()).length,
-        () => 0,
       )),
     );
     return queues.reduce((sum, count) => sum + count, 0);
@@ -897,6 +1004,7 @@ if (import.meta.main) {
     tickets,
     faults,
     history,
+    cpus: new Cpus(file, history, new LinuxCpuSource()),
     guard,
     notice,
     outside,
@@ -913,11 +1021,13 @@ if (import.meta.main) {
     next();
   };
   const place = requests.place('requests');
-  const tail = new TailFile('/var/log/xnurse/requests.log', 5_000_000, place ?? undefined);
+  const tail = new TailFile('/var/log/xnurse/requests.log', 5_000_000, place ?? undefined, true);
+  const replay = new RequestReplay('/var/log/xnurse', requests);
   repeat(500, 'topics', async () => {
     agent.topics.tick(Date.now());
   });
   repeat(listenMs, 'requests', () => agent.listen(tail, 'requests'));
+  repeat(10_000, 'request-recovery', () => replay.step());
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());
   setTimeout(
@@ -964,6 +1074,7 @@ if (import.meta.main) {
   };
   errors();
   const end = () => {
+    replay.close();
     history.flush();
     process.exit(0);
   };
@@ -983,6 +1094,22 @@ if (import.meta.main) {
           : new Response(null, { status: 404 });
       }
       const body: unknown = await request.json().catch(() => null);
+      if (pathname === '/log-export') {
+        const asked = LogExport.read(body);
+        if (!asked) return new Response(null, { status: 400 });
+        try {
+          return new Response(await new LogExport().stream(asked, request.signal), {
+            headers: {
+              'content-type': 'text/plain; charset=utf-8',
+              'content-disposition': 'attachment; filename="logs.txt"',
+              'cache-control': 'no-store',
+              'x-accel-buffering': 'no',
+            },
+          });
+        } catch {
+          return new Response('Não foi possível abrir o histórico deste log.', { status: 503 });
+        }
+      }
       if (pathname === '/read') {
         const {
           follow: wanted,
@@ -996,27 +1123,38 @@ if (import.meta.main) {
         requests.own((owners ?? []).filter((each) => isIP(each) !== 0));
         const at = Date.now();
         const changed = agent.topics.changed(wanted ?? [], seen ?? {}, at);
-        return Response.json({ at, changed });
+        const sources = agent.topics.sources(wanted ?? [], seen ?? {});
+        return Response.json({ at, changed, sources });
       }
       if (pathname === '/ask') {
         const ask = askOf(body);
         return ask ? Response.json(await agent.tell(ask)) : new Response(null, { status: 400 });
       }
       if (pathname === '/tail') {
-        const { source } = Object(body) as { source?: unknown };
+        const { source, cursor } = Object(body) as { source?: unknown; cursor?: unknown };
         if (!isSource(source)) {
           return new Response(null, { status: 400 });
         }
+        const resumed = LogCursor.read(source, cursor);
+        if (!resumed.ok) return new Response(null, { status: 400 });
         const stop = new AbortController();
+        const abort = () => stop.abort();
+        request.signal.addEventListener('abort', abort, { once: true });
+        if (request.signal.aborted) stop.abort();
         return new Response(
           new ReadableStream({
             start(stream) {
               Logs.follow(source, stop.signal, (lines) => {
                 stream.enqueue(new TextEncoder().encode(`${JSON.stringify(lines)}\n`));
+              }, resumed.after, (gap) => {
+                if (!stop.signal.aborted) {
+                  stream.enqueue(new TextEncoder().encode(`${JSON.stringify({ gap })}\n`));
+                }
               });
             },
             cancel() {
               stop.abort();
+              request.signal.removeEventListener('abort', abort);
             },
           }),
         );

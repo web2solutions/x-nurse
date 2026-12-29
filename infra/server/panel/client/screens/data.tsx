@@ -5,7 +5,7 @@ import { Empty, Loading } from '../parts.tsx';
 /** 040/FR-008: the original pg-view, in a frame that has no origin and no session of the panel. */
 export default function Data() {
   const [again, setAgain] = useState(0);
-  const { value: address, problem } = useAsk<string>({ kind: 'data' }, again);
+  const { value: address, problem, busy } = useAsk<string>({ kind: 'data' }, again);
   return (
     <section className="data" aria-label="Dados">
       <p className="row subtle">
@@ -13,8 +13,8 @@ export default function Data() {
           pg-view, só para ler. Contas, saúde e segredos estão fechados pelo próprio PostgreSQL.
           Para mudar conteúdo, use o backoffice.
         </span>
-        <button type="button" className="small" onClick={() => setAgain(again + 1)}>
-          Abrir de novo
+        <button type="button" className="small" disabled={busy} onClick={() => setAgain(again + 1)}>
+          {busy ? 'Reconectando…' : 'Reconectar acesso'}
         </button>
       </p>
       {problem ? <Empty>{problem}</Empty> : null}

@@ -14,6 +14,10 @@ site=/etc/letsencrypt/live/painel.x-coach.app
 start_server --sysctl net.ipv4.tcp_migrate_req=1 -p 127.0.0.1::443
 docker run -d --name "$name-client" --network "$name" "$image" sleep infinity >/dev/null
 started
+# The panel toggles the real update marker. Its timer must never fetch main during
+# that brief on/off window; updater behavior has its own setup/release drills.
+server install -d -m 755 /etc/systemd/system/xnurse-update.timer.d
+server install -m 644 /repo/infra/server/test/panel-update.timer.conf /etc/systemd/system/xnurse-update.timer.d/90-panel-lab.conf
 server bash -c 'mkdir -p -m 700 /root/.ssh && ssh-keygen -q -t ed25519 -N "" -f /tmp/key && cp /tmp/key.pub /root/.ssh/authorized_keys'
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
 server bash -c 'for name in painel.x-coach.app x-coach.app api.x-coach.app office.x-coach.app; do
@@ -23,7 +27,11 @@ server bash -c 'for name in painel.x-coach.app x-coach.app api.x-coach.app offic
   done'
 server /repo/infra/server/setup.sh > /dev/null 2>&1 || fail "the setup with the certificate"
 expect "setup: 0 changes" "$(server /repo/infra/server/setup.sh 2>&1)" "the next setup changes nothing"
+server unshare --net "$bun" /repo/infra/server/test/guard-open-drill.ts
 make_settings
+[ -z "$(server systemctl show xnurse-update.timer -p TimersMonotonic --value)" ] || fail "the panel laboratory retained a monotonic update trigger"
+expect "2099-01-01" "$(server systemctl show xnurse-update.timer -p TimersCalendar --value)" "the real update timer waits for the laboratory calendar"
+[ "$(server systemctl show xnurse-update.service -p ExecMainStartTimestampMonotonic --value)" = 0 ] || fail "the panel laboratory already ran the automatic updater"
 
 # A role and a table that stand for the product, for the slow statements (AC-017.11).
 server bash -c 'cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_STOP=1 -c "
@@ -114,6 +122,8 @@ cd "$root"
 PANEL_PORT="$port" PANEL_PIN="$pin" PANEL_LINK="$link" PANEL_PASSWORD="$password" PANEL_SERVER="$name-server" \
   PANEL_LOAD="/tmp/$name.load" PANEL_SHOTS="${PANEL_SHOTS:-}" bun infra/server/test/panel-drill.ts
 wait "$visitors"
+[ "$(server systemctl show xnurse-update.service -p ExecMainStartTimestampMonotonic --value)" = 0 ] || fail "the panel laboratory on/off control invoked the automatic updater"
+pass "real update on/off and rollback completed without an automatic network update"
 
 log="$(server journalctl -u xnurse-panel -u xnurse-panel-agent --no-pager -o cat)"
 expect "action stop-api asked" "$log" "the journal has the actions"

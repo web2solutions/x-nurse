@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-29
 
 ## 1. Constitution check
 
@@ -62,11 +62,28 @@ One SQLite file, `/var/lib/xnurse-panel-agent/panel.db`, which only the agent op
 | `minute`, `hour` | Average and most of each measure | 2 days, 90 days |
 | `period` | From when to when a service was up or down | 90 days |
 | `mark` | Releases and incidents, for the charts | 90 days |
-| `request` | One request with its origin, without query | 30 days, at most one million |
+| `request` | One request with its origin, without query | 180 days; no silent count-based reduction |
 | `origin` | One address or `/64`: country, kind, score, reasons, times closed | 90 days after its last visit |
 | `ticket` | One problem, its issue, and its checks | 180 days after it is solved |
 
 The files of the log itself stay 180 days, compressed.
+
+## 10. Approved investigation amendment (XNU-539)
+
+The owner approved implementation on 2026-12-29. All ten screens retain their existing
+features. Access and Server come first. Evidence opens in a side summary and can expand
+into a complete investigation. The detailed execution and acceptance matrix are kept in
+[investigation-plan.md](investigation-plan.md). This amendment preserves decisions 0068
+and 0069 and the three-program privilege boundary; it does not introduce a monitoring
+service, a second runtime or a replacement database.
+
+The order is requirements and regressions, reliable log capture and persistence,
+investigation contracts, Access and Server, common chart/source states, the remaining
+screens, then integrated verification and one pull request to `dev`. Production release,
+firewall changes on the production host and promotion to `main` are outside this change.
+
+Coordinate implementation through XNU-539 and XNU-532–538 without assuming Claude Code's
+remaining XNU-500 server work. Use separate worktrees and integrate reviewed commits.
 
 ## 5. Interfaces and contracts
 

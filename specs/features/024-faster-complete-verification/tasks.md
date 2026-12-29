@@ -278,3 +278,23 @@ the full role/API/H1/denied assertions and the closed diagnostic byte for byte.
 Prepare only an external patch for the consolidated PR351; no PR363 commit,
 push, merge or CI is authorized. Review the diff and run focused lint/types;
 the receiving author owns combined verification and the final exact-head gate.
+
+
+- [ ] T-060 (FR-001, AC-011.1–2, XNU-539): reconcile native infrastructure
+  test discovery in current and historical inventories without suppressing any
+  executed test or weakening receipt completeness, exclusions or the 99% gate.
+  Prove native two-shard RED/GREEN, TS/TSX and generated-path boundaries, runtime
+  full fallback, original-artifact reconciliation and fresh provider verification.
+
+T-060 local proof: the exact provider artifacts contain 336 and 335 files, zero
+duplicates and zero missing cases; the sole off-inventory file is
+`infra/server/panel/client/components/UI/source-state.test.tsx`. The native
+two-shard regression fails the unchanged combine guard before correction. A
+new generated-directory negative also exposes the former lookahead missing an
+immediate dist directory; segment-aware exclusion fixes that boundary for all
+four roots. After correction, 24 focused tests pass with 368 assertions,
+including existing duplicate/unexpected/missing/under-99% rejection. Replaying
+the original unchanged artifacts reconciles all 671 cases and passes the
+unchanged global line check at 134733/135980 (99.08%), with 1165 executable
+and 15 type-only files. This is a replay of e210a2fb provider evidence, not
+verification of the new commit; exact-head review and provider gates remain open.

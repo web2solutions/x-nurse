@@ -73,6 +73,7 @@ Bun.serve({
     }
     if (pathname.endsWith('/jobs')) {
       return Response.json({
+        total_count: 1,
         jobs: [{
           id: 1,
           name: 'test',

@@ -110,7 +110,7 @@ Only `Approved` (or later) specs may be implemented.
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
 | 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
 | 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
-| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
+| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -197,6 +197,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0075 | Backoffice menu by product domain | Accepted (spec 009) |
 | 0076 | Backoffice dashboards by product domain | Accepted (spec 009) |
 | 0077 | Long backoffice screens as tabs | Accepted (spec 009) |
+| 0078 | Repair retained Data delegation paths without losing evidence identity | Accepted (spec 040) |
 
 ## Security
 
@@ -204,4 +205,4 @@ new image-approval round and instructed implementation of the approved public ex
 | --- | --- | --- |
 | [asvs-l2.md](security/asvs-l2.md) | OWASP ASVS 4.0.3 Level 2 mapping; gaps G-01 to G-11 closed into specs and tasks | Approved |
 
-Decision 0078: [No-script public list selections](decisions/0078-no-script-list-selections.md), Accepted, owner approval 2026-12-28 (XNU-522).
+Decision 0079: [No-script public list selections](decisions/0079-no-script-list-selections.md), Accepted, owner approval 2026-12-28 (XNU-522).

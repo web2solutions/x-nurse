@@ -1,5 +1,10 @@
 import type { Database } from 'bun:sqlite';
-import type { Closed } from './guard.ts';
+import { isNetwork, type Closed } from './guard.ts';
+import RequestArchive from './request-archive.ts';
+import RequestPrivacy from './request-privacy.ts';
+import type { ReplayBatch, ReplayCheckpoint } from './request-replay.ts';
+import PanelSchema from './schema.ts';
+import { DelegationPath, safeText } from './safe-text.ts';
 import {
   causeOf,
   engines,
@@ -16,13 +21,13 @@ export type RequestRow = Asked & {
   id: number;
   network: string;
   cause: Cause;
-  kind: OriginKind;
+  kind: OriginKind | null;
   country: string | null;
 };
 export type OriginRow = {
   network: string;
   country: string | null;
-  kind: OriginKind;
+  kind: OriginKind | null;
   verified: boolean;
   agent: string;
   firstAt: number;
@@ -34,6 +39,23 @@ export type OriginRow = {
   times: number;
   until: number | null;
   owner: boolean;
+  retained: { count: number; from: number | null; to: number | null };
+  events: OriginEvent[];
+  moreEvents: boolean;
+  enforcement: Closed[];
+  closeTarget: string | null;
+};
+export type OriginInvestigation = OriginRow & {
+  enforcementStatus: { state: 'current' | 'unavailable'; at: number | null };
+};
+export type OriginEvent = {
+  id: number; at: number; network: string;
+  action: 'classified' | 'closed' | 'reopened' | 'failed';
+  kind: OriginKind | null; reasons: string[]; until: number | null; by: string;
+};
+export type OriginEventsView = { rows: OriginEvent[]; more: boolean; next: number | null };
+export type OriginListView = {
+  rows: OriginRow[]; more: boolean; total: number; next: string | null;
 };
 export type RequestAsk = {
   host: string | null;
@@ -45,12 +67,23 @@ export type RequestAsk = {
   text: string;
   from: number;
   before: number | null;
+  to?: number;
+  path?: string | null;
+  country?: string | null;
+  snapshot?: string | null;
 };
 export type RequestsView = {
   rows: RequestRow[];
   more: boolean;
   causes: { cause: Cause; count: number }[];
   total: number;
+  snapshot: string;
+  coverage: { from: number | null; to: number | null; retained: number };
+  recovery?: RecoveryView;
+};
+export type RecoveryView = {
+  files: number; finished: number; imported: number; duplicates: number;
+  ambiguous: number; malformed: number; gaps: number;
 };
 export type OriginsView = {
   /** Origins and requests of each kind in the last 24 hours. */
@@ -61,16 +94,17 @@ export type OriginsView = {
   closed: (Closed & { country: string | null })[];
   /** False while the rules cannot reach the firewall. */
   guarded: boolean;
+  attacksTotal: number;
+  closedTotal: number;
+  unknownRequests: number;
+  recovery: RecoveryView;
 };
 
-type Values = (string | number)[];
-
 const day = 24 * 60 * 60_000;
-const keptRequests = 30 * day;
+const keptRequests = 180 * day;
 const keptOrigins = 90 * day;
-const mostRequests = 1_000_000;
-const pageRows = 100;
 const silentMs = 10 * 60_000;
+type Bindings = (string | number)[];
 
 const tables = `
 CREATE TABLE IF NOT EXISTS request (id INTEGER PRIMARY KEY, at INTEGER, network TEXT, address TEXT, host TEXT,
@@ -87,7 +121,8 @@ CREATE INDEX IF NOT EXISTS origin_last ON origin (lastAt);
 CREATE TABLE IF NOT EXISTS place (name TEXT PRIMARY KEY, inode INTEGER, offset INTEGER) WITHOUT ROWID;
 `;
 
-type Stored = Omit<OriginRow, 'verified' | 'reasons' | 'owner'> & {
+type Stored = Omit<OriginRow, 'verified' | 'reasons' | 'owner' | 'retained' | 'events' | 'moreEvents' | 'kind' | 'enforcement' | 'closeTarget'> & {
+  kind: OriginKind;
   address: string;
   verified: number | null;
   reasons: string;
@@ -113,12 +148,20 @@ export default class Requests {
 
   readonly #ports: RequestPorts;
 
+  readonly #archive: RequestArchive;
+
   readonly #signs = new Map<string, { at: number; signs: Signs }>();
 
   constructor(file: Database, ports: RequestPorts) {
     this.#file = file;
     this.#ports = ports;
     file.exec(tables);
+    RequestPrivacy.apply(file);
+    this.#archive = new RequestArchive(file);
+    new PanelSchema(file).migrate('request-replay', 1, () => file.exec(`
+      CREATE TABLE IF NOT EXISTS replay_checkpoint (id TEXT PRIMARY KEY, checkpoint TEXT NOT NULL) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS replay_gap (id TEXT PRIMARY KEY, name TEXT NOT NULL, reason TEXT NOT NULL) WITHOUT ROWID;
+    `));
   }
 
   place(name: string): { inode: number; offset: number } | null {
@@ -133,26 +176,147 @@ export default class Requests {
     this.#file.query('INSERT OR REPLACE INTO place VALUES (?, 0, ?)').run(name, offset);
   }
 
+  checkpoint(fileId: string): ReplayCheckpoint | null {
+    const found = this.#file.query<{ checkpoint: string }, [string]>(
+      'SELECT checkpoint FROM replay_checkpoint WHERE id = ?',
+    ).get(fileId);
+    return found ? JSON.parse(found.checkpoint) as ReplayCheckpoint : null;
+  }
+
+  legacyExists(record: Asked): boolean {
+    return this.#file.query<{ id: number }, Bindings>(
+      `SELECT id FROM request WHERE at = ? AND address = ? AND host = ? AND method = ?
+       AND path = ? AND status = ? AND bytes = ? AND agent = ? LIMIT 1`,
+    ).get(
+      record.at,
+      record.address,
+      record.host,
+      record.method,
+      DelegationPath.identity(record.path),
+      record.status,
+      record.bytes,
+      record.agent,
+    ) !== null;
+  }
+
+  commitHistorical(batch: ReplayBatch): ReplayCheckpoint {
+    return this.#file.transaction(() => {
+      const old = this.checkpoint(batch.file.id);
+      if (old && batch.offset <= old.offset && (old.finished || !batch.finished)) return old;
+      const { inserted } = this.#store(batch.records, {
+        name: `archive:${batch.file.id}`, inode: batch.file.inode, offset: batch.offset,
+      }, true);
+      const former = old?.stats ?? {
+        imported: 0, duplicates: 0, ambiguous: 0, malformed: 0, gaps: 0, expired: 0,
+      };
+      const stats = {
+        imported: former.imported + inserted,
+        duplicates: former.duplicates + batch.records.length - inserted,
+        ambiguous: former.ambiguous + batch.delta.ambiguous,
+        malformed: former.malformed + batch.delta.malformed,
+        gaps: former.gaps + batch.delta.gaps,
+        expired: former.expired + batch.delta.expired,
+      };
+      const from = [old?.from, batch.from].filter((at): at is number => at != null);
+      const to = [old?.to, batch.to].filter((at): at is number => at != null);
+      const checkpoint: ReplayCheckpoint = {
+        fileId: batch.file.id,
+        offset: batch.offset,
+        stats,
+        finished: batch.finished,
+        complete: batch.finished && stats.ambiguous + stats.malformed + stats.gaps === 0,
+        from: from.length ? Math.min(...from) : null,
+        to: to.length ? Math.max(...to) : null,
+      };
+      this.#file.query(`INSERT INTO replay_checkpoint VALUES (?, ?)
+        ON CONFLICT (id) DO UPDATE SET checkpoint = excluded.checkpoint`)
+        .run(batch.file.id, JSON.stringify(checkpoint));
+      return checkpoint;
+    })();
+  }
+
+  reportGap({ fileId, name, reason }: { fileId: string; name: string; reason: string }): void {
+    this.#file.query(`INSERT INTO replay_gap VALUES (?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET reason = excluded.reason`)
+      .run(fileId, safeText(name, 100), safeText(reason, 200));
+  }
+
+  recovery(): RecoveryView {
+    const checkpoints = this.#file.query<{ checkpoint: string }, []>(
+      'SELECT checkpoint FROM replay_checkpoint',
+    ).all().map(({ checkpoint }) => JSON.parse(checkpoint) as ReplayCheckpoint);
+    const fileGaps = new Set(checkpoints.filter(({ stats }) => stats.gaps > 0)
+      .map(({ fileId }) => fileId));
+    this.#file.query<{ id: string }, []>('SELECT id FROM replay_gap').all()
+      .forEach(({ id }) => fileGaps.add(id));
+    return checkpoints.reduce<RecoveryView>((view, checkpoint) => ({
+      files: view.files + 1,
+      finished: view.finished + Number(checkpoint.finished),
+      imported: view.imported + checkpoint.stats.imported,
+      duplicates: view.duplicates + checkpoint.stats.duplicates,
+      ambiguous: view.ambiguous + checkpoint.stats.ambiguous,
+      malformed: view.malformed + checkpoint.stats.malformed,
+      gaps: fileGaps.size,
+    }), {
+      files: 0,
+      finished: 0,
+      imported: 0,
+      duplicates: 0,
+      ambiguous: 0,
+      malformed: 0,
+      gaps: fileGaps.size,
+    });
+  }
+
   /** The requests, and how far the log was read, are written together: none is counted twice. */
   async take(
     asked: readonly Asked[],
     place: { name: string; inode: number; offset: number },
+    historical = false,
   ): Promise<void> {
-    const insert = this.#file.query(`INSERT INTO request
-      (at, network, address, host, method, path, status, bytes, ms, serviceMs, agent, source, odd, code, cause)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const { touched } = this.#store(asked, place, historical);
+    await [...touched].reduce(async (former, [network, ids]) => {
+      await former;
+      await this.#judge(network);
+      const origin = this.#origin(network);
+      if (origin) this.#archive.classify(ids, origin.kind);
+    }, Promise.resolve());
+  }
+
+  #store(
+    asked: readonly Asked[],
+    place: { name: string; inode: number; offset: number },
+    historical: boolean,
+  ): { touched: Map<string, number[]>; inserted: number } {
+    const insert = this.#file.query(`INSERT OR IGNORE INTO request
+      (id, at, network, address, host, method, path, status, bytes, ms, serviceMs, agent, source, odd, code, cause, requestId, kind, country, pathSource)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const visit = this.#file.query(`INSERT INTO origin
       (network, address, kind, agent, firstAt, lastAt, requests, errors, score, reasons, times)
       VALUES (?1, ?2, ?3, ?4, ?5, ?5, 1, ?6, 0, '[]', 0)
-      ON CONFLICT (network) DO UPDATE SET lastAt = max(lastAt, ?5), requests = requests + 1,
-        errors = errors + ?6, agent = ?4, address = ?2,
-        kind = CASE WHEN kind = 'attack' THEN kind ELSE ?3 END`);
-    const touched = new Set<string>();
+      ON CONFLICT (network) DO UPDATE SET firstAt = min(firstAt, ?5), lastAt = max(lastAt, ?5), requests = requests + 1,
+        errors = errors + ?6,
+        agent = CASE WHEN ?7 = 0 AND ?5 >= lastAt THEN ?4 ELSE agent END,
+        address = CASE WHEN ?7 = 0 THEN ?2 ELSE address END,
+        kind = CASE WHEN ?7 = 1 OR kind = 'attack' THEN kind ELSE ?3 END`);
+    const touched = new Map<string, number[]>();
+    const observed: { network: string; each: Asked; cause: Cause }[] = [];
+    let inserted = 0;
     this.#file.transaction(() => {
-      asked.forEach((each) => {
+      asked.forEach((record) => {
+        const cause = causeOf(record, this.#ports.hosts);
+        const each = {
+          ...record,
+          path: DelegationPath.identity(record.path),
+          agent: DelegationPath.redact(record.agent),
+          from: DelegationPath.redact(record.from),
+        };
         const network = networkOf(each.address);
-        const cause = causeOf(each, this.#ports.hosts);
-        insert.run(
+        const own = isLocal(each.address) || this.#ports.own.includes(each.address);
+        const kind = (own && 'own') || (isRobot(each.agent) && 'robot') || 'person';
+        const id = this.#archive.allocate();
+        const result = insert.run(
+          id,
           each.at,
           network,
           each.address,
@@ -168,23 +332,30 @@ export default class Requests {
           Number(each.odd),
           each.code,
           cause,
+          each.requestId ?? null,
+          null,
+          this.#origin(network)?.country || null,
+          each.pathSource ?? 'original',
         );
-        const own = isLocal(each.address) || this.#ports.own.includes(each.address);
-        const kind = (own && 'own') || (isRobot(each.agent) && 'robot') || 'person';
-        visit.run(network, each.address, kind, each.agent, each.at, Number(cause !== 'fine'));
-        const { signs } = this.#signs.get(network) ?? { signs: new Signs() };
-        signs.add(each, cause);
-        this.#signs.set(network, { at: each.at, signs });
-        touched.add(network);
+        if (result.changes === 0) return;
+        inserted += 1;
+        visit.run(network, each.address, kind, each.agent, each.at, Number(cause !== 'fine'), Number(historical));
+        if (historical) return;
+        observed.push({ network, each, cause });
+        const ids = touched.get(network) ?? [];
+        ids.push(id);
+        touched.set(network, ids);
       });
       this.#file
         .query('INSERT OR REPLACE INTO place VALUES (?, ?, ?)')
         .run(place.name, place.inode, place.offset);
     })();
-    await [...touched].reduce(async (former, network) => {
-      await former;
-      await this.#judge(network);
-    }, Promise.resolve());
+    observed.forEach(({ network, each, cause }) => {
+      const { signs } = this.#signs.get(network) ?? { signs: new Signs() };
+      signs.add(each, cause);
+      this.#signs.set(network, { at: each.at, signs });
+    });
+    return { touched, inserted };
   }
 
   async #judge(network: string): Promise<void> {
@@ -199,14 +370,29 @@ export default class Requests {
       return;
     }
     const attack = score >= limit && !(await this.#isSafe(origin));
+    const keptReasons: string[] = reasons.length > 0
+      ? reasons : JSON.parse(origin.reasons) as string[];
+    const kind = attack ? 'attack' : origin.kind;
     this.#file
       .query('UPDATE origin SET score = ?, reasons = ?, kind = ? WHERE network = ?')
       .run(
         score,
-        JSON.stringify(reasons.length > 0 ? reasons : JSON.parse(origin.reasons)),
-        attack ? 'attack' : origin.kind,
+        JSON.stringify(keptReasons),
+        kind,
         network,
       );
+    if (origin.score !== score || origin.kind !== kind
+      || origin.reasons !== JSON.stringify(keptReasons)) {
+      this.#archive.record({
+        network,
+        at: found.at,
+        action: 'classified',
+        kind,
+        reasons: keptReasons,
+        until: origin.until,
+        by: 'painel',
+      });
+    }
     const old = Date.now() - found.at > silentMs;
     if (attack && !old && (origin.until ?? 0) < Date.now()) {
       await this.shut(network);
@@ -254,6 +440,15 @@ export default class Requests {
     const { closedHours } = this.#ports;
     const long = hours ?? closedHours[Math.min(times, closedHours.length - 1)]!;
     if (!(await this.#ports.close(network, long * 3600))) {
+      this.#archive.record({
+        network,
+        at: Date.now(),
+        action: 'failed',
+        kind: origin?.kind ?? null,
+        reasons: ['O firewall não confirmou o bloqueio.'],
+        until: origin?.until ?? null,
+        by: 'painel',
+      });
       return 'failed';
     }
     const now = Date.now();
@@ -265,10 +460,19 @@ export default class Requests {
       ON CONFLICT (network) DO UPDATE SET times = times + 1, until = ?3`,
       )
       .run(network, now, now + long * 3_600_000);
+    this.#archive.record({
+      network,
+      at: now,
+      action: 'closed',
+      kind: origin?.kind ?? null,
+      reasons: origin ? JSON.parse(origin.reasons) as string[] : ['fechado por você'],
+      until: now + long * 3_600_000,
+      by: 'painel',
+    });
     return 'closed';
   }
 
-  /** The owner opens it: it is not an attack, and what it did is forgotten. */
+  /** Reopening changes enforcement state; its evidence remains in the dated event archive. */
   reopen(network: string): void {
     this.#signs.delete(network);
     this.#file
@@ -276,6 +480,28 @@ export default class Requests {
         "UPDATE origin SET until = NULL, times = 0, score = 0, reasons = '[]', kind = 'person' WHERE network = ?",
       )
       .run(network);
+    this.#archive.record({
+      network,
+      at: Date.now(),
+      action: 'reopened',
+      kind: 'person',
+      reasons: ['aberto por você'],
+      until: null,
+      by: 'painel',
+    });
+  }
+
+  recordReopenFailure(network: string): void {
+    const origin = this.#origin(network);
+    this.#archive.record({
+      network,
+      at: Date.now(),
+      action: 'failed',
+      kind: origin?.kind ?? null,
+      reasons: ['A abertura não foi confirmada nas regras atuais do firewall.'],
+      until: origin?.until ?? null,
+      by: 'painel',
+    });
   }
 
   /** The addresses with an open session of the panel. */
@@ -293,7 +519,7 @@ export default class Requests {
   closed(now: number): Closed[] {
     return this.#file
       .query<{ network: string; until: number }, [number]>(
-      'SELECT network, until FROM origin WHERE until > ? ORDER BY until DESC LIMIT 5000',
+      'SELECT network, until FROM origin WHERE until > ? ORDER BY until DESC',
     )
       .all(now)
       .map((each) => ({ ...each, by: 'painel' }));
@@ -302,16 +528,21 @@ export default class Requests {
   /** Finds the countries that are missing, a few at a time, and forgets what is old. */
   async settle(now: number): Promise<void> {
     const without = this.#file
-      .query<{ network: string; address: string }, []>(
-      'SELECT network, address FROM origin WHERE country IS NULL ORDER BY lastAt DESC LIMIT 10',
+      .query<{ network: string; address: string }, [number]>(
+      `SELECT o.network, o.address FROM origin o LEFT JOIN country_lookup c ON c.network = o.network
+       WHERE (o.country IS NULL OR o.country = '') AND coalesce(c.retryAt, 0) <= ? ORDER BY o.lastAt DESC LIMIT 10`,
     )
-      .all();
+      .all(now);
     await Promise.all(
       without.map(async ({ network, address }) => {
         const country = await this.#ports.country(address.replace(/::\/64$/u, '::1'));
         this.#file
           .query('UPDATE origin SET country = ? WHERE network = ?')
           .run(country ?? '', network);
+        if (country) this.#archive.enrichCountry(network, country);
+        this.#file.query(`INSERT INTO country_lookup (network, retryAt, attempts) VALUES (?, ?, 1)
+          ON CONFLICT (network) DO UPDATE SET retryAt = excluded.retryAt, attempts = attempts + 1`)
+          .run(network, now + day);
       }),
     );
     this.#signs.forEach(({ at }, network) => {
@@ -322,104 +553,145 @@ export default class Requests {
   }
 
   prune(now: number): void {
+    new PanelSchema(this.#file).cleanup(now);
     this.#file
-      .query('DELETE FROM request WHERE at < ? OR id < (SELECT max(id) FROM request) - ?')
-      .run(now - keptRequests, mostRequests);
+      .query('DELETE FROM request WHERE at < ?')
+      .run(now - keptRequests);
+    this.#file.query('DELETE FROM origin_event WHERE at < ?').run(now - keptRequests);
     this.#file
       .query(
         'DELETE FROM origin WHERE lastAt < ? AND coalesce(until, 0) < ? AND coalesce(ownerAt, 0) < ?',
       )
       .run(now - keptOrigins, now, now - 30 * day);
+    this.#file.query('DELETE FROM country_lookup WHERE network NOT IN (SELECT network FROM origin)').run();
   }
 
-  find({
-    host, cause, origin, network, text, from, before,
-  }: RequestAsk): RequestsView {
-    const rules: string[] = ['r.at >= ?'];
-    const values: (string | number)[] = [from];
-    const add = (rule: string, ...more: (string | number)[]) => {
-      rules.push(rule);
-      values.push(...more);
-    };
-    if (host !== null) {
-      add('r.host = ?', host);
+  origin(network: string, banned: readonly Closed[] = []): OriginRow | null {
+    const canonical = networkOf(network.replace(/\/64$/u, ''));
+    let closeTarget: string | null = null;
+    const supportedTarget = Boolean(isNetwork(network));
+    if (supportedTarget) closeTarget = network;
+    else if (network.endsWith('/64') && isNetwork(canonical)) closeTarget = canonical;
+    const found = this.#origin(network) ?? this.#origin(canonical);
+    const enforcement = banned.filter((each) => each.network === network
+      || (each.network.endsWith('/64')
+        && networkOf(each.network.replace(/\/64$/u, '')) === canonical)
+      || (!each.network.includes('/') && !network.includes('/')
+        && each.network.includes(':') && network.includes(':')
+        && new URL(`http://[${each.network}]`).hostname === new URL(`http://[${network}]`).hostname));
+    if (found?.until && found.until > Date.now()) {
+      enforcement.push({ network: found.network, until: found.until, by: 'painel' });
     }
-    if (origin !== null) {
-      add('o.kind = ?', origin);
+    const current = [...new Map(enforcement.map((each) => [`${each.by}:${each.network}`, each])).values()];
+    if (found) {
+      const events = this.events(network);
+      return {
+        ...this.#row(found),
+        network,
+        enforcement: current,
+        closeTarget,
+        events: events.rows,
+        moreEvents: events.more,
+      };
     }
-    if (network !== null) {
-      add('r.network = ?', network);
-    }
-    if (text.trim() !== '') {
-      const like = `%${text.trim().replace(/[\\%_]/gu, '\\$&')}%`;
-      add(
-        "(r.path LIKE ? ESCAPE '\\' OR r.address LIKE ? ESCAPE '\\' OR r.agent LIKE ? ESCAPE '\\' OR r.code = ?)",
-        like,
-        like,
-        like,
-        text.trim(),
-      );
-    }
-    const source = 'FROM request r JOIN origin o ON o.network = r.network WHERE';
-    const causes = this.#file
-      .query<{ cause: Cause; count: number }, Values>(
-      `SELECT r.cause, count(*) AS count ${source} ${rules.join(' AND ')} GROUP BY 1 ORDER BY 2 DESC`,
-    )
-      .all(...values);
-    if (cause !== null) {
-      if (cause === 'errors') {
-        add("r.cause <> 'fine'");
-      } else {
-        add('r.cause = ?', cause);
-      }
-    }
-    if (before !== null) {
-      add('r.id < ?', before);
-    }
-    const rows = this.#file
-      .query<
-    Omit<RequestRow, 'odd' | 'from'> & { odd: number; source: string }, Values
-    >(
-      `SELECT r.*, o.kind, o.country ${source} ${rules.join(' AND ')} ORDER BY r.id DESC LIMIT ${pageRows + 1}`,
-    )
-      .all(...values);
+    const retained = this.#archive.retained(canonical);
+    if (current.length === 0 && retained.count === 0) return null;
+    const events = this.events(network);
     return {
-      rows: rows
-        .slice(0, pageRows)
-        .map(({ source: came, odd, ...row }) => ({ ...row, from: came, odd: odd === 1 })),
-      more: rows.length > pageRows,
-      causes,
-      total: causes
-        .filter(
-          (each) => cause === null || each.cause === cause || (cause === 'errors' && each.cause !== 'fine'),
-        )
-        .reduce((sum, { count }) => sum + count, 0),
+      network,
+      country: null,
+      kind: null,
+      verified: false,
+      agent: '',
+      firstAt: retained.from ?? 0,
+      lastAt: retained.to ?? 0,
+      requests: retained.count,
+      errors: 0,
+      score: 0,
+      reasons: current.length > 0
+        ? ['Bloqueio externo; sem classificação HTTP atual disponível.']
+        : ['Estado operacional expirado; os pedidos retidos continuam disponíveis.'],
+      times: 0,
+      until: current.find((each) => each.until !== null)?.until ?? null,
+      owner: false,
+      retained,
+      events: events.rows,
+      moreEvents: events.more,
+      enforcement: current,
+      closeTarget,
     };
   }
 
-  origin(network: string): OriginRow | null {
-    const found = this.#origin(network);
-    return found && Requests.#row(found);
-  }
-
-  static #row = ({
+  #row = ({
     address, verified, reasons, ownerAt, ...rest
   }: Stored): OriginRow => ({
     ...rest,
+    agent: DelegationPath.redact(rest.agent),
     country: rest.country || null,
     verified: verified === 1,
-    reasons: JSON.parse(reasons) as string[],
+    reasons: JSON.parse(DelegationPath.redact(reasons)) as string[],
     owner: Requests.#isOwner({ ownerAt }),
+    retained: this.#archive.retained(rest.network),
+    events: this.#archive.events(rest.network).rows,
+    moreEvents: this.#archive.events(rest.network).more,
+    enforcement: rest.until !== null && rest.until > Date.now()
+      ? [{ network: rest.network, until: rest.until, by: 'painel' }] : [],
+    closeTarget: isNetwork(rest.network) ? rest.network : null,
   });
+
+  find(ask: RequestAsk): RequestsView {
+    return {
+      ...this.#archive.find({
+        ...ask,
+        text: DelegationPath.identity(ask.text),
+        ...(ask.path == null ? {} : { path: DelegationPath.identity(ask.path) }),
+      }, ask),
+      recovery: this.recovery(),
+    };
+  }
+
+  request(id: number): RequestRow | null { return this.#archive.request(id); }
+
+  events(network: string, before: number | null = null): OriginEventsView {
+    const exact = RequestArchive.eventTarget(network);
+    const canonical = networkOf(network.replace(/\/64$/u, ''));
+    return this.#archive.events([...new Set([exact, canonical])], before);
+  }
+
+  listOrigins(mode: 'attacks' | 'closed', before: string | null, banned: readonly Closed[] = []): OriginListView {
+    let after = '';
+    if (before !== null) {
+      if (!/^[\w-]{1,200}$/u.test(before)) throw new Error('A posição desta lista é inválida.');
+      after = Buffer.from(before, 'base64url').toString('utf8');
+      if (!/^[a-f\d.:/]{1,70}$/iu.test(after)) throw new Error('A posição desta lista é inválida.');
+    }
+    const closed = mode === 'closed'
+      ? [...new Set([...this.closed(Date.now()), ...banned].map(({ network }) => network))].sort()
+      : [];
+    const next = mode === 'attacks' ? this.#file.query<{ network: string }, [string]>(
+      "SELECT network FROM origin WHERE kind = 'attack' AND network > ? ORDER BY network LIMIT 101",
+    ).all(after).map(({ network }) => network)
+      : closed.filter((network) => network > after).slice(0, 101);
+    const rows = next.slice(0, 100).flatMap((network) => this.origin(network, banned) ?? []);
+    return {
+      rows,
+      more: next.length > 100,
+      total: mode === 'closed' ? closed.length : this.#file.query<{ count: number }, []>(
+        "SELECT count(*) AS count FROM origin WHERE kind = 'attack'",
+      ).get()?.count ?? 0,
+      next: rows.at(-1) ? Buffer.from(rows.at(-1)?.network ?? '').toString('base64url') : null,
+    };
+  }
 
   view(now: number, banned: readonly Closed[], guarded: boolean): OriginsView {
     const since = now - day;
-    const closed = [...this.closed(now), ...banned];
+    const closed = [...new Map([...this.closed(now), ...banned]
+      .map((each) => [each.network, each])).values()];
     return {
       kinds: this.#file
         .query<OriginsView['kinds'][number], [number]>(
-        `SELECT o.kind, count(DISTINCT r.network) AS origins, count(*) AS requests
-         FROM request r JOIN origin o ON o.network = r.network WHERE r.at >= ? GROUP BY 1`,
+        `SELECT r.kind, count(DISTINCT r.network) AS origins, count(*) AS requests
+         FROM request r WHERE r.at >= ? AND r.kind IS NOT NULL GROUP BY 1`,
       )
         .all(since),
       causes: this.#file
@@ -429,8 +701,8 @@ export default class Requests {
         .all(since),
       countries: this.#file
         .query<OriginsView['countries'][number], [number]>(
-        `SELECT coalesce(o.country, '') AS country, count(*) AS requests
-         FROM request r JOIN origin o ON o.network = r.network WHERE r.at >= ? GROUP BY 1 ORDER BY 2 DESC LIMIT 12`,
+        `SELECT coalesce(r.country, '') AS country, count(*) AS requests
+         FROM request r WHERE r.at >= ? GROUP BY 1 ORDER BY 2 DESC`,
       )
         .all(since),
       attacks: this.#file
@@ -438,12 +710,18 @@ export default class Requests {
         "SELECT * FROM origin WHERE kind = 'attack' ORDER BY lastAt DESC LIMIT 50",
       )
         .all()
-        .map(Requests.#row),
-      closed: closed.map((each) => ({
+        .map(this.#row),
+      closed: closed.slice(0, 50).map((each) => ({
         ...each,
         country: this.#origin(networkOf(each.network.replace(/\/64$/u, '')))?.country || null,
       })),
       guarded,
+      attacksTotal: this.#file.query<{ count: number }, []>("SELECT count(*) AS count FROM origin WHERE kind = 'attack'").get()?.count ?? 0,
+      closedTotal: new Set(closed.map(({ network }) => network)).size,
+      unknownRequests: this.#file.query<{ count: number }, [number]>(
+        'SELECT count(*) AS count FROM request WHERE at >= ? AND kind IS NULL',
+      ).get(since)?.count ?? 0,
+      recovery: this.recovery(),
     };
   }
 
@@ -469,9 +747,14 @@ export default class Requests {
     },
     [string, number]
     >(
-      `SELECT host, path, count(*) AS count, max(at) AS lastAt, max(source) AS "from" FROM request
-       WHERE cause = ? AND at >= ? GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 3 DESC LIMIT 20`,
+      `SELECT host, path, count(*) AS count, max(at) AS lastAt, max(source) AS "from"
+       FROM request INDEXED BY request_errors
+       WHERE cause = ? AND cause <> 'fine' AND at >= ?
+       GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 3 DESC LIMIT 20`,
     )
-      .all(cause, since);
+      .all(cause, since)
+      .map((row) => ({
+        ...row, path: DelegationPath.identity(row.path), from: DelegationPath.redact(row.from),
+      }));
   }
 }

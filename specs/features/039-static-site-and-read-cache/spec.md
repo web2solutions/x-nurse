@@ -132,4 +132,4 @@ None.
 
 ## Amendment approved 2026-12-28 (XNU-522)
 
-The owner approved the exception for filters without JavaScript. AC-005.2: Given scripts are disabled, when the visitor applies the native food or peptide filter form, then the same public address shows the filtered result, preserves search and other filters, and answers with Cache-Control no-store. A normal visit still uses its generated file. Decision 0078 records this narrow exception.
+The owner approved the exception for filters without JavaScript. AC-005.2: Given scripts are disabled, when the visitor applies the native food or peptide filter form, then the same public address shows the filtered result, preserves search and other filters, and answers with Cache-Control no-store. A normal visit still uses its generated file. Decision 0079 records this narrow exception.

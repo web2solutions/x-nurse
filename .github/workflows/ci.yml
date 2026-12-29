@@ -650,8 +650,48 @@ jobs:
         if: always()
         run: docker rm --force xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-postgres-ac xnu-mailpit > /dev/null
 
+  panel-e2e:
+    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+    steps:
+      - *checkout
+      - *toolchain-cache
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - name: Install verified Bun
+        run: |
+          bash .circleci/bootstrap.sh
+      - name: Install
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+          git diff --exit-code -- package.json bun.lock '**/package.json'
+      - name: Install Chromium for the panel laboratory
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Run required panel and request-path laboratories
+        run: |
+          set -euo pipefail
+          . ./tools/toolchain/environment.sh
+          timeout --signal=TERM --kill-after=10s 35m bash infra/server/test/ci-panel.sh
+          test -s panel-reports/result.json
+      - name: Keep sanitized panel evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: panel-evidence
+          path: panel-reports
+          if-no-files-found: error
+          retention-days: 7
+
   e2e:
-    needs: [e2e-main, e2e-isolated]
+    needs: [e2e-main, e2e-isolated, panel-e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env: *browser-environment
@@ -913,6 +953,15 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write # cancels this run
+    steps: *stop-the-run
+
+  stop-after-panel-e2e:
+    needs: [panel-e2e]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancels this run; never runs repository code
     steps: *stop-the-run
 
   stop-after-e2e:

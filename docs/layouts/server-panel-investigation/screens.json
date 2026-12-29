@@ -1,0 +1,322 @@
+[
+  {
+    "id": "overview",
+    "name": "Visão geral",
+    "lead": "Entenda a saúde do produto e abra a evidência de cada número.",
+    "groups": [
+      [
+        "Estado dos serviços",
+        "Aplicações, API, banco, cache, e-mail e tarefas"
+      ],
+      [
+        "O que precisa de atenção",
+        "Problemas atuais e resultado da última verificação"
+      ],
+      [
+        "Uso do servidor",
+        "Média de CPU, memória e discos"
+      ],
+      [
+        "Tráfego no período",
+        "Pedidos, respostas e incidentes"
+      ],
+      [
+        "Disponibilidade",
+        "Barras por dia e períodos de 24 h, 7, 30 e 90 dias"
+      ],
+      [
+        "Contexto operacional",
+        "Versão, páginas, cópias e filas"
+      ]
+    ],
+    "detail": "Serviço · estado, histórico, falhas e logs"
+  },
+  {
+    "id": "problems",
+    "name": "Problemas",
+    "lead": "Da ocorrência à causa, sem perder o período ou os registros.",
+    "groups": [
+      [
+        "Problemas em aberto",
+        "Impacto, primeira e última ocorrência, responsável e ticket"
+      ],
+      [
+        "Andamento da correção",
+        "Detectado → ticket → correção → nova medição"
+      ],
+      [
+        "Ver onde acontece",
+        "Abre a origem, consulta, serviço ou recorte desta ocorrência"
+      ],
+      [
+        "Histórico",
+        "Resultado, data, reabertura e evidência disponível"
+      ],
+      [
+        "Integração com Linear",
+        "Conectado, aguardando chave ou fila para nova tentativa"
+      ],
+      [
+        "Como o painel acompanha",
+        "Explicação acessível do ciclo de verificação"
+      ]
+    ],
+    "detail": "Ocorrência · destino e intervalo específicos"
+  },
+  {
+    "id": "access",
+    "name": "Acessos",
+    "lead": "Todas as requisições retidas, com origem, país e histórico.",
+    "groups": [
+      [
+        "Tráfego e classificação",
+        "Pessoas, robôs, sinais de ataque e bloqueios atuais"
+      ],
+      [
+        "Pedidos por minuto",
+        "Todos, erros e falhas do produto"
+      ],
+      [
+        "Requisições",
+        "Busca, host, tipo, causa, período e paginação completa"
+      ],
+      [
+        "Origens e bloqueios",
+        "País, motivo, última visita, regra e prazo"
+      ],
+      [
+        "Países",
+        "Bandeira local, nome acessível e quantidade"
+      ],
+      [
+        "Cobertura do histórico",
+        "Período disponível, lacunas e retenção"
+      ]
+    ],
+    "detail": "Origem · país, requisições e decisões"
+  },
+  {
+    "id": "server",
+    "name": "Servidor",
+    "lead": "Todas as CPUs disponíveis, recursos, processos e serviços.",
+    "groups": [
+      [
+        "Serviços",
+        "Estado, iniciar, parar ou reiniciar com confirmação"
+      ],
+      [
+        "CPUs lógicas",
+        "CPU 0 · CPU 1 · Média geral · cobertura individual"
+      ],
+      [
+        "Uso no período",
+        "Cada CPU, memória por serviço, rede e processador por serviço"
+      ],
+      [
+        "Processos",
+        "Busca, ordenação, serviço e relações pai/filho"
+      ],
+      [
+        "Processo selecionado",
+        "Identidade de início, usuário, CPU, memória, arquivos e conexões"
+      ],
+      [
+        "Log do serviço",
+        "Fonte correta, contexto e investigação completa"
+      ]
+    ],
+    "detail": "Processo · identidade e medições do período"
+  },
+  {
+    "id": "logs",
+    "name": "Logs",
+    "lead": "Acompanhe, pesquise e abra o contexto exato de cada linha.",
+    "groups": [
+      [
+        "Fonte e consulta",
+        "Serviço, nível, busca, período e estado da fonte"
+      ],
+      [
+        "Leitura principal",
+        "Pausar, seguir ao vivo, linhas antigas e download do recorte"
+      ],
+      [
+        "Linha selecionada",
+        "Texto completo e trinta segundos antes e depois"
+      ],
+      [
+        "Passo a passo",
+        "Código, rota, versão, duração, etapas e causas"
+      ],
+      [
+        "Erros da API",
+        "Erro, rota, contagem, última ocorrência e versões"
+      ],
+      [
+        "Continuidade",
+        "Cursor de leitura, aba oculta, reconexão e lacunas"
+      ]
+    ],
+    "detail": "Linha · contexto e passos da requisição"
+  },
+  {
+    "id": "postgres",
+    "name": "PostgreSQL",
+    "lead": "Consultas e planos reais, conexões, tamanhos e cópias.",
+    "groups": [
+      [
+        "Estado do banco",
+        "Versão, conexões, memória, transações e espera"
+      ],
+      [
+        "Desempenho",
+        "Histórico de conexões e transações"
+      ],
+      [
+        "Consultas lentas",
+        "Tempo, frequência, tabelas, leitura e participação"
+      ],
+      [
+        "Consulta selecionada",
+        "SQL redigido, plano real, causa e índices existentes"
+      ],
+      [
+        "Maiores tabelas",
+        "Gráfico e tabela com os mesmos valores"
+      ],
+      [
+        "Cópias do banco",
+        "Última cópia, tamanho, resultado e ação confirmada"
+      ]
+    ],
+    "detail": "Consulta · identificação, plano e evidência"
+  },
+  {
+    "id": "data",
+    "name": "Dados",
+    "lead": "O navegador original de dados, isolado e somente leitura.",
+    "groups": [
+      [
+        "Sessão e acesso",
+        "Estado da sessão delegada e recuperação"
+      ],
+      [
+        "Navegador pg-view",
+        "Schemas e tabelas permitidos, pesquisa e filtros originais"
+      ],
+      [
+        "Dados da tabela",
+        "Colunas, ordenação, paginação e leitura existente"
+      ],
+      [
+        "Detalhe permitido",
+        "Apenas dados que o visitante pode ler"
+      ],
+      [
+        "Proteções",
+        "Tabelas fechadas e gravações recusadas"
+      ],
+      [
+        "Recuperação",
+        "Sessão expirada sem perder a navegação"
+      ]
+    ],
+    "detail": "Dados · estado da leitura e permissão"
+  },
+  {
+    "id": "nginx",
+    "name": "nginx",
+    "lead": "Entenda o impacto antes de aplicar qualquer configuração.",
+    "groups": [
+      [
+        "Agora",
+        "Conexões abertas, pedidos e tempo de resposta"
+      ],
+      [
+        "Endereços",
+        "Estado por host, tráfego, erros e certificados"
+      ],
+      [
+        "Quanto aceitar",
+        "Perfis normal, evento e ataque; valores e orientação"
+      ],
+      [
+        "Mudanças a aplicar",
+        "Comparação antes/depois, rascunho e atualização concorrente"
+      ],
+      [
+        "Aplicação confirmada",
+        "Validar, aplicar e relatar resultado ou reversão"
+      ],
+      [
+        "Arquivos em uso",
+        "Conteúdo permitido das configurações atuais"
+      ]
+    ],
+    "detail": "Configuração · valor atual e efeito da mudança"
+  },
+  {
+    "id": "deploy",
+    "name": "Deploy",
+    "lead": "Versão, execução e resultado com contexto recuperável.",
+    "groups": [
+      [
+        "Versão em uso",
+        "Atual, anterior, disponível, desde quando e atualização"
+      ],
+      [
+        "Ações existentes",
+        "Instalar, voltar, pausar ou retomar com confirmação"
+      ],
+      [
+        "Execução atual",
+        "Identificador, commit, etapas e estado"
+      ],
+      [
+        "Passos e logs",
+        "Evidência da execução selecionada"
+      ],
+      [
+        "Versões anteriores",
+        "Data, versão, resultado, duração e fim"
+      ],
+      [
+        "Falha ou reconexão",
+        "Resultado consultável sem repetir ação incerta"
+      ]
+    ],
+    "detail": "Execução · commit, etapas e logs disponíveis"
+  },
+  {
+    "id": "load",
+    "name": "Carga e CI",
+    "lead": "Abra os degraus e resultados de execuções atuais e antigas.",
+    "groups": [
+      [
+        "Teste de carga",
+        "Começar, parâmetros, origem e interrupção confirmada"
+      ],
+      [
+        "Limites medidos",
+        "Visitantes, ritmo, percentis, CPU e limitador"
+      ],
+      [
+        "Degraus",
+        "Capacidade, tempo por aplicação, falhas e memória"
+      ],
+      [
+        "Testes anteriores",
+        "Abrir todas as etapas de uma execução retida"
+      ],
+      [
+        "Execuções do CI",
+        "Workflow, branch, estado, jobs e etapas"
+      ],
+      [
+        "Resultado e evidência",
+        "Execução fora da lista recente e artefato expirado"
+      ]
+    ],
+    "detail": "Execução · resultado, degraus e evidência"
+  }
+]

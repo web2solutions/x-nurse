@@ -98,10 +98,9 @@ export default class TrafficLog {
 
   /** Reads what is new. After a rotation it starts at the beginning of the new file. */
   async read(): Promise<void> {
-    const found = await stat(this.#file).catch(() => null);
-    if (found === null) {
-      return;
-    }
+    const found = await stat(this.#file).catch(() => {
+      throw new Error('A fonte de tráfego do nginx não está disponível.');
+    });
     if (found.ino !== this.#inode || found.size < this.#offset) {
       this.#offset = this.#inode === 0 ? Math.max(0, found.size - longestRead) : 0;
       this.#inode = found.ino;

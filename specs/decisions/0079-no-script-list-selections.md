@@ -1,5 +1,6 @@
-# 0078: No-script public list selections
+# 0079: No-script public list selections
 
+Integration identifier: this unlanded no-script decision was originally numbered 0078 in PR #351 and is now 0079. Its approved content and owner approval remain unchanged; 0078 identifies the independent panel privacy decision.
 - **Status:** Accepted
 - **Date:** 2026-12-28
 - **Deciders:** Eduardo Almeida

@@ -4,13 +4,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 // eslint-disable-next-line import/no-relative-packages
 import PageStore from '../../../apps/site/src/lib/pages/page-store.ts';
+import ServerFilePolicy from './server-file-policy.ts';
 
 // 035/T-004: what the repository can check without Docker. The setup itself runs twice in a
 // disposable Ubuntu by infra/server/test/setup-drill.sh (.github/workflows/server-setup.yml).
 const directory = 'infra/server';
 const read = (file: string) => readFileSync(path.join(directory, file), 'utf8');
 const files = readdirSync(directory, { recursive: true, encoding: 'utf8' })
-  .filter((file) => !file.endsWith('.test.ts') && statSync(path.join(directory, file)).isFile());
+  .filter((file) => statSync(path.join(directory, file)).isFile());
 
 describe('server setup (035/FR-002)', () => {
   it('has a checksum of the Bun version that the repository uses, for both machines', () => {
@@ -115,13 +116,10 @@ describe('server setup (035/FR-002)', () => {
   });
 
   it('035/NFR-004 keeps no address, key, or account in its files', () => {
-    files.forEach((file) => {
-      // The address of the machine itself, and the sender of the messages, are public.
-      const text = read(file).replace(/127\.0\.0\.(?:[012]|53)\b|no-reply@x-coach\.app/gu, '');
-      expect(text, file).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/u);
-      expect(text, file).not.toMatch(/PRIVATE KEY|ssh-(?:rsa|ed25519) AAAA|AGE-SECRET-KEY/u);
-      expect(text, file).not.toMatch(/[\w.]+@[\w-]+\.(?:com|app|net)\b/u);
-    });
+    // Report paths and categories only: a failing privacy check must not print its secret.
+    const findings = files.flatMap((file) => ServerFilePolicy.findings(file, read(file))
+      .map((category) => ({ file, category })));
+    expect(findings).toEqual([]);
   });
 
   it('has scripts that bash can read', () => {

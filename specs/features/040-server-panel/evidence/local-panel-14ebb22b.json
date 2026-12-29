@@ -1,0 +1,42 @@
+{
+  "sha": "14ebb22b85bbdf5aa2e1a4a25dc21c762597422f",
+  "passed": [
+    "source-state",
+    "request-path",
+    "delegation-path",
+    "panel-limits",
+    "panel"
+  ],
+  "externalProviderProof": false,
+  "productRuntimeProof": false,
+  "observedAt": "2026-12-29T06:17:54.987916+00:00",
+  "logSha256": {
+    "capture-failure.log": "70c5f7890a9eda5a88ea9a09db40a4d998f41a0005c84bcfb8963ae2bec3c1f3",
+    "panel-limits.log": "58ee6571eb3a587b1e750485632deb0cbf27957a8bcc1a335159ef3a38e81380",
+    "lab-refresh.log": "cb9dc92386ae9519f419f891fa56d27ab27d60a831e764ce1c60eb4e566f7635",
+    "capture-result.log": "000d0f7997562dacee9787a4bd08cdec49bf2124fdc6488683073fc5d5676f29",
+    "panel.log": "15735a9275cb1db0c1ea3443fde181bf2306f1c49388a9c0b0984432fc1c5a31",
+    "delegation-path.log": "d2009e2a824b0531adcdf4f1f81b8f4b4c286106e5eb4b05462bb92ff6d65d07",
+    "request-path.log": "e9c72154d31452f8543608478dad1baa69f65023294897c6d61da172fe17d69e",
+    "source-state.log": "6521bc462eaceef67cc45e66cadf843fc85b72b367af5ba6c52b8dbb8eb10a34"
+  },
+  "observed": {
+    "retainedRequests": 1000001,
+    "firstPageMs": 396.0,
+    "fiveFirstScreensMs": [
+      102.8,
+      98.0,
+      106.4,
+      99.8,
+      102.9
+    ],
+    "fullAgentCpuPercent": 1.929,
+    "cpuWindowSeconds": 60,
+    "quietWindowMinutes": 10,
+    "loadRequestsWithoutRefusal": 883594,
+    "viewportsPx": [
+      1440,
+      390
+    ]
+  }
+}

@@ -173,7 +173,7 @@ describe('a failure stops the run (026/FR-011, XNU-446)', () => {
     const { jobs } = wholeActionsFile();
     const stops = Object.entries(jobs).filter(([name]) => stopsRun(name));
     expect(stops.map(([, job]) => job.needs)).toEqual([
-      ['checks'], ['e2e-main'], ['e2e-isolated'], ['e2e'], ['zap-baseline'],
+      ['checks'], ['e2e-main'], ['e2e-isolated'], ['panel-e2e'], ['e2e'], ['zap-baseline'],
     ]);
     // Each job is watched, or comes before a watched one. The other two start after all of them.
     const covered = (name: string): string[] => (
@@ -221,7 +221,8 @@ describe('workflow supply chain (026/NFR-002)', () => {
       'ci-provider.yml leave-circleci actions',
       'ci.yml stop-after-checks actions', 'ci.yml stop-after-e2e actions',
       'ci.yml stop-after-e2e-isolated actions',
-      'ci.yml stop-after-e2e-main actions', 'ci.yml stop-after-zap-baseline actions',
+      'ci.yml stop-after-e2e-main actions', 'ci.yml stop-after-panel-e2e actions',
+      'ci.yml stop-after-zap-baseline actions',
       'readme-status.yml board contents',
       'release-package.yml publish attestations', 'release-package.yml publish contents',
       'release-package.yml publish id-token',

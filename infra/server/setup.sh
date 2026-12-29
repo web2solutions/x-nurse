@@ -288,6 +288,13 @@ set_panel() {
     programs+=("$target/${name##*/}.js")
   done
   for name in entrar.html criar.html celular.html conta.html painel.html painel.css icone.svg; do put "$here/panel/$name" "$target/$name"; done
+  # 040/FR-020: flags are local files, with their license, and never send an address outside.
+  if [ -d "$here/panel/flags" ]; then
+    for name in "$here/panel/flags/"*; do
+      [ -f "$name" ] || continue
+      put "$name" "$target/flags/${name##*/}"
+    done
+  fi
   put "$files/guard.nft" /usr/local/lib/xnurse/guard.nft
   # The agent makes the table again within a minute, and closes again who was closed.
   activate guard /usr/local/lib/xnurse/guard.nft -- sh -c 'nft delete table inet xnurse_guard 2>/dev/null || true'

@@ -393,3 +393,22 @@ heading diagnostic, identity validation, bounded state, permissions and original
 exception propagation byte-identical. This external reconciliation is delivered
 for the consolidated PR351 only; it neither publishes nor reopens PR363. Verify
 the small diff and browser types/lint, with no new full CI or budget change.
+
+
+### T-060 — reconcile native infrastructure test discovery (XNU-539)
+
+Preserve FR-001 and AC-011.1–2. Provider run 52467076749 executed 671 distinct
+native Bun test files, but Selection inventoried only 670. The sole unexpected
+file is the real infrastructure SourceState SSR regression; no duplicate or
+missing execution exists. Include native `.test.ts` and `.test.tsx` under `infra`
+in both current and historical inventories, retaining generated-directory
+exclusions at every depth. Infrastructure runtime edits remain unknown changes
+and therefore request full verification. Leave CoverageParts, receipt identity,
+source coverage scope and the global 99% threshold unchanged.
+
+Prove the old inventory mismatch with a real two-shard Bun fixture before the
+correction. Verify current/historical TS/TSX, immediate/nested dist and
+node_modules exclusions, unknown-runtime fallback and all existing hostile
+receipt/sub-99% regressions. Reconcile the original provider artifacts without
+editing their receipts, then require a fresh same-head provider run. Retain the
+explicit SSR stage in the real panel runner.
