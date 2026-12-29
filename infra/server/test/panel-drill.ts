@@ -62,6 +62,12 @@ try {
   currentPage = page;
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
+  // 040/AC-023.4: the browser says here what the policy of the page refused.
+  await page.exposeFunction('policyRefused', (what: string) => { problems.push(`policy: ${what}`); });
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) => {
+    (window as unknown as { policyRefused: (what: string) => void })
+      .policyRefused(`${event.violatedDirective} ${event.blockedURI}`);
+  }));
 
   await enter(page, 'not the password', '000000');
   await expect(page.getByRole('alert')).toContainText('ainda não tem conta');
@@ -126,6 +132,17 @@ try {
     await expect(service(name).getByRole('link').first()).toHaveAttribute('href', address);
   }
   await expect(page.getByRole('article')).toHaveCount(16);
+  // 040/AC-023.2: the groups, with the screens and the addresses that they always had.
+  const groups = { Acompanhar: 4, Servidor: 4, Publicação: 2 };
+  // eslint-disable-next-line no-restricted-syntax
+  for (const [name, count] of Object.entries(groups)) {
+    const links = page.getByRole('navigation').getByRole('list', { name, exact: true }).getByRole('link');
+    /* eslint-disable no-await-in-loop */
+    await expect(links).toHaveCount(count);
+    await expect(links.locator('svg')).toHaveCount(count);
+    /* eslint-enable no-await-in-loop */
+  }
+  pass('the screens are in three groups, each with its drawing');
   await expect(service('nginx')).toContainText('100%', patient);
   await expect(service('nginx').getByLabel('Dias de nginx')).toBeVisible();
   await shot(page, 'overview');
@@ -626,6 +643,9 @@ try {
         await expect(page.frameLocator('iframe[title="pg-view"]').getByText('public.lab_foods', { exact: true })).toBeVisible(patient);
       }
       await page.waitForTimeout(500);
+      // 040/AC-023.1: the controls of the screen are the ones of the shared kit.
+      if (name !== 'Dados') expect(await page.locator('main [data-slot="card"]').count(), name).toBeGreaterThan(0);
+      expect(await page.locator('main table:not([data-slot])').count(), name).toBe(0);
       expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), name).toBe(true);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       expect(violations.map(({ id, nodes }) => `${name}: ${id} ${nodes[0]!.html.slice(0, 120)}`)).toEqual([]);

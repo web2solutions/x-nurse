@@ -7,6 +7,9 @@ import {
 import { exact, percent } from '../../words.ts';
 import Summary from './summary.tsx';
 import { useInvestigation } from './navigation.ts';
+import {
+  Button, NativeSelect, NativeSelectOption,
+} from '../../kit.ts';
 
 const cardsPerPage = 8;
 // The history boundary accepts twelve series: eleven CPUs and their separate host average.
@@ -62,17 +65,17 @@ export default function CpuPanel({
             ) : <Meter label="Uso" percent={cpu.percent} words={percent(cpu.percent, 1)} />}
             <p className="subtle">Observada desde {exact(cpu.since)}</p>
             <p className="subtle">Leitura em {exact(cpu.lastAt)}</p>
-            <button type="button" className="quiet" onClick={() => open(cpu.historyKey)}>
+            <Button variant="outline" type="button" onClick={() => open(cpu.historyKey)}>
               Ver histórico de {nameOf(cpu)}
-            </button>
+            </Button>
           </section>
         ))}
       </div>
       {pages > 1 ? (
         <div className="row end" aria-label="Paginação das CPUs">
           <span className="subtle">Página {current + 1} de {pages} · {active.length} CPUs</span>
-          <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>Anteriores</button>
-          <button type="button" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Próximas</button>
+          <Button type="button" variant="outline" size="sm" disabled={current === 0} onClick={() => setPage(current - 1)}>Anteriores</Button>
+          <Button type="button" variant="outline" size="sm" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Próximas</Button>
         </div>
       ) : null}
       <TimeChart
@@ -91,12 +94,12 @@ export default function CpuPanel({
           <span className="subtle">
             Comparação {currentGroup + 1} de {groups} · até {cpusPerChart} CPUs por gráfico
           </span>
-          <button type="button" disabled={currentGroup === 0} onClick={() => setGroup(currentGroup - 1)}>
+          <Button type="button" variant="outline" size="sm" disabled={currentGroup === 0} onClick={() => setGroup(currentGroup - 1)}>
             Grupo anterior
-          </button>
-          <button type="button" disabled={currentGroup + 1 >= groups} onClick={() => setGroup(currentGroup + 1)}>
+          </Button>
+          <Button type="button" variant="outline" size="sm" disabled={currentGroup + 1 >= groups} onClick={() => setGroup(currentGroup + 1)}>
             Próximo grupo
-          </button>
+          </Button>
         </div>
       ) : null}
       {previous.length > 0 ? (
@@ -104,14 +107,14 @@ export default function CpuPanel({
           <summary>Histórico de CPUs anteriores · {previous.length} períodos encerrados</summary>
           <label>
             Escolher período anterior
-            <select value="" onChange={({ target }) => { if (target.value) open(target.value); }}>
-              <option value="">Selecione uma CPU e seu período</option>
+            <NativeSelect value="" onChange={({ target }) => { if (target.value) open(target.value); }}>
+              <NativeSelectOption value="">Selecione uma CPU e seu período</NativeSelectOption>
               {previous.map((cpu) => (
-                <option key={cpu.historyKey} value={cpu.historyKey}>
+                <NativeSelectOption key={cpu.historyKey} value={cpu.historyKey}>
                   {nameOf(cpu)} · {exact(cpu.since)} até {cpu.endedAt === null ? 'agora' : exact(cpu.endedAt)}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         </details>
       ) : null}

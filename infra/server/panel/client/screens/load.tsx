@@ -21,6 +21,10 @@ import {
 import {
   decimal, lasting, moment, percent, speed, whole, type Tone,
 } from '../words.ts';
+import {
+  Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { Choice, TextButton } from '../components/UI/controls.tsx';
 
 const ends: Readonly<Record<LoadEnd, readonly [string, Tone]>> = {
   done: ['Aguentou tudo', 'good'],
@@ -99,14 +103,14 @@ export function CiWindow({
           <ul className="lines">
             {view?.runs.map((each) => (
               <li key={each.id}>
-                <button type="button" onClick={() => setChosen(each.id)}>
+                <Choice type="button" onClick={() => setChosen(each.id)}>
                   <strong>{each.name}</strong>
                   <Chip tone={ci[each.state][1]}>{ci[each.state][0]}</Chip>
                   <span>{each.title}</span>
                   <span className="subtle">
                     {each.branch}, {moment(each.at)}, {lasting((each.endedAt ?? now) - each.at)}
                   </span>
-                </button>
+                </Choice>
               </li>
             ))}
           </ul>
@@ -114,9 +118,9 @@ export function CiWindow({
       ) : (
         <div className="stack">
           <div className="row">
-            <button type="button" className="small" onClick={() => setChosen(null)}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setChosen(null)}>
               Todas as execuções
-            </button>
+            </Button>
             {run ? <Chip tone={ci[run.state][1]}>{ci[run.state][0]}</Chip> : null}
             {run ? (
               <a href={run.url} target="_blank" rel="noopener">
@@ -231,28 +235,28 @@ function LoadInvestigation({ at, onClose }:{ at:number;onClose:()=>void }) {
 <Chip tone={value.end ? ends[value.end][1] : 'calm'}>{value.end ? ends[value.end][0] : 'Em andamento'}</Chip>
 <Steps run={value}/>
 <div className="scroll">
-<table>
-<thead>
-<tr>
-<th>Visitantes</th>
-<th>Pedidos/s</th>
-<th>50% em até</th>
-<th>95% em até</th>
-<th>Falhas</th>
-<th>CPU</th>
-<th>Memória</th>
-</tr>
-</thead>
-<tbody>{value.steps.map((step) => <tr key={step.visitors}>
-<td>{whole(step.visitors)}</td>
-<td>{decimal(pace(step))}</td>
-<td>{speed(step.halfMs)}</td>
-<td>{speed(step.slowMs)}</td>
-<td>{whole(step.failed)}</td>
-<td>{percent(step.cpuPercent)}</td>
-<td>{percent(step.memoryPercent)}</td>
-</tr>)}</tbody>
-</table>
+<Table>
+<TableHeader>
+<TableRow>
+<TableHead>Visitantes</TableHead>
+<TableHead>Pedidos/s</TableHead>
+<TableHead>50% em até</TableHead>
+<TableHead>95% em até</TableHead>
+<TableHead>Falhas</TableHead>
+<TableHead>CPU</TableHead>
+<TableHead>Memória</TableHead>
+</TableRow>
+</TableHeader>
+<TableBody>{value.steps.map((step) => <TableRow key={step.visitors}>
+<TableCell>{whole(step.visitors)}</TableCell>
+<TableCell>{decimal(pace(step))}</TableCell>
+<TableCell>{speed(step.halfMs)}</TableCell>
+<TableCell>{speed(step.slowMs)}</TableCell>
+<TableCell>{whole(step.failed)}</TableCell>
+<TableCell>{percent(step.cpuPercent)}</TableCell>
+<TableCell>{percent(step.memoryPercent)}</TableCell>
+</TableRow>)}</TableBody>
+</Table>
 </div>
 </div> : null}</Summary>;
 }
@@ -287,9 +291,9 @@ export default function Load() {
               }}
             />
           ) : (
-            <button type="button" disabled={!load} onClick={() => setStarting(true)}>
+            <Button type="button" disabled={!load} onClick={() => setStarting(true)}>
               Começar um teste
-            </button>
+            </Button>
           )
         }
       >
@@ -330,42 +334,42 @@ export default function Load() {
             <details>
               <summary>Ver os números de cada degrau</summary>
               <div className="scroll">
-                <table id="load-steps">
-                  <thead>
-                    <tr>
-                      <th>Visitantes</th>
-                      <th>Pedidos por s</th>
-                      <th>Metade em até</th>
-                      <th>95% em até</th>
-                      <th>Site</th>
-                      <th>App</th>
-                      <th>API</th>
-                      <th>Falhas</th>
-                      <th>Memória</th>
-                      <th>Resultado</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table id="load-steps">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Visitantes</TableHead>
+                      <TableHead>Pedidos por s</TableHead>
+                      <TableHead>Metade em até</TableHead>
+                      <TableHead>95% em até</TableHead>
+                      <TableHead>Site</TableHead>
+                      <TableHead>App</TableHead>
+                      <TableHead>API</TableHead>
+                      <TableHead>Falhas</TableHead>
+                      <TableHead>Memória</TableHead>
+                      <TableHead>Resultado</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {run.steps.map((each) => (
-                      <tr key={each.visitors}>
-                        <td>{whole(each.visitors)}</td>
-                        <td>{decimal(pace(each))}</td>
-                        <td>{speed(each.halfMs)}</td>
-                        <td>{speed(each.slowMs)}</td>
-                        <td>{speed(each.parts.site)}</td>
-                        <td>{speed(each.parts.app)}</td>
-                        <td>{speed(each.parts.api)}</td>
-                        <td>{whole(each.failed)}</td>
-                        <td>{percent(each.memoryPercent)}</td>
-                        <td>
+                      <TableRow key={each.visitors}>
+                        <TableCell>{whole(each.visitors)}</TableCell>
+                        <TableCell>{decimal(pace(each))}</TableCell>
+                        <TableCell>{speed(each.halfMs)}</TableCell>
+                        <TableCell>{speed(each.slowMs)}</TableCell>
+                        <TableCell>{speed(each.parts.site)}</TableCell>
+                        <TableCell>{speed(each.parts.app)}</TableCell>
+                        <TableCell>{speed(each.parts.api)}</TableCell>
+                        <TableCell>{whole(each.failed)}</TableCell>
+                        <TableCell>{percent(each.memoryPercent)}</TableCell>
+                        <TableCell>
                           <Chip tone={each.held ? 'good' : 'bad'}>
                             {each.held ? 'Aguentou' : 'Não aguentou'}
                           </Chip>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </details>
           </>
@@ -378,50 +382,49 @@ export default function Load() {
         ) : null}
         {load && load.history.length > 0 ? (
           <div className="scroll">
-            <table id="load-history">
-              <thead>
-                <tr>
-                  <th>Quando</th>
-                  <th>Aguentou</th>
-                  <th>95% em até</th>
-                  <th>Fim</th>
-                  <th>Começou</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table id="load-history">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quando</TableHead>
+                  <TableHead>Aguentou</TableHead>
+                  <TableHead>95% em até</TableHead>
+                  <TableHead>Fim</TableHead>
+                  <TableHead>Começou</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {load.history.map((each) => {
                   const best = each.steps.filter((one) => one.held).at(-1);
                   return (
-                    <tr key={each.at}>
-                      <td>
-<button type="button" className="link" onClick={() => investigation.open({ screen: 'carga', kind: 'load', at: each.at })}>{moment(each.at)}</button>
-</td>
-                      <td>{best ? whole(best.visitors) : '—'}</td>
-                      <td>{best ? speed(best.slowMs) : '—'}</td>
-                      <td>
+                    <TableRow key={each.at}>
+                      <TableCell>
+<TextButton type="button" onClick={() => investigation.open({ screen: 'carga', kind: 'load', at: each.at })}>{moment(each.at)}</TextButton>
+</TableCell>
+                      <TableCell>{best ? whole(best.visitors) : '—'}</TableCell>
+                      <TableCell>{best ? speed(best.slowMs) : '—'}</TableCell>
+                      <TableCell>
                         {each.end ? <Chip tone={ends[each.end][1]}>{ends[each.end][0]}</Chip> : '—'}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         {each.job ? (
-                          <button
+                          <TextButton
                             type="button"
-                            className="link"
                             onClick={() => {
                               setOpen({ id: null });
                               investigation.open({ screen: 'carga', kind: 'ci-run', id: each.job! });
                             }}
                           >
                             No CI
-                          </button>
+                          </TextButton>
                         ) : (
                           'No painel'
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ) : null}
       </Card>
@@ -429,14 +432,13 @@ export default function Load() {
         title="CI"
         wide
         tools={
-          <button
+          <Button variant="outline"
             type="button"
-            className="quiet"
             disabled={!view}
             onClick={() => setOpen({ id: null })}
           >
             Ver as execuções
-          </button>
+          </Button>
         }
       >
         {!view ? <Loading /> : null}
@@ -444,7 +446,7 @@ export default function Load() {
         <ul className="lines">
           {view?.runs.slice(0, 4).map((each) => (
             <li key={each.id}>
-              <button type="button" onClick={() => {
+              <Choice type="button" onClick={() => {
                 setOpen({ id: null });
                 investigation.open({ screen: 'carga', kind: 'ci-run', id: each.id });
               }}>
@@ -452,7 +454,7 @@ export default function Load() {
                 <Chip tone={ci[each.state][1]}>{ci[each.state][0]}</Chip>
                 <span>{each.title}</span>
                 <span className="subtle">{moment(each.at)}</span>
-              </button>
+              </Choice>
             </li>
           ))}
         </ul>

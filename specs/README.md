@@ -198,6 +198,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0076 | Backoffice dashboards by product domain | Accepted (spec 009) |
 | 0077 | Long backoffice screens as tabs | Accepted (spec 009) |
 | 0078 | Repair retained Data delegation paths without losing evidence identity | Accepted (spec 040) |
+| 0080 | A shared kit of original template components, used first by the server panel | Accepted (spec 040, XNU-547) |
 
 ## Security
 

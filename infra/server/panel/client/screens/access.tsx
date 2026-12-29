@@ -35,6 +35,10 @@ import { Trace } from './logs.tsx';
 import Summary from '../components/UI/summary.tsx';
 import Country from '../components/UI/country.tsx';
 import { useInvestigation } from '../components/UI/navigation.ts';
+import {
+  Button, Input, NativeSelect, NativeSelectOption, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { Choice, TextButton } from '../components/UI/controls.tsx';
 
 type Filter = Omit<RequestAsk, 'from' | 'before' | 'to' | 'snapshot'> & {
   minutes: number; at: number | null; start: number | null;
@@ -89,7 +93,7 @@ function OriginHistory({ network, revision }: { network: string; revision: numbe
     {busy && !value ? <Loading /> : null}
     {!busy && value?.rows.length === 0 && older.length === 0 ? <p className="subtle">Nenhum evento registrado neste histórico.</p> : null}
     <ol className="timeline">{[...older, ...(value?.rows ?? [])].map((event) => <li key={event.id}><time>{exact(event.at)}</time><span><strong>{labels[event.action]}</strong> · {event.by}<br />{event.network !== network ? <><code>{event.network}</code><br /></> : null}{event.reasons.join('; ') || 'Sem motivo adicional registrado'}</span></li>)}</ol>
-    {value?.more ? <button type="button" disabled={busy} onClick={() => { setOlder([...older, ...value.rows]); setBefore(value.next); }}>Eventos mais antigos</button> : null}
+    {value?.more ? <Button type="button" disabled={busy} onClick={() => { setOlder([...older, ...value.rows]); setBefore(value.next); }}>Eventos mais antigos</Button> : null}
   </section>;
 }
 
@@ -143,9 +147,9 @@ function Origin({
       {value ? (
         <div className="stack">
           <div className="row">
-            <button type="button" className="small" disabled={busy} onClick={() => setAgain(again + 1)}>
+            <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => setAgain(again + 1)}>
               Atualizar detalhes
-            </button>
+            </Button>
             <Chip tone={value.kind === null ? 'calm' : kinds[value.kind].tone}>
               {value.kind === null ? 'Sem classificação HTTP' : kinds[value.kind].name}
             </Chip>
@@ -189,13 +193,12 @@ function Origin({
           ) : null}
           <OriginHistory network={network} revision={again} />
           <div className="row end">
-            <button type="button" className="quiet" onClick={onFilter}>
+            <Button variant="outline" type="button" onClick={onFilter}>
               Ver os pedidos dele
-            </button>
+            </Button>
             {shut || value.kind === 'attack' ? (
-              <button
+              <Button variant="outline"
                 type="button"
-                className="quiet"
                 onClick={async () => {
                   const reply = await live.act('origin-open', { network });
                   say(
@@ -206,14 +209,14 @@ function Origin({
                 }}
               >
                 Abrir de novo
-              </button>
+              </Button>
             ) : null}
             {shut || value.owner ? null : (
-              <button type="button" disabled={value.closeTarget === null}
+              <Button type="button" disabled={value.closeTarget === null}
                 title={value.closeTarget === null ? 'O bloqueio manual deste endereço não está disponível.' : undefined}
                 onClick={() => setClosing(value.closeTarget)}>
                 Fechar no firewall
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -258,9 +261,9 @@ function RequestDetail({
           <Number
             label="Origem"
             value={
-              <button type="button" className="link" onClick={onOrigin}>
+              <TextButton type="button" onClick={onOrigin}>
                 {row.address}
-              </button>
+              </TextButton>
             }
             note={`${row.kind === null ? 'Sem classificação histórica' : kinds[row.kind].name}, ${countryOf(row.country)}`}
           />
@@ -286,9 +289,9 @@ function OriginList({ mode, onClose, onOrigin }: { mode: 'attacks' | 'closed'; o
     {problem ? <Empty>{problem}</Empty> : null}
     {busy && !value ? <Loading /> : null}
     {value ? <p>{many(value.total, 'origem', 'origens')} · classificação não é confirmação de invasão.</p> : null}
-    <ul className="lines">{value?.rows.map((origin) => <li key={origin.network}><button type="button" onClick={() => onOrigin(origin.network)}><strong>{origin.network}</strong><Country code={origin.country} /><span>{origin.kind === null ? 'Sem classificação registrada' : kinds[origin.kind].name}</span><span>{origin.reasons.join('; ') || 'Sem motivo adicional'}</span></button></li>)}</ul>
+    <ul className="lines">{value?.rows.map((origin) => <li key={origin.network}><Choice type="button" onClick={() => onOrigin(origin.network)}><strong>{origin.network}</strong><Country code={origin.country} /><span>{origin.kind === null ? 'Sem classificação registrada' : kinds[origin.kind].name}</span><span>{origin.reasons.join('; ') || 'Sem motivo adicional'}</span></Choice></li>)}</ul>
     {value?.rows.length === 0 ? <Empty>Nenhuma origem neste recorte.</Empty> : null}
-    <div className="row end"><button type="button" disabled={busy || cursors.length === 0} onClick={() => setCursors(cursors.slice(0, -1))}>Anteriores</button><button type="button" disabled={busy || !value?.more} onClick={() => { if (value?.next) setCursors([...cursors, value.next]); }}>Próximas</button></div>
+    <div className="row end"><Button type="button" variant="outline" size="sm" disabled={busy || cursors.length === 0} onClick={() => setCursors(cursors.slice(0, -1))}>Anteriores</Button><Button type="button" variant="outline" size="sm" disabled={busy || !value?.more} onClick={() => { if (value?.next) setCursors([...cursors, value.next]); }}>Próximas</Button></div>
   </Summary>;
 }
 
@@ -399,13 +402,12 @@ export default function Access() {
               key={kind}
               label={kinds[kind].more}
               value={
-                <button
+                <TextButton className="big"
                   type="button"
-                  className="link big"
                   onClick={() => change({ origin: kind, cause: null, minutes: 1440 })}
                 >
                   {whole(kindOf(kind)?.origins ?? 0)}
-                </button>
+                </TextButton>
               }
               note={many(kindOf(kind)?.requests ?? 0, 'pedido', 'pedidos')}
             />
@@ -432,7 +434,7 @@ export default function Access() {
       <div className="cards two">
         <Card
           title="Ataques"
-          tools={<button type="button" className="small" onClick={() => investigation.open({ screen: 'acessos', kind: 'origin-list', list: 'attacks' })}>Ver todas as origens</button>}
+          tools={<Button variant="outline" size="sm" type="button" onClick={() => investigation.open({ screen: 'acessos', kind: 'origin-list', list: 'attacks' })}>Ver todas as origens</Button>}
           chip={
             <Chip tone={origins.attacks.length > 0 ? 'warn' : 'good'}>
               {origins.attacksTotal > 0
@@ -447,26 +449,26 @@ export default function Access() {
             <ul className="lines">
               {origins.attacks.map((each) => (
                 <li key={each.network}>
-                  <button type="button" onClick={() => setOrigin(each.network)}>
+                  <Choice type="button" onClick={() => setOrigin(each.network)}>
                     <strong>{each.network}</strong>
                     <span>
                       <Country code={each.country} />, há {lasting(now - each.lastAt)}
                     </span>
                     <span className="subtle">{each.reasons.slice(0, 2).join('; ')}</span>
-                  </button>
+                  </Choice>
                 </li>
               ))}
             </ul>
           )}
         </Card>
-        <Card title="Fechados no firewall" tools={<button type="button" className="small" onClick={() => investigation.open({ screen: 'acessos', kind: 'origin-list', list: 'closed' })}>Ver todos</button>}>
+        <Card title="Fechados no firewall" tools={<Button variant="outline" size="sm" type="button" onClick={() => investigation.open({ screen: 'acessos', kind: 'origin-list', list: 'closed' })}>Ver todos</Button>}>
           {origins.closed.length === 0 ? (
             <Empty>Nenhum endereço fechado agora.</Empty>
           ) : (
             <ul className="lines">
               {origins.closed.map((each) => (
                 <li key={`${each.by}${each.network}`}>
-                  <button type="button" onClick={() => setOrigin(each.network)}>
+                  <Choice type="button" onClick={() => setOrigin(each.network)}>
                     <strong>{each.network}</strong>
                     <span>
                       {each.until
@@ -474,7 +476,7 @@ export default function Access() {
                         : `Pela regra ${each.by}`}
                     </span>
                     <span className="subtle"><Country code={each.country} /></span>
-                  </button>
+                  </Choice>
                 </li>
               ))}
             </ul>
@@ -484,7 +486,7 @@ export default function Access() {
           <ul className="bars">
             {origins.countries.map((each) => (
               <li key={each.country}>
-                <button type="button" className="link" onClick={() => change({ country: each.country, minutes: 1440 })}><Country code={each.country} /></button>
+                <TextButton type="button" onClick={() => change({ country: each.country, minutes: 1440 })}><Country code={each.country} /></TextButton>
                 <i style={{ width: `${(each.requests / mostCountry) * 100}%` }} />
                 <strong>{whole(each.requests)}</strong>
               </li>
@@ -499,9 +501,8 @@ export default function Access() {
         title="Pedidos"
         wide
         tools={
-          <button
+          <Button variant="outline" size="sm"
             type="button"
-            className="small"
             onClick={() => {
               setOpened(Date.now());
               setSnapshot(null);
@@ -510,7 +511,7 @@ export default function Access() {
             }}
           >
             Buscar os mais novos
-          </button>
+          </Button>
         }
       >
 <p className="subtle">{validPeriod ? `${moment(from)} até ${moment(to)} · término excluído · fuso ${Intl.DateTimeFormat().resolvedOptions().timeZone}` : 'Período inválido. Escolha um intervalo válido.'}</p>
@@ -532,7 +533,7 @@ export default function Access() {
           </details> : null}
         </section> : null}
         {filter.path ? <p className="hint">Caminho exato: {filter.path}</p> : null}
-        {filter.country ? <p className="row"><Country code={filter.country} /><button type="button" className="small" onClick={() => change({ country: null })}>Tirar país</button></p> : null}
+        {filter.country ? <p className="row"><Country code={filter.country} /><Button variant="outline" size="sm" type="button" onClick={() => change({ country: null })}>Tirar país</Button></p> : null}
         <form
           className="filters"
           role="search"
@@ -543,7 +544,7 @@ export default function Access() {
         >
           <label>
             Procurar
-            <input
+            <Input
               type="search"
               value={text}
               placeholder="Caminho, endereço, programa ou código"
@@ -552,34 +553,34 @@ export default function Access() {
           </label>
           <label>
             Endereço
-            <select
+            <NativeSelect
               value={filter.host ?? ''}
               onChange={({ target }) => change({ host: target.value || null })}
             >
-              <option value="">Todos</option>
+              <NativeSelectOption value="">Todos</NativeSelectOption>
               {Object.values(siteNames).map((name) => (
-                <option key={name}>{name}</option>
+                <NativeSelectOption key={name}>{name}</NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label>
             Quem
-            <select
+            <NativeSelect
               value={filter.origin ?? ''}
               onChange={({ target }) => change({ origin: (target.value || null) as OriginKind | null })
               }
             >
-              <option value="">Todos</option>
+              <NativeSelectOption value="">Todos</NativeSelectOption>
               {(['person', 'robot', 'attack'] as const).map((kind) => (
-                <option key={kind} value={kind}>
+                <NativeSelectOption key={kind} value={kind}>
                   {kinds[kind].more}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label>
             Período
-            <select
+            <NativeSelect
               value={filter.at === null ? filter.minutes : 'moment'}
               onChange={({ target }) => {
                 setOpened(Date.now());
@@ -587,7 +588,7 @@ export default function Access() {
               }}
             >
               {filter.at === null ? null : (
-                <option value="moment">Perto de {moment(filter.at)}</option>
+                <NativeSelectOption value="moment">Perto de {moment(filter.at)}</NativeSelectOption>
               )}
               {[
                 [15, '15 min'],
@@ -598,39 +599,39 @@ export default function Access() {
                 [129_600, '90 dias'],
                 [259_200, '180 dias'],
               ].map(([value, name]) => (
-                <option key={value} value={value}>
+                <NativeSelectOption key={value} value={value}>
                   {name}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           </label>
-          <button type="submit">Procurar</button>
+          <Button type="submit">Procurar</Button>
         </form>
         {filter.network ? (
           <p className="row">
             <Chip tone="calm">Só {filter.network}</Chip>
-            <button type="button" className="small" onClick={() => change({ network: null })}>
+            <Button variant="outline" size="sm" type="button" onClick={() => change({ network: null })}>
               Tirar
-            </button>
+            </Button>
           </p>
         ) : null}
         <div className="chips" role="group" aria-label="Por que não abriu a página">
-          <button
+          <Button variant="outline" size="sm"
             type="button"
             aria-pressed={filter.cause === null}
             onClick={() => change({ cause: null })}
           >
             Todos
-          </button>
-          <button
+          </Button>
+          <Button variant="outline" size="sm"
             type="button"
             aria-pressed={filter.cause === 'errors'}
             onClick={() => change({ cause: 'errors' })}
           >
             Sem página
-          </button>
+          </Button>
           {(found?.causes ?? []).map(({ cause, count }) => (
-            <button
+            <Button variant="outline" size="sm"
               key={cause}
               type="button"
               aria-pressed={filter.cause === cause}
@@ -638,7 +639,7 @@ export default function Access() {
               onClick={() => change({ cause })}
             >
               {causes[cause].name} <strong>{whole(count)}</strong>
-            </button>
+            </Button>
           ))}
         </div>
         {filter.cause !== null && filter.cause !== 'errors' ? (
@@ -648,68 +649,65 @@ export default function Access() {
         {found?.rows.length === 0 ? <Empty>Nenhum pedido assim neste período.</Empty> : null}
         <div className="scroll" aria-busy={busy}>
           {found && found.rows.length > 0 ? (
-            <table className="requests">
-              <thead>
-                <tr>
-                  <th>Hora</th>
-                  <th>Pedido</th>
-                  <th>Resultado</th>
-                  <th>Tempo</th>
-                  <th>Origem</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="requests">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Hora</TableHead>
+                  <TableHead>Pedido</TableHead>
+                  <TableHead>Resultado</TableHead>
+                  <TableHead>Tempo</TableHead>
+                  <TableHead>Origem</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {found.rows.map((each) => (
-                  <tr key={each.id}>
-                    <td>{exact(each.at)}</td>
-                    <td>
-                      <button type="button" className="link breakable" onClick={() => investigation.open({ screen: 'acessos', kind: 'request', id: each.id })}>
+                  <TableRow key={each.id}>
+                    <TableCell>{exact(each.at)}</TableCell>
+                    <TableCell>
+                      <TextButton className="breakable" type="button" onClick={() => investigation.open({ screen: 'acessos', kind: 'request', id: each.id })}>
                         {each.method} {each.path}
-                      </button>
+                      </TextButton>
                       <span className="subtle">{each.host}</span>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <Chip tone={causes[each.cause].tone}>
                         {each.status} {causes[each.cause].name}
                       </Chip>
-                    </td>
-                    <td>{speed(each.ms)}</td>
-                    <td>
-                      <button
+                    </TableCell>
+                    <TableCell>{speed(each.ms)}</TableCell>
+                    <TableCell>
+                      <TextButton
                         type="button"
-                        className="link"
                         onClick={() => setOrigin(each.network)}
                       >
                         {each.address}
-                      </button>
+                      </TextButton>
                       <span className="subtle">
                         {each.kind === null ? 'Sem classificação histórica' : kinds[each.kind].name}, <Country code={each.country} />
                       </span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           ) : null}
         </div>
         <div className="row end">
           <span className="subtle">{found ? many(found.total, 'pedido', 'pedidos') : ''}</span>
-          <button
+          <Button variant="outline"
             type="button"
-            className="quiet"
             disabled={before.length === 0}
             onClick={() => setBefore(before.slice(0, -1))}
           >
             Mais novos
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
-            className="quiet"
             disabled={!found?.more}
             onClick={() => setBefore([...before, found!.rows.at(-1)!.id])}
           >
             Mais antigos
-          </button>
+          </Button>
         </div>
       </Card>
       {list ? <OriginList mode={list} onClose={investigation.close} onOrigin={setOrigin} /> : null}

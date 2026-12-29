@@ -13,6 +13,10 @@ import {
 import {
   bytes, decimal, lasting, many, moment, percent, speed, whole,
 } from '../words.ts';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { Choice } from '../components/UI/controls.tsx';
 
 /** The size of each table, as an area. The table below has the same numbers. */
 function Sizes({ tables }: { tables: readonly TableView[] }) {
@@ -258,7 +262,7 @@ export default function Postgres() {
               <ul className="lines">
                 {slow.map((query) => (
                   <li key={query.id}>
-                    <button type="button" onClick={() => investigation.open({ screen: 'postgresql', kind: 'query', id: query.id })}>
+                    <Choice type="button" onClick={() => investigation.open({ screen: 'postgresql', kind: 'query', id: query.id })}>
                       <strong>
                         {query.verb} {query.tables.join(', ') || 'o banco'}
                       </strong>
@@ -266,7 +270,7 @@ export default function Postgres() {
                         {speed(query.meanMs)} cada vez, {many(query.calls, 'vez', 'vezes')}
                       </span>
                       <span className="subtle">Ver a causa e a correção</span>
-                    </button>
+                    </Choice>
                   </li>
                 ))}
               </ul>
@@ -308,22 +312,22 @@ export default function Postgres() {
         ) : null}
         {backups && backups.length > 0 ? (
           <div className="scroll">
-            <table id="backups">
-              <thead>
-                <tr>
-                  <th>Quando</th>
-                  <th>Tamanho</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table id="backups">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quando</TableHead>
+                  <TableHead>Tamanho</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {backups.map((each) => (
-                  <tr key={each.at}>
-                    <td>{moment(each.at)}</td>
-                    <td>{bytes(each.bytes)}</td>
-                  </tr>
+                  <TableRow key={each.at}>
+                    <TableCell>{moment(each.at)}</TableCell>
+                    <TableCell>{bytes(each.bytes)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ) : null}
       </Card>

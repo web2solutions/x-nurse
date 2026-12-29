@@ -129,6 +129,23 @@ their investigation-branch identifiers. Both approved behaviors are preserved.
 - **AC-020.1** — Given a known country, then its flag and accessible name agree. Given an unknown or failed lookup, then a neutral state appears and a bounded retry can recover without an external address disclosure.
 - **AC-021.1** — Given an execution outside the recent list, then its retained stages and result can be opened by identifier. Reconnecting observes an operation's result before allowing a deliberate retry and never automatically repeats an uncertain mutation.
 
+### Amendment: the shared interface kit (XNU-547)
+
+Approved by the owner on 2026-12-29, with the original components and Tailwind.
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-023 | The ten screens of the panel use the shared interface kit, made of the original components of the reference template of the owner, with the screens in named groups at the side. No function, address, name, or measure of the panel changes. | Must |
+
+- **AC-023.1** — Given any of the ten screens, when it is opened at 1440 px or 390 px, then its frame, cards, tables, buttons, and fields are the ones of the kit, and the page does not scroll sideways.
+- **AC-023.2** — Given the sidebar, then the screens are in the groups Acompanhar, Servidor, and Publicação, each with its icon and its present name, and the present addresses open the same screens.
+- **AC-023.3** — Given the browser journeys that exist, when they run on the new screens, then they pass without a weaker assertion.
+- **AC-023.4** — Given any screen or open summary, then the browser refuses no style or script, and the policy of the page does not accept `unsafe-inline`.
+- **AC-023.5** — Given the page of the panel, then its script and styles together, with gzip, are at most 230 KB, and NFR-001 is met.
+- **AC-023.6** — Given an application that does not import the kit, then its page carries none of it.
+
+Defaults: dark only; neutral surfaces with the blue of X-Nurse; targets of 44 px on touch screens. The owner can reverse them.
+
 ## 7. Non-functional requirements
 
 | ID | Requirement | Measure |
@@ -183,3 +200,4 @@ None. The Data screen reads only, and tables of accounts, health, and secrets st
 | 2026-12-28 | AC-015.2: errors of a former version looked like errors of now | Claude Code for Eduardo Almeida |
 | 2026-12-28 | AC-005.2: the panel showed 655 MB for a site whose program uses 337 MB. The owner asked for two numbers | Claude Code for Eduardo Almeida |
 | 2026-12-29 | Owner approved the full ten-screen investigation and reliability amendment, FR-017–022 and added acceptance criteria, prioritising Access and Server (XNU-532–539). | Codex for Eduardo Almeida |
+| 2026-12-29 | FR-023 and AC-023.1–6: the original components of the reference template, in a kit that the product can use later, asked by the owner in place of a copy of the look (XNU-547) | Claude Code for Eduardo Almeida |

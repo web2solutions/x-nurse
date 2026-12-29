@@ -3,11 +3,18 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  Database, FileText, Gauge, Globe, LayoutDashboard, Rocket, Server as ServerIcon, Table2, TriangleAlert, Users,
+} from 'lucide-react';
+import {
   live, useConnection, useLive, useNow,
 } from './live.ts';
 import type { TopicName } from '../live.ts';
 import SourceState from './components/UI/source-state.tsx';
-import { NoticeBar } from './parts.tsx';
+import {
+  Alert, Button, Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
+  SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider,
+} from './kit.ts';
+import { Chip, NoticeBar } from './parts.tsx';
 import Access from './screens/access.tsx';
 import Data from './screens/data.tsx';
 import Deploy from './screens/deploy.tsx';
@@ -21,18 +28,23 @@ import Server from './screens/server.tsx';
 import { lasting, moment } from './words.ts';
 
 const screens = {
-  geral: { name: 'Visão geral', Screen: Overview },
-  problemas: { name: 'Problemas', Screen: Problems },
-  acessos: { name: 'Acessos', Screen: Access },
-  logs: { name: 'Logs', Screen: Logs },
-  servidor: { name: 'Servidor', Screen: Server },
-  postgresql: { name: 'PostgreSQL', Screen: Postgres },
-  dados: { name: 'Dados', Screen: Data },
-  nginx: { name: 'nginx', Screen: Nginx },
-  deploy: { name: 'Deploy', Screen: Deploy },
-  carga: { name: 'Carga e CI', Screen: Load },
+  geral: { name: 'Visão geral', Icon: LayoutDashboard, Screen: Overview },
+  problemas: { name: 'Problemas', Icon: TriangleAlert, Screen: Problems },
+  acessos: { name: 'Acessos', Icon: Users, Screen: Access },
+  logs: { name: 'Logs', Icon: FileText, Screen: Logs },
+  servidor: { name: 'Servidor', Icon: ServerIcon, Screen: Server },
+  postgresql: { name: 'PostgreSQL', Icon: Database, Screen: Postgres },
+  dados: { name: 'Dados', Icon: Table2, Screen: Data },
+  nginx: { name: 'nginx', Icon: Globe, Screen: Nginx },
+  deploy: { name: 'Deploy', Icon: Rocket, Screen: Deploy },
+  carga: { name: 'Carga e CI', Icon: Gauge, Screen: Load },
 } as const;
 type ScreenKey = keyof typeof screens;
+const groups: readonly { name: string; keys: readonly ScreenKey[] }[] = [
+  { name: 'Acompanhar', keys: ['geral', 'problemas', 'acessos', 'logs'] },
+  { name: 'Servidor', keys: ['servidor', 'postgresql', 'dados', 'nginx'] },
+  { name: 'Publicação', keys: ['deploy', 'carga'] },
+];
 const sourceTopics: Record<ScreenKey, readonly TopicName[]> = {
   geral: ['host', 'nginx', 'uptime', 'release', 'services', 'database', 'backup', 'jobs', 'pages',
     'cache', 'processes', 'mailWaiting'],
@@ -85,7 +97,7 @@ function Outage() {
   const stopped = units?.find(({ key }) => key === 'site')?.state === 'inactive';
   // The time that passes stays out of the alert, or a screen reader would hear it every second.
   return (
-    <div className={down ? 'outage' : 'no-outage'}>
+    <Alert role={undefined} className={down ? 'outage' : 'no-outage'}>
       <p role="alert">
         {down
           ? `O site público está fora do ar desde ${moment(site.from)}. ${stopped ? 'Um comando o parou.' : 'Ele não responde.'}`
@@ -94,12 +106,10 @@ function Outage() {
       {down ? (
         <>
           <span className="subtle">Há {lasting(now - site.from)}</span>
-          <a className="button" href="#servidor">
-            Abrir Servidor
-          </a>
+          <Button asChild size="sm"><a href="#servidor">Abrir Servidor</a></Button>
         </>
       ) : null}
-    </div>
+    </Alert>
   );
 }
 
@@ -139,7 +149,7 @@ function App() {
   const { name, Screen } = screens[screen];
   const waiting = problems?.tickets.filter(({ present, state }) => present && state !== 'muted').length ?? 0;
   return (
-    <div className="shell">
+    <SidebarProvider className="shell">
       <a
         className="skip"
         href="#conteudo"
@@ -150,42 +160,62 @@ function App() {
       >
         Ir para o conteúdo
       </a>
-      <header className="top">
-        <strong className="brand">
-          X-Nurse <span>servidor</span>
-        </strong>
-        <nav ref={nav} aria-label="Telas">
-          {(Object.keys(screens) as ScreenKey[]).map((key) => (
-            <a key={key} href={`#${key}`} aria-current={key === screen ? 'page' : undefined}>
-              {screens[key].name}
-              {key === 'problemas' && waiting > 0 ? <span className="badge">{waiting}</span> : null}
-            </a>
-          ))}
-        </nav>
-        <div className="account">
-          <span id="stream" className="chip" role="status" data-tone={words[connection][1]}>
-            {words[connection][0]}
-          </span>
+      <Sidebar collapsible="none" className="side">
+        <SidebarHeader className="brand">
+          <img src="/icone.svg" alt="" width="28" height="28" />
+          <strong>X-Nurse <span>servidor</span></strong>
+        </SidebarHeader>
+        <SidebarContent className="screens">
+          <nav ref={nav} aria-label="Telas">
+            {groups.map((group) => (
+              <SidebarGroup key={group.name}>
+                <SidebarGroupLabel>{group.name}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu aria-label={group.name}>
+                    {group.keys.map((key) => {
+                      const { Icon } = screens[key];
+                      return (
+                        <SidebarMenuItem key={key}>
+                          <SidebarMenuButton asChild isActive={key === screen}>
+                            <a href={`#${key}`} aria-current={key === screen ? 'page' : undefined}>
+                              <Icon aria-hidden="true" />
+                              {screens[key].name}
+                              {key === 'problemas' && waiting > 0 ? <strong className="badge">{waiting}</strong> : null}
+                            </a>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
+          </nav>
+        </SidebarContent>
+        <SidebarFooter className="account">
           <a href="/conta">Minha conta</a>
           <form method="post" action="/sair">
-            <button type="submit" className="small">
-              Sair
-            </button>
+            <Button type="submit" variant="outline" size="sm">Sair</Button>
           </form>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset id="conteudo" className={screen === 'dados' ? 'full' : undefined}>
+        <div className="bar">
+          <h1 ref={title} tabIndex={-1}>
+            {name}
+          </h1>
+          <span id="stream" role="status">
+            <Chip tone={words[connection][1]}>{words[connection][0]}</Chip>
+          </span>
         </div>
-      </header>
-      <main id="conteudo" className={screen === 'dados' ? 'full' : undefined}>
-        <h1 ref={title} tabIndex={-1}>
-          {name}
-        </h1>
         <Outage />
         <NoticeBar />
         <SourceState topics={sourceTopics[screen]} />
         <Safe key={screen}>
           <Screen />
         </Safe>
-      </main>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
 

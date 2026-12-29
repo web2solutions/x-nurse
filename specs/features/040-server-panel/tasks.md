@@ -70,3 +70,19 @@ ownership passed. The controlled defect is distinguished from the earlier
 unattributed natural observation. Full canonical lint/types and the native
 shared-UI check (3 tests, 15 assertions) also passed. Its final provider
 verification remains open; no local receipt substitutes for T-026.
+
+## The shared interface kit (XNU-547)
+
+FR-023 was approved on 2026-12-29.
+
+| ID | Task | Covers | Linear | Proof | Done |
+| --- | --- | --- | --- | --- | --- |
+| T-031 | Import the kit, with its styles, license, and packages | AC-023.6 | XNU-547 | `server-panel-kit.test.ts` | [x] |
+| T-032 | Styles and page made by the setup, with no style that the policy refuses | AC-023.4 | XNU-547 | `server-panel-kit.test.ts`; panel drill | [x] |
+| T-033 | Frame, shared parts, and ten screens with the kit | AC-023.1, AC-023.2 | XNU-547 | Panel drill at 1440 px and 390 px, with the accessibility check | [x] |
+| T-034 | Complete panel drill and measured size | AC-023.3, AC-023.5 | XNU-547 | Panel drill | [ ] |
+
+T-034 stays open. On 2026-12-29 the size was measured (203 KB with gzip), and in the laboratory every journey passed except
+the change of account at the end, over two runs: one up to the outage of the site, and one from the investigation journeys
+to the ten screens at 1440 px and 390 px. The checks that the script makes after the browser did not run either. The owner decided on the same day that this change needs no performance rehearsal,
+so NFR-001 and the ten-minute page were not measured on the new page. The panel drill of CI/CD closes this task in one run.

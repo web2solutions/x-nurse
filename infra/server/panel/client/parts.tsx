@@ -7,15 +7,20 @@ import {
   type KeyboardEvent as KeyPress,
   type ReactNode,
 } from 'react';
+import { X } from 'lucide-react';
 import { guardedActions, type ActionName } from '../actions.ts';
+import {
+  Alert, AlertDescription, Badge, Button, ButtonGroup, Card as KitCard, CardAction, CardContent, CardHeader, CardTitle,
+  Dialog as KitDialog, DialogContent, DialogTitle, Empty as KitEmpty, Input, Spinner,
+} from './kit.ts';
 import { live, type Reply } from './live.ts';
 import type { Tone } from './words.ts';
 
 export function Chip({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className="chip" data-tone={tone}>
+    <Badge variant="outline" className="chip" data-tone={tone}>
       {children}
-    </span>
+    </Badge>
   );
 }
 
@@ -35,18 +40,19 @@ export function Card({
   label?: string;
 }) {
   return (
-    <section
-      className={wide ? 'card wide' : 'card'}
-      aria-label={label ?? (typeof title === 'string' ? title : undefined)}
-    >
-      {title ? (
-        <header className="card-head">
-          <h2>{title}</h2>
-          {chip}
-          {tools ? <div className="tools">{tools}</div> : null}
-        </header>
-      ) : null}
-      {children}
+    <section className={wide ? 'wide' : undefined} aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+      <KitCard className="h-full">
+        {title ? (
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              <h2>{title}</h2>
+              {chip}
+            </CardTitle>
+            {tools ? <CardAction className="tools">{tools}</CardAction> : null}
+          </CardHeader>
+        ) : null}
+        <CardContent className="stack">{children}</CardContent>
+      </KitCard>
     </section>
   );
 }
@@ -106,11 +112,16 @@ export function Meter({
   );
 }
 
-export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>;
+export const Empty = ({ children }: { children: ReactNode }) => (
+  <KitEmpty className="empty"><p>{children}</p></KitEmpty>
+);
 export const Loading = () => (
-  <p className="empty" role="status">
-    Lendo o servidor…
-  </p>
+  <KitEmpty className="empty" role="status">
+    <p className="flex items-center gap-2">
+      <Spinner role={undefined} aria-label={undefined} aria-hidden="true" />
+      Lendo o servidor…
+    </p>
+  </KitEmpty>
 );
 
 export function Tabs<T extends string>({
@@ -125,18 +136,20 @@ export function Tabs<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="tabs" role="group" aria-label={label}>
+    <ButtonGroup className="tabs" aria-label={label}>
       {options.map((option) => (
-        <button
+        <Button
           key={option.value}
           type="button"
+          variant="outline"
+          size="sm"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
           {option.name}
-        </button>
+        </Button>
       ))}
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -180,15 +193,12 @@ export function Dialog({
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const former = document.activeElement as HTMLElement | null;
-    (
-      box.current?.querySelector<HTMLElement>('[data-first]')
-      ?? box.current?.querySelector<HTMLElement>('button')
-    )?.focus();
     DialogLayers.acquire();
     return () => {
       DialogLayers.release();
+      const former = opener.current;
       if (former?.isConnected && former !== document.body) former.focus({ preventScroll: true });
       else document.querySelector<HTMLElement>('#conteudo h1')?.focus({ preventScroll: true });
     };
@@ -225,47 +235,60 @@ export function Dialog({
     document.addEventListener('keydown', onLost);
     return () => document.removeEventListener('keydown', onLost);
   }, []);
+  // The page behind stays readable for the keyboard rules above (T-030), so the kit does not take the focus itself.
+  // It also adds no style to the page this way, which the policy of the panel would refuse.
   return (
-    // The button and Escape do the same for who uses no pointer.
-    // eslint-disable-next-line
-    <div
-      className={`veil${presentation === 'modal' ? '' : ` investigation-veil ${presentation}`}`}
-      onKeyDown={onKey}
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
+    <KitDialog open modal={false} onOpenChange={(open) => { if (!open) onClose(); }}>
       <div
+        className={`veil${presentation === 'modal' ? '' : ` investigation-veil ${presentation}`}`}
+        aria-hidden="true"
+      />
+      <DialogContent
         ref={box}
-        className={wide ? 'dialog large' : 'dialog'}
-        role="dialog"
+        className={`dialog ${presentation}${wide ? ' large' : ''}`}
+        showCloseButton={false}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={undefined}
+        onKeyDown={onKey}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          // Read here and not while rendering: a dialog that replaces another one (the summary that was loading) must
+          // see the control that the former dialog has just given the focus back to.
+          opener.current = document.activeElement as HTMLElement | null;
+          const first = box.current?.querySelector<HTMLElement>('[data-first]');
+          (first ?? box.current?.querySelector<HTMLElement>('button'))?.focus();
+        }}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onFocusOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onPointerDownOutside={(event) => {
+          // Only the veil closes it: a second dialog above this one is outside too.
+          if (!(event.target as HTMLElement).classList.contains('veil')) event.preventDefault();
+        }}
       >
         <header>
           <div className="investigation-heading">
-            <h2 id={titleId}>{title}</h2>
+            <DialogTitle id={titleId}>{title}</DialogTitle>
             {context ? <div className="subtle">{context}</div> : null}
           </div>
           {presentation === 'summary' && onExpand ? (
-            <button type="button" className="quiet small" onClick={onExpand}>
+            <Button type="button" variant="outline" size="sm" onClick={onExpand}>
               Investigar em tela completa
-            </button>
+            </Button>
           ) : null}
           {presentation === 'full' && onCollapse ? (
-            <button type="button" className="quiet small" onClick={onCollapse}>
+            <Button type="button" variant="outline" size="sm" onClick={onCollapse}>
               Voltar ao resumo
-            </button>
+            </Button>
           ) : null}
-          <button type="button" className="icon" aria-label="Fechar" onClick={onClose}>
-            ✕
-          </button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Fechar" onClick={onClose}>
+            <X aria-hidden="true" />
+          </Button>
         </header>
         <div className="dialog-body">{children}</div>
-      </div>
-    </div>
+      </DialogContent>
+    </KitDialog>
   );
 }
 
@@ -288,17 +311,12 @@ export function NoticeBar() {
     return () => clearTimeout(timer);
   }, [notice]);
   return (
-    <div className="notice" role="status" data-tone={notice?.tone} hidden={notice === null}>
-      <span id="notice">{notice?.text}</span>
-      <button
-        type="button"
-        className="icon"
-        aria-label="Fechar aviso"
-        onClick={() => setNotice(null)}
-      >
-        ✕
-      </button>
-    </div>
+    <Alert className="notice" role="status" data-tone={notice?.tone} hidden={notice === null}>
+      <AlertDescription id="notice">{notice?.text}</AlertDescription>
+      <Button type="button" variant="ghost" size="icon" aria-label="Fechar aviso" onClick={() => setNotice(null)}>
+        <X aria-hidden="true" />
+      </Button>
+    </Alert>
   );
 }
 
@@ -352,7 +370,7 @@ export function Confirm({
         {guarded ? (
           <div className="field">
             <label htmlFor={codeId}>Código novo do celular</label>
-            <input
+            <Input
               id={codeId}
               data-first
               inputMode="numeric"
@@ -367,12 +385,12 @@ export function Confirm({
           {problem}
         </p>
         <div className="row end">
-          <button type="button" className="quiet" onClick={() => onClose(null)}>
+          <Button type="button" variant="outline" onClick={() => onClose(null)}>
             Cancelar
-          </button>
-          <button type="submit" disabled={busy}>
+          </Button>
+          <Button type="submit" disabled={busy}>
             {busy ? 'Fazendo…' : button}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>
@@ -400,14 +418,14 @@ export function ActionButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={words.quiet === false ? undefined : 'quiet'}
+        variant={words.quiet === false ? 'default' : 'outline'}
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
         {words.name}
-      </button>
+      </Button>
       {open ? (
         <Confirm
           title={words.title}

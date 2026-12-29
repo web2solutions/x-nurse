@@ -287,7 +287,8 @@ set_panel() {
     build_panel "$name"
     programs+=("$target/${name##*/}.js")
   done
-  for name in entrar.html criar.html celular.html conta.html painel.html painel.css icone.svg; do put "$here/panel/$name" "$target/$name"; done
+  build_panel_styles
+  for name in entrar.html criar.html celular.html conta.html painel.html icone.svg; do put "$here/panel/$name" "$target/$name"; done
   # 040/FR-020: flags are local files, with their license, and never send an address outside.
   if [ -d "$here/panel/flags" ]; then
     for name in "$here/panel/flags/"*; do
@@ -337,6 +338,27 @@ set_data_tool() {
   fi
 }
 
+# The page and the shared kit (decision 0080), in the places that they have in the repository, over their packages.
+copy_page() {
+  local kit=packages/ui/src/components/kit
+  if [ -d "$work/page" ]; then return; fi
+  mkdir -p "$work/page/infra/server/panel" "$work/page/$kit"
+  tar -C "$here/panel" --exclude=node_modules -cf - . | tar -C "$work/page/infra/server/panel" -xf -
+  cp -r "$here/../../$kit/." "$work/page/$kit/"
+  cp -r /opt/xnurse/panel-page/node_modules "$work/page/"
+}
+
+# 040/FR-023: one file of styles, with only the rules that the page uses. Tailwind has a native part, so it runs from
+# its own place: a server may refuse to run a file of /tmp.
+build_panel_styles() {
+  copy_page
+  (cd "$work/page/infra/server/panel/client" && /opt/xnurse/bun/current/bun --bun \
+    /opt/xnurse/panel-page/node_modules/@tailwindcss/cli/dist/index.mjs --minify \
+    --input painel.css --output "$work/panel/painel.css") > "$work/bundle.log" 2>&1 \
+    || { cat "$work/bundle.log" >&2; fail "the styles of the panel were not built"; }
+  put "$work/panel/painel.css" /usr/local/lib/xnurse/panel/painel.css
+}
+
 # build_panel NAME: Bun makes one file of a program of the panel. It writes the paths of the sources there,
 # so they are relative: another copy of the repository then makes the same file. The page is built beside
 # its packages, and without its comments.
@@ -345,12 +367,8 @@ build_panel() {
   if [[ "$1" == client/* ]]; then
     options=(--production --target browser)
     [ -e "$here/panel/$source" ] || source="$1.tsx"
-    if [ ! -d "$work/page" ]; then
-      mkdir "$work/page"
-      tar -C "$here/panel" --exclude=node_modules -cf - . | tar -C "$work/page" -xf -
-      cp -r /opt/xnurse/panel-page/node_modules "$work/page/client/"
-    fi
-    (cd "$work/page" && /opt/xnurse/bun/current/bun build "$source" "${options[@]}" --outfile "$work/panel/$file")
+    copy_page
+    (cd "$work/page/infra/server/panel" && /opt/xnurse/bun/current/bun build "$source" "${options[@]}" --outfile "$work/panel/$file")
   else
     (cd "$here" && /opt/xnurse/bun/current/bun build "panel/$source" "${options[@]}" --outfile "$work/panel/$file")
   fi > "$work/bundle.log" 2>&1 || { cat "$work/bundle.log" >&2; fail "$1 of the panel was not built"; }

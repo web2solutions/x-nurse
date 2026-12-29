@@ -23,6 +23,10 @@ import {
 import { LogReader } from './logs.tsx';
 import type { LogSource } from '../../log-sources.ts';
 import CpuPanel from '../components/UI/cpu-panel.tsx';
+import {
+  Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { TextButton } from '../components/UI/controls.tsx';
 
 const restart = (action: ActionWords['action'], name: string, does: string): ActionWords => ({
   action,
@@ -143,29 +147,29 @@ function Unit({ unit, onOpen }: { unit: UnitView; onOpen: () => void }) {
   const on = unit.state === 'active';
   const words = actions[unit.key];
   return (
-    <tr>
-      <td>
-        <button type="button" className="link" onClick={onOpen}>
+    <TableRow>
+      <TableCell>
+        <TextButton type="button" onClick={onOpen}>
           {serviceNames[unit.key]}
-        </button>
+        </TextButton>
         <span className="subtle">{unit.unit}</span>
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         <Chip tone={on ? 'good' : 'bad'}>{on ? 'No ar' : 'Parado'}</Chip>
-      </td>
-      <td>{on && unit.since ? lasting(now - unit.since) : '—'}</td>
-      <td>{percent(unit.cpuPercent, 1)}</td>
-      <td>{bytes(unit.memoryBytes)}</td>
-      <td>{bytes(unit.cacheBytes)}</td>
-      <td>{unit.restarts}</td>
-      <td>
+      </TableCell>
+      <TableCell>{on && unit.since ? lasting(now - unit.since) : '—'}</TableCell>
+      <TableCell>{percent(unit.cpuPercent, 1)}</TableCell>
+      <TableCell>{bytes(unit.memoryBytes)}</TableCell>
+      <TableCell>{bytes(unit.cacheBytes)}</TableCell>
+      <TableCell>{unit.restarts}</TableCell>
+      <TableCell>
         <div className="row">
           {(on ? words?.on : (words?.off ?? words?.on))?.map((each) => (
             <ActionButton key={each.action} words={each} />
           ))}
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -247,39 +251,39 @@ function ProcessWindow({
         {problem ? <Empty>{problem}</Empty> : null}
         <div className="row">
           {parent ? (
-            <button type="button" className="quiet" onClick={() => onOpen(parent.pid)}>
+            <Button variant="outline" type="button" onClick={() => onOpen(parent.pid)}>
               Quem iniciou: {parent.name}
-            </button>
+            </Button>
           ) : null}
           {children.map((each) => (
-            <button key={each.pid} type="button" className="quiet" onClick={() => onOpen(each.pid)}>
+            <Button variant="outline" key={each.pid} type="button" onClick={() => onOpen(each.pid)}>
               Iniciou: {each.name} {each.pid}
-            </button>
+            </Button>
           ))}
         </div>
         <details>
           <summary>Conexões ({value?.connections.length ?? 0})</summary>
           <div className="scroll" role="region" aria-label="Conexões do processo" tabIndex={0}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Tipo</th>
-                  <th>Aqui</th>
-                  <th>Do outro lado</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Aqui</TableHead>
+                  <TableHead>Do outro lado</TableHead>
+                  <TableHead>Estado</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {value?.connections.map((each, index) => (
-                  <tr key={`${each.local}${each.remote}${index}`}>
-                    <td>{each.protocol}</td>
-                    <td>{each.local}</td>
-                    <td>{each.remote}</td>
-                    <td>{each.state}</td>
-                  </tr>
+                  <TableRow key={`${each.local}${each.remote}${index}`}>
+                    <TableCell>{each.protocol}</TableCell>
+                    <TableCell>{each.local}</TableCell>
+                    <TableCell>{each.remote}</TableCell>
+                    <TableCell>{each.state}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </details>
         <details>
@@ -334,18 +338,18 @@ function Tree({ rows, onOpen }: { rows: readonly ProcessRow[]; onOpen: (pid: num
   }, [rows, wanted, order, tree, kernel]);
   const most = Math.max(...rows.map(({ memoryBytes }) => memoryBytes), 1);
   const heading = (key: Order, name: string) => (
-    <th aria-sort={order === key ? 'descending' : 'none'}>
-      <button type="button" onClick={() => setOrder(key)}>
+    <TableHead aria-sort={order === key ? 'descending' : 'none'}>
+      <Button variant="ghost" size="xs" type="button" onClick={() => setOrder(key)}>
         {name}
-      </button>
-    </th>
+      </Button>
+    </TableHead>
   );
   return (
     <Card title={`Processos (${shown.length})`} wide>
       <div className="filters" role="search">
         <label>
           Procurar processo
-          <input
+          <Input
             type="search"
             value={find}
             placeholder="Nome, número, usuário ou serviço"
@@ -370,41 +374,41 @@ function Tree({ rows, onOpen }: { rows: readonly ProcessRow[]; onOpen: (pid: num
         </label>
       </div>
       <div className="scroll tall">
-        <table id="processes">
-          <thead>
-            <tr>
-              <th>Processo</th>
+        <Table id="processes">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Processo</TableHead>
               {heading('cpuPercent', 'CPU')}
               {heading('memoryBytes', 'Memória')}
               {heading('startedAt', 'Início')}
-              <th>Usuário</th>
-              <th>Serviço</th>
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead>Usuário</TableHead>
+              <TableHead>Serviço</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {shown.map(({ row, depth }) => (
-              <tr key={row.pid}>
-                <td style={{ paddingLeft: 8 + depth * 18 }}>
-                  <button type="button" className="link" onClick={() => onOpen(row.pid)}>
+              <TableRow key={row.pid}>
+                <TableCell style={{ paddingLeft: 8 + depth * 18 }}>
+                  <TextButton type="button" onClick={() => onOpen(row.pid)}>
                     {row.name}
-                  </button>{' '}
+                  </TextButton>{' '}
                   <span className="subtle">{row.pid}</span>
                   <span className="subtle cut">{row.command}</span>
-                </td>
-                <td>{percent(row.cpuPercent, 1)}</td>
-                <td>
+                </TableCell>
+                <TableCell>{percent(row.cpuPercent, 1)}</TableCell>
+                <TableCell>
                   <span className="mini">
                     <i style={{ width: `${(row.memoryBytes / most) * 100}%` }} />
                   </span>
                   {bytes(row.memoryBytes)}
-                </td>
-                <td>{moment(row.startedAt)}</td>
-                <td>{row.user}</td>
-                <td>{row.unit?.replace('.service', '') ?? '—'}</td>
-              </tr>
+                </TableCell>
+                <TableCell>{moment(row.startedAt)}</TableCell>
+                <TableCell>{row.user}</TableCell>
+                <TableCell>{row.unit?.replace('.service', '') ?? '—'}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {shown.length === 0 ? <Empty>Nenhum processo assim.</Empty> : null}
     </Card>
@@ -438,27 +442,27 @@ export default function Server() {
     <>
       <Card title="Serviços" wide>
         <div className="scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
-          <table id="services">
-            <thead>
-              <tr>
-                <th>Serviço</th>
-                <th>Estado</th>
-                <th>No ar há</th>
-                <th>CPU</th>
-                <th>Memória do programa</th>
-                <th>Cache de arquivos</th>
-                <th>Reinícios</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table id="services">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Serviço</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>No ar há</TableHead>
+                <TableHead>CPU</TableHead>
+                <TableHead>Memória do programa</TableHead>
+                <TableHead>Cache de arquivos</TableHead>
+                <TableHead>Reinícios</TableHead>
+                <TableHead>Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {units?.map((unit) => (
                 <Unit key={unit.key} unit={unit} onOpen={() => investigation.open({
                   screen: 'servidor', kind: 'service', service: unit.key,
                 })} />
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <p className="subtle">
           Memória do programa é o que o serviço ocupa de verdade. Cache de arquivos é o que o Linux

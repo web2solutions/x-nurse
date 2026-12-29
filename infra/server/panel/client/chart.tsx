@@ -19,6 +19,9 @@ import ChartData from './components/UI/chart-data.ts';
 import {
   bytes, dayOf, exact, lasting, moment, serviceNames, short, uptimeWords,
 } from './words.ts';
+import {
+  Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from './kit.ts';
 
 /** The lines of the scale, each with words of its own. Bytes count by 1024. */
 function ticksOf(
@@ -34,7 +37,7 @@ function ticksOf(
 }
 
 /** In this order for every chart, and checked for color blindness on the color of the card. */
-export const colors = ['var(--line-1)', 'var(--line-2)', 'var(--line-3)', 'var(--line-4)'] as const;
+export const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'] as const;
 const dashes = ['', '8 4', '2 4'];
 
 const minute = 60_000;
@@ -232,10 +235,9 @@ export function TimeChart({
               <strong>{last[0]!.last ? format(last[0]!.last[1]) : '—'}</strong>
             ) : (
               series.map((each, index) => (
-                <button
+                <Button variant="ghost" size="sm" className="key"
                   key={each.key}
                   type="button"
-                  className="key"
                   aria-pressed={!hidden.includes(each.key)}
                   title={hidden.includes(each.key) ? 'Mostrar' : 'Esconder'}
                   onClick={() => setHidden(
@@ -252,19 +254,18 @@ export function TimeChart({
                     />
                   </svg>
                   {each.name}
-                </button>
+                </Button>
               ))
             )}
           </div>
           <div className="tools">
             {zoom ? (
-              <button type="button" className="small" onClick={() => setZoom(null)}>
+              <Button variant="outline" size="sm" type="button" onClick={() => setZoom(null)}>
                 Ver tudo
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button variant="outline" size="sm"
               type="button"
-              className="small"
               aria-pressed={table}
               onClick={() => {
                 setTable(!table);
@@ -273,7 +274,7 @@ export function TimeChart({
               }}
             >
               {table ? 'Gráfico' : 'Tabela'}
-            </button>
+            </Button>
           </div>
         </div>
         {note ? <p className="subtle">{note}</p> : null}
@@ -286,55 +287,53 @@ export function TimeChart({
         {table ? (
           <div>
           <div className="scroll" role="region" aria-label={`Tabela de ${title}`} tabIndex={0}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Hora</th>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Hora</TableHead>
                   {lines.map((each) => (
-                      <th key={each.key} scope="col">
+                      <TableHead key={each.key} scope="col">
                         {each.name}<span className="subtle">Média e pico</span>
-                      </th>
+                      </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.page(currentPage, tableRows).map((when) => (
-                    <tr key={when}>
-                      <td>{moment(when)}</td>
+                    <TableRow key={when}>
+                      <TableCell>{moment(when)}</TableCell>
                       {lines.map((each) => {
                         const point = data.at(each.key, when);
                         return (
-                          <td key={each.key}>
+                          <TableCell key={each.key}>
                             {point ? (
                               <>
                                 <span>{format(point[1])}</span>
                                 <span className="subtle">Pico {format(point[2])}</span>
                               </>
                             ) : '—'}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                    </tr>
+                    </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <div className="row end" aria-label={`Paginação de ${title}`}>
             <span className="subtle" aria-live="polite">
               {all.length} instantes · página {currentPage + 1} de {pages}
             </span>
-            <button
+            <Button variant="outline" size="sm"
               type="button"
-              className="small"
               disabled={currentPage === 0}
               onClick={() => setTablePage(currentPage - 1)}
-            >Mais novos</button>
-            <button
+            >Mais novos</Button>
+            <Button variant="outline" size="sm"
               type="button"
-              className="small"
               disabled={currentPage + 1 >= pages}
               onClick={() => setTablePage(currentPage + 1)}
-            >Mais antigos</button>
+            >Mais antigos</Button>
           </div>
           </div>
         ) : (

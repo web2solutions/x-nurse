@@ -9,6 +9,10 @@ import { translate, waiting } from '../release-words.ts';
 import {
   lasting, moment, short, type Tone,
 } from '../words.ts';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { TextButton } from '../components/UI/controls.tsx';
 
 function resultOf({ code, kind }: ReleaseEvent): readonly [string, Tone] {
   if (code === 0) {
@@ -143,25 +147,25 @@ export default function Deploy() {
           <Empty>Nenhuma ainda.</Empty>
         ) : (
           <div className="scroll">
-            <table id="releases">
-              <thead>
-                <tr>
-                  <th>Quando</th>
-                  <th>Versão</th>
-                  <th>Resultado</th>
-                  <th>Levou</th>
-                  <th>Final</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table id="releases">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quando</TableHead>
+                  <TableHead>Versão</TableHead>
+                  <TableHead>Resultado</TableHead>
+                  <TableHead>Levou</TableHead>
+                  <TableHead>Final</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {history.map((event) => (
-                  <tr key={event.at}>
-                    <td>
-<button type="button" className="link" onClick={() => investigation.open({
+                  <TableRow key={event.at}>
+                    <TableCell>
+<TextButton type="button" onClick={() => investigation.open({
   screen: 'deploy', kind: 'release', at: event.at, commit: event.commit,
-})}>{moment(event.at)}</button>
-</td>
-                    <td>
+})}>{moment(event.at)}</TextButton>
+</TableCell>
+                    <TableCell>
                       <a
                         href={`https://github.com/web2solutions/x-nurse/commit/${event.commit}`}
                         target="_blank"
@@ -169,16 +173,16 @@ export default function Deploy() {
                       >
                         {short(event.commit)}
                       </a>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <Chip tone={resultOf(event)[1]}>{resultOf(event)[0]}</Chip>
-                    </td>
-                    <td>{event.seconds} s</td>
-                    <td>{translate(event.text)}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{event.seconds} s</TableCell>
+                    <TableCell>{translate(event.text)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </Card>

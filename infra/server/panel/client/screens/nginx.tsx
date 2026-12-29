@@ -20,6 +20,10 @@ import {
 import {
   bytes, decimal, many, speed, whole,
 } from '../words.ts';
+import {
+  Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { Choice, TextButton } from '../components/UI/controls.tsx';
 
 const names: Readonly<Record<SiteKey, string>> = {
   site: 'Site e aplicativo',
@@ -97,9 +101,9 @@ function Adjust({
           <span className="end">{withUnit(name, known.most)}</span>
         </div>
         {advice.suggest !== null ? (
-          <button type="button" className="quiet" onClick={() => setValue(advice.suggest!)}>
+          <Button variant="outline" type="button" onClick={() => setValue(advice.suggest!)}>
             Usar a sugestão: {withUnit(name, advice.suggest)}
-          </button>
+          </Button>
         ) : null}
         <p>
           {value === inUse
@@ -107,10 +111,10 @@ function Adjust({
             : `Muda de ${withUnit(name, inUse)} para ${withUnit(name, value)}. Só vale depois de aplicar.`}
         </p>
         <div className="row end">
-          <button type="button" className="quiet" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             Cancelar
-          </button>
-          <button type="submit">Guardar para aplicar</button>
+          </Button>
+          <Button type="submit">Guardar para aplicar</Button>
         </div>
       </form>
     </Dialog>
@@ -165,7 +169,7 @@ export default function Nginx() {
     const { use, suggest } = adviceOf(key, globalThis.Number(inUse[key]), nginx);
     return (
       <li key={key}>
-        <button type="button" onClick={() => setOpen(key)}>
+        <Choice type="button" onClick={() => setOpen(key)}>
           <strong>{field(key).label}</strong>
           <span>
             {withUnit(key, inUse[key]!)}
@@ -173,7 +177,7 @@ export default function Nginx() {
           </span>
           <span className="subtle">{use ?? field(key).does}</span>
           {suggest === null ? null : <Chip tone="warn">Sugestão: {withUnit(key, suggest)}</Chip>}
-        </button>
+        </Choice>
       </li>
     );
   };
@@ -222,40 +226,40 @@ export default function Nginx() {
       </Card>
       <Card title="Endereços" wide>
         <div className="scroll">
-          <table id="sites">
-            <thead>
-              <tr>
-                <th>Endereço</th>
-                <th>Estado</th>
-                <th>Pedidos em 15 min</th>
-                <th>Sem página</th>
-                <th>Média</th>
-                <th>Enviado</th>
-                <th>Certificado</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <Table id="sites">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Endereço</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>Pedidos em 15 min</TableHead>
+                <TableHead>Sem página</TableHead>
+                <TableHead>Média</TableHead>
+                <TableHead>Enviado</TableHead>
+                <TableHead>Certificado</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {nginx.sites.map((site) => {
                 const { traffic } = site;
                 const errors = traffic.refused + traffic.limited + traffic.failed;
                 const key = `${site.key}.maintenance`;
                 const paused = inUse[key] === true;
                 return (
-                  <tr key={site.key}>
-                    <td>
-                      <button type="button" className="link" onClick={() => investigation.open({
+                  <TableRow key={site.key}>
+                    <TableCell>
+                      <TextButton type="button" onClick={() => investigation.open({
                         screen: 'nginx', kind: 'host', host: site.name,
-                      })}>{names[site.key]}</button>
+                      })}>{names[site.key]}</TextButton>
                       <span className="subtle">{site.name}</span>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <Chip tone={(paused && 'warn') || (site.published ? 'good' : 'warn')}>
                         {(paused && 'Manutenção') || (site.published ? 'Publicado' : 'Não ligado')}
                       </Chip>
-                    </td>
-                    <td>{whole(traffic.requests)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{whole(traffic.requests)}</TableCell>
+                    <TableCell>
                       {errors === 0 ? (
                         '0'
                       ) : (
@@ -263,15 +267,15 @@ export default function Nginx() {
                           {whole(errors)}: ver
                         </a>
                       )}
-                    </td>
-                    <td>{speed(traffic.averageMs)}</td>
-                    <td>{bytes(traffic.bytes)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{speed(traffic.averageMs)}</TableCell>
+                    <TableCell>{bytes(traffic.bytes)}</TableCell>
+                    <TableCell>
                       {site.certificateEnds
                         ? many(Math.floor((site.certificateEnds - now) / 86_400_000), 'dia', 'dias')
                         : '—'}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {pausable.includes(site.key) ? (
                         <label className="check">
                           <input
@@ -282,12 +286,12 @@ export default function Nginx() {
                           Manutenção
                         </label>
                       ) : null}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Card>
       <Card
@@ -300,7 +304,7 @@ export default function Nginx() {
         <p>Escolha a situação. O painel mostra o que muda antes de aplicar.</p>
         <div className="profiles">
           {profiles.map((profile) => (
-            <button
+            <Choice
               key={profile.key}
               type="button"
               aria-pressed={current?.key === profile.key}
@@ -312,7 +316,7 @@ export default function Nginx() {
               <strong>{profile.name}</strong>
               <span>{profile.when}</span>
               <span className="subtle">{profile.does}</span>
-            </button>
+            </Choice>
           ))}
         </div>
         <details>
@@ -335,9 +339,9 @@ export default function Nginx() {
         title="Arquivos em uso"
         wide
         tools={
-          <button type="button" className="small" onClick={() => setFiles(!files)}>
+          <Button variant="outline" size="sm" type="button" onClick={() => setFiles(!files)}>
             {files ? 'Esconder' : 'Ver'}
-          </button>
+          </Button>
         }
       >
         <p className="subtle">Só para ler. Os valores acima entram neles sozinhos.</p>
@@ -346,9 +350,9 @@ export default function Nginx() {
       {conflict ? (
         <div className="hint" role="status">
           <p>A configuração mudou enquanto você editava. O rascunho está preservado.</p>
-          <button type="button" onClick={() => { setBase({ ...inUse }); setApplying(false); }}>
+          <Button type="button" onClick={() => { setBase({ ...inUse }); setApplying(false); }}>
             Revisar com valores atuais
-          </button>
+          </Button>
         </div>
       ) : null}
       {changes.length > 0 && !applying ? (
@@ -356,12 +360,12 @@ export default function Nginx() {
           <span>
             {many(changes.length, 'mudança ainda não aplicada', 'mudanças ainda não aplicadas')}
           </span>
-          <button type="button" className="quiet" onClick={() => setDraft({})}>
+          <Button variant="outline" type="button" onClick={() => setDraft({})}>
             Descartar
-          </button>
-          <button type="button" disabled={conflict} onClick={() => setApplying(true)}>
+          </Button>
+          <Button type="button" disabled={conflict} onClick={() => setApplying(true)}>
             Ver e aplicar
-          </button>
+          </Button>
         </div>
       ) : null}
       {open ? (
@@ -404,26 +408,26 @@ export default function Nginx() {
             }}
           >
             <div className="scroll changes">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Valor</th>
-                    <th>Antes</th>
-                    <th>Depois</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Antes</TableHead>
+                    <TableHead>Depois</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {changes.map((key) => (
-                    <tr key={key}>
-                      <td>{labelOf(key)}</td>
-                      <td>{withUnit(key, expected[key]!)}</td>
-                      <td>
+                    <TableRow key={key}>
+                      <TableCell>{labelOf(key)}</TableCell>
+                      <TableCell>{withUnit(key, expected[key]!)}</TableCell>
+                      <TableCell>
                         <strong>{withUnit(key, next[key]!)}</strong>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </Confirm>
       ) : null}

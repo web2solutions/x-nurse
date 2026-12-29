@@ -7,6 +7,9 @@ import {
   Card, Chip, Empty, Loading,
 } from '../parts.tsx';
 import { lasting, moment, type Tone } from '../words.ts';
+import {
+  Button, NativeSelect, NativeSelectOption, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
 
 const states: Readonly<Record<TicketState, readonly [string, Tone]>> = {
   seen: ['Observando', 'calm'],
@@ -37,24 +40,31 @@ function HistoryRecords({ days }: { days: number }) {
     {problem ? <Empty>{problem}</Empty> : null}
     {busy && !value ? <Loading /> : null}
     {value?.rows.length === 0 ? <Empty>Nenhuma ocorrência retida neste período.</Empty> : null}
-    <div className="scroll" aria-busy={busy}><table>
-      <thead><tr><th>Problema</th><th>Ticket</th><th>Primeira observação</th>
-        <th>Última observação</th><th>Concluído em</th><th>Estado atual</th><th>Resultado</th></tr></thead>
-      <tbody>{value?.rows.map((ticket) => <tr key={ticket.key}>
-        <td>{ticket.target ? <a href={EvidenceLocation.href(ticket.target)}>{ticket.text}</a> : ticket.text}
-          {!ticket.target ? <span className="subtle">Contexto não registrado nesta ocorrência.</span> : null}</td>
-        <td>{ticket.url ? <a href={ticket.url} target="_blank" rel="noopener">{ticket.identifier}</a> : '—'}</td>
-        <td>{moment(ticket.firstAt)}</td><td>{moment(ticket.lastAt)}</td>
-        <td>{ticket.completedAt === null ? '—' : moment(ticket.completedAt)}</td>
-        <td><Chip tone={states[ticket.state][1]}>{states[ticket.state][0]}</Chip></td>
-        <td>{ticket.note || 'Sem nota adicional'}{ticket.reopened > 0 ? ` · ${ticket.reopened} reaberturas` : ''}</td>
-      </tr>)}</tbody>
-    </table></div>
+    <div className="scroll" aria-busy={busy}><Table>
+      <TableHeader><TableRow>
+        <TableHead>Problema</TableHead>
+        <TableHead>Ticket</TableHead>
+        <TableHead>Primeira observação</TableHead>
+        <TableHead>Última observação</TableHead>
+        <TableHead>Concluído em</TableHead>
+        <TableHead>Estado atual</TableHead>
+        <TableHead>Resultado</TableHead>
+      </TableRow></TableHeader>
+      <TableBody>{value?.rows.map((ticket) => <TableRow key={ticket.key}>
+        <TableCell>{ticket.target ? <a href={EvidenceLocation.href(ticket.target)}>{ticket.text}</a> : ticket.text}
+          {!ticket.target ? <span className="subtle">Contexto não registrado nesta ocorrência.</span> : null}</TableCell>
+        <TableCell>{ticket.url ? <a href={ticket.url} target="_blank" rel="noopener">{ticket.identifier}</a> : '—'}</TableCell>
+        <TableCell>{moment(ticket.firstAt)}</TableCell><TableCell>{moment(ticket.lastAt)}</TableCell>
+        <TableCell>{ticket.completedAt === null ? '—' : moment(ticket.completedAt)}</TableCell>
+        <TableCell><Chip tone={states[ticket.state][1]}>{states[ticket.state][0]}</Chip></TableCell>
+        <TableCell>{ticket.note || 'Sem nota adicional'}{ticket.reopened > 0 ? ` · ${ticket.reopened} reaberturas` : ''}</TableCell>
+      </TableRow>)}</TableBody>
+    </Table></div>
     <div className="row end">
-      <button type="button" disabled={busy || cursors.length === 0}
-        onClick={() => setCursors(cursors.slice(0, -1))}>Mais recentes</button>
-      <button type="button" disabled={busy || !value?.more}
-        onClick={() => { if (value?.next) setCursors([...cursors, value.next]); }}>Mais antigos</button>
+      <Button type="button" variant="outline" size="sm" disabled={busy || cursors.length === 0}
+        onClick={() => setCursors(cursors.slice(0, -1))}>Mais recentes</Button>
+      <Button type="button" variant="outline" size="sm" disabled={busy || !value?.more}
+        onClick={() => { if (value?.next) setCursors([...cursors, value.next]); }}>Mais antigos</Button>
     </div>
   </div>;
 }
@@ -64,11 +74,13 @@ function History() {
   const selected = Number(new URLSearchParams(investigation.hash.split('?')[1]).get('dias') ?? 180);
   const days = [7, 30, 90, 180].includes(selected) ? selected : 180;
   return <Card title="Histórico retido" wide tools={<label>Período
-    <select value={days} onChange={({ target }) => {
+    <NativeSelect value={days} onChange={({ target }) => {
       const params = new URLSearchParams(window.location.hash.split('?')[1]);
       params.set('dias', target.value);
       window.location.hash = `problemas?${params}`;
-    }}>{[7, 30, 90, 180].map((period) => <option key={period} value={period}>{period} dias</option>)}</select>
+    }}>{[7, 30, 90, 180].map((period) => (
+      <NativeSelectOption key={period} value={period}>{period} dias</NativeSelectOption>
+    ))}</NativeSelect>
   </label>}><HistoryRecords key={days} days={days} /></Card>;
 }
 

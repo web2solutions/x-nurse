@@ -9,6 +9,7 @@ import type { UptimeView } from '../../history.ts';
 import {
   RangePicker, TimeChart, UptimeBars, UptimeNumbers, useRange,
 } from '../chart.tsx';
+import { Button, Card as KitCard, CardContent } from '../kit.ts';
 import { useLive, useNow } from '../live.ts';
 import {
   appsOf, servicesOf, share, type ServiceCard,
@@ -27,7 +28,8 @@ function Service({
   now: number;
 }) {
   return (
-    <article className="card service" aria-label={card.name}>
+    <article aria-label={card.name}>
+      <KitCard className="h-full"><CardContent className="service">
       <header className="card-head">
         <h3>{card.name}</h3>
         <Chip tone={card.state[1]}>{card.state[0]}</Chip>
@@ -55,6 +57,7 @@ function Service({
       <a className="more" href={card.target ? EvidenceLocation.href(card.target) : `#${card.screen}`} aria-label={`Abrir ${card.name}`}>
         Abrir
       </a>
+      </CardContent></KitCard>
     </article>
   );
 }
@@ -107,9 +110,9 @@ export default function Overview() {
             : waitingNote}</p>
         </div>
         {waiting.length > 0 ? (
-          <a className="button" href="#problemas">
-            Ver {many(waiting.length, 'problema', 'problemas')}
-          </a>
+          <Button asChild>
+            <a href="#problemas">Ver {many(waiting.length, 'problema', 'problemas')}</a>
+          </Button>
         ) : null}
       </section>
       <Card title="Uso do servidor" wide tools={<RangePicker value={range} onChange={setRange} />}>

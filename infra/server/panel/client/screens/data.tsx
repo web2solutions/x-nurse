@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useAsk } from '../live.ts';
 import { Empty, Loading } from '../parts.tsx';
+import {
+  Button,
+} from '../kit.ts';
 
 /** 040/FR-008: the original pg-view, in a frame that has no origin and no session of the panel. */
 export default function Data() {
@@ -13,9 +16,9 @@ export default function Data() {
           pg-view, só para ler. Contas, saúde e segredos estão fechados pelo próprio PostgreSQL.
           Para mudar conteúdo, use o backoffice.
         </span>
-        <button type="button" className="small" disabled={busy} onClick={() => setAgain(again + 1)}>
+        <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => setAgain(again + 1)}>
           {busy ? 'Reconectando…' : 'Reconectar acesso'}
-        </button>
+        </Button>
       </p>
       {problem ? <Empty>{problem}</Empty> : null}
       {address ? (

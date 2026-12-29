@@ -15,6 +15,10 @@ import {
 import {
   exact, lasting, many, moment, short, speed,
 } from '../words.ts';
+import {
+  Button, Input, NativeSelect, NativeSelectOption, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../kit.ts';
+import { TextButton } from '../components/UI/controls.tsx';
 
 const words = {
   query: 'Consulta',
@@ -168,9 +172,9 @@ function Faults() {
       >
         <label>
           Código que o cliente viu na tela
-          <input value={code} onChange={({ target }) => setCode(target.value)} />
+          <Input value={code} onChange={({ target }) => setCode(target.value)} />
         </label>
-        <button type="submit">Abrir pedido</button>
+        <Button type="submit">Abrir pedido</Button>
       </form>
       {!faults ? <Loading /> : null}
       {faults?.length === 0 ? (
@@ -180,53 +184,52 @@ function Faults() {
       ) : null}
       {faults && faults.length > 0 ? (
         <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Erro</th>
-                <th>Rota</th>
-                <th>Vezes</th>
-                <th>Última</th>
-                <th>Versões</th>
-                <th>Pedido</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Erro</TableHead>
+                <TableHead>Rota</TableHead>
+                <TableHead>Vezes</TableHead>
+                <TableHead>Última</TableHead>
+                <TableHead>Versões</TableHead>
+                <TableHead>Pedido</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {faults.map((fault) => (
-                <tr key={fault.key}>
-                  <td>
+                <TableRow key={fault.key}>
+                  <TableCell>
                     <strong>{fault.name}</strong>{' '}
                     {fault.incidentAt ? <Chip tone="bad">Incidente</Chip> : null}
                     <span className="subtle breakable">
                       {fault.message} {fault.place}
                     </span>
-                  </td>
-                  <td>{fault.route}</td>
-                  <td>{fault.count}</td>
-                  <td>há {lasting(now - fault.lastAt)}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{fault.route}</TableCell>
+                  <TableCell>{fault.count}</TableCell>
+                  <TableCell>há {lasting(now - fault.lastAt)}</TableCell>
+                  <TableCell>
                     {short(fault.firstVersion)}
                     {fault.lastVersion === fault.firstVersion
                       ? ''
                       : ` a ${short(fault.lastVersion)}`}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {fault.requests[0] ? (
-                      <button
+                      <TextButton
                         type="button"
-                        className="link"
                         onClick={() => setOpen(fault.requests[0]!)}
                       >
                         Ver passo a passo
-                      </button>
+                      </TextButton>
                     ) : (
                       '—'
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ) : null}
       {open ? (
@@ -353,42 +356,39 @@ export function LogReader({
       >
         <label>
           Procurar no log
-          <input type="search" value={text} onChange={({ target }) => setText(target.value)} />
+          <Input type="search" value={text} onChange={({ target }) => setText(target.value)} />
         </label>
         <label>
           Mostrar
-          <select
+          <NativeSelect
             value={level}
             onChange={({ target }) => {
               setLevel(target.value as LogLevel);
               clear();
             }}
           >
-            <option value="all">Tudo</option>
-            <option value="warning">Avisos e erros</option>
-            <option value="error">Só erros</option>
-          </select>
+            <NativeSelectOption value="all">Tudo</NativeSelectOption>
+            <NativeSelectOption value="warning">Avisos e erros</NativeSelectOption>
+            <NativeSelectOption value="error">Só erros</NativeSelectOption>
+          </NativeSelect>
         </label>
-        <button type="submit">Procurar</button>
-        {stream ? <button
+        <Button type="submit">Procurar</Button>
+        {stream ? <Button variant="outline"
           type="button"
-          className="quiet"
           aria-pressed={following}
           onClick={() => setFollowing(!following)}
         >
           {following ? 'Pausar' : 'Seguir ao vivo'}
-        </button> : null}
-        <button type="button" className="quiet" disabled={lines.length === 0} onClick={save}>
+        </Button> : null}
+        <Button variant="outline" type="button" disabled={lines.length === 0} onClick={save}>
           Baixar linhas exibidas
-        </button>
-        <a className="button quiet" href={`/logs/exportar?${exportParams}`} download>
-          Baixar histórico completo
-        </a>
+        </Button>
+        <Button asChild variant="outline"><a href={`/logs/exportar?${exportParams}`} download>Baixar histórico completo</a></Button>
       </form>
       {problem ? <Empty>{problem}</Empty> : null}
       {gap ? <div className="hint" role="status">
 <p>{gap}</p>
-<button type="button" onClick={() => { clear(); setGap(null); setRevision(revision + 1); }}>Reler o histórico disponível</button>
+<Button type="button" onClick={() => { clear(); setGap(null); setRevision(revision + 1); }}>Reler o histórico disponível</Button>
 </div> : null}
       <div
         ref={box}
@@ -404,9 +404,8 @@ export function LogReader({
         }}
       >
         {value?.more ? (
-          <button
+          <Button variant="outline" size="sm"
             type="button"
-            className="small"
             disabled={busy}
             onClick={() => {
               setFollowing(false);
@@ -415,7 +414,7 @@ export function LogReader({
             }}
           >
             Linhas mais antigas
-          </button>
+          </Button>
         ) : null}
         {lines.length === 0 && !busy ? (
           <Empty>{find || level !== 'all' ? 'Nenhuma linha assim.' : 'Este log está vazio.'}</Empty>

@@ -235,3 +235,30 @@ million-row first-page action, 2.182% complete service CPU over 60 seconds and
 the ten-minute quiet-page proof. Its source-bound receipt is
 `evidence/local-panel-problem-keyboard.json`. Final exact-head provider
 verification remains required.
+
+## The shared interface kit (FR-023, XNU-547)
+
+Approved by the owner on 2026-12-29. The choice is in decision 0080, and each component is in `design-map.md`.
+
+| Place | Change |
+| --- | --- |
+| `packages/ui/src/components/kit/` | New: the original components, their stylesheet, and the license |
+| `packages/ui/package.json` | The address `./kit/*` and the packages of the components, with exact versions |
+| `infra/server/panel/client/package.json`, `bun.lock` | The packages of the components that the panel uses, and Tailwind |
+| `infra/server/panel/client/painel.css` | New: the kit, and the rules of what only the panel has; the former `painel.css` is removed |
+| `infra/server/panel/client/**/*.tsx` | The controls become the ones of the kit |
+| `infra/server/panel/*.html` | The dark theme of the kit; `panel.ts` and its policy do not change |
+| `infra/server/setup.sh` | Builds the page from a copy that has the kit, and compiles the styles |
+
+The agent, the outside program, the live connection, the history, and the addresses do not change.
+
+| Risk | Mitigation |
+| --- | --- |
+| A journey depends on a class or on a role | The names that the journeys use stay in the markup |
+| A smaller control is hard to touch | 44 px on touch screens |
+| Two versions of one package | A test compares the versions of the panel and of `packages/ui` |
+| The styles are not made on the server | The setup stops before it replaces the page in use |
+| The open work of XNU-539 touches the same screens | The branch is rebased on `dev` before the pull request |
+| The new page has a defect on the server | The former commit is installed again by `setup.sh`; no data changes |
+
+This delivery ends in `dev`. The server changes only with another order of the owner.
