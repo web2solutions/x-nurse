@@ -99,6 +99,13 @@ test('009/FR-019 a late peptide list cannot replace the selected blend catalog',
     await expect(page.getByTestId('catalog-table')).toBeVisible();
     await page.getByLabel('Buscar neste catálogo').fill(peptide.name);
     await expect(page.getByTestId('catalog-table').getByRole('link', { name: peptide.name, exact: true })).toBeVisible();
+    await page.locator('a[href^="/farmacologia/peptideos?lacuna=via"]').click();
+    await expect.poll(() => new URL(page.url()).searchParams.get('lacuna')).toBe('via');
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue(peptide.name);
+    await page.getByRole('link', { name: 'Limpar filtro', exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get('lacuna')).toBeNull();
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue(peptide.name);
+    await expect(page.getByTestId('catalog-table').getByRole('link', { name: peptide.name, exact: true })).toBeVisible();
     let releaseBlend = () => {};
     const blendGate = new Promise<void>((resolve) => { releaseBlend = resolve; });
     let blendWaiting = false;
