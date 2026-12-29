@@ -135,4 +135,29 @@ probe="$(server curl -s -o /dev/null -w '%{http_code} %{size_download}' --cacert
 case "$probe" in "404 "???) pass "nginx refuses the names that robots ask for" ;; *) fail "robots: $probe" ;; esac
 expect "0" "$(server grep -c "xnurse-load\|^127.0.0.2" /var/log/nginx/xnurse.log || true)" "the load is not in the log of the visitors"
 expect "Currently banned:	0" "$(server fail2ban-client status xnurse-limits)" "no address was closed"
+# 038/AC-004.1: the line that ends a storm shows an older error. It counts, once, with the real journal,
+# although a newer error came before it and the agent started again between the two.
+faults() {
+  server "$bun" -e 'const { Database } = require("bun:sqlite");
+    const file = new Database("/var/lib/xnurse-panel-agent/panel.db", { readonly: true });
+    console.log(file.query("SELECT coalesce(sum(count), 0) AS count FROM fault").get().count);'
+}
+count_is() {
+  for _ in $(seq 30); do
+    [ "$(faults)" = "$1" ] && { pass "$2"; return; }
+    sleep 1
+  done
+  fail "$2: $(faults) in place of $1"
+}
+asks() { server curl -sk -o /dev/null --resolve api.x-coach.app:443:127.0.0.1 "https://api.x-coach.app$1"; }
+sleep 3
+first="$(faults)"
+asks /v1/broken
+count_is "$((first + 1))" "a new error counts once"
+server systemctl restart xnurse-panel-agent
+asks /v1/late
+count_is "$((first + 50))" "the late line of a storm counts after the agent started again"
+server systemctl restart xnurse-panel-agent
+sleep 8
+count_is "$((first + 50))" "and no line counts twice"
 echo "panel drill: every check passed"

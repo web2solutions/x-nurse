@@ -3,6 +3,10 @@ import { describe, expect, it } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { BackendError } from '@x-nurse/domain';
+// eslint-disable-next-line import/no-relative-packages -- The tooling has no package of its own.
+import RequestTrace from '../../../packages/adapters/src/request-trace.ts';
+import ErrorJournal from '../../../infra/server/panel/error-journal.ts';
 import Faults, { recordOf, type ErrorRecord } from '../../../infra/server/panel/faults.ts';
 import { openKept } from '../../../infra/server/panel/history.ts';
 import IncidentNotice from '../../../infra/server/panel/incident-notice.ts';
@@ -140,6 +144,100 @@ describe('the count of a storm (038/AC-004.1)', () => {
     expect(views[0]).toMatchObject({ count: 1000 });
     expect(views[0]!.requests).toHaveLength(20);
   }, 30_000);
+});
+
+/** A journal that keeps its entries in the order of their writing, and answers the agent. */
+function journalOf() {
+  const entries: { cursor: string; at: number; text: string }[] = [];
+  return {
+    write: (at: number, text: string) => {
+      entries.push({ cursor: `s=1;i=${entries.length}`, at, text });
+    },
+    read: (asked: readonly string[]) => {
+      const valueOf = (name: string) => (
+        asked.find((each) => each.startsWith(name))?.slice(name.length));
+      const cursor = valueOf('--after-cursor=');
+      const since = Number(valueOf('--since=@') ?? 0) * 1000;
+      return entries
+        .slice(cursor === undefined ? 0 : entries.findIndex((entry) => entry.cursor === cursor) + 1)
+        .filter(({ at, text }) => at >= since && text.includes('"kind":"error"'))
+        .map((entry) => JSON.stringify({
+          __CURSOR: entry.cursor,
+          MESSAGE: entry.text.startsWith('\u001b') ? [...Buffer.from(entry.text)] : entry.text,
+        }));
+    },
+  };
+}
+
+describe('the reader of the errors starts again (038/AC-004.1)', () => {
+  const second = 1000;
+  const storm = (options: { prefix?: string; former?: number } = {}) => {
+    const file = memory();
+    const journal = journalOf();
+    const clock = { at: start };
+    const trace = new RequestTrace({
+      version: 'a',
+      now: () => new Date(clock.at),
+      write: (line) => journal.write(clock.at, `${options.prefix ?? ''}${line}`),
+    });
+    const fail = (code: string, at: number) => {
+      clock.at = at;
+      trace.fail(new BackendError('dependency', code, 'No answer'));
+    };
+    // A new reader at each call: the agent started again.
+    const read = () => {
+      const faults = new Faults(file);
+      const reader = new ErrorJournal(file, faults, options.former ?? null);
+      journal.read(reader.asked(clock.at)).forEach((line) => reader.take(line));
+      return Object.fromEntries(faults.view(clock.at).map(({ code, count }) => [code, count]));
+    };
+    const flush = (at: number) => {
+      clock.at = at;
+      trace.flush();
+    };
+    return {
+      fail, read, flush, file,
+    };
+  };
+
+  it('counts the late line of a storm after a newer error of another kind', () => {
+    const { fail, read, flush } = storm();
+    Array.from({ length: 51 }).forEach((_, index) => fail('store.away', start + index * 20));
+    fail('mail.away', start + 30 * second);
+    expect(read()).toEqual({ 'store.away': 50, 'mail.away': 1 });
+    flush(start + 60 * second);
+    expect(read()).toEqual({ 'store.away': 51, 'mail.away': 1 });
+    expect(read()).toEqual({ 'store.away': 51, 'mail.away': 1 });
+  });
+
+  it('counts every storm that ends in the same millisecond, with the colors of PM2', () => {
+    const { fail, read, flush } = storm({ prefix: '\u001b[32m0|x-nurse | \u001b[39m' });
+    ['store.away', 'mail.away'].forEach((code) => (
+      Array.from({ length: 80 }).forEach(() => fail(code, start))));
+    expect(read()).toEqual({ 'store.away': 50, 'mail.away': 50 });
+    flush(start);
+    expect(read()).toEqual({ 'store.away': 80, 'mail.away': 80 });
+  });
+
+  it('goes on from the time that a former version of the agent kept', () => {
+    const { fail, read } = storm({ former: start + second });
+    fail('store.away', start + second);
+    fail('store.away', start + 2 * second);
+    expect(read()).toEqual({ 'store.away': 1 });
+    fail('store.away', start + 3 * second);
+    expect(read()).toEqual({ 'store.away': 2 });
+  });
+
+  it('keeps no place for a line that was not counted', () => {
+    const file = memory();
+    const faults = new Faults(file);
+    const reader = new ErrorJournal(file, faults, null);
+    const before = reader.asked(start);
+    ['', 'no json', '{}', '{"__CURSOR":"a","MESSAGE":null}', '{"__CURSOR":"a","MESSAGE":"words"}']
+      .forEach((line) => reader.take(line));
+    expect(reader.asked(start)).toEqual(before);
+    expect(faults.view(start)).toEqual([]);
+  });
 });
 
 describe('the index of the errors (038/AC-005.2)', () => {

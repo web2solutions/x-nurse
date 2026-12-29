@@ -22,7 +22,8 @@ import {
 import {
   databaseView, prepareReader, readBackups, query, type Reading,
 } from './database.ts';
-import Faults, { recordOf, type ErrorRecord, type LogRecord } from './faults.ts';
+import ErrorJournal from './error-journal.ts';
+import Faults, { recordOf, type LogRecord } from './faults.ts';
 import Guard, { closedHours, isNetwork, type Closed } from './guard.ts';
 import History, { keptDays, openKept } from './history.ts';
 import IncidentNotice from './incident-notice.ts';
@@ -935,37 +936,15 @@ if (import.meta.main) {
     requests.prune(Date.now());
     faults.prune(Date.now());
   });
-  // The errors of the API since the last line that was read (038/FR-004). Without an index, all
-  // that the journal keeps is read again (AC-005.2).
+  // The errors of the API since the last line that was read (038/FR-004).
+  const journal = new ErrorJournal(file, faults, requests.place('errors')?.offset ?? null);
   const errors = () => {
-    const since = requests.place('errors')?.offset ?? Date.now() - 30 * 86_400_000;
-    const child = spawn(
-      '/usr/bin/journalctl',
-      [
-        '--quiet',
-        '--no-pager',
-        '--unit=xnurse-api.service',
-        '--output=cat',
-        '--follow',
-        '--lines=all',
-        `--since=@${Math.floor(since / 1000)}`,
-        '--grep="kind":"error"',
-      ],
-      { stdio: ['ignore', 'pipe', 'ignore'] },
-    );
+    const child = spawn('/usr/bin/journalctl', journal.asked(Date.now()), { stdio: ['ignore', 'pipe', 'inherit'] });
     let rest = '';
-    child.stdout.on('data', (part: Buffer) => {
-      const lines = `${rest}${part.toString()}`.split('\n');
+    child.stdout.setEncoding('utf8').on('data', (part: string) => {
+      const lines = `${rest}${part}`.split('\n');
       rest = lines.pop() ?? '';
-      lines
-        .flatMap((line) => recordOf(line) ?? [])
-        .filter(
-          ({ kind, at }) => kind === 'error' && Date.parse(at) > since,
-        )
-        .forEach((record) => {
-          faults.add(record as ErrorRecord);
-          requests.keepPlace('errors', Date.parse(record.at));
-        });
+      lines.forEach((line) => journal.take(line));
     });
     child.on('error', () => {});
     child.on('close', () => setTimeout(errors, 5000));

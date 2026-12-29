@@ -128,6 +128,7 @@ without a kind, and about seventy places catch one, some without a trace. The pr
 
 - The report itself fails: it is never reported again, so that there is no loop.
 - A storm of errors: above fifty occurrences in a minute of one entry, one line stands for the rest, with their count.
+  That line is written after newer errors may have come, and it still counts once when the panel starts again.
 - A request makes thousands of steps: the first two hundred are kept, and the count of the others.
 - A request ends without an answer, because the visitor left or the process stopped: the trace says so.
 - The disk is full: the oldest lines of the log go first.

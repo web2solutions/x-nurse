@@ -13,7 +13,7 @@
 | T-005 | Give a kind to each of the hundred or so places that throw a plain error, with the architecture test | FR-001 / AC-001.1 | T-003 | `architecture.test.ts`, `error-scanner.test.ts` |
 | T-006 | Each place that catches an error reports it or says why it is expected, with the architecture test | FR-009 / AC-009.1 | T-005 | `architecture.test.ts`, `error-scanner.test.ts`, `request-trace.test.ts`, `operations-flow.test.ts` |
 | T-007 | A message to the owner when an incident opens and closes, ten in an hour at most | FR-007 / AC-007.1 | T-004 | `incident-notice.test.ts`, panel drill |
-| T-008 | The code of the answer on the screen of the customer (AC-015.1), codes for jobs, the count of a thousand errors on two processes, the index made again from the log, and the cost under load | FR-005, FR-010, NFR-001, NFR-004 / AC-003.1, AC-004.1, AC-005.2, AC-010.1, AC-015.1 | T-004 | `e2e/failure-code.spec.ts`, `failure-notice.test.ts`, `request-trace.test.ts`, `request-trace-pipeline.test.ts`, `incident-notice.test.ts`; the cost is in section 7 of the plan |
+| T-008 | The code of the answer on the screen of the customer (AC-015.1), codes for jobs, the count of a thousand errors on two processes, which a restart of the agent keeps exact, the index made again from the log, and the cost under load | FR-005, FR-010, NFR-001, NFR-004 / AC-003.1, AC-004.1, AC-005.2, AC-010.1, AC-015.1 | T-004 | `e2e/failure-code.spec.ts`, `failure-notice.test.ts`, `request-trace.test.ts`, `request-trace-pipeline.test.ts`, `incident-notice.test.ts`, panel drill; the cost is in section 7 of the plan |
 
 ## Progress
 
