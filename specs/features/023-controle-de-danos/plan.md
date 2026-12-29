@@ -2,7 +2,7 @@
 
 ## PR 351 completion (XNU-522, XNU-445)
 
-The unreleased food-diet migration is named `20270108110000-food-diets.cjs`,
+The unreleased food-diet migration is named `20270108130000-food-diets.cjs`,
 after the migrations landed on dev and those reserved by PR 350, preserving
 019/FR-010 and decision 0041. Fresh PostgreSQL migration and browser runs
 verify the final sequence before delivery.
@@ -234,3 +234,17 @@ owned food and an HTTP 200 food opening before preserving the existing ordering
 and absent-glycemic-control assertions. Keep the full snapshot/restoration of all
 other glycemic values and remove only the owned fixture. Verify the original
 ordered browser prefix; no runtime behavior, title, timeout or gate changes.
+
+## T-032 — retain migration order after PR 350 lands (XNU-522)
+
+019/FR-010 and decision 0041 require every new migration to follow origin/dev.
+After dev9f047420, keep every landed migration name and the deployed ledger
+unchanged. Rename only the three still-unmerged 351 migrations, preserving their
+relative order and exact SQL: egg-group to 20270108110000, public-diet-notes to
+20270108120000, and food-diets to 20270108130000, after the landed 08100000
+operator-renewal-reuse. Verify the order guard, a fresh real PostgreSQL database,
+and an upgrade from the exact dev migration set with pre-existing eggs, other
+foods, nutrients and diet text. Confirm ids/values survive, only the intended
+egg category changes, the new diet column stays null without review, and public
+diet grants expose only the approved columns. Test databases are owned and
+isolated; never rename an applied migration or rewrite any existing ledger.

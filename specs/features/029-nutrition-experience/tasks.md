@@ -302,3 +302,23 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | T-043 | The review of every food by diet is XNU-396, on `claude/food-shelves` | It lands with its own pull request. The strip reads the stored limits until then |
 | T-026 | The hosted database is not touched without the owner's request | It waits for that request |
 | `apps/web/public/food` | The photographs have no reader left | They stay until the owner agrees to remove them |
+
+- [x] T-066 (FR-040, FR-046, AC-046.4, XNU-522): restore the published
+  weak-evidence sentence in the first Detox explanation without losing the
+  descriptive pattern, body, quiz, classification or limits. Prove actual catalog
+  reseed over an existing older summary, PostgreSQL/typed member API and the
+  first browser block, retaining the complete original acceptance and gates.
+
+T-066 proof: Actions 52437373098 identifies the existing acceptance and its
+first-block assertion. The original real browser reproduces the missing sentence,
+and the new precondition independently reproduces the same omission in PostgreSQL
+after the actual seed CLI updates an existing legacy row. Restoring the previously
+published sentence before the current description changes only Detox's summary;
+every other diet field remains identical. The acceptance then verifies the actual
+reseeded row, unchanged body/limits/quiz, HTTP 200 and the typed member response,
+and the full summary in the first browser block. Every original plate, chart,
+table, ceiling and phone assertion remains, with the same title and timeout.
+The focused case passes (1/1 in 9.0s), and the entire affected production file
+passes (16/16 in 1.2m) against the real API and isolated PostgreSQL. Focal lint
+and independent source/evidence review pass. Publication is held for the separate
+shared provenance-navigation finding; exact-head provider gates remain required.

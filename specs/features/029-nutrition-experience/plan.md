@@ -282,3 +282,15 @@ check alongside the receipt check to avoid spending the undo window on serial re
 - **Test ids.** `nutrition-nav-*` keep the old words, so the branches of other agents still pass.
 - **Lint.** The rule reads the screens of the area. The food drawings, which have their own colors,
   live in `packages/ui`.
+
+## T-066 — keep the published evidence limit in Detox's first block (XNU-522)
+
+FR-040/FR-046 and AC-046.4 require the weak-evidence sentence in the initial
+explanation, including after catalog updates. Keep the approved descriptive
+food-pattern summary and restore the previously published weak-evidence
+sentence before it, within the existing one-or-two-sentence strip. Preserve
+the complete body, quiz, classification and stored limits. Extend the existing
+real acceptance with a deliberately older stored summary, run the actual catalog
+reseed, verify PostgreSQL and the typed member API, and assert the sentence in
+the first browser block. Keep every original plate/chart/ceiling/mobile assertion,
+title and timeout. No database or publication-policy migration is required.

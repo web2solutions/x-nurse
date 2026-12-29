@@ -136,3 +136,23 @@ seed case, later source replay, and confirmed/unconfirmed filter checks. The
 original title, timeout, global value snapshot/restoration and gate requirements
 remain; cleanup removes exactly the owned food. This is local real API/Postgres
 proof; a new exact-head provider run and independent review remain required.
+
+- [x] T-032 (019/FR-010, decision 0041, XNU-522): move only unmerged 351
+  migrations after the latest landed migration, preserving egg-group →
+  public-diet-notes → food-diets and every SQL byte. Prove the order guard,
+  fresh migration and real upgrade from dev9f047420 with existing data and
+  least-privileged diet grants preserved. Leave deployed names/ledgers untouched.
+
+T-032 proof: after PR 350 landed, the real pre-commit order guard rejected
+the two older 351 names. All three unpublished migrations are now ordered
+after the 127 exact migrations exported from dev9f047420, with their original
+relative order and every SQL byte unchanged. The focused guard passes 3/3.
+A dedicated real PostgreSQL upgrade applies those 127 baseline migrations,
+inserts existing egg/other foods, nutrient values and diet text, then applies
+only the three new names (130 total). It preserves ids, names, nutrient rows,
+diet body/limits/quiz and the landed ledger entries, refiles only the intended
+egg, and leaves unreviewed diets null. The public role reads exactly the granted
+diet columns and is refused the body. A second migration run is a no-op. A
+separate fresh database also applies all 130 in order. Both proof databases
+are owned and removed afterwards; no existing database ledger or deployed
+history was rewritten. Provider verification and integrated review remain gates.
