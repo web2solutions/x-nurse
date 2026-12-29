@@ -102,11 +102,10 @@ function Origin({
   onFilter: () => void;
 }) {
   const [again, setAgain] = useState(0);
-  const { value, problem } = useAsk<OriginRow>({ kind: 'origin', network }, again);
+  const { value, problem, busy } = useAsk<OriginRow>({ kind: 'origin', network }, again);
   const [closing, setClosing] = useState(false);
   const [hours, setHours] = useState<'1' | '24' | '168' | '720'>('24');
-  const now = useNow();
-  const shut = value?.until !== null && value !== null && value.until! > now;
+  const shut = (value?.enforcement.length ?? 0) > 0;
   if (closing) {
     return (
       <Confirm
@@ -148,7 +147,7 @@ function Origin({
             </Chip>
             {value.verified ? <Chip tone="good">Buscador verificado</Chip> : null}
             {value.owner ? <Chip tone="good">É você</Chip> : null}
-            {shut ? <Chip tone="bad">Fechado até {moment(value.until!)}</Chip> : null}
+            {shut ? <Chip tone="bad">Bloqueio registrado</Chip> : null}
           </div>
           <Numbers>
             <Number label="País" value={<Country code={value.country} />} />
@@ -161,6 +160,12 @@ function Origin({
             <Number label="Primeira visita" value={value.firstAt ? moment(value.firstAt) : 'Sem visita HTTP'} />
             <Number label="Última visita" value={value.lastAt ? moment(value.lastAt) : 'Sem visita HTTP'} />
           </Numbers>
+          {value.enforcement.length > 0 ? <section aria-label="Regras de bloqueio atuais">
+            <h3>Regras de bloqueio atuais</h3>
+            <ul>{value.enforcement.map((rule) => <li key={`${rule.by}:${rule.network}`}>
+              {rule.network} · {rule.by} · {rule.until === null ? 'Prazo não informado pela regra' : `até ${moment(rule.until)}`}
+            </li>)}</ul>
+          </section> : null}
           <p className="subtle breakable">{value.agent || 'Não disse que programa usa.'}</p>
           {value.reasons.length > 0 ? (
             <div>
@@ -201,7 +206,8 @@ function Origin({
           </div>
         </div>
       ) : null}
-      {!value && !problem ? <Loading /> : null}
+      {!value && !problem && busy ? <Loading /> : null}
+      {!value && !problem && !busy ? <Empty>Nenhuma evidência retida desta origem.</Empty> : null}
     </Summary>
   );
 }
@@ -277,9 +283,9 @@ function OriginList({ mode, onClose, onOrigin }: { mode: 'attacks' | 'closed'; o
 function RequestInvestigation({
   id, onClose, onOrigin,
 }: { id: number; onClose: () => void; onOrigin: (network: string) => void }) {
-  const { value, problem } = useAsk<RequestRow>({ kind: 'request', id });
+  const { value, problem, busy } = useAsk<RequestRow>({ kind: 'request', id });
   return value ? <RequestDetail row={value} onClose={onClose} onOrigin={() => onOrigin(value.network)} />
-    : <Summary title={`Pedido ${id}`} onClose={onClose}>{problem ? <Empty>{problem}</Empty> : <Loading />}</Summary>;
+    : <Summary title={`Pedido ${id}`} onClose={onClose}>{busy ? <Loading /> : <Empty>{problem || 'Pedido fora do histórico retido.'}</Empty>}</Summary>;
 }
 
 export default function Access() {
@@ -360,13 +366,11 @@ export default function Access() {
     again,
   );
   useEffect(() => { if (found?.snapshot) setSnapshot(found.snapshot); }, [found?.snapshot]);
-  if (!origins) {
-    return <Loading />;
-  }
-  const kindOf = (kind: OriginKind) => origins.kinds.find((each) => each.kind === kind);
-  const mostCountry = origins.countries[0]?.requests ?? 1;
+  const kindOf = (kind: OriginKind) => origins?.kinds.find((each) => each.kind === kind);
+  const mostCountry = origins?.countries[0]?.requests ?? 1;
   return (
     <>
+      {origins ? <>
       <Card
         title="Quem acessou em 24 horas"
         wide
@@ -396,10 +400,11 @@ export default function Access() {
           ))}
           <Number
             label="Fechados agora"
-            value={<span className="big">{whole(origins.closed.length)}</span>}
+            value={<span className="big">{whole(origins.closedTotal)}</span>}
             note="No firewall"
           />
         </Numbers>
+        {origins.unknownRequests > 0 ? <p className="hint">{many(origins.unknownRequests, 'pedido sem classificação histórica', 'pedidos sem classificação histórica')}. Esses pedidos continuam disponíveis na lista.</p> : null}
         <TimeChart
           title="Pedidos por minuto"
           range={range}
@@ -418,8 +423,8 @@ export default function Access() {
           tools={<button type="button" className="small" onClick={() => investigation.open({ screen: 'acessos', kind: 'origin-list', list: 'attacks' })}>Ver todas as origens</button>}
           chip={
             <Chip tone={origins.attacks.length > 0 ? 'warn' : 'good'}>
-              {origins.attacks.length > 0
-                ? many(origins.attacks.length, 'origem', 'origens')
+              {origins.attacksTotal > 0
+                ? many(origins.attacksTotal, 'origem', 'origens')
                 : 'Nenhum'}
             </Chip>
           }
@@ -475,6 +480,9 @@ export default function Access() {
           </ul>
         </Card>
       </div>
+      </> : <Card title="Origens de acesso"><Empty>
+        Aguardando a fonte de origens. A busca de pedidos continua disponível.
+      </Empty></Card>}
       <Card
         title="Pedidos"
         wide
@@ -494,6 +502,23 @@ export default function Access() {
         }
       >
 <p className="subtle">{validPeriod ? `${moment(from)} até ${moment(to)} · término excluído · fuso ${Intl.DateTimeFormat().resolvedOptions().timeZone}` : 'Período inválido. Escolha um intervalo válido.'}</p>
+        {found ? <section aria-label="Cobertura do histórico" className="hint">
+          <p>{found.coverage.from === null || found.coverage.to === null
+            ? 'Nenhum registro retido neste recorte.'
+            : `Registros encontrados de ${exact(found.coverage.from)} até ${exact(found.coverage.to)}. Retenção de até 180 dias; o início dos registros não comprova cobertura contínua.`}</p>
+          {found.recovery ? <details><summary>Recuperação dos arquivos anteriores</summary>
+            <p>{whole(found.recovery.finished)} de {whole(found.recovery.files)} arquivos lidos até o fim ·{' '}
+              {whole(found.recovery.imported)} pedidos recuperados ·{' '}
+              {whole(found.recovery.duplicates)} repetições identificadas.</p>
+            {found.recovery.files > found.recovery.finished ? <p>
+              Leitura em andamento. Novos registros aparecerão ao buscar os mais novos.
+            </p> : null}
+            {found.recovery.files === 0 ? <p>
+              Nenhum arquivo anterior foi recuperado. Isso não comprova ausência de acessos anteriores.
+            </p> : null}
+            {found.recovery.gaps + found.recovery.ambiguous + found.recovery.malformed > 0 ? <p role="status">Histórico parcial: {whole(found.recovery.gaps)} lacunas de leitura, {whole(found.recovery.ambiguous)} registros antigos ambíguos e {whole(found.recovery.malformed)} linhas inválidas. Os arquivos de origem foram preservados.</p> : null}
+          </details> : null}
+        </section> : null}
         {filter.path ? <p className="hint">Caminho exato: {filter.path}</p> : null}
         {filter.country ? <p className="row"><Country code={filter.country} /><button type="button" className="small" onClick={() => change({ country: null })}>Tirar país</button></p> : null}
         <form

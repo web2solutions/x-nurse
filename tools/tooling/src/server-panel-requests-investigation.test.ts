@@ -143,6 +143,36 @@ describe('040/T-010–013 request investigation (XNU-532, XNU-533)', () => {
     file.close();
   });
 
+  it('AC-019.2 commits recovered rows and checkpoint atomically and resumes only once', () => {
+    const { file, requests, closes } = world();
+    const batch = {
+      file: {
+        id: 'test-archive',
+        name: 'requests.log.1',
+        path: '/test/requests.log.1',
+        inode: 1,
+        size: 100,
+        compressed: false,
+      },
+      records: [asked({ path: '/restored', requestId: 'c'.repeat(32) })],
+      offset: 100,
+      delta: {
+        ambiguous: 0, malformed: 0, gaps: 0, expired: 0,
+      },
+      finished: true,
+      from: now,
+      to: now,
+    };
+    const checkpoint = requests.commitHistorical(batch);
+    expect(checkpoint.stats.imported).toBe(1);
+    expect(checkpoint.complete).toBe(true);
+    expect(requests.checkpoint('test-archive')).toEqual(checkpoint);
+    expect(requests.commitHistorical(batch)).toEqual(checkpoint);
+    expect(requests.find(all).total).toBe(1);
+    expect(closes).toEqual([]);
+    file.close();
+  });
+
   it('AC-010.3 distinguishes original paths from ambiguous rewritten legacy paths', async () => {
     const {
       file, closes, take,
@@ -165,6 +195,90 @@ describe('040/T-010–013 request investigation (XNU-532, XNU-533)', () => {
     expect(closes).toEqual([]);
     await take([{ path: '/.env', status: 200 }, { path: '/.git/config', status: 200 }]);
     expect(closes).toHaveLength(1);
+    file.close();
+  });
+
+  it('AC-019.2 rolls back rows and recovery checkpoint together on a failed batch', () => {
+    const { file, requests } = world();
+    file.exec("CREATE TRIGGER reject_recovery BEFORE INSERT ON replay_checkpoint BEGIN SELECT RAISE(ABORT, 'disk failure'); END");
+    expect(() => requests.commitHistorical({
+      file: {
+        id: 'failed', name: 'requests.log.1', path: '/test/log', inode: 1, size: 100, compressed: false,
+      },
+      records: [asked({ requestId: 'e'.repeat(32) })],
+      offset: 100,
+      delta: {
+        ambiguous: 0, malformed: 0, gaps: 0, expired: 0,
+      },
+      finished: true,
+      from: now,
+      to: now,
+    })).toThrow('disk failure');
+    expect(requests.find(all).total).toBe(0);
+    expect(requests.checkpoint('failed')).toBeNull();
+    file.close();
+  });
+
+  it('AC-016.3 lists every current block beyond the former 5000-row ceiling', () => {
+    const { file, requests } = world();
+    const insert = file.query(`INSERT INTO origin
+      (network,address,kind,agent,firstAt,lastAt,requests,errors,score,reasons,times,until)
+      VALUES (?1,?1,'attack','',?2,?2,0,0,0,'[]',1,?3)`);
+    file.transaction(() => {
+      Array.from({ length: 5101 }, (_, n) => insert.run(`203.0.${Math.floor(n / 256)}.${n % 256}`, now, now + day));
+    })();
+    const seen = new Set<string>();
+    let before: string | null = null;
+    let more = true;
+    while (more) {
+      const page = requests.listOrigins('closed', before);
+      expect(page.total).toBe(5101);
+      page.rows.forEach(({ network }) => {
+        expect(seen.has(network)).toBe(false);
+        seen.add(network);
+      });
+      more = page.more;
+      before = page.next;
+    }
+    expect(seen.size).toBe(5101);
+    expect(requests.view(now, [], true).closedTotal).toBe(5101);
+    expect(requests.view(now, [], true).closed.length).toBeLessThanOrEqual(50);
+    file.close();
+  });
+
+  it('AC-016.3 exposes external enforcement separately from existing HTTP classification', async () => {
+    const { file, requests, take } = world();
+    await take([{}]);
+    const rule = { network: '203.0.113.7', by: 'fail2ban', until: null };
+    const origin = requests.origin(rule.network, [rule]);
+    expect(origin?.kind).toBe('person');
+    expect(origin?.enforcement).toEqual([rule]);
+    expect(origin?.retained.count).toBe(1);
+    await take([{ address: '2001:db8:1::8' }]);
+    const ipv6 = { network: '2001:db8:1::8', by: 'fail2ban', until: null };
+    expect(requests.origin(ipv6.network, [ipv6])).toMatchObject({
+      network: ipv6.network, retained: { count: 1 }, enforcement: [ipv6],
+    });
+    const group = { network: '2001:db8:1::/64', by: 'nftables', until: null };
+    expect(requests.origin('2001:db8:1:0::8', [group])?.enforcement).toEqual([group]);
+    expect(requests.origin('2001:db8:1:0::8', [ipv6])?.enforcement).toEqual([ipv6]);
+    expect(requests.origin('2001:db8:1:0::9', [ipv6])?.enforcement).toEqual([]);
+    file.close();
+  });
+
+  it('AC-019.2 does not retain detector signals from a rolled-back ingestion', async () => {
+    const {
+      file, requests, take, closes,
+    } = world();
+    const rows = Array.from({ length: 10 }, () => ({ path: '/v1/auth/login', status: 401 }));
+    file.exec("CREATE TRIGGER fail_ingestion BEFORE INSERT ON place BEGIN SELECT RAISE(ABORT, 'storage failed'); END");
+    await expect(take(rows)).rejects.toThrow('storage failed');
+    expect(requests.find(all).total).toBe(0);
+    file.exec('DROP TRIGGER fail_ingestion');
+    await take(rows);
+    expect(requests.find(all).total).toBe(10);
+    expect(requests.origin('203.0.113.7')?.kind).toBe('person');
+    expect(closes).toEqual([]);
     file.close();
   });
 });

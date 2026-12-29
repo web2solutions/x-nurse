@@ -53,11 +53,15 @@ import {
 import { problemsOf } from './problems.ts';
 import { mailSettings, sendMail } from './mail.ts';
 import Processes from './processes.ts';
+import QueryEvidence from './query-evidence.ts';
+import ReleaseEvidence from './release-evidence.ts';
 import { queriesView, statements, type QueriesReading } from './queries.ts';
 import {
   readLines, readSteps, type ReleaseEvent, type ReleaseView,
 } from './release.ts';
 import Requests from './requests.ts';
+import RequestReplay from './request-replay.ts';
+import LogExport from './log-export.ts';
 import {
   readUnits, unitsCommand, type ServiceKey, type UnitView,
 } from './services.ts';
@@ -120,9 +124,12 @@ type Socket = {
 function run(
   command: readonly string[],
   longest = 2000,
+  input?: string,
 ): Promise<{ code: number; text: string; last: string }> {
   return new Promise((resolve) => {
-    const child = spawn(command[0]!, command.slice(1), { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command[0]!, command.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
+    child.stdin.on('error', () => { /* An early command exit is reported by its exit status. */ });
+    child.stdin.end(input);
     let text = '';
     const keep = (part: Buffer) => {
       text = `${text}${part.toString()}`.slice(-longest);
@@ -408,7 +415,19 @@ export default class Agent {
   /** The new requests of the visitors, from the log of nginx. */
   async listen(tail: TailFile, name: string): Promise<void> {
     const { requests, history } = this.#ports;
+    const saved = tail.place;
     const asked = (await tail.lines()).flatMap((line) => readAsked(line) ?? []);
+    if (tail.place.inode !== saved.inode || tail.place.offset !== saved.offset) {
+      try {
+        await requests.take(asked, { name, ...tail.place }, tail.historical);
+      } catch (error) {
+        tail.retry(saved);
+        const committed = requests.place(name);
+        if (committed) tail.retry(committed);
+        throw error;
+      }
+    }
+    if (tail.historical) return;
     const now = Date.now();
     const recent = asked.filter(({ at }) => now - at < 60_000);
     const share = (count: number) => (count * 60_000) / listenMs;
@@ -430,9 +449,6 @@ export default class Agent {
         }),
       ),
     });
-    if (asked.length > 0) {
-      await requests.take(asked, { name, ...tail.place });
-    }
   }
 
   /**
@@ -448,14 +464,41 @@ export default class Agent {
       case 'history':
         history.flush();
         return { ok: true, value: history.read(ask.keys, ask.from, ask.to) };
-      case 'process':
-        return found(await this.#processes.detail(ask.pid), 'Este processo já terminou.');
+      case 'process': {
+        const detail = await this.#processes.detail(ask.pid);
+        if (ask.startedAt !== undefined) {
+          const rows = await this.#processes.list();
+          const same = rows.find((row) => row.pid === ask.pid);
+          if (!same || same.startedAt !== ask.startedAt) {
+            return { ok: false, message: 'Este processo terminou ou seu identificador foi reutilizado.' };
+          }
+        }
+        return found(detail, 'Este processo já terminou.');
+      }
       case 'plan':
         return Agent.#plan(ask.id);
       case 'nginx-files':
         return { ok: true, value: await Nginx.files() };
       case 'origin':
-        return found(requests.origin(ask.network), 'Nenhum pedido deste endereço.');
+        return found(requests.origin(ask.network, this.#banned), 'Nenhuma evidência retida desta origem.');
+      case 'request':
+        return found(requests.request(ask.id), 'Esta requisição não está mais no período retido.');
+      case 'origin-events':
+        return { ok: true, value: requests.events(ask.network, ask.before) };
+      case 'origin-list':
+        return { ok: true, value: requests.listOrigins(ask.mode, ask.before, this.#banned) };
+      case 'ticket-history':
+        return { ok: true, value: this.#ports.tickets.history(ask.from, ask.to, ask.before) };
+      case 'query': {
+        const evidence = new QueryEvidence((sql, id) => run([
+          ...reader, '-d', 'postgres', '--set', `query_id=${id}`, '--file=-',
+        ], 200_000, sql));
+        return found(await evidence.find(ask.id), 'As estatísticas desta consulta expiraram.');
+      }
+      case 'load-run':
+        return found(await this.#ports.load.find(ask.at), 'Esta execução de carga não está mais disponível.');
+      case 'release-run':
+        return found(await new ReleaseEvidence(run).find(ask.commit, ask.at), 'Esta execução não está mais disponível.');
       case 'requests':
         return { ok: true, value: requests.find(ask) };
       case 'log':
@@ -550,6 +593,7 @@ export default class Agent {
     }
     if (name === 'origin-open') {
       if (!await guard.open(network)) {
+        requests.recordReopenFailure(network);
         return { ok: false, message: 'Não foi possível confirmar a abertura. O endereço pode continuar fechado por uma regra ou grupo; atualize e consulte os detalhes antes de tentar de novo.' };
       }
       requests.reopen(network);
@@ -930,11 +974,13 @@ if (import.meta.main) {
     next();
   };
   const place = requests.place('requests');
-  const tail = new TailFile('/var/log/xnurse/requests.log', 5_000_000, place ?? undefined);
+  const tail = new TailFile('/var/log/xnurse/requests.log', 5_000_000, place ?? undefined, true);
+  const replay = new RequestReplay('/var/log/xnurse', requests);
   repeat(500, 'topics', async () => {
     agent.topics.tick(Date.now());
   });
   repeat(listenMs, 'requests', () => agent.listen(tail, 'requests'));
+  repeat(10_000, 'request-recovery', () => replay.step());
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());
   setTimeout(
@@ -981,6 +1027,7 @@ if (import.meta.main) {
   };
   errors();
   const end = () => {
+    replay.close();
     history.flush();
     process.exit(0);
   };
@@ -1000,6 +1047,22 @@ if (import.meta.main) {
           : new Response(null, { status: 404 });
       }
       const body: unknown = await request.json().catch(() => null);
+      if (pathname === '/log-export') {
+        const asked = LogExport.read(body);
+        if (!asked) return new Response(null, { status: 400 });
+        try {
+          return new Response(await new LogExport().stream(asked, request.signal), {
+            headers: {
+              'content-type': 'text/plain; charset=utf-8',
+              'content-disposition': 'attachment; filename="logs.txt"',
+              'cache-control': 'no-store',
+              'x-accel-buffering': 'no',
+            },
+          });
+        } catch {
+          return new Response('Não foi possível abrir o histórico deste log.', { status: 503 });
+        }
+      }
       if (pathname === '/read') {
         const {
           follow: wanted,

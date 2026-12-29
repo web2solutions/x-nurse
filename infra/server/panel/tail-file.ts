@@ -13,10 +13,24 @@ export default class TailFile {
 
   #offset = 0;
 
+  readonly #fromBeginning: boolean;
+
+  #initialEnd = 0;
+
+  #historical = false;
+
+  #started = false;
+
   /** `start` is the place where a former reading ended. */
-  constructor(file: string, longest = 2_000_000, start?: { inode: number; offset: number }) {
+  constructor(
+    file: string,
+    longest = 2_000_000,
+    start?: { inode: number; offset: number },
+    fromBeginning = false,
+  ) {
     this.#file = file;
     this.#longest = longest;
+    this.#fromBeginning = fromBeginning;
     if (start) {
       this.#inode = start.inode;
       this.#offset = start.offset;
@@ -27,15 +41,32 @@ export default class TailFile {
     return { inode: this.#inode, offset: this.#offset };
   }
 
+  /** A failed consumer resumes its durable position instead of skipping the uncommitted batch. */
+  retry(place: { inode: number; offset: number }): void {
+    this.#inode = place.inode;
+    this.#offset = place.offset;
+  }
+
+  /** A startup backlog is recovered evidence, never a new reason to mutate the firewall. */
+  get historical(): boolean { return this.#historical; }
+
   async lines(): Promise<string[]> {
     const found = await stat(this.#file).catch(() => null);
     if (found === null) {
       return [];
     }
+    const firstReading = !this.#started;
+    this.#started = true;
+    if (this.#fromBeginning && firstReading) {
+      this.#initialEnd = found.size;
+    }
     if (found.ino !== this.#inode || found.size < this.#offset) {
-      this.#offset = this.#inode === 0 ? Math.max(0, found.size - this.#longest) : 0;
+      if (!firstReading && this.#inode !== 0) this.#initialEnd = 0;
+      this.#offset = this.#inode === 0 && !this.#fromBeginning
+        ? Math.max(0, found.size - this.#longest) : 0;
       this.#inode = found.ino;
     }
+    this.#historical = this.#fromBeginning && this.#offset < this.#initialEnd;
     const length = Math.min(found.size - this.#offset, this.#longest);
     if (length <= 0) {
       return [];

@@ -5,6 +5,10 @@ import {
   chromium, expect, type Locator, type Page,
 } from '@playwright/test';
 import { codes } from '../panel/access.ts';
+import InvestigationDrill from './investigation-drill.ts';
+import proveCpus from './panel-cpu-proof.ts';
+import RequestInvestigationProof from './request-investigation-proof.ts';
+import PanelBudgetProof from './panel-budget-proof.ts';
 
 // 035/AC-017.1 to AC-017.5 and spec 040: what a person does in the panel. panel-drill.sh starts it.
 const env = (name: string): string => process.env[name] ?? '';
@@ -359,9 +363,9 @@ try {
   await view('Acessos');
   const attacks = card('Ataques');
   await expect(attacks).toContainText('/.env', patient);
-  await expect(card('Fechados no firewall').getByRole('button')).toHaveCount(1, patient);
+  await expect(card('Fechados no firewall').locator('.lines button')).toHaveCount(1, patient);
   await shot(page, 'access');
-  await attacks.getByRole('button').first().click();
+  await attacks.locator('.lines button').first().click();
   await expect(dialog).toContainText('Por que o painel desconfiou');
   await expect(dialog).toContainText('/wp-login.php');
   await press('Abrir de novo', dialog);
@@ -532,6 +536,12 @@ try {
   await expect(outage).toHaveCount(0, patient);
   await expect.poll(() => letters().sort(), { timeout: 60_000 }).toEqual(['O site público está fora do ar', 'O site público voltou']);
   pass('every screen says that the site is down, and the owner receives one message, and one when it is back');
+  await InvestigationDrill.run(page);
+  pass('all ten screens and request summary/full investigation preserve their addresses');
+  await proveCpus(page, server);
+  pass('every logical CPU has retained history, complete tables and stable identity after restart');
+  await RequestInvestigationProof.run(page, server);
+  await PanelBudgetProof.run(browser, page, server);
 
   const names = ['Visão geral', 'Problemas', 'Acessos', 'Logs', 'Servidor', 'PostgreSQL', 'Dados', 'nginx',
     'Deploy', 'Carga e CI'];
