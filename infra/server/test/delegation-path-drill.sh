@@ -24,20 +24,32 @@ CONF
 nginx -t -c /tmp/nginx.conf
 nginx -c /tmp/nginx.conf
 ticket="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
-path="/dados/$ticket/_nuxt/app.js"
-wget -q -O /tmp/response --header='Referer: https://referrer.example/page' \
-  "http://127.0.0.1:8080$path?token=must-not-be-kept"
-# The actual routed URI remains untouched, including the delegated capability.
-test "$(cat /tmp/response)" = "$path"
-wget -q -O /tmp/response "http://127.0.0.1:8080/_next/static/$ticket.js"
-test "$(cat /tmp/response)" = "/_next/static/$ticket.js"
+# Guarantee this sample actually exercises a letter whose hexadecimal case can change.
+ticket="a${ticket#?}"
+upper="$(printf '%s' "$ticket" | tr 'a-f' 'A-F')"
+for capability in "$ticket" "$upper"; do
+  for suffix in '' '/' '/_nuxt/app.js' '/api/query?token=must-not-be-kept'; do
+    path="/dados/$capability$suffix"
+    wget -q -O /tmp/response --header='Referer: https://referrer.example/page' \
+      "http://127.0.0.1:8080$path"
+    # The actual routed URI remains untouched; only its query is absent from $uri.
+    test "$(cat /tmp/response)" = "${path%%\?*}"
+  done
+  wget -q -O /tmp/response "http://127.0.0.1:8080/_next/static/$capability.js"
+  test "$(cat /tmp/response)" = "/_next/static/$capability.js"
+done
 nginx -s quit -c /tmp/nginx.conf
-test "$(wc -l < /tmp/requests.jsonl)" -eq 2
-test "$(wc -l < /tmp/access.log)" -eq 2
-grep -Fq '"path":"/dados/[hidden]/_nuxt/app.js"' /tmp/requests.jsonl
-grep -Fq 'GET /dados/[hidden]/_nuxt/app.js' /tmp/access.log
-grep -Fq "\"path\":\"/_next/static/$ticket.js\"" /tmp/requests.jsonl
-if grep -Fq "/dados/$ticket" /tmp/requests.jsonl /tmp/access.log; then exit 2; fi
+test "$(wc -l < /tmp/requests.jsonl)" -eq 10
+test "$(wc -l < /tmp/access.log)" -eq 10
+test "$(sed -n 's/.*"requestId":"\([^"]*\)".*/\1/p' /tmp/requests.jsonl | sort -u | wc -l)" -eq 10
+for suffix in '' '/' '/_nuxt/app.js' '/api/query'; do
+  test "$(grep -Fc "\"path\":\"/dados/[hidden]$suffix\"" /tmp/requests.jsonl)" -eq 2
+  test "$(grep -Fc "GET /dados/[hidden]$suffix\"" /tmp/access.log)" -eq 2
+done
+for capability in "$ticket" "$upper"; do
+  grep -Fq "\"path\":\"/_next/static/$capability.js\"" /tmp/requests.jsonl
+  if grep -Fq "/dados/$capability" /tmp/requests.jsonl /tmp/access.log; then exit 2; fi
+done
 if grep -Fq 'must-not-be-kept' /tmp/requests.jsonl /tmp/access.log; then exit 3; fi
-echo 'ok: real nginx preserves routing and public assets; both access formats redact Data capability and query'
+echo 'ok: real nginx preserves routing and public assets; both access formats redact lowercase/uppercase Data capabilities at bare, slash, asset and query paths'
 SH

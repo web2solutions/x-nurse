@@ -30,6 +30,9 @@ nginx uses a separate log-only path variable for both access formats. It redacts
 delegation segment while preserving its suffix. The original request URI, routing, classification
 signals and public asset hashes remain unchanged. Named log-map captures are unique to prevent
 another nginx map from overwriting them.
+The matcher is bounded to the literal 48-hex delegation segment, including both hexadecimal
+letter cases, at a bare path, trailing slash or suffix, with query arguments omitted as before.
+It does not introduce percent decoding or change DataTool's rejection of encoded paths.
 
 ## Existing deployments and artifacts
 
@@ -63,6 +66,8 @@ The unit tests use generated synthetic capabilities and do not launch a browser.
 
 `delegation-path-drill.sh` runs real nginx with both access formats, verifies the actual routed
 URI is unchanged, confirms public asset hashes remain intact, and fails if a Data capability or
-query secret survives either access format. `request-path-drill.sh` remains the independent
+query secret survives either access format. Lowercase and uppercase samples each exercise the
+bare path, trailing slash, suffix and query cases, alongside unchanged public asset hashes.
+`request-path-drill.sh` remains the independent
 original-public-asset routing/classification regression. Real browser evidence remains required
 before the UI acceptance criteria are closed.
