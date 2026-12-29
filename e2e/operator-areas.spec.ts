@@ -71,6 +71,12 @@ async function signIn(page: Page, role: Role) {
   return { email, headers: { authorization: `Bearer ${token}` } };
 }
 
+/** The area is open. A desk may add its first filter to the address, as Receitas does (037). */
+async function expectArea(page: Page, path: string) {
+  const area = `${origins.backoffice}/${path}`;
+  await expect(page).toHaveURL((url) => `${url.origin}${url.pathname}` === area);
+}
+
 async function checkArea(page: Page, role: Role, area: Area) {
   const [path, endpoint, pt, en, readers, [fixedPt, fixedEn]] = area;
   const menu = page.getByRole('navigation', { name: 'Principal' });
@@ -81,12 +87,12 @@ async function checkArea(page: Page, role: Role, area: Area) {
       window.history.replaceState(window.history.state, '', url);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, `/${path}`);
-    await expect(page).toHaveURL(`${origins.backoffice}/${path}`);
+    await expectArea(page, path);
     await expect(page.getByTestId('area-denied')).toBeVisible();
     return;
   }
   await link.click();
-  await expect(page).toHaveURL(`${origins.backoffice}/${path}`);
+  await expectArea(page, path);
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading, endpoint).toHaveText(pt);
   if (role === 'super admin') {
