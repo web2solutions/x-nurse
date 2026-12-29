@@ -262,3 +262,34 @@ The agent, the outside program, the live connection, the history, and the addres
 | The new page has a defect on the server | The former commit is installed again by `setup.sh`; no data changes |
 
 This delivery ends in `dev`. The server changes only with another order of the owner.
+
+## The panel as a finished product (FR-024 to FR-031, XNU-551)
+
+Approved by the owner on 2026-12-29. The choices are in decision 0082.
+
+| Place | Change |
+| --- | --- |
+| `client/shell/` | New: the frame, the four layouts, the search with actions, the notices with undo and cancel, the address |
+| `client/components/charts/`, `drawings/`, `widgets/` | New: the D3 charts, the drawings of the server and of the visits, and the shared widgets |
+| `client/screens/` | Each screen is a file or a folder with one file per tab. Firewall is new |
+| `client/deeds.ts` | The words, the wait, and the undo of each action |
+| `client/painel.tsx`, `panel.ts`, `setup.sh` | One file per screen, named by its content, asked for when the screen opens |
+| `passing.ts` | New: which part answered each request of the last five minutes |
+| `action-journal.ts`, `job-timers.ts`, `guard-address.ts` | New: the record of the actions, the scheduled jobs, the form of an address |
+| `history.ts`, `logs.ts`, `requests.ts`, `asks.ts` | New questions: small lines, form of a log, flows, points, origins |
+| `outside.ts` | The jobs of a commit, the commits between two versions, the end of the log of a job |
+| `release.sh`, `release.ts` | Each release writes when each part began, for the screen and for the usual times |
+| `dev/`, `test/panel-dev.sh`, `test/panel-lab.sh` | The laboratory with hot reload. The setup copies none of it |
+
+| Risk | Mitigation |
+| --- | --- |
+| Somebody uses the open panel of the owner | The mitigations under the amendment in the spec |
+| The page is heavy | One file per screen; a test measures the first screen, and refuses a part of Node in the page |
+| GitHub has no key, or refuses | Fewer questions, and the words say what is not known |
+| A record of a former release has no parts | The screen says that this version did not measure its parts |
+| A release fails while it writes a part | The writing of a part never stops the release |
+| The page changes while it is open | A file that is gone loads the page again, once |
+| The agent goes over 3% | New measures run on demand or once a minute; the complete laboratory of `dev` measures it |
+| The new panel has a defect on the server | The former commit is installed again by `setup.sh`; the new tables stay unused |
+
+The delivery ends in `dev`. The server changes only with another order of the owner.

@@ -135,16 +135,51 @@ Approved by the owner on 2026-12-29, with the original components and Tailwind.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-023 | The ten screens of the panel use the shared interface kit, made of the original components of the reference template of the owner, with the screens in named groups at the side. No function, address, name, or measure of the panel changes. | Must |
+| FR-023 | The ten screens of the panel use the shared interface kit, made of the original components of the reference template of the owner, with the screens in named groups at the side. The addresses of before still open. Amended by FR-024 to FR-031: the screens themselves change. | Must |
 
 - **AC-023.1** — Given any of the ten screens, when it is opened at 1440 px or 390 px, then its frame, cards, tables, buttons, and fields are the ones of the kit, and the page does not scroll sideways.
 - **AC-023.2** — Given the sidebar, then the screens are in the groups Acompanhar, Servidor, and Publicação, each with its icon and its present name, and the present addresses open the same screens.
 - **AC-023.3** — Given the browser journeys that exist, when they run on the new screens, then they pass without a weaker assertion.
 - **AC-023.4** — Given any screen or open summary, then the browser refuses no style or script, and the policy of the page does not accept `unsafe-inline`.
-- **AC-023.5** — Given the page of the panel, then its script and styles together, with gzip, are at most 230 KB, and NFR-001 is met.
+- **AC-023.5** — Given the page of the panel, then its script and styles together, with gzip, are at most 320 KB for the first screen that opens, whichever it is, and NFR-001 is met. Each screen is a file of its own. (230 KB for the whole page before XNU-551.)
 - **AC-023.6** — Given an application that does not import the kit, then its page carries none of it.
 
 Defaults: dark only; neutral surfaces with the blue of X-Nurse; targets of 44 px on touch screens. The owner can reverse them.
+
+### Amendment: the panel as a finished product (XNU-551)
+
+Approved by the owner on 2026-12-29 with the plan of the delivery. FR-030 and FR-031 come from two orders of the same
+day: "build with hot reload in the local browser", and "a rich system of deploy, with the jobs that run".
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-024 | Each screen uses one of four layouts (board, list with detail, table, configuration), is divided in tabs that have an address, and fits in 1440 × 900 without scrolling the page. | Must |
+| FR-025 | Each main number shows its trend, its limit, and the way to its cause. A drawing shows only what was measured: a part without a measure says so, and the parts add up to the total. | Must |
+| FR-026 | Each link opens its evidence, with the item in evidence. An evidence without a place does not compile. | Must |
+| FR-027 | Inside an open session, an action asks for no code and no confirmation. What can be undone has "Desfazer". What stops or replaces something waits five seconds, with "Cancelar". Each action is recorded with its time, address, values, and result. | Must |
+| FR-028 | Each field shows the value in use, its limits, a suggestion with its reason, its effect, and the real change of the file before it is applied. | Must |
+| FR-029 | Long lists filter, sort, and paginate inside their region, and never make the screen longer. | Must |
+| FR-030 | A command of the repository opens the panel of the working tree in the local browser, with hot reload, over a laboratory server with the real nginx, PostgreSQL, and systemd. The setup of the server installs none of it. | Should |
+| FR-031 | Deploy shows a version from its commit to its use: the checks and the package on GitHub, job by job and step by step while they run, and each part of the release on the server, with the usual time, the expected end, and the log of a job that failed. | Must |
+
+- **AC-024.1** — Given each screen and tab at 1440 × 900, then the page does not scroll. Given 390 px, then nothing scrolls sideways.
+- **AC-025.1** — Given requests of known kinds in five minutes, then the drawing of the visits counts each in the part that answered it, and the sum of the parts is the number of lines of nginx. Requests of the panel itself are not counted.
+- **AC-025.2** — Given a server with two processors, then both appear in Visão geral and in Servidor. Given 128, then the screen is not longer.
+- **AC-025.3** — Given a source that stopped, then only the panels that it feeds are gray, with the time of the last reading.
+- **AC-026.1** — Given every kind of evidence, then its link opens the right screen and tab, and the item is in evidence, also after the page is loaded again.
+- **AC-026.2** — Given the link of one line of a log, then that line is on the screen, in evidence, among the ones around it, and the log does not move.
+- **AC-027.1** — Given an open session, when the owner blocks an address, then nftables has it at once, and "Desfazer" removes it. The address of the owner is refused.
+- **AC-027.2** — Given "Parar a API", when the owner cancels within five seconds, then the API never stopped. Without a cancel, it stops, and "Iniciar" starts it again.
+- **AC-027.3** — Given up to 100 chosen addresses, then one action blocks or opens them, and the answer names the ones that failed.
+- **AC-028.1** — Given a new limit of nginx, then the screen shows the real lines before and after. A value that nginx refuses changes nothing.
+- **AC-029.1** — Given 1,000 processes or 100,000 lines of log, then the lists filter and paginate, and the page keeps at most 1,000 lines.
+- **AC-031.1** — Given a commit of `main` in the checks, then Deploy shows its jobs and steps, updated while they run, and asks GitHub no more after they end.
+- **AC-031.2** — Given a release in progress, then Deploy shows its part in progress, with the pages that the trial made. Given one that failed, then it shows the part that failed and that the former version came back.
+
+Mitigations of what FR-027 gives up: a session ends after 30 minutes without use; the address of the owner cannot be
+blocked; the live connection accepts only the origin of the panel; the list of actions is closed; and every action is in
+"Aconteceu" for 90 days. The entry, the password, the e-mail, and the phone still ask for the code. The recognition of
+the face at the entry is another feature (XNU-553).
 
 ## 7. Non-functional requirements
 
@@ -201,3 +236,4 @@ None. The Data screen reads only, and tables of accounts, health, and secrets st
 | 2026-12-28 | AC-005.2: the panel showed 655 MB for a site whose program uses 337 MB. The owner asked for two numbers | Claude Code for Eduardo Almeida |
 | 2026-12-29 | Owner approved the full ten-screen investigation and reliability amendment, FR-017–022 and added acceptance criteria, prioritising Access and Server (XNU-532–539). | Codex for Eduardo Almeida |
 | 2026-12-29 | FR-023 and AC-023.1–6: the original components of the reference template, in a kit that the product can use later, asked by the owner in place of a copy of the look (XNU-547) | Claude Code for Eduardo Almeida |
+| 2026-12-29 | FR-024 to FR-031: the owner approved the plan that turns the panel into a finished product, asked for D3 in the drawings, for a truthful drawing of the visits, and for a detailed Deploy (XNU-551). FR-023 and AC-023.5 amended | Claude Code for Eduardo Almeida |
