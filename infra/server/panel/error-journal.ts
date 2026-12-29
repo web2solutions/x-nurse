@@ -8,14 +8,18 @@ const table = `
 CREATE TABLE IF NOT EXISTS journal_place (name TEXT PRIMARY KEY, cursor TEXT NOT NULL) WITHOUT ROWID;
 `;
 
-type Entry = { cursor: string; text: string };
+/** `written` is when the journal received the line, in milliseconds. */
+type Entry = { cursor: string; text: string; written: number };
 
 /** The journal gives the bytes of a text that has a control character, such as a color of PM2. */
 function entryOf(line: string): Entry | null {
   try {
-    const { __CURSOR: cursor, MESSAGE: message } = JSON.parse(line) as Record<string, unknown>;
+    const {
+      __CURSOR: cursor, MESSAGE: message, __REALTIME_TIMESTAMP: micros,
+    } = JSON.parse(line) as Record<string, unknown>;
     const text = Array.isArray(message) ? Buffer.from(message as number[]).toString('utf8') : message;
-    return typeof cursor === 'string' && typeof text === 'string' ? { cursor, text } : null;
+    return typeof cursor === 'string' && typeof text === 'string'
+      ? { cursor, text, written: Number(micros) / 1000 } : null;
   } catch {
     return null;
   }
@@ -67,15 +71,26 @@ export default class ErrorJournal {
       return;
     }
     const record = recordOf(entry.text);
-    const isRead = this.#cursor() === null && this.#former !== null
-      && record !== null && Date.parse(record.at) <= this.#former;
-    if (record?.kind !== 'error' || isRead) {
+    if (record?.kind !== 'error' || this.#isRead(record as ErrorRecord, entry.written)) {
       return;
     }
     this.#file.transaction(() => {
       this.#faults.add(record as ErrorRecord);
       this.#file.query('INSERT OR REPLACE INTO journal_place VALUES (?, ?)').run('errors', entry.cursor);
     })();
+  }
+
+  /**
+   * Whether a former version, which kept only a time, counted this line. It passed over the line of
+   * a storm whose error is older than that time, so one that was written later still counts.
+   */
+  #isRead(record: ErrorRecord, written: number): boolean {
+    if (this.#former === null || this.#cursor() !== null) {
+      return false;
+    }
+    const at = Date.parse(record.at);
+    const isLate = record.meta?.hidden !== undefined && at < this.#former && written > this.#former;
+    return at <= this.#former && !isLate;
   }
 
   #cursor(): string | null {

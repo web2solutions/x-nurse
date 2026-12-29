@@ -163,6 +163,7 @@ function journalOf() {
         .filter(({ at, text }) => at >= since && text.includes('"kind":"error"'))
         .map((entry) => JSON.stringify({
           __CURSOR: entry.cursor,
+          __REALTIME_TIMESTAMP: `${entry.at * 1000}`,
           MESSAGE: entry.text.startsWith('\u001b') ? [...Buffer.from(entry.text)] : entry.text,
         }));
     },
@@ -226,6 +227,16 @@ describe('the reader of the errors starts again (038/AC-004.1)', () => {
     expect(read()).toEqual({ 'store.away': 1 });
     fail('store.away', start + 3 * second);
     expect(read()).toEqual({ 'store.away': 2 });
+  });
+
+  it('counts the late line of a storm in the first start after a former version', () => {
+    const { fail, read, flush } = storm({ former: start + 30 * second });
+    Array.from({ length: 80 }).forEach(() => fail('store.away', start));
+    fail('mail.away', start + 30 * second);
+    flush(start + 60 * second);
+    // The former version counted the fifty lines and the other error. The late line is thirty more.
+    expect(read()).toEqual({ 'store.away': 30 });
+    expect(read()).toEqual({ 'store.away': 30 });
   });
 
   it('keeps no place for a line that was not counted', () => {
