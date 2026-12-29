@@ -22,7 +22,7 @@ describe('040/AC-019.2 versioned panel schema recovery', () => {
     file.exec('PRAGMA journal_mode = WAL; CREATE TABLE evidence (id INTEGER PRIMARY KEY); INSERT INTO evidence VALUES (7)');
     const schema = new PanelSchema(file);
     schema.migrate('test-evidence', 1, () => file.exec('ALTER TABLE evidence ADD COLUMN note TEXT'));
-    const copy = readdirSync(directory).find((name) => name.includes('.before-test-evidence-1-'));
+    const copy = readdirSync(directory).find((name) => name.endsWith('.before-test-evidence-1-recovery.sqlite'));
     if (!copy) throw new Error('Expected a pre-migration backup.');
     expect(statSync(path.join(directory, copy)).mode.toString(8).slice(-3)).toBe('600');
     const backup = new Database(path.join(directory, copy), { readonly: true });

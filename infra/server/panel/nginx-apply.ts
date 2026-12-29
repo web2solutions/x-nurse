@@ -4,8 +4,9 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import {
-  onlyValid, problemOf, render, siteNames, type NginxSettings,
+  defaultsOf, onlyValid, problemOf, render, siteNames, type NginxSettings,
 } from './nginx-settings.ts';
+import NginxChange from './nginx-change.ts';
 
 const kept = '/etc/xnurse/nginx.json';
 const templates = '/usr/local/lib/xnurse/nginx';
@@ -46,11 +47,21 @@ function make(source: string, target: string): void {
 
 /** The panel asks for other values: tested, used, and checked, or the former files come back. */
 async function apply(text: string): Promise<string | null> {
-  const settings = JSON.parse(text) as unknown;
-  const problem = problemOf(settings);
-  if (problem) {
-    return problem;
+  const change = NginxChange.read(JSON.parse(text));
+  if (!change.ok) return change.message;
+  let persisted: unknown;
+  try {
+    persisted = existsSync(kept) ? JSON.parse(readFileSync(kept, 'utf8')) : {};
+  } catch {
+    return 'Não foi possível ler os ajustes atuais. Nenhuma alteração foi feita.';
   }
+  const problem = problemOf(persisted);
+  if (problem) return 'Os ajustes salvos não são válidos. Nenhuma alteração foi feita.';
+  // actions.ts holds xnurse-setup.lock across this comparison and every subsequent write/reload.
+  const defaults = defaultsOf((name) => readFileSync(path.join(templates, `${name}.conf`), 'utf8'));
+  const conflict = NginxChange.conflict(change.value, { ...defaults, ...onlyValid(persisted) });
+  if (conflict) return conflict;
+  const settings = change.value.next;
   const files = Object.entries(places)
     .map(([name, directory]) => ({ name, file: path.join(directory, `${name}.conf`) }))
     // A name without its certificate is not published yet.
@@ -60,7 +71,7 @@ async function apply(text: string): Promise<string | null> {
   files.forEach(({ name, file }) => replace(file, render(
     name,
     readFileSync(path.join(templates, `${name}.conf`), 'utf8'),
-    settings as NginxSettings,
+    settings,
   )));
   if (!works('/usr/sbin/nginx', '-tq')) {
     goBack();

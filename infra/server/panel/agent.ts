@@ -41,7 +41,8 @@ import {
   type Snapshot,
 } from './metrics.ts';
 import Nginx from './nginx.ts';
-import { problemOf, siteNames } from './nginx-settings.ts';
+import NginxChange from './nginx-change.ts';
+import { siteNames } from './nginx-settings.ts';
 import { sizeOf } from './load-sizes.ts';
 import { networkOf, readAsked } from './origins.ts';
 import {
@@ -571,7 +572,8 @@ export default class Agent {
       this.topics.hurry('origins', 'load', 'ci');
       return reply;
     }
-    const problem = name === 'nginx-settings' ? problemOf(settings) : null;
+    const change = name === 'nginx-settings' ? NginxChange.read(settings) : null;
+    const problem = change && !change.ok ? change.message : null;
     if (problem) {
       return { ok: false, message: problem };
     }
