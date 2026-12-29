@@ -42,6 +42,20 @@ export function inSight<Each extends Pick<Toast, 'state'>>(list: readonly Each[]
   return list.filter((each) => each.state === 'soon' || each.state === 'busy' || ended.includes(each));
 }
 
+/** A result goes to the end when it arrives: it is the newest, although its action began before others. */
+export function changed<Each extends Pick<Toast, 'id' | 'state'>>(
+  list: readonly Each[],
+  id: number,
+  part: Partial<Each>,
+): Each[] {
+  const former = list.find((each) => each.id === id);
+  if (!former) return [...list];
+  const next = { ...former, ...part };
+  return next.state === 'soon' || next.state === 'busy'
+    ? list.map((each) => (each.id === id ? next : each))
+    : [...list.filter((each) => each.id !== id), next];
+}
+
 class ToastStore {
   #list: readonly Toast[] = [];
 
@@ -61,18 +75,18 @@ class ToastStore {
     const list: Toast[] = [...this.#list, {
       detail: '', action: null, until: null, undo: null, cancel: null, ...toast, id: this.#id,
     }];
-    this.#set(inSight(list));
+    this.#set(list);
     return this.#id;
   }
 
   change(id: number, part: Partial<Toast>): void {
-    this.#set(this.#list.map((each) => (each.id === id ? { ...each, ...part } : each)));
+    this.#set(changed(this.#list, id, part));
   }
 
   drop = (id: number): void => this.#set(this.#list.filter((each) => each.id !== id));
 
   #set(list: readonly Toast[]): void {
-    this.#list = list;
+    this.#list = inSight(list);
     this.#listeners.forEach((listener) => listener());
   }
 }
