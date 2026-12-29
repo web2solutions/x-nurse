@@ -315,6 +315,7 @@ function ProductEditor() {
   // 003/FR-009, AC-009.1: the version history, and the version waiting on the restore confirm.
   const [history, setHistory] = useState<ProductPublication[] | null>(null);
   const [historyReading, setHistoryReading] = useState(false);
+  const historyGeneration = useRef(0);
   const [recommendationRevision, setRecommendationRevision] = useState(0);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
   const [confirmValue, setConfirmValue] = useState<{
@@ -380,6 +381,23 @@ function ProductEditor() {
     setSheetReadFailures((current) => [
       ...current.filter((entry) => entry.source !== source), { source, failure },
     ]);
+  };
+
+  const reloadHistory = async (token: string, productId: string) => {
+    const generation = historyGeneration.current + 1;
+    historyGeneration.current = generation;
+    const current = () => activeEditor.current && generation === historyGeneration.current;
+    setHistoryReading(true);
+    try {
+      const rows = await api.adminProductHistory(token, productId);
+      if (!current()) return;
+      setHistory(rows);
+      clearReadFailure('history');
+    } catch (failure) {
+      if (current()) showReadFailure('history', failure);
+    } finally {
+      if (current()) setHistoryReading(false);
+    }
   };
 
   useEffect(() => {
@@ -456,26 +474,12 @@ function ProductEditor() {
       } else {
         setProvenanceReady(true);
       }
-      setHistory(null);
-      setHistoryReading(true);
-      void api.adminProductHistory(session.token, id).then((rows) => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setHistory(rows);
-        setHistoryReading(false);
-        clearReadFailure('history');
-      }, (failure: unknown) => {
-        if (generation !== reloadGeneration.current) {
-          return;
-        }
-        setHistoryReading(false);
-        showReadFailure('history', failure);
-      });
+      void reloadHistory(session.token, id);
     }
     return () => {
       live = false;
       reloadGeneration.current += 1;
+      historyGeneration.current += 1;
     };
   }, [session, id, creating, initialReadAttempt]);
 
@@ -592,6 +596,8 @@ function ProductEditor() {
         setMessage({ tone: 'danger', text: pendingText });
       }
       if (!creating) {
+        // Every accepted write refreshes history even when the following snapshot read fails.
+        void reloadHistory(session!.token, saved.id);
         if (canWriteCatalog(session?.roles ?? [])) {
           try {
             await reloadSaved(session!.token, saved.id);
@@ -605,21 +611,6 @@ function ProductEditor() {
             return;
           }
         }
-        const generation = reloadGeneration.current;
-        setHistoryReading(true);
-        void api.adminProductHistory(session!.token, saved.id).then((rows) => {
-          if (generation !== reloadGeneration.current) {
-            return;
-          }
-          setHistory(rows);
-          setHistoryReading(false);
-          clearReadFailure('history');
-        }, (failure: unknown) => {
-          if (generation === reloadGeneration.current) {
-            setHistoryReading(false);
-            showReadFailure('history', failure);
-          }
-        });
         setRecommendationRevision((current) => current + 1);
       }
       if (!pendingText) {
@@ -1026,17 +1017,7 @@ function ProductEditor() {
           onClick={() => {
             setBusy(true);
             void reloadSaved(session.token, product.id).then(async () => {
-              const generation = reloadGeneration.current;
-              try {
-                const rows = await api.adminProductHistory(session.token, product.id);
-                if (generation === reloadGeneration.current) {
-                  setHistory(rows);
-                  clearReadFailure('history');
-                }
-              } catch (failure) {
-                // A failed history read keeps the versions already on screen.
-                if (generation === reloadGeneration.current) showReadFailure('history', failure);
-              }
+              await reloadHistory(session.token, product.id);
               setRecommendationRevision((current) => current + 1);
               if (sitePendingRef.current && sitePendingTextRef.current) {
                 setMessage({ tone: 'danger', text: sitePendingTextRef.current });

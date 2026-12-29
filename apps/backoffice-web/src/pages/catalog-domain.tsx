@@ -449,7 +449,8 @@ export function CatalogDomainPage() {
   const [readingSnapshot, setReadingSnapshot] = useState<CatalogSnapshot<boolean> | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [stockSnapshot, setStockSnapshot] = useState<CatalogSnapshot<Set<string>> | null>(null);
-  const [text, setText] = useState('');
+  const [params, setParams] = useSearchParams();
+  const text = params.get('busca') ?? '';
   const [expanded, setExpanded] = useState<string | null>(null);
   const [failureSnapshot, setFailureSnapshot] = useState<CatalogSnapshot<unknown> | null>(null);
   const [categoryUsageFailureSnapshot, setCategoryUsageFailureSnapshot] = useState<
@@ -531,7 +532,6 @@ export function CatalogDomainPage() {
   }, [categories, t]);
 
   const needle = text.trim().toLocaleLowerCase('pt-BR');
-  const [params, setParams] = useSearchParams();
   const lacuna = params.get('lacuna');
   const leitura = params.get('leitura');
   const uso = params.get('uso');
@@ -931,7 +931,19 @@ export function CatalogDomainPage() {
           {domain.type === 'blend' && writer ? <GroupProductReview onChanged={() => { void load(); }} /> : null}
           <div className="max-w-md">
             <Field label={t('Buscar neste catálogo', 'Search this catalog')}>
-              {(id) => <Input id={id} type="search" value={text} onChange={(event) => setText(event.target.value)} />}
+              {(id) => (
+                <Input
+                  id={id}
+                  type="search"
+                  value={text}
+                  onChange={(event) => {
+                    const copy = new URLSearchParams(params);
+                    if (event.target.value) copy.set('busca', event.target.value);
+                    else copy.delete('busca');
+                    setParams(copy, { replace: true });
+                  }}
+                />
+              )}
             </Field>
           </div>
           {!products && reading ? (

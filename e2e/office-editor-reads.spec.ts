@@ -118,6 +118,87 @@ test('003/FR-006, 009/FR-029 a saved draft clears only the read channels that ac
   }
 });
 
+test('003/FR-009, 009/FR-029 history settles when a later saved-product read fails', async ({ page, request }) => {
+  const id = randomUUID();
+  const categoryId = randomUUID();
+  const suffix = id.slice(0, 8);
+  const name = `History lifetime ${suffix}`;
+  const owner = await db();
+  let releaseHistory = () => {};
+  try {
+    await owner.query(
+      'INSERT INTO product_categories (id, slug, name_pt, name_en) VALUES ($1, $2, $3, $3)',
+      [categoryId, `history-lifetime-${suffix}`, name],
+    );
+    await owner.query(
+      `INSERT INTO products (id, slug, name, type, category_id)
+       VALUES ($1, $2, $3, 'peptide', $4)`,
+      [id, `history-lifetime-${suffix}`, name, categoryId],
+    );
+    const signed = await request.post(`${origins.api}/v1/admin/auth/sign-in`, {
+      data: { email: createOperator('affiliate finance'), password: operatorPassword },
+    });
+    expect(signed.status()).toBe(200);
+    const finance = adminSessionSchema.parse(await signed.json());
+    const historyGate = new Promise<void>((resolve) => { releaseHistory = resolve; });
+    let historyReads = 0;
+    let holdHistory = true;
+    await page.route(`**/v1/admin/catalog/products/${id}/history`, async (route) => {
+      historyReads += 1;
+      const held = holdHistory;
+      const response = await route.fetch();
+      if (held) await historyGate;
+      await route.fulfill({ response });
+    });
+    let failProduct = false;
+    await page.route(`**/v1/admin/catalog/products/${id}`, async (route) => {
+      await route.continue(failProduct && route.request().method() === 'GET'
+        ? { headers: { ...route.request().headers(), authorization: `Bearer ${finance.token}` } }
+        : {});
+    });
+    await page.goto(`${origins.backoffice}/entrar`);
+    await page.getByLabel('E-mail').fill(createOperator('catalog editor'));
+    await page.getByLabel('Senha').fill(operatorPassword);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page).toHaveURL(/\/painel$/u);
+    await page.goto(`${origins.backoffice}/catalogo/${id}`);
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(name);
+    await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+    const historyLoading = page.getByTestId('product-history-skeleton');
+    await expect(historyLoading).toBeVisible();
+    const initialHistoryReads = historyReads;
+    holdHistory = false;
+    await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
+    await page.getByLabel('Nome', { exact: true }).fill(`${name} saved`);
+    failProduct = true;
+    const refusedProduct = page.waitForResponse((answer) => new URL(answer.url()).pathname === `/v1/admin/catalog/products/${id}` && answer.status() === 403);
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    expect((await refusedProduct).status()).toBe(403);
+    await expect(page.getByRole('button', { name: 'Tentar de novo', exact: true })).toBeVisible();
+    releaseHistory();
+    await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+    await expect(historyLoading).toHaveCount(0);
+    await expect(page.getByRole('progressbar', { name: 'Carregando o histórico' })).toHaveCount(0);
+    await expect(page.getByText('Ainda não publicado.', { exact: true })).toBeVisible();
+    expect(historyReads).toBeGreaterThan(initialHistoryReads);
+    const persisted = await owner.query<{ name: string }>('SELECT name FROM products WHERE id = $1', [id]);
+    expect(persisted.rows[0]?.name).toBe(`${name} saved`);
+    failProduct = false;
+    const recoveredProduct = page.waitForResponse((answer) => new URL(answer.url()).pathname === `/v1/admin/catalog/products/${id}` && answer.status() === 200);
+    await page.getByRole('button', { name: 'Tentar de novo', exact: true }).click();
+    const recovered = productSchema.parse(await (await recoveredProduct).json());
+    expect(recovered.name).toBe(`${name} saved`);
+    await expect(page.getByRole('status')).toHaveText('A tela foi atualizada.');
+    await expect(page.getByRole('button', { name: 'Tentar de novo', exact: true })).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`${name} saved`);
+  } finally {
+    releaseHistory();
+    await owner.end();
+  }
+});
+
 test('003/FR-009, 009/FR-022 support reads stored citations and history without private provenance', async ({ page, request }) => {
   const id = randomUUID();
   const categoryId = randomUUID();
