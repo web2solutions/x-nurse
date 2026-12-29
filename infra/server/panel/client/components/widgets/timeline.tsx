@@ -13,6 +13,7 @@ import { hrefOf } from '../../shell/route.ts';
 import {
   exact, lasting, serviceNames, type Tone,
 } from '../../words.ts';
+import { fields } from '../../../nginx-settings.ts';
 import { deedIcons } from './menu.tsx';
 import { toneText } from './state.tsx';
 
@@ -25,6 +26,23 @@ const own: Readonly<Partial<Record<ActionName, string>>> = {
 };
 export const nameOfAction = (action: string): string => (
   own[action as ActionName] ?? actionWords[action as ActionName] ?? action);
+
+/** The values of an action, as the owner says them. The record keeps the names that the program uses. */
+const said: Readonly<Record<string, (value: string) => string>> = {
+  network: (value) => value,
+  networks: (value) => value,
+  hours: (value) => `por ${value} h`,
+  reason: (value) => (value === '' ? '' : `motivo: ${value}`),
+  visitors: (value) => `até ${value} visitantes`,
+  seconds: (value) => `degraus de ${value} s`,
+  release: (value) => `versão ${value}`,
+};
+export const detailOf = (detail: string): string => detail.split(' · ').map((part) => {
+  const [, name = '', value = ''] = /^([\w.]+): ?(.*)$/u.exec(part) ?? [];
+  const setting = fields.find(({ key }) => key === name);
+  if (setting) return `${setting.label} ${value}${setting.unit ? ` ${setting.unit}` : ''}`;
+  return said[name]?.(value) ?? part;
+}).filter(Boolean).join(' · ');
 
 const kinds: Readonly<Record<EventRow['kind'], { Icon: LucideIcon; tone: Tone }>> = {
   action: { Icon: MousePointerClick, tone: 'calm' },
@@ -62,7 +80,7 @@ export function Timeline({ events, long = false }: { events: readonly EventRow[]
             <span aria-hidden="true" className={cn('z-10 grid size-6 place-items-center rounded-full bg-muted ring-4 ring-card', toneText[event.ok ? tone : 'bad'])}><Own className="size-3" /></span>
             <span className="grid min-w-0 gap-0.5 pt-0.5">
               {event.kind === 'action' ? <span className="text-[13px]">{text}</span> : <a href={href} className="truncate text-[13px] text-foreground no-underline hover:underline">{text}</a>}
-              <span className="text-xs text-muted-foreground" title={exact(event.at)}>há {lasting(now - event.at)}{event.kind === 'action' ? ` · você${event.by && long ? `, de ${event.by}` : ''}` : ''}{event.detail && (long || !event.ok) ? ` · ${event.detail}` : ''}</span>
+              <span className="line-clamp-3 text-xs text-muted-foreground" title={exact(event.at)}>há {lasting(now - event.at)}{event.kind === 'action' ? ` · você${event.by && long ? `, de ${event.by}` : ''}` : ''}{event.detail && (long || !event.ok) ? ` · ${detailOf(event.detail)}` : ''}</span>
             </span>
           </li>
         );

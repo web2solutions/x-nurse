@@ -242,7 +242,7 @@ function Faults() {
     {
       key: 'place', name: 'No código', value: ({ place }) => place, cell: ({ place }) => <span className="flex items-center gap-2"><code className="text-xs [overflow-wrap:anywhere]">{place}</code><Copied text={place} /></span>, from: 'xl',
     },
-    { key: 'request', name: 'Pedido', cell: (fault) => (fault.requests[0] ? <Button size="xs" variant="outline" onClick={() => investigation.open({ screen: 'logs', kind: 'trace', code: fault.requests[0]! })}>Ver passo a passo</Button> : '—') },
+    { key: 'request', name: 'Pedido', cell: (fault) => (fault.requests[0] ? <Button size="xs" variant="outline" onClick={() => investigation.open({ screen: 'logs', kind: 'trace', code: fault.requests[0]! })}>Passos</Button> : '—') },
   ];
   if (!faults) return <div className="p-4"><Waiting rows={6} /></div>;
   return (

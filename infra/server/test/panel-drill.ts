@@ -477,6 +477,7 @@ try {
   await page.getByRole('button', { name: /^Resultado/u }).click();
   await page.getByRole('checkbox', { name: /Falha nossa/u }).click();
   await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/causa=failed/u);
   await expect(requests.locator('tbody tr').first()).toContainText('Falha nossa', patient);
   await broken.first().click();
