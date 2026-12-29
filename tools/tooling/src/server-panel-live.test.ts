@@ -376,6 +376,22 @@ describe('origin of the requests, and the firewall (040/FR-009 to FR-011)', () =
     const ran: string[] = [];
     const guard = new Guard(async (command) => {
       ran.push(command.slice(1).join(' '));
+      if (command.includes('ruleset')) {
+        return {
+          code: 0,
+          text: JSON.stringify({
+            nftables: [{
+              set: {
+                family: 'inet',
+                table: 'f2b-table',
+                name: 'addr-set-sshd',
+                type: 'ipv4_addr',
+                elem: ['192.0.2.1'],
+              },
+            }],
+          }),
+        };
+      }
       return {
         code: command.includes('list') ? 1 : 0,
         text: "[{'sshd': ['192.0.2.1']}, {'xnurse-panel': []}]",

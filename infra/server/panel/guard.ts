@@ -119,8 +119,14 @@ export default class Guard {
 
   async banned(): Promise<Closed[]> {
     const { code, text } = await this.#run(['/usr/bin/fail2ban-client', 'banned']);
-    if (code !== 0 || GuardState.fail2ban(text) === null) {
+    const tickets = code === 0 ? GuardState.fail2ban(text) : null;
+    if (tickets === null) {
       throw new Error('A leitura dos bloqueios do fail2ban não está disponível.');
+    }
+    const kernel = await this.#fail2banKernel();
+    if (kernel === null) throw new Error('As regras do fail2ban no kernel estão sem leitura válida.');
+    if (!tickets.sameCoverage(kernel)) {
+      throw new Error('As regras do fail2ban no kernel divergem dos registros. A leitura completa não foi confirmada.');
     }
     // The shared parser above validated every jail, list and address before this mapping.
     const jails = JSON.parse(text.replaceAll("'", '"')) as Record<string, string[]>[];

@@ -51,6 +51,37 @@ export default class GuardState {
       && GuardState.#contains(asked, network)));
   }
 
+  static #identity(network: Network): string | null {
+    try {
+      let value = 0n;
+      const maximum = network.type === 'ipv4' ? 32 : 128;
+      if (network.type === 'ipv4') {
+        value = network.address.split('.').reduce((sum, part) => sum * 256n + BigInt(part), 0n);
+      } else {
+        const address = new URL(`http://[${network.address}]/`).hostname.slice(1, -1);
+        const [first = '', second] = address.split('::');
+        const left = first.split(':').filter(Boolean);
+        const right = second?.split(':').filter(Boolean) ?? [];
+        const groups = second === undefined ? left
+          : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right];
+        if (groups.length !== 8) return null;
+        value = groups.reduce((sum, part) => sum * 65_536n + BigInt(`0x${part}`), 0n);
+      }
+      // Remove only host bits. Different prefix lengths remain different evidence.
+      // eslint-disable-next-line no-bitwise
+      return `${network.type}/${network.prefix}:${value >> BigInt(maximum - network.prefix)}`;
+    } catch { return null; }
+  }
+
+  sameCoverage(other: GuardState): boolean {
+    const own = this.#networks.map((network) => GuardState.#identity(network));
+    const theirs = other.#networks.map((network) => GuardState.#identity(network));
+    if (own.includes(null) || theirs.includes(null)) return false;
+    const expected = new Set(own);
+    const found = new Set(theirs);
+    return expected.size === found.size && [...expected].every((key) => found.has(key));
+  }
+
   static nft(
     text: string,
     name: string,

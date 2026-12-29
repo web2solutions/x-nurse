@@ -73,6 +73,7 @@ action = nftables-multiport[name=probe, port="80,443", protocol=tcp]
   assert.equal(await guard.open('203.0.113.7'), true, 'Both real IPv4 enforcement sources reopen.');
   assert.equal(await contains('closed4', '203.0.113.7'), false);
   assert.equal((await checked([...f2b, 'banned'])).includes('203.0.113.7'), false);
+  assert.deepEqual(await guard.banned(), [], 'Empty tickets and empty kernel sets agree.');
 
   await add('closed6', '2001:db8::1');
   await checked([...f2b, 'set', 'probe', 'banip', '2001:db8::1']);
@@ -92,6 +93,7 @@ action = nftables-multiport[name=probe, port="80,443", protocol=tcp]
   await checked([...f2b, 'set', 'probe', 'action', 'nftables-multiport', 'actionunban', '/usr/bin/false']);
   assert.equal(await guard.open('203.0.113.8'), false, 'An orphaned fail2ban kernel rule is not open.');
   assert.equal((await checked([...f2b, 'banned'])).includes('203.0.113.8'), false);
+  await assert.rejects(guard.banned(), /diverg/u);
   await checked([...nft, 'get', 'element', 'inet', 'f2b-table', 'addr-set-probe', '{ 203.0.113.8 }']);
 
   const unreadable = new Guard((command) => run([
@@ -101,7 +103,7 @@ action = nftables-multiport[name=probe, port="80,443", protocol=tcp]
   await checked([...f2b, 'stop']);
   assert.equal(await guard.open('203.0.113.7'), false, 'A stopped fail2ban cannot confirm an opening.');
   await Bun.write(Bun.stdout, `${JSON.stringify({
-    criterion: '040/AC-019.1', realNftables: true, realFail2ban: true, cases: 8, passed: true,
+    criterion: '040/AC-019.1', realNftables: true, realFail2ban: true, cases: 10, passed: true,
   })}\n`);
 } finally {
   await run([...f2b, 'stop']);
