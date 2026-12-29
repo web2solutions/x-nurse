@@ -4,6 +4,7 @@ import type { Problem, ProblemSample } from './problems.ts';
 import { publicText } from './safe-text.ts';
 import EvidenceLocation, { type EvidenceTarget } from './evidence.ts';
 import PanelSchema from './schema.ts';
+import ProblemFamilyResolver from './problem-family.ts';
 
 /**
  * seen: not long enough to be sure. waiting: Linear did not take it yet. open, started: an agent
@@ -105,12 +106,35 @@ export default class Tickets {
     this.#tracker = tracker;
     this.#begin = begin;
     file.exec(table);
-    new PanelSchema(file).migrate('ticket-observation', 1, () => {
+    new PanelSchema(file).migrate('ticket-observation', 2, () => {
       file.exec(`CREATE TABLE IF NOT EXISTS ticket_observation (
         key TEXT PRIMARY KEY, available INTEGER NOT NULL, observedAt INTEGER,
         present INTEGER NOT NULL, validSince INTEGER, healthySince INTEGER
       ) WITHOUT ROWID`);
+      file.query<Row, []>('SELECT * FROM ticket').all().forEach((row) => {
+        this.#registerFamily(row.key, JSON.parse(row.body) as Problem);
+      });
     });
+  }
+
+  #registerFamily(key: string, problem: Problem): Problem['family'] {
+    const family = ProblemFamilyResolver.read(problem);
+    if (family && family !== problem.family) {
+      this.#set(key, { body: JSON.stringify({ ...problem, family }) });
+      // Inferred coverage never inherits a clock accumulated before its family was known.
+      this.#file.query(`UPDATE ticket_observation SET available=0,validSince=NULL,
+        healthySince=NULL WHERE key=?`).run(key);
+    }
+    return family;
+  }
+
+  static #members(problem: Problem): readonly string[] | null {
+    const ledger = problem.aggregate;
+    if (!problem.key.startsWith('rest:') || ledger?.complete !== true
+      || !Array.isArray(ledger.members) || ledger.members.length === 0
+      || ledger.members.some((key) => typeof key !== 'string' || key.length === 0
+        || key.length > 2000 || key.startsWith('rest:'))) return null;
+    return [...new Set(ledger.members)];
   }
 
   #observation(key: string): Observation | null {
@@ -134,15 +158,44 @@ export default class Tickets {
     this.#file.transaction(() => {
       const incoming = new Map(sample.problems.map((problem) => [problem.key, problem]));
       const existing = this.#file.query<Row, []>('SELECT * FROM ticket').all();
-      const keys = new Set([...existing.map(({ key }) => key), ...incoming.keys()]);
       const rows = new Map(existing.map((row) => [row.key, row]));
+      const definitions = new Map<string, Problem>();
+      existing.forEach(({ key, body }) => definitions.set(key, JSON.parse(body) as Problem));
+      definitions.forEach((problem, key) => { this.#registerFamily(key, problem); });
+      const aliases = new Map<string, string>();
+      definitions.forEach((problem, key) => {
+        const identity = ProblemFamilyResolver.identity(problem);
+        if (identity && identity !== key && !rows.has(identity) && !aliases.has(identity)) {
+          aliases.set(identity, key);
+        }
+      });
+      const normalized = sample.problems.map((problem) => {
+        const key = aliases.get(problem.key) ?? problem.key;
+        return { ...definitions.get(key), ...problem, key };
+      });
+      const keys = new Set(rows.keys());
+      normalized.forEach(({ key }) => keys.add(key));
+      const presentCause = (key: string): boolean => {
+        if (incoming.has(key)) return true;
+        const definition = definitions.get(key);
+        const identity = definition ? ProblemFamilyResolver.identity(definition) : undefined;
+        return identity !== undefined && incoming.has(identity);
+      };
       keys.forEach((key) => {
         const row = rows.get(key);
         const previous = this.#observation(key);
-        const stored = row ? JSON.parse(row.body) as Problem : undefined;
-        const family = incoming.get(key)?.family ?? stored?.family;
-        const available = family !== undefined && covered.has(family);
-        const present = incoming.has(key);
+        const stored = definitions.get(key);
+        const family = incoming.get(key)?.family
+          ?? (stored ? ProblemFamilyResolver.read(stored) : undefined);
+        const members = stored ? Tickets.#members(stored) : null;
+        const memberFamilies = members?.map((member) => {
+          const definition = incoming.get(member) ?? definitions.get(member);
+          return definition ? ProblemFamilyResolver.read(definition) : undefined;
+        });
+        const available = members !== null
+          ? memberFamilies?.every((known) => known !== undefined && covered.has(known)) === true
+          : family !== undefined && covered.has(family);
+        const present = members?.some(presentCause) ?? presentCause(key);
         const continuous = previous !== null && Tickets.#current(previous, sample.at);
         const resumedAt = continuous ? previous.validSince ?? sample.at : sample.at;
         const validSince = available ? resumedAt : null;
@@ -159,18 +212,19 @@ export default class Tickets {
             key,
             available ? 1 : 0,
             available ? sample.at : previous?.observedAt ?? null,
-            available ? Number(present) : lastPresent,
+            available || present ? Number(present) : lastPresent,
             validSince,
             healthySince,
           );
       });
-      this.see(sample.problems, sample.at);
+      this.see(normalized, sample.at);
     })();
   }
 
   /** Since when a problem counts: what is older belongs to before its correction. */
   since = (key: string): number => {
-    const row = this.#row(key);
+    const row = this.#row(key) ?? this.#rows('checking', 'solved').find((candidate) => (
+      ProblemFamilyResolver.identity(JSON.parse(candidate.body) as Problem) === key));
     return row && (row.state === 'checking' || row.state === 'solved') ? (row.completedAt ?? 0) : 0;
   };
 
@@ -318,6 +372,7 @@ export default class Tickets {
           key,
           JSON.stringify({
             key,
+            aggregate: { members: [row.key], complete: true },
             text: 'Mais de dez problemas em um dia: os outros estão neste ticket.',
             fix: 'Muitos problemas juntos costumam ter uma causa só.',
             screen: 'problemas',
@@ -336,6 +391,22 @@ export default class Tickets {
           now,
         );
       rest = this.#row(key)!;
+    }
+    const definition = JSON.parse(rest.body) as Problem;
+    const members = Tickets.#members(definition);
+    if (members && !members.includes(row.key)) {
+      this.#set(key, {
+        body: JSON.stringify({
+          ...definition, aggregate: { members: [...members, row.key], complete: true },
+        } satisfies Problem),
+        ...(rest.state === 'solved' ? {
+          state: 'checking',
+          completedAt: now,
+          note: 'Nova causa acrescentada. Medição reiniciada.',
+        } : {}),
+      });
+      this.#file.query(`UPDATE ticket_observation SET available=0,present=1,
+        validSince=NULL,healthySince=NULL WHERE key=?`).run(key);
     }
     await this.#tracker.comment(
       rest.issue!,
@@ -382,7 +453,10 @@ export default class Tickets {
     const problem = JSON.parse(row.body) as Problem;
     const observation = this.#observation(row.key);
     if (observation && !Tickets.#current(observation, now)) {
-      this.#set(row.key, { note: 'A medição está pausada: a fonte está sem leitura válida.' });
+      const note = row.key.startsWith('rest:') && Tickets.#members(problem) === null
+        ? 'A medição deste agregado legado está pausada: a lista completa de causas não foi registrada.'
+        : 'A medição está pausada: a evidência necessária não está disponível.';
+      this.#set(row.key, { note });
       return;
     }
     const completed = row.completedAt ?? now;

@@ -20,6 +20,8 @@ export type Problem = {
   target?: EvidenceTarget;
   /** Explicit rule coverage; absent only in stored legacy occurrences. */
   family?: ProblemFamily;
+  /** Only newly created overflow issues have a complete ledger of their exact causes. */
+  aggregate?: { members: readonly string[]; complete: true };
   issue: { title: string; evidence: string[]; where: string; check: string };
 };
 export type ProblemFamily = `service:${ServiceKey}` | 'disk' | 'backup' | 'certificates' | 'jobs'
