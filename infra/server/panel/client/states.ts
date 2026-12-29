@@ -23,6 +23,29 @@ const good = (words = 'No ar'): State => [words, 'good'];
 const unread = (): State => ['Sem leitura', 'warn'];
 export const share = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100);
 
+/** Availability is individual: another collected unit cannot prove that this service answers. */
+class Availability {
+  static read(
+    key: string,
+    uptime: Partial<Live>['uptime'],
+    services: Partial<Live>['services'],
+    dependencies: readonly string[],
+  ): State {
+    const states = dependencies.map((dependency) => services?.[dependency]);
+    if (uptime?.[key]?.up === false
+      || states.some((state) => ['failed', 'inactive', 'deactivating'].includes(state ?? ''))) {
+      return ['Fora do ar', 'bad'];
+    }
+    if (states.includes('activating')) return ['Iniciando', 'warn'];
+    if (states.some((state) => state === 'reloading' || state === 'refreshing')) {
+      return ['Atualizando', 'warn'];
+    }
+    if (states.includes('maintenance')) return ['Em manutenção', 'warn'];
+    return uptime?.[key]?.up === true && states.every((state) => state === 'active')
+      ? good() : unread();
+  }
+}
+
 /** The apps of the product, each with the address that a visitor opens (035/AC-017.10). */
 export function appsOf(
   {
@@ -56,10 +79,9 @@ export function appsOf(
       if (nginx.settings[`${site}.maintenance`] === true) {
         return ['Manutenção', 'warn'];
       }
-      if (!uptime || !services) return unread();
-      return uptime[key]?.up === false || services.nginx !== 'active'
-        ? ['Fora do ar', 'bad']
-        : good();
+      const dependencies = ['nginx', ...(service !== '' ? [service] : [])];
+      if (key === 'panel') dependencies.push('panel');
+      return Availability.read(key, uptime, services, dependencies);
     };
     const errors = traffic.refused + traffic.limited + traffic.failed;
     return {
@@ -114,9 +136,11 @@ export function servicesOf(
   now: number,
 ): ServiceCard[] {
   const up = (key: string): State => {
-    if (!uptime && !services) return unread();
-    return uptime?.[key]?.up === false ? ['Fora do ar', 'bad'] : good();
+    const dependencies = key === 'server' ? [] : [key];
+    if (key === 'guard') dependencies.push('firewall');
+    return Availability.read(key, uptime, services, dependencies);
   };
+  const databaseState = up('database');
   const disk = host?.disks[0];
   const slow = database?.queries?.slow.length ?? 0;
   const deploy = (): State => {
@@ -170,7 +194,7 @@ export function servicesOf(
       what: 'Máquina inteira',
       screen: 'servidor',
       target: { screen: 'servidor', kind: 'host', measure: 'cpu' },
-      state: host ? up('server') : unread(),
+      state: up('server'),
       lines: host && disk ? [
         `Ligado há ${lasting(now - host.bootedAt)}`,
         `CPU ${percent(host.cpuPercent)}, memória ${percent(share(host.memory.usedBytes, host.memory.totalBytes))}, disco ${percent(share(disk.usedBytes, disk.totalBytes))}`,
@@ -182,7 +206,7 @@ export function servicesOf(
       what: 'Porta de entrada',
       screen: 'nginx',
       target: { screen: 'servidor', kind: 'service', service: 'nginx' },
-      state: nginx ? up('nginx') : unread(),
+      state: up('nginx'),
       lines: nginx ? [
         nginx.status
           ? many(nginx.status.active, 'conexão aberta', 'conexões abertas')
@@ -199,9 +223,9 @@ export function servicesOf(
       screen: 'postgresql',
       target: { screen: 'servidor', kind: 'service', service: 'database' },
       state:
-        uptime?.database?.up !== false && slow > 0
+        databaseState[1] === 'good' && slow > 0
           ? [many(slow, 'consulta lenta', 'consultas lentas'), 'warn']
-          : up('database'),
+          : databaseState,
       lines:
         database === null || database === undefined
           ? ['Sem leitura']
@@ -216,7 +240,7 @@ export function servicesOf(
       what: 'Respostas prontas da API',
       screen: 'servidor',
       target: { screen: 'servidor', kind: 'service', service: 'cache' },
-      state: cache === undefined ? unread() : up('cache'),
+      state: up('cache'),
       lines:
         cache === null || cache === undefined
           ? [cache === null ? 'Sem ele a API lê direto do banco' : 'Sem leitura do cache']

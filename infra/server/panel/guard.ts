@@ -118,7 +118,14 @@ export default class Guard {
   }
 
   async banned(): Promise<Closed[]> {
-    return readBanned((await this.#run(['/usr/bin/fail2ban-client', 'banned'])).text);
+    const { code, text } = await this.#run(['/usr/bin/fail2ban-client', 'banned']);
+    if (code !== 0 || GuardState.fail2ban(text) === null) {
+      throw new Error('A leitura dos bloqueios do fail2ban não está disponível.');
+    }
+    // The shared parser above validated every jail, list and address before this mapping.
+    const jails = JSON.parse(text.replaceAll("'", '"')) as Record<string, string[]>[];
+    return jails.flatMap((jail) => Object.entries(jail)
+      .flatMap(([by, networks]) => networks.map((network) => ({ network, until: null, by }))));
   }
 
   async #element(what: 'add' | 'delete', network: string, more = ''): Promise<boolean> {

@@ -29,6 +29,7 @@ import {
   coreUse, diskUse, memoryUse, processView, type Snapshot,
 } from '../../../infra/server/panel/metrics.ts';
 import { readStatus } from '../../../infra/server/panel/nginx.ts';
+import { readUnits } from '../../../infra/server/panel/services.ts';
 import {
   defaultsOf, fields as values, onlyValid, problemOf, render, siteNames, topics,
 } from '../../../infra/server/panel/nginx-settings.ts';
@@ -753,9 +754,13 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       slowestMs: 0,
     };
     const now = Date.parse('2026-12-27T11:00:00Z');
+    const available = Object.fromEntries([
+      'server', 'nginx', 'database', 'cache', 'mail', 'guard', 'data',
+      'site', 'api', 'app', 'office', 'panel',
+    ].map((key) => [key, { up: true }]));
     const world = (change: object = {}, published = true) => ({
       at: now,
-      uptime: {},
+      uptime: available,
       host: {
         bootedAt: now - minute,
         cpuPercent: 3,
@@ -765,7 +770,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
         disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
       },
       processes: ['api', 'api', 'site'].map((service) => ({ service, status: 'online' })),
-      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'cache', 'mail', 'guard', 'firewall']
+      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'cache', 'mail', 'guard', 'firewall', 'panel', 'data']
         .map((name) => [name, 'active'])),
       release: {
         current: 'a'.repeat(40), automatic: true, newest: { at: now, commit: null, state: 'current' }, running: null,
@@ -807,7 +812,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       'https://x-coach.app/', 'https://x-coach.app/app/', 'https://api.x-coach.app/v1/health',
       'https://office.x-coach.app/', 'https://painel.x-coach.app/',
     ]);
-    const down = { api: { up: false }, mail: { up: false } };
+    const down = { ...available, api: { up: false }, mail: { up: false } };
     expect(tones(world({ uptime: down }))).toEqual(['API: Fora do ar', 'E-mail do servidor: Fora do ar']);
     // Missing monitoring stays explicit while unrelated source cards remain visible.
     expect(appsOf(world({ uptime: undefined }), now).every(({ state }) => state[0] === 'Sem leitura'))
@@ -829,11 +834,48 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(servicesOf(partial, now).find(({ key }) => key === 'pages')?.state)
       .toEqual(['Sem leitura', 'warn']);
     expect(appsOf(world({ uptime: undefined }), now)).toHaveLength(5);
+    const partialUptime = { ...available, mail: undefined };
+    expect(servicesOf(world({ uptime: partialUptime }), now)
+      .find(({ key }) => key === 'mail')?.state).toEqual(['Sem leitura', 'warn']);
+    expect(appsOf(world({ uptime: {} }), now).every(({ state }) => state[0] === 'Sem leitura'))
+      .toBe(true);
+    const failedUnits = { ...world().services, api: 'failed', firewall: 'inactive' };
+    expect(appsOf(world({ services: failedUnits }), now)
+      .find(({ key }) => key === 'api')?.state).toEqual(['Fora do ar', 'bad']);
+    expect(servicesOf(world({ services: failedUnits }), now)
+      .find(({ key }) => key === 'guard')?.state).toEqual(['Fora do ar', 'bad']);
     ['host', 'nginx', 'uptime', 'services', 'release', 'jobs', 'database', 'cache', 'pages',
       'backup', 'mailWaiting'].forEach((source) => {
       const cards = servicesOf(world({ [source]: undefined }), now);
       expect(cards).toHaveLength(11);
       expect(cards.flatMap(({ lines }) => lines).join(' ')).not.toContain('undefined');
+    });
+  });
+
+  it('040/FR-017 AC-017.1 never reports an unverified individual service as available', () => {
+    const now = Date.now();
+    const { views } = readUnits([
+      'Id=postfix@-.service\nActiveState=failed',
+      'Id=postgresql@16-main.service\nActiveState=inactive',
+      'Id=xnurse-pg-view.service\nActiveState=activating',
+      'Id=redis-server.service\nActiveState=deactivating',
+    ].join('\n\n'), now, null);
+    const services = Object.fromEntries(views.map(({ key, state }) => [key, state]));
+    const cards = servicesOf({ services }, now);
+    const state = (key: string) => cards.find((card) => card.key === key)?.state;
+    expect(state('mail')).toEqual(['Fora do ar', 'bad']);
+    expect(state('database')).toEqual(['Fora do ar', 'bad']);
+    expect(state('cache')).toEqual(['Fora do ar', 'bad']);
+    expect(state('data')).toEqual(['Iniciando', 'warn']);
+    expect(state('guard')).toEqual(['Sem leitura', 'warn']);
+    expect(servicesOf({ services: { mail: 'active' } }, now)
+      .find(({ key }) => key === 'mail')?.state).toEqual(['Sem leitura', 'warn']);
+    const transitions: readonly (readonly [string, string])[] = [
+      ['reloading', 'Atualizando'], ['maintenance', 'Em manutenção'], ['unknown', 'Sem leitura'],
+    ];
+    transitions.forEach(([unit, label]) => {
+      expect(servicesOf({ services: { mail: unit } }, now)
+        .find(({ key }) => key === 'mail')?.state).toEqual([label, 'warn']);
     });
   });
 
