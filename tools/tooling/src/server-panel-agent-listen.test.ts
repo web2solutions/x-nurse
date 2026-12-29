@@ -113,7 +113,25 @@ it('040/AC-019.2 keeps startup recovery out of current request metrics and resum
 it('040/AC-017.1 preserves the last rules and marks enforcement unavailable after a failed read', async () => {
   let unavailable = false;
   const state = world(async (command) => {
-    if (command[0] === '/usr/sbin/nft' && command.includes('list')) return { code: 0, text: '' };
+    if (command[0] === '/usr/sbin/nft' && command.includes('list')) {
+      return {
+        code: 0,
+        text: command.includes('ruleset') ? JSON.stringify({
+          nftables: [
+            { table: { family: 'inet', name: 'f2b-table' } },
+            {
+              set: {
+                family: 'inet',
+                table: 'f2b-table',
+                name: 'addr-set-sshd',
+                type: 'ipv4_addr',
+                elem: ['203.0.113.99'],
+              },
+            },
+          ],
+        }) : '',
+      };
+    }
     if (command[0] === '/usr/bin/fail2ban-client' && command[1] === 'banned') {
       return unavailable ? { code: 1, text: 'ERROR Failed to access socket path' }
         : { code: 0, text: "[{'sshd': ['203.0.113.99']}]" };

@@ -53,9 +53,11 @@ const browser = await chromium.launch({
     `--ignore-certificate-errors-spki-list=${env('PANEL_PIN')}`,
   ],
 });
+let currentPage: Page | null = null;
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
+  currentPage = page;
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
 
@@ -318,23 +320,27 @@ try {
   expect(visit('x-coach.app', '/en')).toBe('503');
   expect(visit('api.x-coach.app')).toBe('404');
   await expect(card('Endereços')).toContainText('Manutenção', patient);
+  await expect(accept.getByRole('button', { name: /Conexão parada/u }).locator('span').first())
+    .toHaveText(/^45\s*s$/u, patient);
   pass('one name shows the maintenance page, and the others go on');
-  // A file of the repository that nginx refuses stands for any value that it refuses.
-  server('sed', '-i.kept', 's/^send_timeout/send_timeouts/', '/usr/local/lib/xnurse/nginx/xnurse-limits.conf');
-  const files = () => server('bash', '-c', 'cat /etc/nginx/conf.d/xnurse-*.conf /etc/nginx/sites-enabled/*');
+  // Keep the defaults readable, then exercise nginx -t and actual rollback after rendering.
+  server('/opt/xnurse/bun/current/bun', '-e', `const file='/usr/local/lib/xnurse/nginx/xnurse-limits.conf';
+    const original=await Bun.file(file).text();await Bun.write(file+'.kept',original);
+    await Bun.write(file,original+'\\npanel_drill_invalid on;\\n');`);
+  const files = () => server('bash', '-c', 'cat /etc/nginx/conf.d/xnurse-*.conf /etc/nginx/sites-enabled/* /etc/xnurse/nginx.json');
   const inUse = files();
   await adjust(5);
   await apply.click();
   await dialog.getByLabel('Código novo do celular').fill(await code());
   await dialog.locator('button[type="submit"]').click();
-  await expect(dialog.getByRole('alert')).toContainText('Os modelos de configuração do nginx não são válidos', patient);
+  await expect(dialog.getByRole('alert')).toContainText('O nginx recusou os valores', patient);
   await press('Cancelar', dialog);
   expect(files()).toBe(inUse);
   server('bash', '-c', 'cd /usr/local/lib/xnurse/nginx && mv xnurse-limits.conf.kept xnurse-limits.conf');
   pass('values that nginx refuses change nothing');
   await press('Descartar');
-  // The refused values were in the file for a moment, so the page can still show them.
   const maintenance = card('Endereços').getByLabel(/Manutenção/u).first();
+  // Discarding restores the latest observed server state, independently from the failed draft.
   await expect(maintenance).toBeChecked(patient);
   await maintenance.uncheck();
   await act(apply, 'Valores do nginx salvos e em uso.');
@@ -368,15 +374,23 @@ try {
   await attacks.locator('.lines button').first().click();
   await expect(dialog).toContainText('Por que o painel desconfiou');
   await expect(dialog).toContainText('/wp-login.php');
+  const originSource = page.locator('.source-list > div').filter({
+    has: page.getByText('Origens de acesso', { exact: true }),
+  });
   server('systemctl', 'stop', 'fail2ban');
   try {
     await press('Abrir de novo', dialog);
     await expect(notice).toContainText('Não foi possível confirmar a abertura', patient);
     await expect(dialog).toContainText('Ação não concluída', patient);
+    await expect(originSource).toContainText('coleta falhou', patient);
     expect(attack('/en')).toBe('closed');
   } finally {
     server('systemctl', 'start', 'fail2ban');
   }
+  await expect(originSource).toContainText('Atualizada', patient);
+  await press('Atualizar detalhes', dialog);
+  await expect(dialog.getByRole('button', { name: 'Atualizar detalhes', exact: true })).toBeEnabled(patient);
+  await expect(dialog.getByText('As regras estão sem atualização.', { exact: false })).toHaveCount(0);
   await press('Abrir de novo', dialog);
   await expect(notice).toContainText('pode conectar de novo', patient);
   await expect(dialog).toContainText('Reabertura', patient);
@@ -609,6 +623,16 @@ try {
   await expect(page.getByRole('alert')).toContainText('incorreto');
   expect(problems).toEqual([]);
   pass('the session ends, and the page had no error');
+} catch (error) {
+  if (currentPage && env('PANEL_SHOTS')) {
+    await currentPage.screenshot({
+      path: `${env('PANEL_SHOTS')}/failure.png`,
+      fullPage: true,
+      mask: [currentPage.locator('input, code, canvas, img')],
+      timeout: 5000,
+    }).catch(() => process.stderr.write('The failure screenshot could not be saved.\n'));
+  }
+  throw error;
 } finally {
   await browser.close();
 }

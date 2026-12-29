@@ -143,6 +143,9 @@ function Origin({
       {value ? (
         <div className="stack">
           <div className="row">
+            <button type="button" className="small" disabled={busy} onClick={() => setAgain(again + 1)}>
+              Atualizar detalhes
+            </button>
             <Chip tone={value.kind === null ? 'calm' : kinds[value.kind].tone}>
               {value.kind === null ? 'Sem classificação HTTP' : kinds[value.kind].name}
             </Chip>
