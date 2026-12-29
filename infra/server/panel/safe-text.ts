@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto';
+
 /**
  * 040/AC-015.1: what must not be seen leaves a text before it is kept, shown, or sent. Commands,
  * logs, and issues all pass here. It would rather hide too much than show one secret.
  */
+
 const rules: readonly (readonly [RegExp, string])[] = [
   [/\b([a-z][a-z+]*):\/\/[^\s@/"']+@/giu, '$1://[hidden]@'],
   [/\b(bearer|basic)\s+[\w.~+/=-]{8,}/giu, '$1 [hidden]'],
@@ -18,9 +21,28 @@ const rules: readonly (readonly [RegExp, string])[] = [
   [/(?<![\w/.-])(?!\/)(?=[\w+/=-]*\d)(?=[\w+/=-]*[A-Za-z])[A-Za-z0-9+/=_-]{44,}(?![\w/.-])/gu, '[hidden]'],
 ];
 
+export class DelegationPath {
+  /** Legacy evidence keeps its distinct route identity with an invalid bearer segment. */
+  static identity(text: string): string {
+    return text.replace(/(\/dados\/)([\da-f]{48})(?=\/|[?#\s"'<>\\]|$)/giu, (_, base: string, token: string) => (
+      `${base}_${createHash('sha256').update(token).digest('hex').slice(0, 47)}`));
+  }
+
+  /** Request evidence retains its non-bearer surrogate while the remaining secrets are removed. */
+  static evidence(text: string, longest = 400): string {
+    return rules.reduce((result, [pattern, words]) => (
+      result.replace(pattern, words)), this.identity(text).slice(0, longest));
+  }
+
+  /** Keep the route and suffix useful without retaining the opaque bearer capability. */
+  static redact(text: string): string {
+    return text.replace(/(\/dados\/)(?:[\da-f]{48}|_[\da-f]{47})(?=\/|[?#\s"'<>\\]|$)/giu, '$1[hidden]');
+  }
+}
+
 export const safeText = (text: string, longest = 4000): string => (
   rules.reduce((result, [pattern, words]) => (
-    result.replace(pattern, words)), text.slice(0, longest)));
+    result.replace(pattern, words)), DelegationPath.redact(text).slice(0, longest)));
 
 /** An issue in Linear is read by others, so it also has no address of a visitor. */
 export const publicText = (text: string): string => safeText(text)

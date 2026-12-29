@@ -1,9 +1,10 @@
 import type { Database } from 'bun:sqlite';
 import { isNetwork, type Closed } from './guard.ts';
 import RequestArchive from './request-archive.ts';
+import RequestPrivacy from './request-privacy.ts';
 import type { ReplayBatch, ReplayCheckpoint } from './request-replay.ts';
 import PanelSchema from './schema.ts';
-import { safeText } from './safe-text.ts';
+import { DelegationPath, safeText } from './safe-text.ts';
 import {
   causeOf,
   engines,
@@ -155,6 +156,7 @@ export default class Requests {
     this.#file = file;
     this.#ports = ports;
     file.exec(tables);
+    RequestPrivacy.apply(file);
     this.#archive = new RequestArchive(file);
     new PanelSchema(file).migrate('request-replay', 1, () => file.exec(`
       CREATE TABLE IF NOT EXISTS replay_checkpoint (id TEXT PRIMARY KEY, checkpoint TEXT NOT NULL) WITHOUT ROWID;
@@ -190,7 +192,7 @@ export default class Requests {
       record.address,
       record.host,
       record.method,
-      record.path,
+      DelegationPath.identity(record.path),
       record.status,
       record.bytes,
       record.agent,
@@ -301,9 +303,15 @@ export default class Requests {
     const observed: { network: string; each: Asked; cause: Cause }[] = [];
     let inserted = 0;
     this.#file.transaction(() => {
-      asked.forEach((each) => {
+      asked.forEach((record) => {
+        const cause = causeOf(record, this.#ports.hosts);
+        const each = {
+          ...record,
+          path: DelegationPath.identity(record.path),
+          agent: DelegationPath.redact(record.agent),
+          from: DelegationPath.redact(record.from),
+        };
         const network = networkOf(each.address);
-        const cause = causeOf(each, this.#ports.hosts);
         const own = isLocal(each.address) || this.#ports.own.includes(each.address);
         const kind = (own && 'own') || (isRobot(each.agent) && 'robot') || 'person';
         const id = this.#archive.allocate();
@@ -618,9 +626,10 @@ export default class Requests {
     address, verified, reasons, ownerAt, ...rest
   }: Stored): OriginRow => ({
     ...rest,
+    agent: DelegationPath.redact(rest.agent),
     country: rest.country || null,
     verified: verified === 1,
-    reasons: JSON.parse(reasons) as string[],
+    reasons: JSON.parse(DelegationPath.redact(reasons)) as string[],
     owner: Requests.#isOwner({ ownerAt }),
     retained: this.#archive.retained(rest.network),
     events: this.#archive.events(rest.network).rows,
@@ -631,7 +640,14 @@ export default class Requests {
   });
 
   find(ask: RequestAsk): RequestsView {
-    return { ...this.#archive.find(ask), recovery: this.recovery() };
+    return {
+      ...this.#archive.find({
+        ...ask,
+        text: DelegationPath.identity(ask.text),
+        ...(ask.path == null ? {} : { path: DelegationPath.identity(ask.path) }),
+      }, ask),
+      recovery: this.recovery(),
+    };
   }
 
   request(id: number): RequestRow | null { return this.#archive.request(id); }
@@ -736,6 +752,9 @@ export default class Requests {
        WHERE cause = ? AND cause <> 'fine' AND at >= ?
        GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 3 DESC LIMIT 20`,
     )
-      .all(cause, since);
+      .all(cause, since)
+      .map((row) => ({
+        ...row, path: DelegationPath.identity(row.path), from: DelegationPath.redact(row.from),
+      }));
   }
 }

@@ -1,4 +1,4 @@
-import { safeText } from './safe-text.ts';
+import { DelegationPath, safeText } from './safe-text.ts';
 import RequestPath from './request-path.ts';
 
 /** Why a request did not give its page (040/AC-009.1). `fine` did. */
@@ -53,7 +53,7 @@ export function readAsked(line: string): Asked | null {
       return null;
     }
     const service = Number.parseFloat(text('service', 60));
-    const requestPath = safeText(text('path', 2000).split(/[?#]/u)[0] ?? '', 400);
+    const requestPath = DelegationPath.evidence(text('path', 2000).split(/[?#]/u)[0] ?? '');
     const original = Number(value.v) === 2;
     const internal = /^\/(?:current|opt\/xnurse\/(?:current|releases\/[\w.-]+))\/apps\/site\/\.next\/static\//u.test(requestPath);
     const requestId = text('requestId', 64);

@@ -5,6 +5,7 @@ import type {
   OriginEvent, OriginEventsView, RequestAsk, RequestRow, RequestsView,
 } from './requests.ts';
 import PanelSchema from './schema.ts';
+import { DelegationPath } from './safe-text.ts';
 
 type Bindings = (string | number)[];
 type StoredRequest = Omit<RequestRow, 'from' | 'odd' | 'requestId' | 'pathSource'> & {
@@ -58,8 +59,19 @@ export default class RequestArchive {
     ])).digest('hex');
   }
 
-  #snapshot(ask: RequestAsk): { value: Snapshot; token: string } {
+  #snapshot(ask: RequestAsk, legacyAsk?: RequestAsk): { value: Snapshot; token: string } {
     const filter = RequestArchive.#filter(ask);
+    // A retained pre-repair deep link may still carry its old scope hash. Accept it only when
+    // applying the deterministic privacy transform produces precisely the current scope.
+    let legacy: string | null = null;
+    if (legacyAsk) {
+      const equivalent = RequestArchive.#filter({
+        ...legacyAsk,
+        text: DelegationPath.identity(legacyAsk.text),
+        ...(legacyAsk.path == null ? {} : { path: DelegationPath.identity(legacyAsk.path) }),
+      });
+      if (equivalent === filter) legacy = RequestArchive.#filter(legacyAsk);
+    }
     if (ask.snapshot) {
       if (ask.snapshot.length > 400 || !/^[\w-]+$/u.test(ask.snapshot)) throw new Error('Este recorte expirou ou é inválido. Busque novamente.');
       let parsed: unknown;
@@ -68,7 +80,8 @@ export default class RequestArchive {
       }
       if (parsed === null || typeof parsed !== 'object' || !('v' in parsed) || parsed.v !== 1
         || !('max' in parsed) || typeof parsed.max !== 'number' || !Number.isSafeInteger(parsed.max) || parsed.max < 0
-        || !('filter' in parsed) || parsed.filter !== filter) {
+        || !('filter' in parsed) || typeof parsed.filter !== 'string'
+        || (parsed.filter !== filter && parsed.filter !== legacy)) {
         throw new Error('Os filtros mudaram. Busque os registros novamente.');
       }
       return { value: { v: 1, max: parsed.max, filter }, token: ask.snapshot };
@@ -86,7 +99,9 @@ export default class RequestArchive {
   }: StoredRequest): RequestRow {
     return {
       ...row,
-      from: source,
+      path: DelegationPath.identity(row.path),
+      agent: DelegationPath.redact(row.agent),
+      from: DelegationPath.redact(source),
       odd: odd === 1,
       ...(snapshotCountry === undefined ? {} : { country: snapshotCountry }),
       ...(snapshotKind === undefined ? {} : { kind: snapshotKind }),
@@ -117,13 +132,13 @@ export default class RequestArchive {
     return row ? RequestArchive.#row(row) : null;
   }
 
-  find(ask: RequestAsk): RequestsView {
+  find(ask: RequestAsk, legacyAsk?: RequestAsk): RequestsView {
     const to = ask.to ?? Number.MAX_SAFE_INTEGER;
     if (!Number.isSafeInteger(ask.from) || !Number.isSafeInteger(to)
       || ask.from < 0 || to <= ask.from) {
       throw new Error('Escolha um intervalo válido.');
     }
-    const snapshot = this.#snapshot(ask);
+    const snapshot = this.#snapshot(ask, legacyAsk);
     const rules = ['r.at >= ?', 'r.at < ?', 'r.id <= ?'];
     const values: Bindings = [
       snapshot.value.max, snapshot.value.max, ask.from, to, snapshot.value.max,
@@ -211,7 +226,9 @@ export default class RequestArchive {
        AND id < ? ORDER BY id DESC LIMIT 101`,
     ).all(...scopes, before ?? Number.MAX_SAFE_INTEGER);
     const found = rows.slice(0, 100).map(({ reasons, ...row }) => ({
-      ...row, reasons: JSON.parse(reasons) as string[],
+      ...row,
+      by: DelegationPath.redact(row.by),
+      reasons: JSON.parse(DelegationPath.redact(reasons)) as string[],
     }));
     return { rows: found, more: rows.length > 100, next: found.at(-1)?.id ?? null };
   }
