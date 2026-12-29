@@ -32,7 +32,8 @@ import { readStatus } from '../../../infra/server/panel/nginx.ts';
 import {
   defaultsOf, fields as values, onlyValid, problemOf, render, siteNames, topics,
 } from '../../../infra/server/panel/nginx-settings.ts';
-import Panel from '../../../infra/server/panel/panel.ts';
+import Panel, { type PanelPorts } from '../../../infra/server/panel/panel.ts';
+import LogExport from '../../../infra/server/panel/log-export.ts';
 import {
   queriesView, shapeOf, statements, subjectOf,
 } from '../../../infra/server/panel/queries.ts';
@@ -257,7 +258,7 @@ describe('entry of the panel (035/AC-017.1, AC-017.2)', () => {
 });
 
 describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
-  const setup = () => {
+  const setup = (logExport?: PanelPorts['logExport']) => {
     const around = door();
     const asked: string[] = [];
     const orders: unknown[] = [];
@@ -270,6 +271,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       read: async () => ({ at: 1, changed: {} }),
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
       ask: async (ask) => ({ ok: true, value: ask.kind }),
+      ...(logExport ? { logExport } : {}),
       tail: async (source, _stop, onLines) => { onLines([source]); },
       data: async (target) => new Response(target, { headers: { 'content-type': 'text/plain' } }),
       load: async (token, size) => {
@@ -307,6 +309,38 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     expect((await call('/flags/zz.svg', { headers: { cookie } }))?.status).toBe(404);
     expect((await call('/flags/br.svg/extra', { headers: { cookie } }))?.status).toBe(404);
     expect((await call('/flags/%2e%2e/panel.ts', { headers: { cookie } }))?.status).toBe(404);
+  });
+
+  it('040/T-020 streams a complete redacted export only through the owner session', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'panel-export-http-'));
+    try {
+      const file = path.join(directory, 'database.log');
+      const at = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      writeFileSync(file, `${at} needle password=do-not-export\n`);
+      const exporter = new LogExport({ database: file });
+      let asked = 0;
+      const { call, signIn } = setup(async (filter, stop) => {
+        asked += 1;
+        return new Response(await exporter.stream(filter, stop));
+      });
+      expect((await call('/logs/exportar?source=database'))?.status).toBe(403);
+      expect(asked).toBe(0);
+      const entry = await signIn();
+      const cookie = entry?.headers.get('set-cookie')?.split(';')[0] ?? '';
+      expect((await call('/logs/exportar?source=unknown', { headers: { cookie } }))?.status).toBe(400);
+      expect((await call('/logs/exportar?source=database', {
+        headers: { cookie, origin: 'https://other.example' },
+      }))?.status).toBe(403);
+      expect(asked).toBe(0);
+      const answer = await call('/logs/exportar?source=database&find=needle', { headers: { cookie } });
+      expect(answer?.headers.get('content-disposition')).toBe('attachment; filename="logs.txt"');
+      expect(answer?.headers.get('cache-control')).toBe('no-store');
+      const text = await answer?.text();
+      expect(text).toContain('needle');
+      expect(text).toContain('Exportação concluída');
+      expect(text).not.toContain('do-not-export');
+      expect(asked).toBe(1);
+    } finally { rmSync(directory, { recursive: true }); }
   });
 
   it('035/AC-017.17: takes an order of the CI without a session, and only with an identity', async () => {

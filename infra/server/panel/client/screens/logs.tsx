@@ -239,11 +239,13 @@ function Faults() {
 }
 
 export function LogReader({
-  first, only = false, initialFind = '', initialAt = null,
-}: { first: LogSource; only?: boolean; initialFind?: string; initialAt?: number | null }) {
+  first, only = false, initialFind = '', initialAt = null, stream = true,
+}: { first: LogSource; only?: boolean; initialFind?: string;
+  initialAt?: number | null; stream?: boolean }) {
+  const investigation = useInvestigation();
   const [source, setSource] = useState<LogSource>(first);
   const [level, setLevel] = useState<LogLevel>('all');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialFind);
   const [find, setFind] = useState(initialFind);
   const [gap, setGap] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -254,6 +256,11 @@ export function LogReader({
   const [chosen, setChosen] = useState<LogLine | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const { release, processes } = useLive('release', 'processes');
+  const exportParams = new URLSearchParams({ source, find, level });
+  if (initialAt !== null) {
+    exportParams.set('from', String(Math.max(0, initialAt - 30_000)));
+    exportParams.set('to', String(initialAt + 30_000));
+  }
   const { value, busy, problem } = useAsk<LogView>({
     kind: 'log',
     source,
@@ -267,10 +274,14 @@ export function LogReader({
     setOlder([]);
     setFresh([]);
   };
-  useEffect(
-    () => live.tail(source, (lines) => setFresh((former) => [...former, ...lines].slice(-shownLive)), setGap),
-    [source, revision],
-  );
+  useEffect(() => {
+    if (!stream) return undefined;
+    return live.tail(
+      source,
+      (lines) => setFresh((former) => [...former, ...lines].slice(-shownLive)),
+      setGap,
+    );
+  }, [source, revision, stream]);
   const wanted = (line: LogLine) => (level === 'all' || line.level === 'error' || line.level === level)
     && line.text.toLowerCase().includes(find.trim().toLowerCase());
   const lines = useMemo(() => {
@@ -322,6 +333,7 @@ export function LogReader({
           value={source}
           onChange={(next) => {
             setSource(next);
+            setGap(null);
             clear();
           }}
           options={(Object.keys(logSources) as LogSource[]).map((key) => ({
@@ -358,17 +370,20 @@ export function LogReader({
           </select>
         </label>
         <button type="submit">Procurar</button>
-        <button
+        {stream ? <button
           type="button"
           className="quiet"
           aria-pressed={following}
           onClick={() => setFollowing(!following)}
         >
           {following ? 'Pausar' : 'Seguir ao vivo'}
-        </button>
+        </button> : null}
         <button type="button" className="quiet" disabled={lines.length === 0} onClick={save}>
-          Baixar
+          Baixar linhas exibidas
         </button>
+        <a className="button quiet" href={`/logs/exportar?${exportParams}`} download>
+          Baixar histórico completo
+        </a>
       </form>
       {problem ? <Empty>{problem}</Empty> : null}
       {gap ? <div className="hint" role="status">
@@ -413,7 +428,14 @@ export function LogReader({
               <button
                 type="button"
                 title="Ver inteira, com o que veio antes e depois"
-                onClick={() => setChosen(line)}
+                onClick={() => {
+                  if (only) setChosen(line);
+                  else {
+                    investigation.open({
+                      screen: 'logs', kind: 'log', source, find, at: line.at,
+                    });
+                  }
+                }}
               >
                 {line.text}
               </button>
@@ -426,7 +448,8 @@ export function LogReader({
         {many(lines.length, 'linha', 'linhas')}
         {lines[0]?.at ? `, desde ${moment(lines[0].at)}` : ''}. Senhas, chaves, e-mails e parâmetros
         de links já saem escondidos. A leitura ao vivo mantém as últimas 1.000 linhas;
-        use Linhas mais antigas para consultar mais.
+        use Linhas mais antigas para consultar mais. O histórico completo inclui os registros
+        retidos dos últimos 30 dias, com a busca e o nível escolhidos.
       </p>
       {chosen ? <Around line={chosen} source={source} onClose={() => setChosen(null)} /> : null}
     </>
@@ -436,19 +459,22 @@ export function LogReader({
 export default function Logs() {
   const investigation = useInvestigation();
   const target = investigation.target?.kind === 'log' ? investigation.target : null;
-  const wanted = target?.source ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('de');
+  const wanted = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('de');
   return (
     <>
       <Card title="Ao vivo" wide>
-        {target ? <p className="hint">Contexto desta ocorrência{target.at === null ? '' : ` · perto de ${exact(target.at)}`}</p> : null}
         <LogReader
-          key={`${target?.source ?? wanted}:${target?.find ?? ''}:${target?.at ?? ''}`}
-          initialFind={target?.find ?? ''}
-          initialAt={target?.at ?? null}
+          key={wanted}
           first={wanted !== null && wanted in logSources ? (wanted as LogSource) : 'api'}
         />
       </Card>
       <Faults />
+      {target ? <Summary title={`Log de ${logSources[target.source].name}`} onClose={investigation.close}>
+        <p className="hint">{target.at === null ? 'Esta linha não tem horário registrado.'
+          : `Contexto perto de ${exact(target.at)}`}</p>
+        <LogReader key={`${target.source}:${target.find}:${target.at}`}
+          first={target.source} only initialFind={target.find} initialAt={target.at} stream={false} />
+      </Summary> : null}
     </>
   );
 }

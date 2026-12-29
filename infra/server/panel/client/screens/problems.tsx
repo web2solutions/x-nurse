@@ -1,6 +1,8 @@
-import type { TicketState } from '../../tickets.ts';
+import { useState } from 'react';
+import type { TicketState, TicketHistoryView } from '../../tickets.ts';
 import EvidenceLocation from '../../evidence.ts';
-import { useLive, useNow } from '../live.ts';
+import { useAsk, useLive, useNow } from '../live.ts';
+import { useInvestigation } from '../components/UI/navigation.ts';
 import {
   Card, Chip, Empty, Loading,
 } from '../parts.tsx';
@@ -17,6 +19,59 @@ const states: Readonly<Record<TicketState, readonly [string, Tone]>> = {
 };
 const steps: readonly TicketState[] = ['open', 'started', 'checking', 'solved'];
 
+function HistoryRecords({ days }: { days: number }) {
+  const [to] = useState(() => Date.now() + 1);
+  const [cursors, setCursors] = useState<string[]>([]);
+  const { value, busy, problem } = useAsk<TicketHistoryView>({
+    kind: 'ticket-history',
+    from: to - days * 86_400_000,
+    to,
+    before: cursors.at(-1) ?? null,
+  });
+  return <div className="stack">
+    <p className="subtle">Última ocorrência retida de cada causa, incluindo problemas abertos.
+      Mudanças anteriores de estado não eram registradas; esta lista não inventa uma linha do tempo.</p>
+    {value ? <p className="subtle">{value.total} ocorrências no período.
+      Evidências retidas desde {value.coverage.from === null ? 'nenhum registro' : moment(value.coverage.from)}.
+      Retenção de até 180 dias; não comprova cobertura contínua.</p> : null}
+    {problem ? <Empty>{problem}</Empty> : null}
+    {busy && !value ? <Loading /> : null}
+    {value?.rows.length === 0 ? <Empty>Nenhuma ocorrência retida neste período.</Empty> : null}
+    <div className="scroll" aria-busy={busy}><table>
+      <thead><tr><th>Problema</th><th>Ticket</th><th>Primeira observação</th>
+        <th>Última observação</th><th>Concluído em</th><th>Estado atual</th><th>Resultado</th></tr></thead>
+      <tbody>{value?.rows.map((ticket) => <tr key={ticket.key}>
+        <td>{ticket.target ? <a href={EvidenceLocation.href(ticket.target)}>{ticket.text}</a> : ticket.text}
+          {!ticket.target ? <span className="subtle">Contexto não registrado nesta ocorrência.</span> : null}</td>
+        <td>{ticket.url ? <a href={ticket.url} target="_blank" rel="noopener">{ticket.identifier}</a> : '—'}</td>
+        <td>{moment(ticket.firstAt)}</td><td>{moment(ticket.lastAt)}</td>
+        <td>{ticket.completedAt === null ? '—' : moment(ticket.completedAt)}</td>
+        <td><Chip tone={states[ticket.state][1]}>{states[ticket.state][0]}</Chip></td>
+        <td>{ticket.note || 'Sem nota adicional'}{ticket.reopened > 0 ? ` · ${ticket.reopened} reaberturas` : ''}</td>
+      </tr>)}</tbody>
+    </table></div>
+    <div className="row end">
+      <button type="button" disabled={busy || cursors.length === 0}
+        onClick={() => setCursors(cursors.slice(0, -1))}>Mais recentes</button>
+      <button type="button" disabled={busy || !value?.more}
+        onClick={() => { if (value?.next) setCursors([...cursors, value.next]); }}>Mais antigos</button>
+    </div>
+  </div>;
+}
+
+function History() {
+  const investigation = useInvestigation();
+  const selected = Number(new URLSearchParams(investigation.hash.split('?')[1]).get('dias') ?? 180);
+  const days = [7, 30, 90, 180].includes(selected) ? selected : 180;
+  return <Card title="Histórico retido" wide tools={<label>Período
+    <select value={days} onChange={({ target }) => {
+      const params = new URLSearchParams(window.location.hash.split('?')[1]);
+      params.set('dias', target.value);
+      window.location.hash = `problemas?${params}`;
+    }}>{[7, 30, 90, 180].map((period) => <option key={period} value={period}>{period} dias</option>)}</select>
+  </label>}><HistoryRecords key={days} days={days} /></Card>;
+}
+
 export default function Problems() {
   const { problems } = useLive('problems');
   const now = useNow();
@@ -24,7 +79,6 @@ export default function Problems() {
     return <Loading />;
   }
   const active = problems.tickets.filter(({ state }) => state !== 'solved' && state !== 'muted');
-  const past = problems.tickets.filter(({ state }) => state === 'solved' || state === 'muted');
   return (
     <>
       <Card
@@ -124,44 +178,7 @@ export default function Problems() {
           </ul>
         )}
       </Card>
-      {past.length > 0 ? (
-        <Card title="Últimos 7 dias" wide>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Problema</th>
-                  <th>Ticket</th>
-                  <th>Fim</th>
-                  <th>Resultado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {past.map((ticket) => (
-                  <tr key={ticket.key}>
-                    <td>
-                      {ticket.target ? (
-                        <a href={EvidenceLocation.href(ticket.target)}>{ticket.text}</a>
-                      ) : ticket.text}
-                    </td>
-                    <td>
-                      {ticket.url ? (
-                        <a href={ticket.url} target="_blank" rel="noopener">
-                          {ticket.identifier}
-                        </a>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td>{ticket.completedAt ? moment(ticket.completedAt) : '—'}</td>
-                    <td>{ticket.note || states[ticket.state][0]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      ) : null}
+      <History />
     </>
   );
 }

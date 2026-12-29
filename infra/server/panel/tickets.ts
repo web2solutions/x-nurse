@@ -26,6 +26,13 @@ export type TicketView = {
   reopened: number;
   note: string;
 };
+export type TicketHistoryView = {
+  rows: TicketView[];
+  total: number;
+  more: boolean;
+  next: string | null;
+  coverage: { from: number | null; to: number | null; retained: number; transitions: false };
+};
 export type Issue = { id: string; identifier: string; url: string };
 export type IssueState = { id: string; type: string; at: number | null };
 
@@ -335,35 +342,78 @@ export default class Tickets {
     });
   }
 
+  static #view(row: Row, now: number): TicketView {
+    const {
+      text, fix, screen, target,
+    } = JSON.parse(row.body) as Problem;
+    const {
+      key, state, firstAt, lastAt, identifier, url, completedAt, reopened, note,
+    } = row;
+    return {
+      key,
+      text,
+      fix,
+      screen,
+      target: EvidenceLocation.read(target),
+      state,
+      firstAt,
+      lastAt,
+      present: now - lastAt <= goneMs,
+      identifier,
+      url,
+      completedAt,
+      reopened,
+      note,
+    };
+  }
+
+  /** The last retained occurrence of every cause. Old transitions were never stored. */
+  history(from: number, to: number, before: string | null): TicketHistoryView {
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || to <= from) {
+      throw new Error('Período de histórico inválido.');
+    }
+    let cursor: { at: number; key: string } | null = null;
+    if (before !== null) {
+      let parsed: unknown;
+      try { parsed = JSON.parse(before); } catch { throw new Error('Cursor de histórico inválido.'); }
+      if (!Array.isArray(parsed) || parsed.length !== 2 || !Number.isSafeInteger(parsed[0])
+        || parsed[0] < 0 || typeof parsed[1] !== 'string' || parsed[1].length > 2000) {
+        throw new Error('Cursor de histórico inválido.');
+      }
+      cursor = { at: parsed[0] as number, key: parsed[1] };
+    }
+    const where = 'lastAt >= ? AND firstAt < ?';
+    const values: (number | string)[] = [from, to];
+    if (cursor) values.push(cursor.at, cursor.at, cursor.key);
+    type Binding = number | string;
+    const rows = this.#file.query<Row, Binding[]>(`SELECT * FROM ticket WHERE ${where}
+      ${cursor ? 'AND (firstAt < ? OR (firstAt = ? AND key < ?))' : ''}
+      ORDER BY firstAt DESC, key DESC LIMIT 51`).all(...values);
+    const count = this.#file.query<{ total: number }, [number, number]>(
+      `SELECT COUNT(*) AS total FROM ticket WHERE ${where}`,
+    ).get(from, to)!.total;
+    type Coverage = { from: number | null; to: number | null; retained: number };
+    const coverage = this.#file.query<Coverage, []>(
+      'SELECT MIN(firstAt) AS "from", MAX(lastAt) AS "to", COUNT(*) AS retained FROM ticket',
+    ).get()!;
+    const page = rows.slice(0, 50);
+    const last = page.at(-1);
+    return {
+      rows: page.map((row) => Tickets.#view(row, Date.now())),
+      total: count,
+      more: rows.length > 50,
+      next: rows.length > 50 && last ? JSON.stringify([last.firstAt, last.key]) : null,
+      coverage: { ...coverage, transitions: false },
+    };
+  }
+
   view(now: number): TicketView[] {
     return this.#file
       .query<Row, [number]>(
-      "SELECT * FROM ticket WHERE state <> 'solved' OR completedAt > ? ORDER BY firstAt DESC LIMIT 100",
+      `SELECT * FROM ticket WHERE state NOT IN ('solved', 'muted')
+        OR COALESCE(completedAt,lastAt) > ? ORDER BY firstAt DESC`,
     )
       .all(now - 7 * day)
-      .map((row) => {
-        const {
-          text, fix, screen, target,
-        } = JSON.parse(row.body) as Problem;
-        const {
-          key, state, firstAt, lastAt, identifier, url, completedAt, reopened, note,
-        } = row;
-        return {
-          key,
-          text,
-          fix,
-          screen,
-          target: EvidenceLocation.read(target),
-          state,
-          firstAt,
-          lastAt,
-          present: now - lastAt <= goneMs,
-          identifier,
-          url,
-          completedAt,
-          reopened,
-          note,
-        };
-      });
+      .map((row) => Tickets.#view(row, now));
   }
 }

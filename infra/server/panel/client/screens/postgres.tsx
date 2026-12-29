@@ -128,8 +128,8 @@ function Query({ query, onClose }: { query: QueryView; onClose: () => void }) {
 }
 
 function QueryInvestigation({ id, onClose }: { id: string; onClose: () => void }) {
-  const { value, problem } = useAsk<QueryView>({ kind: 'query', id });
-  return value ? <Query query={value} onClose={onClose} /> : <Summary title={`Consulta ${id}`} onClose={onClose}>{problem ? <Empty>{problem}</Empty> : <Loading />}</Summary>;
+  const { value, problem, busy } = useAsk<QueryView>({ kind: 'query', id });
+  return value ? <Query query={value} onClose={onClose} /> : <Summary title={`Consulta ${id}`} onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{busy ? <Loading /> : null}{!busy && !problem ? <Empty>Esta consulta não está mais nas estatísticas retidas do PostgreSQL.</Empty> : null}</Summary>;
 }
 
 export default function Postgres() {

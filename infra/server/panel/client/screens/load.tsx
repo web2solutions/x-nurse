@@ -221,8 +221,8 @@ function Start({ onClose }: { onClose: (how: 'server' | 'ci' | null) => void }) 
 }
 
 function LoadInvestigation({ at, onClose }:{ at:number;onClose:()=>void }) {
-  const { value, problem } = useAsk<LoadRun>({ kind: 'load-run', at });
-  return <Summary title="Execução do teste de carga" onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{!value && !problem ? <Loading/> : null}{value ? <div className="stack">
+  const { value, problem, busy } = useAsk<LoadRun>({ kind: 'load-run', at });
+  return <Summary title="Execução do teste de carga" onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{!value && busy ? <Loading/> : null}{!value && !busy && !problem ? <Empty>Esta execução não está mais no histórico retido.</Empty> : null}{value ? <div className="stack">
 <p>{moment(value.at)} · {whole(value.visitors)} visitantes · {value.seconds} s</p>
 <Chip tone={value.end ? ends[value.end][1] : 'calm'}>{value.end ? ends[value.end][0] : 'Em andamento'}</Chip>
 <Steps run={value}/>

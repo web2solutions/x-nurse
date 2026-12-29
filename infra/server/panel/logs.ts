@@ -54,7 +54,7 @@ type Entry = {
   SYSLOG_IDENTIFIER?: unknown;
 };
 
-export function journalLine(entry: Entry): LogLine {
+export function journalLine(entry: Entry, longest = 4000): LogLine {
   // A message with a byte that is no text comes as a list of numbers.
   const message = Array.isArray(entry.MESSAGE)
     ? Buffer.from(entry.MESSAGE as number[]).toString('utf8')
@@ -67,7 +67,7 @@ export function journalLine(entry: Entry): LogLine {
     at: Math.round(Number(entry.__REALTIME_TIMESTAMP) / 1000) || null,
     level,
     from: `${String(entry.SYSLOG_IDENTIFIER ?? '')} ${String(entry._PID ?? '')}`.trim(),
-    text: safeText(message),
+    text: safeText(message, longest),
   };
   /* eslint-enable no-underscore-dangle */
 }

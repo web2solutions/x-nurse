@@ -19,8 +19,8 @@ function resultOf({ code, kind }: ReleaseEvent): readonly [string, Tone] {
 
 type ReleaseEvidence = { entry: ReleaseEvent; steps: ReleaseView['steps']; coverage: { from:number | null;to:number | null;complete:boolean } };
 function ReleaseInvestigation({ at, commit, onClose }:{ at:number;commit:string | null;onClose:()=>void }) {
-  const { value, problem } = useAsk<ReleaseEvidence>({ kind: 'release-run', at, commit });
-  return <Summary title="Execução do deploy" onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{!value && !problem ? <Loading/> : null}{value ? <div className="stack">
+  const { value, problem, busy } = useAsk<ReleaseEvidence>({ kind: 'release-run', at, commit });
+  return <Summary title="Execução do deploy" onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{!value && busy ? <Loading/> : null}{!value && !busy && !problem ? <Empty>Esta execução não está mais no histórico retido.</Empty> : null}{value ? <div className="stack">
 <p>
 <code>{value.entry.commit}</code> · {moment(value.entry.at)}</p>
 <Chip tone={resultOf(value.entry)[1]}>{resultOf(value.entry)[0]}</Chip>
@@ -179,6 +179,10 @@ export default function Deploy() {
         )}
       </Card>
       {selected?.at !== null && selected?.at !== undefined ? <ReleaseInvestigation key={`${selected.at}:${selected.commit}`} at={selected.at} commit={selected.commit} onClose={investigation.close} /> : null}
+      {selected && selected.at === null ? <Summary title="Ocorrência do deploy" onClose={investigation.close}>
+        <Empty>O horário desta ocorrência não foi registrado. Abra uma execução no histórico
+          para consultar a evidência exata.</Empty>
+      </Summary> : null}
     </>
   );
 }

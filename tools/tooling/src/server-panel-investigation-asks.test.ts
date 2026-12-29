@@ -76,6 +76,9 @@ describe('investigation boundary (040/FR-016, AC-009.2, AC-016.3)', () => {
       { kind: 'origin-events', network: '2001:db8::1', before: null },
       { kind: 'origin-list', mode: 'attacks', before: null },
       { kind: 'query', id: '-123' },
+      {
+        kind: 'ticket-history', from: 100, to: 200, before: null,
+      },
       { kind: 'load-run', at: 1234 },
       { kind: 'release-run', at: 1234, commit: 'a'.repeat(40) },
       { kind: 'process', pid: 12, startedAt: 1234 },
@@ -86,5 +89,11 @@ describe('investigation boundary (040/FR-016, AC-009.2, AC-016.3)', () => {
     expect(askOf({ kind: 'origin-list', mode: 'delete', before: null })).toBeNull();
     expect(askOf({ kind: 'release-run', at: 1, commit: '../../file' })).toBeNull();
     expect(askOf({ kind: 'process', pid: 12, startedAt: -1 })).toBeNull();
+    expect(askOf({
+      kind: 'ticket-history', from: 200, to: 100, before: null,
+    })).toBeNull();
+    expect(askOf({
+      kind: 'ticket-history', from: 0, to: 181 * 86_400_000, before: null,
+    })).toBeNull();
   });
 });

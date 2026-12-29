@@ -13,6 +13,7 @@ import DataTool, { base as dataBase, type DataPorts } from './data-tool.ts';
 import Hub, { type Read } from './hub.ts';
 import type { LoadReply } from './load.ts';
 import { LogCursor } from './logs.ts';
+import LogExport, { type LogExportAsk } from './log-export.ts';
 import FileStore from './store.ts';
 import countryCodes from './country-codes.ts';
 
@@ -29,6 +30,8 @@ export type PanelPorts = {
   /** The topics that changed. `owners` are the addresses with an open session. */
   read: (follow: string[], seen: Record<string, number>, owners: string[]) => ReturnType<Read>;
   ask: (ask: Ask) => Promise<Told>;
+  /** Finite log export: the response body stays streamed through the isolated agent socket. */
+  logExport?: (ask: LogExportAsk, stop: AbortSignal) => Promise<Response>;
   /** The new lines of a log, until the end of `stop`. */
   tail: (
     source: string, stop: AbortSignal, onLines: (lines: unknown) => void,
@@ -151,6 +154,32 @@ export default class Panel {
       if (!this.#ports.access.open(token, false)) return Panel.#answer('', 403);
       return Panel.#answer(this.#ports.file(`flags/${code}.svg`), 200, {
         'content-type': 'image/svg+xml', 'cache-control': 'private, max-age=86400',
+      });
+    }
+    if (pathname === '/logs/exportar') {
+      if (!this.#ports.access.open(token, true)
+        || (request.headers.has('origin') && !own)
+        || request.headers.get('sec-fetch-site') === 'cross-site') return Panel.#answer('', 403);
+      const params = new URL(request.url).searchParams;
+      const asked = LogExport.read({
+        source: params.get('source'),
+        find: params.get('find') ?? '',
+        level: params.get('level') ?? 'all',
+        ...(params.has('from') ? { from: Number(params.get('from')) } : {}),
+        ...(params.has('to') ? { to: Number(params.get('to')) } : {}),
+      });
+      if (!asked) return Panel.#answer('O filtro de exportação não é válido.', 400);
+      if (!this.#ports.logExport) return Panel.#answer('A exportação não está disponível.', 503);
+      this.#ports.log('log export asked');
+      const answer = await this.#ports.logExport(asked, request.signal).catch(() => null);
+      if (!answer?.ok || !answer.body) return Panel.#answer('A fonte de log não respondeu.', 503);
+      return new Response(answer.body, {
+        headers: {
+          ...headers,
+          'content-type': 'text/plain; charset=utf-8',
+          'content-disposition': 'attachment; filename="logs.txt"',
+          'x-accel-buffering': 'no',
+        },
       });
     }
     if (pathname === '/criar') {
@@ -439,6 +468,9 @@ if (import.meta.main) {
       input: text, encoding: 'utf8',
     }).stdout.replace(/^[\s\S]*?(?=<svg)/u, ''),
     read: (follow, seen, owners) => agent('/read', 'POST', { follow, seen, owners }) as ReturnType<Read>,
+    logExport: (ask, signal) => fetch('http://agent/log-export', {
+      method: 'POST', unix: '/run/xnurse-panel/agent.sock', body: JSON.stringify(ask), signal,
+    }),
     tail: async (source, stop, onLines, after = null, onGap = () => {}) => {
       const answer = await fetch('http://agent/tail', {
         method: 'POST',

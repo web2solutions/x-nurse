@@ -11,6 +11,7 @@ export type Ask =
   | { kind: 'process'; pid: number; startedAt?: number }
   | { kind: 'plan'; id: string }
   | { kind: 'query'; id: string }
+  | { kind: 'ticket-history'; from: number; to: number; before: string | null }
   | { kind: 'request'; id: number }
   | { kind: 'origin-events'; network: string; before: number | null }
   | { kind: 'origin-list'; mode: 'attacks' | 'closed'; before: string | null }
@@ -68,6 +69,13 @@ export function askOf(value: unknown): Ask | null {
         ? { kind: asked.kind, id: asked.id } : null;
     case 'request':
       return isTime(asked.id) && asked.id > 0 ? { kind: 'request', id: asked.id } : null;
+    case 'ticket-history':
+      return isTime(asked.from) && isTime(asked.to) && asked.to > asked.from
+        && asked.to - asked.from <= 180 * 86_400_000
+        && (asked.before === null || isText(asked.before, 3000))
+        ? {
+          kind: 'ticket-history', from: asked.from, to: asked.to, before: asked.before,
+        } : null;
     case 'origin-events':
       return isOrigin(asked.network) && (asked.before === null || isTime(asked.before))
         ? { kind: 'origin-events', network: asked.network, before: asked.before } : null;
