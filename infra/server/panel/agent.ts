@@ -40,7 +40,7 @@ import {
   processView,
   type HostView,
   type ProcessView,
-  type Snapshot,
+  type PartialSnapshot,
 } from './metrics.ts';
 import Nginx from './nginx.ts';
 import NginxChange from './nginx-change.ts';
@@ -50,7 +50,7 @@ import { networkOf, readAsked } from './origins.ts';
 import {
   explainOf, indexesQuery, planOf, type IndexRule,
 } from './plans.ts';
-import { problemsOf } from './problems.ts';
+import { observeProblems } from './problems.ts';
 import { mailSettings, sendMail } from './mail.ts';
 import Processes from './processes.ts';
 import QueryEvidence from './query-evidence.ts';
@@ -95,6 +95,10 @@ const reader = [
   '-qtAX',
 ];
 const shownEvents = 20;
+const snapshotNames = [
+  'host', 'processes', 'services', 'release', 'database', 'backup', 'backups',
+  'nginx', 'load', 'cache', 'pages', 'jobs', 'mailWaiting',
+] as const;
 
 type Reply = { ok: boolean; message: string };
 export type AgentPorts = {
@@ -173,6 +177,8 @@ export default class Agent {
 
   #guarded = true;
 
+  #requestHealthy = false;
+
   #tracker: ProblemsView['tracker'] = 'away';
 
   constructor(ports: AgentPorts) {
@@ -212,8 +218,10 @@ export default class Agent {
         const now = Date.now();
         return ports.history.marks(now - keptDays * 86_400_000, now);
       }),
-      origins: rule(5 * seconds, null, async () => (
-        ports.requests.view(Date.now(), this.#banned, this.#guarded))),
+      origins: rule(5 * seconds, null, async () => {
+        if (!this.#requestHealthy) throw new Error('A leitura dos pedidos está interrompida. O histórico retido continua disponível.');
+        return ports.requests.view(Date.now(), this.#banned, this.#guarded);
+      }),
       faults: rule(5 * seconds, null, async () => ports.faults.view(Date.now())),
       problems: rule(5 * seconds, 10 * seconds, () => this.#readProblems()),
       ci: rule(10 * seconds, null, () => ports.outside('ci', {})),
@@ -328,47 +336,27 @@ export default class Agent {
     );
   }
 
-  /**
-   * The state in one piece, for the rules that look at several topics. Null until all were read.
-   */
-  snapshot(): Snapshot | null {
-    const names = [
-      'host',
-      'processes',
-      'services',
-      'release',
-      'database',
-      'backup',
-      'backups',
-      'nginx',
-      'load',
-      'cache',
-      'pages',
-      'jobs',
-      'mailWaiting',
-    ] as const;
-    const values = names.map((name) => [name, this.#live(name)] as const);
-    return values.some(([, value]) => value === undefined)
-      ? null
-      : ({ at: Date.now(), ...Object.fromEntries(values) } as Snapshot);
+  /** Available values remain readable when an unrelated measurement source fails. */
+  snapshot(): PartialSnapshot {
+    const values = snapshotNames.map((name) => [name, this.#live(name)] as const)
+      .filter(([, value]) => value !== undefined);
+    return { at: Date.now(), ...Object.fromEntries(values) } as PartialSnapshot;
   }
 
   async #readProblems(): Promise<ProblemsView> {
     const { tickets, requests, faults } = this.#ports;
-    const snapshot = this.snapshot();
     const now = Date.now();
-    if (snapshot) {
-      tickets.see(
-        problemsOf(snapshot, {
-          units: this.#live('units') ?? [],
-          requests,
-          since: tickets.since,
-          incidents: faults.incidents(now, tickets.since),
-          guarded: this.#guarded,
-        }),
-        now,
-      );
-    }
+    const sources = this.topics.sources([...snapshotNames, 'units'], {});
+    const values = snapshotNames.filter((name) => sources[name]?.state === 'current')
+      .map((name) => [name, this.#live(name)] as const);
+    const current = { at: now, ...Object.fromEntries(values) } as PartialSnapshot;
+    tickets.observe(observeProblems(current, {
+      units: sources.units?.state === 'current' ? this.#live('units') : undefined,
+      requests: this.#requestHealthy ? requests : undefined,
+      since: tickets.since,
+      incidents: faults.incidents(now, tickets.since),
+      guarded: this.#guarded,
+    }));
     return { tickets: tickets.view(now), tracker: this.#tracker };
   }
 
@@ -415,40 +403,47 @@ export default class Agent {
   /** The new requests of the visitors, from the log of nginx. */
   async listen(tail: TailFile, name: string): Promise<void> {
     const { requests, history } = this.#ports;
-    const saved = tail.place;
-    const asked = (await tail.lines()).flatMap((line) => readAsked(line) ?? []);
-    if (tail.place.inode !== saved.inode || tail.place.offset !== saved.offset) {
-      try {
-        await requests.take(asked, { name, ...tail.place }, tail.historical);
-      } catch (error) {
-        tail.retry(saved);
-        const committed = requests.place(name);
-        if (committed) tail.retry(committed);
-        throw error;
+    try {
+      const saved = tail.place;
+      const asked = (await tail.lines()).flatMap((line) => readAsked(line) ?? []);
+      if (!tail.available) throw new Error('A fonte de pedidos não está disponível.');
+      if (tail.place.inode !== saved.inode || tail.place.offset !== saved.offset) {
+        try {
+          await requests.take(asked, { name, ...tail.place }, tail.historical);
+        } catch (error) {
+          tail.retry(saved);
+          const committed = requests.place(name);
+          if (committed) tail.retry(committed);
+          throw error;
+        }
       }
+      this.#requestHealthy = true;
+      if (tail.historical) return;
+      const now = Date.now();
+      const recent = asked.filter(({ at }) => now - at < 60_000);
+      const share = (count: number) => (count * 60_000) / listenMs;
+      const of = (host: string) => recent.filter((each) => each.host === host);
+      history.keep(now, {
+        'asked.all': share(recent.length),
+        'asked.errors': share(recent.filter(({ status }) => status >= 400).length),
+        'asked.failed': share(recent.filter(({ status }) => status >= 500).length),
+        ...Object.fromEntries(
+          (['site', 'api'] as const).flatMap((key) => {
+            const own = of(siteNames[key]).filter(({ status }) => status !== 101);
+            return [
+              [`${key}.rate`, share(own.length)],
+              [
+                `${key}.ms`,
+                own.length === 0 ? null : own.reduce((sum, { ms }) => sum + ms, 0) / own.length,
+              ],
+            ];
+          }),
+        ),
+      });
+    } catch (error) {
+      this.#requestHealthy = false;
+      throw error;
     }
-    if (tail.historical) return;
-    const now = Date.now();
-    const recent = asked.filter(({ at }) => now - at < 60_000);
-    const share = (count: number) => (count * 60_000) / listenMs;
-    const of = (host: string) => recent.filter((each) => each.host === host);
-    history.keep(now, {
-      'asked.all': share(recent.length),
-      'asked.errors': share(recent.filter(({ status }) => status >= 400).length),
-      'asked.failed': share(recent.filter(({ status }) => status >= 500).length),
-      ...Object.fromEntries(
-        (['site', 'api'] as const).flatMap((key) => {
-          const own = of(siteNames[key]).filter(({ status }) => status !== 101);
-          return [
-            [`${key}.rate`, share(own.length)],
-            [
-              `${key}.ms`,
-              own.length === 0 ? null : own.reduce((sum, { ms }) => sum + ms, 0) / own.length,
-            ],
-          ];
-        }),
-      ),
-    });
   }
 
   /**

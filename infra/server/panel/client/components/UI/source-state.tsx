@@ -35,7 +35,8 @@ export default function SourceState({ topics }: { topics: readonly TopicName[] }
   return (
     <details className="source-state" open={failed.some((topic) => sources[topic] !== undefined)}>
       <summary>
-        {failed.length === 0 ? 'Fontes atualizadas' : `${failed.length} fontes aguardando atualização`}
+        {failed.length === 0 ? 'Fontes atualizadas'
+          : `${failed.length} ${failed.length === 1 ? 'fonte aguardando' : 'fontes aguardando'} atualização`}
       </summary>
       <dl className="source-list">
         {topics.map((topic) => {

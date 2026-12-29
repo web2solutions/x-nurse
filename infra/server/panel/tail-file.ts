@@ -21,6 +21,8 @@ export default class TailFile {
 
   #started = false;
 
+  #available = false;
+
   /** `start` is the place where a former reading ended. */
   constructor(
     file: string,
@@ -50,8 +52,11 @@ export default class TailFile {
   /** A startup backlog is recovered evidence, never a new reason to mutate the firewall. */
   get historical(): boolean { return this.#historical; }
 
+  get available(): boolean { return this.#available; }
+
   async lines(): Promise<string[]> {
     const found = await stat(this.#file).catch(() => null);
+    this.#available = found !== null;
     if (found === null) {
       return [];
     }

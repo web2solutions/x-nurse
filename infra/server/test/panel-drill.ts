@@ -368,8 +368,18 @@ try {
   await attacks.locator('.lines button').first().click();
   await expect(dialog).toContainText('Por que o painel desconfiou');
   await expect(dialog).toContainText('/wp-login.php');
+  server('systemctl', 'stop', 'fail2ban');
+  try {
+    await press('Abrir de novo', dialog);
+    await expect(notice).toContainText('Não foi possível confirmar a abertura', patient);
+    await expect(dialog).toContainText('Ação não concluída', patient);
+    expect(attack('/en')).toBe('closed');
+  } finally {
+    server('systemctl', 'start', 'fail2ban');
+  }
   await press('Abrir de novo', dialog);
   await expect(notice).toContainText('pode conectar de novo', patient);
+  await expect(dialog).toContainText('Reabertura', patient);
   await press('Fechar', dialog);
   expect(attack('/en')).toBe('200');
   pass('who looks for secrets is closed by the firewall, and the owner can open it again');

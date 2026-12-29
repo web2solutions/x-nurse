@@ -1,4 +1,5 @@
 import { Database } from 'bun:sqlite';
+import { appendFileSync } from 'node:fs';
 
 // Deliberately large test records, restricted to the disposable panel laboratory.
 const [, , filename, permission, mode] = process.argv;
@@ -9,9 +10,29 @@ const file = new Database(filename, { strict: true });
 const now = Date.now();
 const day = 86_400_000;
 try {
-  if (mode === 'late') {
+  if (mode === 'fail-tail') {
+    file.exec(`CREATE TRIGGER fail_tail_proof BEFORE INSERT ON place
+      WHEN NEW.name = 'requests' BEGIN SELECT RAISE(ABORT, 'isolated storage failure'); END`);
+    appendFileSync('/var/log/xnurse/requests.log', `${JSON.stringify({
+      v: 2,
+      requestId: crypto.randomUUID().replaceAll('-', ''),
+      at: String(now / 1000),
+      address: '203.0.113.8',
+      host: 'x-coach.app',
+      method: 'GET',
+      path: '/tail-retry-proof',
+      status: 200,
+      bytes: 1,
+      seconds: '0.01',
+      agent: 'lab',
+    })}\n`);
+    process.stdout.write(JSON.stringify({ failed: true }));
+  } else if (mode === 'resume-tail') {
+    file.exec('DROP TRIGGER IF EXISTS fail_tail_proof');
+    process.stdout.write(JSON.stringify({ resumed: true }));
+  } else if (mode === 'late') {
     const latest = file.query<{ at: number }, []>(
-      "SELECT max(at) AS at FROM request WHERE path LIKE '/pagination-proof/%'",
+      "SELECT at FROM request WHERE path = '/pagination-proof/1' ORDER BY id DESC LIMIT 1",
     ).get();
     if (!latest?.at) throw new Error('Create the pagination fixture before adding a late arrival.');
     file.query(`INSERT INTO request (at, network, address, host, method, path, status, bytes,

@@ -75,10 +75,10 @@ function filterOf(hash: string): Filter {
   };
 }
 
-function OriginHistory({ network }: { network: string }) {
+function OriginHistory({ network, revision }: { network: string; revision: number }) {
   const [before, setBefore] = useState<number | null>(null);
   const [older, setOlder] = useState<OriginEventsView['rows']>([]);
-  const { value, busy, problem } = useAsk<OriginEventsView>({ kind: 'origin-events', network, before });
+  const { value, busy, problem } = useAsk<OriginEventsView>({ kind: 'origin-events', network, before }, revision);
   const labels = {
     classified: 'Classificação', closed: 'Bloqueio', reopened: 'Reabertura', failed: 'Ação não concluída',
   } as const;
@@ -177,7 +177,7 @@ function Origin({
               </ul>
             </div>
           ) : null}
-          <OriginHistory network={network} />
+          <OriginHistory network={network} revision={again} />
           <div className="row end">
             <button type="button" className="quiet" onClick={onFilter}>
               Ver os pedidos dele

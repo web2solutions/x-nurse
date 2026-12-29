@@ -17,19 +17,43 @@ export default class InvestigationDrill {
       await page.evaluate((hash) => { window.location.hash = hash; }, key);
       await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
       await expect(page.getByText('Esta tela falhou.', { exact: false })).toHaveCount(0);
+      const anchors = {
+        geral: page.getByRole('article', { name: 'Site', exact: true }),
+        problemas: page.getByRole('region', { name: 'Histórico retido', exact: true }),
+        acessos: page.locator('table.requests'),
+        logs: page.getByRole('log'),
+        servidor: page.getByRole('region', { name: 'Serviços', exact: true }).locator('tbody'),
+        postgresql: page.getByRole('region', { name: 'Consultas lentas', exact: true }),
+        dados: page.locator('iframe[title="pg-view"]'),
+        nginx: page.getByRole('region', { name: 'Endereços', exact: true }),
+        deploy: page.getByRole('region', { name: 'Versão em uso', exact: true }),
+        carga: page.getByRole('region', { name: 'CI', exact: true }),
+      };
+      await expect(anchors[key]).toBeVisible({ timeout: 90_000 });
       if (process.env.PANEL_SHOTS) {
         await page.screenshot({ path: `${process.env.PANEL_SHOTS}/investigation-${key}.png`, fullPage: true });
       }
     }, Promise.resolve());
 
     await page.evaluate(() => { window.location.hash = 'acessos'; });
+    const listAddress = page.url();
+    await page.getByRole('link', { name: 'Ir para o conteúdo', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(listAddress);
+    await expect(page.locator('#conteudo h1')).toBeFocused();
     const request = page.locator('table.requests tbody tr').first().getByRole('button').first();
     await expect(request).toBeVisible();
     await request.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/evidencia=request/u);
+    const summaryAddress = page.url();
     await dialog.getByRole('button', { name: 'Investigar em tela completa', exact: true }).click();
+    await expect(page.locator('.investigation-veil.full')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(summaryAddress);
+    await expect(page.locator('.investigation-veil.summary')).toBeVisible();
+    await page.goForward();
     await expect(page.locator('.investigation-veil.full')).toBeVisible();
     const address = page.url();
     await page.reload();
@@ -40,6 +64,7 @@ export default class InvestigationDrill {
     await expect(page.locator('.investigation-veil.summary')).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('#conteudo h1')).toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('table.requests tbody tr').first().getByRole('button').first()
       .click();
@@ -50,6 +75,7 @@ export default class InvestigationDrill {
     expect(fits).toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('table.requests tbody tr').first().getByRole('button').first()).toBeFocused();
     if (original) await page.setViewportSize(original);
 
     await page.evaluate(() => { window.location.hash = 'logs'; });
@@ -83,14 +109,14 @@ export default class InvestigationDrill {
       window.location.hash = 'postgresql?evidencia=query&id=-9223372036854775808&visao=summary';
     });
     await expect(page.getByRole('dialog')).toContainText(
-      'Esta consulta não está mais nas estatísticas retidas do PostgreSQL.',
+      'As estatísticas desta consulta expiraram.',
     );
     await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
     await page.evaluate(() => {
       window.location.hash = 'carga?evidencia=load&instante=1&visao=summary';
     });
     await expect(page.getByRole('dialog')).toContainText(
-      'Esta execução não está mais no histórico retido.',
+      'Esta execução de carga não está mais disponível.',
     );
     await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
     await page.evaluate(() => { window.location.hash = 'problemas?dias=180'; });

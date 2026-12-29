@@ -189,7 +189,8 @@ export function Dialog({
     DialogLayers.acquire();
     return () => {
       DialogLayers.release();
-      if (former?.isConnected) former.focus({ preventScroll: true });
+      if (former?.isConnected && former !== document.body) former.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>('#conteudo h1')?.focus({ preventScroll: true });
     };
   }, []);
   const onKey = (event: KeyPress | KeyboardEvent) => {

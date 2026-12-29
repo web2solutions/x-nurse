@@ -670,7 +670,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     const now = Date.parse('2026-12-27T11:02:30Z');
     const line = '203.0.113.9 [27/Dec/2026:11:02:00 +0000] x-coach.app "GET /" 200 10 0.001\n';
     const log = new TrafficLog(name);
-    await log.read();
+    await expect(log.read()).rejects.toThrow('A fonte de tráfego do nginx não está disponível.');
     writeFileSync(name, line);
     await log.read();
     await log.read();
