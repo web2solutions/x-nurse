@@ -187,3 +187,18 @@ verify both nginx formats, database records, exports and provider payloads witho
 publishing a capability. Existing private production files and previously sent
 provider evidence remain in XNU-545 for an explicitly authorized rollout,
 coordinated with XNU-500. The dev correction does not close that operational task.
+
+
+## Integration with concurrent site monitoring
+
+The published site-down notice and email remain `040/FR-016`; the contextual
+investigation alias is now `040/FR-022`, as recorded in the spec. The independent
+source model also applies to the global notice: both uptime and service readings
+must be current before the agent sends an outage or recovery observation to the
+persisted notice state. A failed collector preserves that state and never invents
+a recovery. Real Agent/SiteNotice/SQLite regressions cover the outage, a failed
+collector beyond the email threshold, resumed down measurements and confirmed
+healthy recovery. Every screen reports the freshness of the global uptime,
+service and problem sources alongside its own sources, without duplicate entries.
+The Server screen also reports its process-instance source. Existing program/cache
+memory and former/current log marks stay intact and remain in the complete drill.
