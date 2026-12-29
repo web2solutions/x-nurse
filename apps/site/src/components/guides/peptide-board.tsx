@@ -12,7 +12,7 @@ import {
   type PeptideRow, type PeptideStage,
 } from '../../lib/peptide-list';
 import { PeptideDesktopHero } from './peptide-desktop-hero';
-import { packOf, type PeptideHero } from './peptide-hero';
+import { packOf, pageOf, type PeptideHero } from './peptide-hero';
 import { PeptidePhoneHero } from './peptide-phone-hero';
 
 /**
@@ -42,10 +42,15 @@ export function PeptideBoard({
     params.inicio ? peptideStart(params.inicio) : Math.max(frontAt, 0),
     Math.max(0, rows.length - 1),
   );
-  // Leaving the focus keeps the peptide in the scene while the list still has it.
-  const [seen, setSeen] = useState(chosen?.id ?? params.frente ?? '');
-  if (chosen && chosen.id !== seen) setSeen(chosen.id);
-  if (!chosen && params.frente && params.frente !== seen) setSeen(params.frente);
+  // Match Tailwind's md breakpoint. Both mounted heroes read only the active viewport's front.
+  const [pageSize, setPageSize] = useState<number | null>(null);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 48rem)');
+    const follow = () => setPageSize(media.matches ? 10 : 5);
+    follow();
+    media.addEventListener('change', follow);
+    return () => media.removeEventListener('change', follow);
+  }, []);
   const root = useRef<HTMLDivElement>(null);
   const before = useRef(alone);
   useEffect(() => {
@@ -64,7 +69,9 @@ export function PeptideBoard({
       current.scrollIntoView({ block: 'start' });
     }
   }, [alone]);
-  const row = chosen ?? rows.find(({ id }) => id === seen) ?? rows[start];
+  const row = chosen ?? (rows.length
+    ? pageOf(rows, start, pageSize ?? 5, params.frente ?? '').row
+    : undefined);
   // The static first paint is unfiltered. Do not read that temporary front before hydration
   // selects the address's actual collection (005/AC-029.11, 039/FR-005).
   const actual = typeof window === 'undefined' ? query : readQuery(Object.fromEntries(new URLSearchParams(window.location.search)), '/peptideos');
@@ -77,7 +84,7 @@ export function PeptideBoard({
   const board: PeptideHero = {
     rows,
     row,
-    readingSlug: ready ? row.id : '',
+    readingSlug: ready && pageSize !== null ? row.id : '',
     prop,
     page: rows,
     packs: [],

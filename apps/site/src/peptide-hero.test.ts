@@ -1,5 +1,5 @@
 import {
-  afterEach, beforeAll, describe, expect, mock, test,
+  afterEach, beforeAll, describe, expect, mock, spyOn, test,
 } from 'bun:test';
 import {
   act, createElement, useSyncExternalStore, type ReactNode,
@@ -424,5 +424,70 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     expect(host.querySelector('[data-focused="true"]')).not.toBeNull();
     await act(async () => move('/pt/peptides?q=missing'));
     expect(host.querySelector('[data-testid="peptide-board"]')).toBeNull();
+  });
+  test('005/T-063 paging binds the published reading to the front of the new page', async () => {
+    pages.set('p-2', pageOf('', '', { effects: ['Earlier peptide effect'] }));
+    pages.set('p-11', pageOf('', '', { effects: ['New page peptide effect'] }));
+    const { desktop, phone } = await board();
+    await press(button(desktop.querySelector('ol[aria-label="Peptídeos"]')!, 'Peptídeo 2'));
+    await press(button(desktop, 'Próximos peptídeos'));
+    expect(desktop.querySelector('[data-front]')?.getAttribute('data-front')).toBe('p-11');
+    expect(phone.querySelector('[data-front]')?.getAttribute('data-front')).toBe('p-11');
+    expect(desktop.querySelector('[data-view="efeitos"]')?.textContent?.includes('New page peptide effect')).toBe(true);
+    expect(phone.querySelector('[data-view="efeitos"]')?.textContent?.includes('New page peptide effect')).toBe(true);
+    expect(asked.includes('p-11')).toBe(true);
+  });
+
+  test('005/T-063 only the active viewport front starts a reading through resize and history', async () => {
+    const original = window.matchMedia;
+    const media = Object.assign(new window.EventTarget(), {
+      matches: false,
+      media: '(min-width: 48rem)',
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    });
+    window.matchMedia = (query) => (
+      query === media.media ? media as MediaQueryList : original.call(window, query)
+    );
+    try {
+      pages.set('p-1', pageOf('', '', { effects: ['Phone page effect'] }));
+      pages.set('p-7', pageOf('', '', { effects: ['Wide page effect'] }));
+      address = '/pt/peptides?inicio=1&frente=p-7';
+      const { desktop, phone } = await board();
+      expect(phone.querySelector('[data-front]')?.getAttribute('data-front')).toBe('p-1');
+      expect(phone.querySelector('[data-view="efeitos"]')?.textContent?.includes('Phone page effect')).toBe(true);
+      expect(asked.includes('p-7')).toBe(false);
+      await act(async () => { media.matches = true; media.dispatchEvent(new Event('change')); });
+      expect(desktop.querySelector('[data-front]')?.getAttribute('data-front')).toBe('p-7');
+      expect(desktop.querySelector('[data-view="efeitos"]')?.textContent?.includes('Wide page effect')).toBe(true);
+      expect(new Set(asked)).toEqual(new Set(['p-1', 'p-7']));
+      await act(async () => move('/pt/peptides'));
+      expect(desktop.querySelector('[data-front]')?.getAttribute('data-front')).toBe('p-1');
+      expect(desktop.querySelector('[data-view="efeitos"]')?.textContent?.includes('Phone page effect')).toBe(true);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  test('005/T-063 repeated effect sentences keep every pager occurrence across readings', async () => {
+    const errors = spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      pages.set('p-1', pageOf('', '', { effects: ['Repeated sentence', 'Repeated sentence', 'Third sentence'] }));
+      pages.set('p-2', pageOf('', '', { effects: ['Repeated sentence', 'Repeated sentence'] }));
+      const { desktop } = await board();
+      const controls = () => [...desktop.querySelectorAll('button[aria-label]')]
+        .filter((one) => /^Efeito [0-9]+ de [0-9]+$/u.test(one.getAttribute('aria-label') ?? ''));
+      expect(controls()).toHaveLength(3);
+      await press(controls()[1]);
+      expect(controls()[1]?.getAttribute('aria-current')).toBe('true');
+      await press(button(desktop.querySelector('ol[aria-label="Peptídeos"]')!, 'Peptídeo 2'));
+      expect(controls()).toHaveLength(2);
+      await press(controls()[1]);
+      expect(controls()[1]?.getAttribute('aria-current')).toBe('true');
+      expect(errors.mock.calls.some((values) => values.map(String).join(' ').includes('same key'))).toBe(false);
+    } finally {
+      errors.mockRestore();
+    }
   });
 });

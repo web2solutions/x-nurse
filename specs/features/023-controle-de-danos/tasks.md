@@ -156,3 +156,21 @@ diet columns and is refused the body. A second migration run is a no-op. A
 separate fresh database also applies all 130 in order. Both proof databases
 are owned and removed afterwards; no existing database ledger or deployed
 history was rewritten. Provider verification and integrated review remain gates.
+
+- [x] T-033 (FR-002, AC-002.2, AC-002.5, XNU-522): preserve mostrar when a
+  search suggestion focuses a food from the same expanded result. Keep the
+  existing focus/return page contract and verify browser Back/Forward, with
+  regressions before code and real screen/API/PostgreSQL acceptance.
+
+Technical proof for T-033: the isolated suggestion regression first lost mostrar
+against the previous runtime and passes after the search forwards current
+address parameters. The existing complete production expanded-navigation case
+passes with its original native and board assertions plus suggestion selection,
+mostrar=48, Back/Forward and return to the selected food's page. The focus URL
+continues to omit inicio by contract; it is restored from the selected food on
+explore. Real seeded foods, the real API and PostgreSQL back the acceptance.
+Provider gates and final integration review remain mandatory.
+
+The final complete food, peptide and language production files passed 35/35
+with two workers in 2.6 minutes. Their original native controls, public reads,
+accessibility and persisted-data assertions remain in place.

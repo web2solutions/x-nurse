@@ -567,6 +567,22 @@ test('039/AC-005.2, 023/FR-002 native food state and expanded navigation share o
     await expect(page).toHaveURL(/mostrar=48/u);
     await board(page).getByRole('button', { name: 'Voltar à lista', exact: true }).click();
     await expect(page).toHaveURL(/mostrar=48/u);
+    // 023/T-033: suggestion focus keeps expansion; history and explore keep the selected page.
+    const field = page.getByRole('search').getByRole('combobox', { name: 'Buscar alimento' });
+    await field.fill(`Corte12 ${tag}`);
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1);
+    await field.press('ArrowDown');
+    await field.press('Enter');
+    await expect(page).toHaveURL(/mostrar=48/u);
+    await expect.poll(() => new URL(page.url()).searchParams.get('alimento')).toBe(ids[11]);
+    expect(new URL(page.url()).searchParams.has('inicio')).toBe(false);
+    await page.goBack();
+    await expect(page).toHaveURL(/mostrar=48.*inicio=11/u);
+    await page.goForward();
+    await expect.poll(() => new URL(page.url()).searchParams.get('alimento')).toBe(ids[11]);
+    await board(page).getByRole('button', { name: 'Voltar à lista', exact: true }).click();
+    await expect(page).toHaveURL(/mostrar=48.*inicio=11/u);
+    await expect(places(page).locator('[aria-current="true"]')).toContainText(`Corte12 ${tag}`);
   });
 });
 

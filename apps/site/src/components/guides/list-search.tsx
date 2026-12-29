@@ -12,7 +12,7 @@ export type Suggestion = { id: string; name: string; group: string; detail?: str
 /** The rest of a name when it starts with the typed text. */
 function restOf(name: string, typed: string): string {
   const own = typed.trim();
-  if (!own || !name.toLowerCase().startsWith(own.toLowerCase())) return '';
+  if (typed !== own || !own || !name.toLowerCase().startsWith(own.toLowerCase())) return '';
   return name.slice(own.length);
 }
 

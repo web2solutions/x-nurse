@@ -363,4 +363,40 @@ describe('the opening of the food list (023/FR-002)', () => {
     await act(async () => move('/pt/foods?q=missing'));
     expect(host.querySelector('[data-testid="food-board"]')).toBeNull();
   });
+  test('023/T-033 food suggestion focus retains expansion from the current address', async () => {
+    const { FoodSearch } = await import('./components/guides/food-search');
+    move('/pt/foods?categoria=Carnes&mostrar=72&inicio=11');
+    const host = await mount(createElement(FoodSearch, {
+      query, foods: [{ id: 'food-12', name: 'Frango publicado', group: 'Carnes' }],
+    }));
+    const field = host.querySelector<HTMLInputElement>('input[name="q"]')!;
+    await type(field, 'frango');
+    await press(host.querySelector('[role="option"]'));
+    const href = new URL(pushed.at(-1)!, 'http://site.test');
+    expect(href.searchParams.get('mostrar')).toBe('72');
+    expect(href.searchParams.get('categoria')).toBe('Carnes');
+    expect(href.searchParams.get('alimento')).toBe('food-12');
+    expect(href.searchParams.has('inicio')).toBe(false);
+  });
+
+  test('005/T-063 spaced completion never appends a trimmed suffix to raw text', async () => {
+    const { FoodSearch } = await import('./components/guides/food-search');
+    const host = await mount(createElement(FoodSearch, {
+      query, foods: [{ id: 'food-1', name: 'Frango publicado', group: 'Carnes' }],
+    }));
+    const field = host.querySelector<HTMLInputElement>('input[name="q"]')!;
+    await [' fran', 'fran ', '  fran  '].reduce(async (chain, text) => {
+      await chain;
+      await type(field, text);
+      field.setSelectionRange(text.length, text.length);
+      expect(host.querySelector('span.invisible.whitespace-pre') === null).toBe(true);
+      await key(field, 'ArrowRight');
+      expect(field.value).toBe(text);
+      expect(host.querySelector('[role="option"]')?.textContent?.includes('Frango publicado')).toBe(true);
+    }, Promise.resolve());
+    await type(field, 'Fran');
+    field.setSelectionRange(4, 4);
+    await key(field, 'ArrowRight');
+    expect(field.value).toBe('Frango publicado');
+  });
 });

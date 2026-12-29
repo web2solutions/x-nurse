@@ -248,3 +248,12 @@ foods, nutrients and diet text. Confirm ids/values survive, only the intended
 egg category changes, the new diet column stays null without review, and public
 diet grants expose only the approved columns. Test databases are owned and
 isolated; never rename an applied migration or rewrite any existing ledger.
+
+## T-033 — late review: suggestion focus keeps result expansion (XNU-522)
+
+FR-002 and AC-002.2/AC-002.5 keep the same result while a suggested food enters
+focus. Pass the current address state to plateHref so mostrar survives the
+suggestion path as it already does for board navigation. Preserve the existing
+focus address contract: inicio is omitted while focused, and explore computes
+the page containing the selected food. Verify expansion, focus/return and
+Back/Forward; do not invent a new preserved-inicio semantic.

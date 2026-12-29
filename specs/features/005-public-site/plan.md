@@ -430,3 +430,25 @@ names readable inside its row without page overflow. Untimed published timeline
 stations stay explicitly outside the numeric axis; retain their complete words.
 Canonical route/status query values remain stable across locales; only visible
 and accessible copy follows the page language.
+
+## T-063 — late review: one current reading and coherent name completion (XNU-522)
+
+For FR-029 and AC-029.7/AC-029.9/AC-029.11, derive the peptide in front from
+the address and the active viewport's page. Do not retain an earlier front as
+another source of truth after paging or filtering clears it. Both mounted
+layouts may reuse only that active front's reading; resolve viewport readiness
+before loading so a hidden layout never starts another peptide's read. Preserve
+focus/explore history and the existing static-address readiness guard. Give each
+published effect occurrence a unique positional key without deduplicating text.
+Prove repeated effects and a changed reading retain every pager item and correct
+selection. When raw search spacing no longer aligns with a displayed prefix,
+suppress the ghost completion rather than concatenate a trimmed suffix onto raw
+input; suggestions and trimmed text submission remain available. Write regression
+tests before these component changes, then prove the real public browser flows.
+
+## T-064 — late review: English evidence facet labels (XNU-522)
+
+005/FR-002 and 032/FR-004 localize the visible grade prefix on English steroid,
+SARM and supplement lists. Keep the stored evidence grade and canonical query
+values unchanged. Prove the visible label and selected query in the real browser
+against published API/PostgreSQL fixtures.

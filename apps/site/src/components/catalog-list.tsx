@@ -414,7 +414,7 @@ export function CatalogList({
           ) : null}
           <FacetGroup
             title={siteSay(locale, 'Evidência')}
-            entries={facets.evidencia.map((f) => ({ ...f, label: `Grau ${f.value}` }))}
+            entries={facets.evidencia.map((f) => ({ ...f, label: `${siteSay(locale, 'Grau')} ${f.value}` }))}
             active={query.evidencia}
             href={(value) => to({ evidencia: value })}
           />

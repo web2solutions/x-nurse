@@ -297,3 +297,31 @@ CoveragePolicy accepted 132156/133309 lines (99.14%). These local proofs mark
 implementation complete, not provider CI or integration. Same-SHA checks/e2e/
 zap-baseline and independent review remain merge gates. Global owner layout
 acceptance T-034 and the broader spec status remain unchanged.
+
+- [x] T-063 (FR-029, AC-029.7, AC-029.9, AC-029.11, XNU-522): bind the
+  reading to the active viewport's actual addressed front through paging/filter
+  and history, with no hidden-layout read of another item. Preserve duplicate
+  published effects with unique positional pager keys. Keep raw-space completion
+  coherent by suppressing a misaligned ghost, without losing suggestions/search.
+  Prove regressions before code and real screen/API/PostgreSQL afterwards.
+- [x] T-064 (FR-002, 032/FR-004, XNU-522): translate the visible evidence-grade
+  prefix on English steroid/SARM/supplement lists, preserving canonical filter
+  values and all published facts. Verify real localized facets and query behavior.
+
+Technical proof for T-063/T-064: the five new isolated regressions first failed
+against the prior runtime. The complete food/peptide unit files then passed
+21 tests with 182 assertions. A production browser first reproduced the English
+facet as “Grau A”; the corrected case exercises real published steroid, SARM and
+supplement records, displays “Grade A” and retains the canonical evidencia=A.
+Four focused production browser cases passed in 34.4 seconds with the real API
+and PostgreSQL. They cover raw-space Right Arrow safety and normal completion;
+all repeated effect occurrences and selection reset; addressed reading through
+paging, Back/Forward, phone-to-desktop resize and filtering; and no request for
+an inactive layout's different front. The food expansion acceptance is traced
+in 023/T-033. These are technical proofs; exact-head review and provider gates
+remain mandatory, and global owner acceptance T-034 stays open.
+
+The final complete affected production files (food opening, peptide opening and
+language) passed all 35 cases with two workers in 2.6 minutes, retaining their
+existing accessibility, no-script, published-fact, retry and history assertions.
+Focal lint finished without errors or warnings.

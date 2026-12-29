@@ -138,6 +138,16 @@ test('005/AC-029.7 the search suggests a peptide with its purpose, focuses it, a
       await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1, { timeout: 1_000 });
     }).toPass();
     await expect(page.getByRole('option')).toContainText('Categoria');
+    // 005/T-063: a suffix measured from trimmed text must never be appended to raw spaces.
+    await [` ${prefix}`, `${prefix} `, ` ${prefix} `].reduce(async (chain, spaced) => {
+      await chain;
+      await field.fill(spaced);
+      await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1);
+      await expect(page.getByRole('search').locator('span[aria-hidden="true"]')).toHaveCount(0);
+      await field.press('ArrowRight');
+      await expect(field).toHaveValue(spaced);
+    }, Promise.resolve());
+    await field.fill(prefix);
     // 005/AC-029.7: the real field accepts the published completion with Right Arrow.
     await field.press('ArrowRight');
     await expect(field).toHaveValue(one!.name);
@@ -469,5 +479,77 @@ test('005/AC-029.9 long focus names remain complete before an empty peptide resu
     await search.press('Enter');
     await expect(root(page)).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+});
+
+// 005/T-063: page/address identity owns the published reading, including repeated sentences.
+test('005/T-063 the active peptide page owns its reading through paging, resize and history', async ({ page, request }) => {
+  const inputs = Array.from({ length: 12 }, (_, index) => ({
+    benefits: `Sinal publicado ${index}.\nSinal publicado ${index}.\nOutro sinal ${index}.`,
+  }));
+  await withPeptides(request, inputs, async (products) => {
+    const sorted = [...products].sort((left, right) => left.name.localeCompare(right.name, 'pt'));
+    const category = await together(products);
+    const effect = (one: Peptide) => `Sinal publicado ${products.indexOf(one)}.`;
+    const reading = (version: 'desktop' | 'phone') => board(page, version).getByTestId('peptide-front');
+    const expectFront = async (one: Peptide, version: 'desktop' | 'phone') => {
+      await expect(board(page, version).locator('[data-front]')).toHaveAttribute('data-front', one.slug);
+      await expect(reading(version).locator('[data-view="efeitos"] p[aria-live="polite"]')).toHaveText(effect(one));
+    };
+    const client = await db();
+    try {
+      const stored = await client.query<{ slug: string; benefits: string }>(
+        "SELECT slug, guide #>> '{texts,benefits,pt}' AS benefits FROM products WHERE slug = ANY($1)",
+        [products.map((one) => one.slug)],
+      );
+      expect(stored.rows).toHaveLength(12);
+      products.forEach((one) => {
+        expect(stored.rows.find(({ slug }) => slug === one.slug)?.benefits)
+          .toBe(inputs[products.indexOf(one)]!.benefits);
+      });
+    } finally {
+      await client.end();
+    }
+    await page.setViewportSize(wide);
+    const opened = await page.goto(`${site}/pt/peptides?categoria=${category}`);
+    expect(opened?.status()).toBe(200);
+    await expectFront(sorted[0]!, 'desktop');
+    const pager = reading('desktop').getByRole('group', { name: 'Efeitos publicados' });
+    await expect(pager.getByRole('button', { name: /^Efeito \d de 3$/u })).toHaveCount(3);
+    await pager.getByRole('button', { name: 'Efeito 2 de 3', exact: true }).click();
+    await expect(pager.getByRole('button', { name: 'Efeito 2 de 3', exact: true })).toHaveAttribute('aria-current', 'true');
+    await expect(reading('desktop').locator('p[aria-live="polite"]')).toHaveText(effect(sorted[0]!));
+    await places(page).getByRole('button', { name: new RegExp(sorted[1]!.name, 'u') }).click();
+    await expectFront(sorted[1]!, 'desktop');
+    await expect(pager.getByRole('button', { name: /^Efeito \d de 3$/u })).toHaveCount(3);
+    await expect(pager.getByRole('button', { name: 'Efeito 1 de 3', exact: true })).toHaveAttribute('aria-current', 'true');
+    await board(page).getByRole('button', { name: 'Próximos peptídeos', exact: true }).click();
+    await expectFront(sorted[10]!, 'desktop');
+    await page.goBack();
+    await expectFront(sorted[1]!, 'desktop');
+    await page.goForward();
+    await expectFront(sorted[10]!, 'desktop');
+
+    const requested: string[] = [];
+    page.on('request', (sent) => {
+      const slug = /\/(?:peptides|peptideos)\/texto\/([\w-]+)\.json$/u.exec(sent.url())?.[1];
+      if (slug && sent.resourceType() === 'fetch') requested.push(slug);
+    });
+    await page.setViewportSize(phone);
+    await page.goto(`${site}/pt/peptides?categoria=${category}&inicio=1&frente=${sorted[6]!.slug}`);
+    await expectFront(sorted[0]!, 'phone');
+    expect(requested.length).toBeGreaterThan(0);
+    expect(requested.every((slug) => slug === sorted[0]!.slug)).toBe(true);
+    await page.setViewportSize(wide);
+    await expectFront(sorted[6]!, 'desktop');
+    await expect.poll(() => requested.includes(sorted[6]!.slug)).toBe(true);
+    expect(requested.every((slug) => [sorted[0]!.slug, sorted[6]!.slug].includes(slug))).toBe(true);
+    const field = page.getByRole('search').getByRole('combobox', { name: 'Buscar peptídeo' });
+    await field.fill(sorted[11]!.name);
+    await field.press('Enter');
+    await expect(places(page).getByRole('listitem')).toHaveCount(1);
+    await expectFront(sorted[11]!, 'desktop');
+    await page.goBack();
+    await expectFront(sorted[6]!, 'desktop');
   });
 });

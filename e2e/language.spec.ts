@@ -256,3 +256,38 @@ test('032/FR-004, FR-007 the English preparation timer starts and pauses in Engl
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });
+
+// 005/T-064, 032/FR-004: visible labels translate; canonical evidence ids do not.
+test('032/FR-004 evidence facets use English labels and canonical grade values', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const fixtures: Awaited<ReturnType<typeof publishProduct>>[] = [];
+  const scopes = [
+    ['steroid', '/en/steroids'], ['SARM', '/en/sarms'], ['supplement', '/en/supplements'],
+  ] as const;
+  try {
+    await scopes.reduce(async (chain, [type, route]) => {
+      await chain;
+      const item = await publishProduct(request, {
+        sealedShelfDays: null, reconstitutedShelfDays: null, evidenceGrade: 'A',
+      }, type);
+      fixtures.push(item);
+      const opened = await page.goto(`${site}${route}?q=${encodeURIComponent(item.name)}`);
+      expect(opened?.status()).toBe(200);
+      const facet = page.getByRole('complementary', { name: 'Filters' })
+        .locator('a[href*="evidencia=A"]');
+      await expect(facet).toContainText('Grade A');
+      await expect(facet).not.toContainText('Grau');
+      await facet.click();
+      await expect.poll(() => new URL(page.url()).searchParams.get('evidencia')).toBe('A');
+      const client = await db();
+      try {
+        const stored = await client.query<{ type: string; lifecycle: string }>('SELECT type, lifecycle FROM products WHERE slug = $1', [item.slug]);
+        expect(stored.rows).toEqual([{ type, lifecycle: 'published' }]);
+      } finally {
+        await client.end();
+      }
+    }, Promise.resolve());
+  } finally {
+    await Promise.all(fixtures.map((item) => item.archive()));
+  }
+});

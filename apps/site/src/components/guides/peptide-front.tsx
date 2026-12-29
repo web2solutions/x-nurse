@@ -125,7 +125,7 @@ function EffectsStage({
       </button>
       {effects.map((effect, index) => (
         <button
-          key={effect.text}
+          key={`${index}-${effect.text}`}
           type="button"
           className={cn('grid place-items-center rounded-full', step)}
           aria-label={`${say('Efeito')} ${index + 1} ${say('de')} ${effects.length}`}
