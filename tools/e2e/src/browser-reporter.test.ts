@@ -450,14 +450,15 @@ test('024/T-056 024/FR-013 ignores coercion, inherited messages, accessors and p
 });
 
 test('024/T-059 024/FR-013 recognizes only proved canonical bare counterparts', () => {
-  [
+  const cases = [
     ['Error: fill: Error: strict mode violation: private locator', 'selector-ambiguity'],
     ['Error: goto: Target page, context or browser has been closed', 'target-closed'],
     ['TimeoutError: goto: Timeout 100ms exceeded.\nprivate call log', 'timeout'],
     ['Error: newPage: Target page, context or browser has been closed', 'target-closed'],
     ['Error: browserContext.newPage: Target page, context or browser has been closed', 'target-closed'],
     ['TimeoutError: frame.goto: Timeout 100ms exceeded.', 'timeout'],
-  ].forEach(([message, kind]) => expect(BrowserReporter.failureKind({ message })).toBe(kind));
+  ] as const;
+  cases.forEach(([message, kind]) => expect(BrowserReporter.failureKind({ message })).toBe(kind));
   [
     'Error: privateMethod: Error: strict mode violation: private locator',
     'Error: goto: Error: strict mode violation: private locator',
