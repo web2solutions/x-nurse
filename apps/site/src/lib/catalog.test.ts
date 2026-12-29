@@ -20,6 +20,7 @@ describe('cacheTagsFor', () => {
   it('AC-008.1 — tags each other kind of content with its own group, and no other read', () => {
     expect(cacheTagsFor('http://api.test/v1/public/stacks')).toEqual(['stacks', 'catalog']);
     expect(cacheTagsFor(`http://api.test${trainingPaths.publicPrograms}`)).toEqual(['training']);
+    expect(cacheTagsFor(`http://api.test${nutritionPaths.publicDiets}`)).toEqual(['nutrition']);
     expect(cacheTagsFor(`http://api.test${nutritionPaths.publicFoods}`))
       .toEqual(['nutrition', 'catalog']);
     expect(cacheTagsFor(`http://api.test${harmControlPaths.publicContexts}`))

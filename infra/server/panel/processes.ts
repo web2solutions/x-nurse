@@ -100,17 +100,16 @@ export function readSockets(text: string, protocol: string): Map<string, Connect
   }));
 }
 
-type Fixed = Pick<ProcessRow, 'command' | 'user' | 'unit' | 'kernel'> & { started: number };
+type Metadata = Pick<ProcessRow, 'command' | 'user' | 'unit' | 'kernel'>;
+type Sample = { startedAt: number; used: number };
 
-/** Every process, from `/proc`. What does not change is read once for each process. */
+/** Processes from `/proc`; exec and credential/cgroup changes keep the kernel identity. */
 export default class Processes {
   readonly #root: string;
 
   readonly #bootedAt: number;
 
-  #fixed = new Map<number, Fixed>();
-
-  #before: { at: number; used: ReadonlyMap<number, number> } | null = null;
+  #before: { at: number; used: ReadonlyMap<number, Sample> } | null = null;
 
   #users: Promise<Map<string, string>> | null = null;
 
@@ -123,16 +122,18 @@ export default class Processes {
     const at = Date.now();
     const names = (await readdir(this.#root)).filter((name) => /^\d+$/u.test(name));
     const found = (await Promise.all(names.map((name) => this.#one(Number(name))))).flat();
-    const used = new Map(found.map(({ row, spent }) => [row.pid, spent]));
+    const used = new Map(found.map(({ row, spent }) => [
+      row.pid, { startedAt: row.startedAt, used: spent },
+    ]));
     const before = this.#before;
     this.#before = { at, used };
-    this.#fixed = new Map([...this.#fixed].filter(([pid]) => used.has(pid)));
     return found.map(({ row, spent }) => {
       const former = before?.used.get(row.pid);
       return {
         ...row,
-        cpuPercent: former === undefined || spent < former || at <= before!.at ? 0
-          : ((spent - former) / ticks / ((at - before!.at) / 1000)) * 100,
+        cpuPercent: before === null || former === undefined || former.startedAt !== row.startedAt
+          || spent < former.used || at <= before.at ? 0
+          : ((spent - former.used) / ticks / ((at - before.at) / 1000)) * 100,
       };
     });
   }
@@ -142,10 +143,7 @@ export default class Processes {
     if (stat === null) {
       return [];
     }
-    const known = this.#fixed.get(pid);
-    const fixed = known?.started === stat.started ? known : await this.#about(pid, stat);
-    this.#fixed.set(pid, fixed);
-    const { started, ...rest } = fixed;
+    const metadata = await this.#about(pid, stat);
     return [{
       row: {
         pid,
@@ -155,8 +153,8 @@ export default class Processes {
         cpuPercent: 0,
         memoryBytes: stat.memoryBytes,
         threads: stat.threads,
-        startedAt: Math.round(this.#bootedAt + (started / ticks) * 1000),
-        ...rest,
+        startedAt: Math.round(this.#bootedAt + (stat.started / ticks) * 1000),
+        ...metadata,
       },
       spent: stat.used,
     }];
@@ -164,8 +162,8 @@ export default class Processes {
 
   async #about(
     pid: number,
-    { started, parent }: { started: number; parent: number },
-  ): Promise<Fixed> {
+    { parent }: { parent: number },
+  ): Promise<Metadata> {
     this.#users ??= readFile('/etc/passwd', 'utf8').then((text) => new Map(text.split('\n')
       .map((line) => line.split(':')).map(([name = '', , id = '']) => [id, name])), () => new Map());
     const [command, status, cgroup, users] = await Promise.all([
@@ -173,7 +171,6 @@ export default class Processes {
     ]);
     const id = /^Uid:\s+(\d+)/mu.exec(status)?.[1] ?? '';
     return {
-      started,
       command: safeText(command.replace(/\0+/gu, ' ').trim(), 600),
       user: users.get(id) ?? id,
       unit: unitOf(cgroup),

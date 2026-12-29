@@ -240,7 +240,39 @@ test('026/AC-011.1 a coverage shard stops at its first failure', () => {
   expect(ran.length).toBeLessThan(12);
 });
 
+test('024/FR-001 AC-011.2 includes infrastructure tests in current and historical inventories', () => {
+  const infrastructure = 'infra/server/panel/client/components/UI/source-state.test.tsx';
+  write(infrastructure, "import { test, expect } from 'bun:test'; test('infra', () => expect(1).toBe(1));");
+  const plain = 'infra/server/example.test.ts';
+  write(plain);
+  const generated = ['apps', 'packages', 'tools', 'infra'].flatMap((scope) => (
+    ['dist', 'node_modules'].flatMap((folder) => (
+      [`${scope}/${folder}/omitted.test.ts`, `${scope}/nested/${folder}/omitted.test.tsx`]
+    ))
+  ));
+  generated.forEach((file) => write(file));
+  commitFixture();
+  [new Selection(root).inventory(), new Selection(root).inventory('HEAD')].forEach((files) => {
+    expect(files).toContain(infrastructure);
+    expect(files).toContain(plain);
+    generated.forEach((file) => expect(files).not.toContain(file));
+  });
+});
+
+test('024/AC-011.1 infrastructure runtime edits still request full verification', () => {
+  write('infra/server/panel/topics.ts', 'export default 42;');
+  expect(new Selection(root).files()).toEqual([]);
+  expect(new Selection(root).files('ci')).toEqual([]);
+});
+
 test('024/T-014 two native shards run every Bun file once and only the full dev gate saves history', () => {
+  write(
+    'infra/server/panel/client/components/UI/source-state.test.tsx',
+    `import { test, expect } from 'bun:test';
+     import value from '../../../../../../apps/web/src/value.tsx';
+     test('infra', () => expect(value).toBe(2));`,
+  );
+  commitFixture();
   write('.git/info/exclude', 'coverage/\ncoverage-parts/\n.cache/\n');
   const files = new Selection(root).inventory();
   files.forEach((file) => {

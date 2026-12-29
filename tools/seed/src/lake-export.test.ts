@@ -93,7 +93,7 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
     expect(manifest.tables).not.toContain('lake_member_projection');
     expect(manifest.demos).toBe(0);
     expect(manifest.version).toBe(1);
-    expect(Object.keys(manifest.seeds)).toHaveLength(32);
+    expect(Object.keys(manifest.seeds)).toHaveLength(33);
     expect(Object.keys(manifest.jsonl)).toHaveLength(46);
     const products = await readFile(join(dir, 'products.jsonl'), 'utf8');
     expect(products).not.toContain('Hidden');

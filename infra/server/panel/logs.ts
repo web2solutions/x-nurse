@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process';
+import LogFollower from './log-follower.ts';
+import LogCursor from './log-cursor.ts';
 import { logSources, type LogSource } from './log-sources.ts';
 import { readLines } from './release.ts';
 import { safeText } from './safe-text.ts';
@@ -53,7 +54,7 @@ type Entry = {
   SYSLOG_IDENTIFIER?: unknown;
 };
 
-export function journalLine(entry: Entry): LogLine {
+export function journalLine(entry: Entry, longest = 4000): LogLine {
   // A message with a byte that is no text comes as a list of numbers.
   const message = Array.isArray(entry.MESSAGE)
     ? Buffer.from(entry.MESSAGE as number[]).toString('utf8')
@@ -66,7 +67,7 @@ export function journalLine(entry: Entry): LogLine {
     at: Math.round(Number(entry.__REALTIME_TIMESTAMP) / 1000) || null,
     level,
     from: `${String(entry.SYSLOG_IDENTIFIER ?? '')} ${String(entry._PID ?? '')}`.trim(),
-    text: safeText(message),
+    text: safeText(message, longest),
   };
   /* eslint-enable no-underscore-dangle */
 }
@@ -98,7 +99,7 @@ function journal(source: LogSource): string[] {
   ];
 }
 
-const isCursor = (value: string) => /^[\w=;-]{1,300}$/u.test(value);
+export { LogCursor };
 
 type Run = (command: readonly string[], longest: number) => Promise<{ code: number; text: string }>;
 
@@ -132,7 +133,7 @@ export default class Logs {
           ? [
             '--reverse',
             `--lines=${looks ? 5000 : pageLines + 1}`,
-            ...(before !== null && isCursor(before) ? [`--cursor=${before}`] : []),
+            ...(before !== null && LogCursor.valid(before) ? [`--cursor=${before}`] : []),
           ]
           : [
             `--since=@${Math.floor((around - aroundMs) / 1000)}`,
@@ -141,7 +142,7 @@ export default class Logs {
       ],
       most,
     );
-    const lines = readLines<Entry>(text).map(journalLine);
+    const lines = readLines<Entry>(text).map((entry) => journalLine(entry));
     return (around === null ? lines.reverse() : lines).filter(({ id }) => id !== before);
   }
 
@@ -165,24 +166,39 @@ export default class Logs {
   }
 
   /** The new lines, while somebody looks. The end of `stop` ends the program that gives them. */
-  static follow(source: LogSource, stop: AbortSignal, onLines: (lines: LogLine[]) => void): void {
+  static follow(
+    source: LogSource,
+    stop: AbortSignal,
+    onLines: (lines: LogLine[]) => void,
+    after: string | null = null,
+    onGap: (message: string) => void = () => {},
+  ): void {
+    if (stop.aborted) return;
     const { file } = logSources[source] as { file?: string };
+    if (after !== null && !LogCursor.valid(after)) {
+      onGap('O ponto de retomada não é válido. Consulte o histórico deste log.');
+      return;
+    }
+    if (file && after !== null) {
+      onGap('Este arquivo não permite retomar pelo ponto anterior. Consulte o histórico do intervalo.');
+    }
     const command = file
       ? ['/usr/bin/tail', '-n', '0', '-F', file]
-      : [...journal(source), '--follow', '--lines=0'];
-    const child = spawn(command[0]!, command.slice(1), { stdio: ['ignore', 'pipe', 'ignore'] });
-    let rest = '';
-    child.stdout.on('data', (part: Buffer) => {
-      const lines = `${rest}${part.toString()}`.split('\n');
-      rest = lines.pop() ?? '';
+      : [...journal(source), '--follow', ...(after === null
+        ? ['--lines=0'] : [`--after-cursor=${after}`, '--no-tail'])];
+    const generation = crypto.randomUUID();
+    let serial = 0;
+    const follower = new LogFollower(command, (lines) => {
       const found = file
-        ? lines.filter(Boolean).map((line, index) => fileLine(line, `${Date.now()}-${index}`))
-        : readLines<Entry>(lines.join('\n')).map(journalLine);
-      if (found.length > 0) {
-        onLines(found.slice(-pageLines));
+        ? lines.filter(Boolean).map((line) => {
+          serial += 1;
+          return fileLine(line, `${generation}-${serial}`);
+        })
+        : readLines<Entry>(lines.join('\n')).map((entry) => journalLine(entry));
+      for (let start = 0; start < found.length && !stop.aborted; start += pageLines) {
+        onLines(found.slice(start, start + pageLines));
       }
-    });
-    child.on('error', () => {});
-    stop.addEventListener('abort', () => child.kill(), { once: true });
+    }, () => onGap('O acompanhamento foi interrompido. Consulte o histórico antes de retomar.'));
+    follower.start(stop);
   }
 }

@@ -2910,7 +2910,7 @@
   "sourceId": "usda-sr-legacy-172183",
   "namePt": "Clara de ovo",
   "nameEn": "Egg white",
-  "category": "Laticínios",
+  "category": "Ovos",
   "servingUnit": null,
   "servingSizeGrams": null,
   "nutrients": {
@@ -2961,7 +2961,7 @@
   "sourceId": "usda-sr-legacy-172184",
   "namePt": "Gema de ovo",
   "nameEn": "Egg yolk",
-  "category": "Laticínios",
+  "category": "Ovos",
   "servingUnit": null,
   "servingSizeGrams": null,
   "nutrients": {
@@ -3012,7 +3012,7 @@
   "sourceId": "usda-sr-legacy-172191",
   "namePt": "Ovo de codorna",
   "nameEn": "Quail egg",
-  "category": "Laticínios",
+  "category": "Ovos",
   "servingUnit": null,
   "servingSizeGrams": null,
   "nutrients": {
@@ -3063,7 +3063,7 @@
   "sourceId": "usda-sr-legacy-172189",
   "namePt": "Ovo de pata",
   "nameEn": "Duck egg",
-  "category": "Laticínios",
+  "category": "Ovos",
   "servingUnit": null,
   "servingSizeGrams": null,
   "nutrients": {

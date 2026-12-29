@@ -64,3 +64,43 @@ address of a page to generate must be one of the list, so no other address is as
 ## 9. Rollout
 
 One release. nginx uses the program while the files do not exist, so the server can be prepared before.
+
+## Approved no-script selection exception (XNU-522, 2026-12-28)
+
+Native filter forms submit `sem_scripts=1` on their existing locale list address. Only food and peptide list requests carrying this marker bypass generated files in nginx. Their server readers supply the submitted selection to the same browser-list component for server rendering; the existing filter projection is reused. Middleware marks these responses no-store. Normal generated pages and browser selection remain unchanged. Unit tests cover selection parsing and middleware, and real-browser tests disable scripts and apply the forms against the real API and PostgreSQL.
+
+Native forms use a server action so the initial generated page can preserve the search from the submitted request address. The action merges only the chosen fields and redirects to the marked no-store selection. nginx also forwards native POST submissions on these two list paths.
+
+### PR 351 public diet registry integration (2026-12-28)
+
+Register the new shared public diet read with the nutrition content group (FR-006,
+FR-007, AC-006.1, AC-007.3, AC-008.1). Contract route coverage, API cache reuse and
+nutrition invalidation, and site cache tags verify the same registry on both sides.
+
+## PR 351 static opening integration (XNU-522)
+
+Maintain FR-001, AC-001.1 and AC-001.3 for the peptide opening: the published
+reading requested by the browser is a generated public JSON asset in both
+languages. It participates in the existing catalog page inventory, atomic
+replacement and publication/archive invalidation. Keep lazy front/focus reads
+and no-store semantics; introduce no dynamic public exception beyond the
+approved native filters. Update the stopped-program browser interaction to the
+actual opening while retaining filtering, table, reload, history and zero missing
+file assertions. The generated reading and its atlas credits are part of that
+proof.
+
+Integration with the operator renewal cookie requires the explicit test sign-in
+helper to begin without a previous fixture's cookies. An API setup call made
+through page.request shares that browser context and can leave a valid renewal
+cookie; visiting /entrar then correctly restores that session. Clear cookies
+only when the helper explicitly enters another operator's credentials, preserving
+the real renewal implementation and its dedicated acceptance tests. The initial
+integration failure is retained as a timeout waiting for E-mail on the already
+authenticated dashboard; rerun the unchanged cache acceptance after this fixture
+correction.
+
+The same integration also updates the category-creation fixture to the current
+real category dialog (Nova categoria, Portuguese/English names, identifier and
+Salvar categoria). The interrupted old helper was waiting for the removed
+Nome da categoria (PT) field. Wait for the actual saved-category notice before
+opening the peptide form; retain the real category write and publication flow.

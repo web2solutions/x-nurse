@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, describe, expect, test,
+  afterAll, beforeAll, describe, expect, spyOn, test,
 } from 'bun:test';
 import {
   act, createElement, useEffect, type ReactElement, type ReactNode,
@@ -34,6 +34,7 @@ function Operator({ children }: { children?: ReactNode }) {
 
 type Hold = {
   arm: () => void;
+  reached: Promise<void>;
   release: () => void;
   restore: () => void;
 };
@@ -45,15 +46,19 @@ function holdPath(match: (path: string) => boolean): Hold {
     release = resolve;
   });
   let armed = false;
+  let reached: (() => void) | null = null;
+  const arrival = new Promise<void>((resolve) => { reached = resolve; });
   const held = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input), 'http://127.0.0.1');
     if (armed && match(url.pathname)) {
+      reached?.();
       await gate;
     }
     return send(input, init);
   };
   globalThis.fetch = Object.assign(held, { preconnect: send.preconnect });
   return {
+    reached: arrival,
     arm: () => {
       armed = true;
     },
@@ -116,6 +121,20 @@ const waitFor = (host: HTMLElement, selector: string) => (
 const waitText = (host: HTMLElement, pattern: RegExp) => (
   FrontEndCoverage.waitUntilText(host, act, pattern)
 );
+
+async function waitForRead(read: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      read,
+      new Promise<void>((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('Expected the controlled read within 20 seconds.')), 20_000);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 async function waitGone(host: HTMLElement, selector: string, started = Date.now()): Promise<void> {
   if (!host.querySelector(selector)) return;
@@ -245,7 +264,19 @@ describe('009/FR-029 skeleton and progress while a read is in flight', () => {
   });
 
   test('009/AC-029.6 keeps food rows and shows the bar on a later read', async () => {
+    const diary = holdPath((path) => path === '/v1/admin/bi/nutrition');
+    diary.arm();
     const hold = holdPath((path) => path === '/v1/admin/nutrition/foods');
+    const realBi = client.adminBiNutrition.bind(client);
+    let completed: (() => void) | null = null;
+    const initialBi = new Promise<void>((resolve) => { completed = resolve; });
+    const observeBi = spyOn(client, 'adminBiNutrition').mockImplementation(async (token) => {
+      try {
+        return await realBi(token);
+      } finally {
+        completed?.();
+      }
+    });
     try {
       await visit('/nutricao/alimentos?uso=diario', createElement(NutritionAdminPage), async (host) => {
         await waitText(host, /de \d+ alimentos/u);
@@ -255,7 +286,13 @@ describe('009/FR-029 skeleton and progress while a read is in flight', () => {
         if (!(clear instanceof HTMLElement)) throw new Error('Missing clear filter.');
         hold.arm();
         await act(async () => clear.click());
+        await waitForRead(hold.reached);
         await waitFor(host, '[data-testid="load-bar"]');
+        await act(async () => {
+          diary.release();
+          await waitForRead(initialBi);
+        });
+        expect(host.querySelector('[data-testid="load-bar"]')).not.toBeNull();
         expect(host.textContent).toContain('Carregando alimentos');
         expect(host.querySelector('[data-testid="desk-skeleton"]')).toBeNull();
         expect(host.querySelector('[data-testid="food-count"]')?.textContent).toMatch(/alimentos/u);
@@ -266,6 +303,9 @@ describe('009/FR-029 skeleton and progress while a read is in flight', () => {
     } finally {
       hold.release();
       hold.restore();
+      diary.release();
+      diary.restore();
+      observeBi.mockRestore();
     }
   });
 

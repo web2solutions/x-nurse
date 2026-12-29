@@ -17,7 +17,7 @@ describe('029/FR-004 a dish drawn from its foods and grams', () => {
     expect(drawingOf(food('Suco de Maçã', 'Bebidas'))).toBe('drink');
     expect(drawingOf(food('Tainha', 'Frutos do Mar'))).toBe('fish');
     expect(drawingOf(food('Maracujá', 'Frutas'))).toBe('apple');
-    // A food of the catalog never borrows the drawing of another one the member can tell apart.
+    // 029/AC-004.2: a food never borrows the drawing of another the member can tell apart.
     expect([
       ['Atum', 'Carnes'], ['Laranja', 'Frutas'], ['Limão', 'Frutas'], ['Alho', 'Vegetais'],
       ['Cebolinha', 'Vegetais'], ['Pimentão vermelho', 'Vegetais'], ['Pimentão verde', 'Vegetais'],
@@ -26,14 +26,20 @@ describe('029/FR-004 a dish drawn from its foods and grams', () => {
       ['Berinjela', 'Vegetais'], ['Melancia', 'Frutas'], ['Suco de Uva', 'Bebidas'],
     ].map(([name, category]) => drawingOf(food(name!, category!)))).toEqual([
       'fish', 'orange', 'citrus', 'garlic', 'spinach', 'redPepper', 'greenPepper', 'corn', 'pea',
-      'almond', 'mango', 'grape', 'mushroom', 'honey', 'eggplant', 'apple', 'drink',
+      'almond', 'mango', 'grape', 'mushroom', 'honey', 'eggplant', 'watermelon', 'drink',
     ]);
     expect([
       ['Pera', 'Frutas'], ['Semente de Chia', 'Oleaginosas'], ['Leite Integral', 'Bebidas'],
       ['Manteiga', 'Óleos e Gorduras'], ['Pasta de amêndoa', 'Oleaginosas'], ['Figo', 'Frutas'],
     ].map(([name, category]) => drawingOf(food(name!, category!))))
-      .toEqual(['pear', 'seed', 'yogurt', 'cheese', 'mound', 'grape']);
-    expect(drawingOf(food('Whey', 'Suplementos'))).toBe('mound');
+      .toEqual(['pear', 'seed', 'yogurt', 'cheese', 'mound', 'fig']);
+    expect(drawingOf(food('Whey', 'Suplementos'))).toBe('scoop');
+    expect([
+      'Chã de Dentro', 'Chá Preto', 'Carne Moída Bovina 10% Gordura', 'Linguiça de Frango', 'Bacon',
+      'Bacon canadense', 'Gordura de galinha', 'Carne de Codorna',
+    ].map((name) => drawingOf(food(name, 'Carnes')))).toEqual([
+      'beef', 'drink', 'mince', 'sausage', 'bacon', 'coldCut', 'oil', 'chicken',
+    ]);
     expect(drawingOf(food('Saiu', null))).toBe('mound');
   });
 

@@ -135,7 +135,7 @@ export default class History {
     [string, number, number]
     >(
       `SELECT at - at % ${stepMs} AS at, avg(average) AS average, max(most) AS most
-       FROM ${fine ? 'minute' : 'hour'} WHERE key = ? AND at >= ? AND at <= ? GROUP BY 1 ORDER BY 1`,
+       FROM ${fine ? 'minute' : 'hour'} WHERE key = ? AND at >= ? AND at < ? GROUP BY 1 ORDER BY 1`,
     );
     return {
       from,

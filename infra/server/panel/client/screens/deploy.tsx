@@ -1,5 +1,7 @@
-import type { ReleaseEvent } from '../../release.ts';
-import { useLive, useNow } from '../live.ts';
+import type { ReleaseEvent, ReleaseView } from '../../release.ts';
+import Summary from '../components/UI/summary.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
+import { useAsk, useLive, useNow } from '../live.ts';
 import {
   ActionButton, Card, Chip, Empty, Loading, Number, Numbers,
 } from '../parts.tsx';
@@ -15,11 +17,32 @@ function resultOf({ code, kind }: ReleaseEvent): readonly [string, Tone] {
   return code === 4 ? ['Fora do ar', 'bad'] : ['Falhou', 'bad'];
 }
 
+type ReleaseEvidence = { entry: ReleaseEvent; steps: ReleaseView['steps']; coverage: { from:number | null;to:number | null;complete:boolean } };
+function ReleaseInvestigation({ at, commit, onClose }:{ at:number;commit:string | null;onClose:()=>void }) {
+  const { value, problem, busy } = useAsk<ReleaseEvidence>({ kind: 'release-run', at, commit });
+  return <Summary title="Execução do deploy" onClose={onClose}>{problem ? <Empty>{problem}</Empty> : null}{!value && busy ? <Loading/> : null}{!value && !busy && !problem ? <Empty>Esta execução não está mais no histórico retido.</Empty> : null}{value ? <div className="stack">
+<p>
+<code>{value.entry.commit}</code> · {moment(value.entry.at)}</p>
+<Chip tone={resultOf(value.entry)[1]}>{resultOf(value.entry)[0]}</Chip>
+<p>{lasting(value.entry.seconds * 1000)}</p>
+<p>{translate(value.entry.text)}</p>
+<h3>Passos registrados</h3>{value.steps.length === 0 ? <Empty>Não há passos retidos desta execução.</Empty> : <ol className="timeline">{value.steps.map((step, index) => <li key={`${step.at}:${index}`}>
+<time>{moment(step.at)}</time>
+<span>{translate(step.text)}</span>
+</li>)}</ol>}{!value.coverage.complete ? <p className="hint">Cobertura parcial: somente a evidência ainda retida é exibida.</p> : null}</div> : null}</Summary>;
+}
+
 export default function Deploy() {
   const { release } = useLive('release');
+  const investigation = useInvestigation();
+  const selected = investigation.target?.kind === 'release' ? investigation.target : null;
   const now = useNow();
   if (!release) {
-    return <Loading />;
+    return <><Card title="Versão e publicação" wide>
+      <Empty>A publicação está sem leitura. Os detalhes retidos continuam acessíveis pelo link.</Empty>
+    </Card>{selected?.at !== null && selected?.at !== undefined
+      ? <ReleaseInvestigation at={selected.at} commit={selected.commit}
+          onClose={investigation.close} /> : null}</>;
   }
   const {
     current, former, since, automatic, newest, running, history, steps,
@@ -133,7 +156,11 @@ export default function Deploy() {
               <tbody>
                 {history.map((event) => (
                   <tr key={event.at}>
-                    <td>{moment(event.at)}</td>
+                    <td>
+<button type="button" className="link" onClick={() => investigation.open({
+  screen: 'deploy', kind: 'release', at: event.at, commit: event.commit,
+})}>{moment(event.at)}</button>
+</td>
                     <td>
                       <a
                         href={`https://github.com/web2solutions/x-nurse/commit/${event.commit}`}
@@ -155,6 +182,11 @@ export default function Deploy() {
           </div>
         )}
       </Card>
+      {selected?.at !== null && selected?.at !== undefined ? <ReleaseInvestigation key={`${selected.at}:${selected.commit}`} at={selected.at} commit={selected.commit} onClose={investigation.close} /> : null}
+      {selected && selected.at === null ? <Summary title="Ocorrência do deploy" onClose={investigation.close}>
+        <Empty>O horário desta ocorrência não foi registrado. Abra uma execução no histórico
+          para consultar a evidência exata.</Empty>
+      </Summary> : null}
     </>
   );
 }

@@ -1,6 +1,8 @@
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { dietPageSchema } from '../packages/contracts/src/nutrition';
 import { seedDietCatalog } from './diet-catalog-seed';
 import {
   api, bearer, db, holdRecipeCatalog, logInto, logWeight, member, openNutrition, patchSettings,
@@ -440,9 +442,50 @@ test('029/AC-046.3 the whole text opens as one card for each paragraph', async (
   await expect(page.getByTestId('diet-body')).not.toHaveClass(/columns/);
 });
 
+// T-066: exercise the actual seed update over the previously stored summary.
+async function reseedDetoxSummary(): Promise<string> {
+  type StoredDiet = { summary: string; body: string; limits: unknown; quiz: unknown };
+  const client = await db();
+  let previous: StoredDiet | undefined;
+  try {
+    const before = await client.query<StoredDiet>(
+      "SELECT summary, body, limits, quiz FROM diet_pages WHERE slug = 'detox'",
+    );
+    [previous] = before.rows;
+    if (!previous) throw new Error('The committed Detox catalog row must already exist.');
+    const changed = await client.query(
+      "UPDATE diet_pages SET summary = $1 WHERE slug = 'detox'",
+      ['Poucos dias de comida simples e pouco processada: vegetais, frutas, água e refeições leves.'],
+    );
+    expect(changed.rowCount).toBe(1);
+    await seedDietCatalog();
+    const after = await client.query<StoredDiet>(
+      "SELECT summary, body, limits, quiz FROM diet_pages WHERE slug = 'detox'",
+    );
+    const updated = after.rows[0];
+    if (!updated) throw new Error('The existing Detox catalog row must survive reseeding.');
+    expect(updated.summary).toContain('A evidência de que um cardápio “desintoxica” é fraca.');
+    expect(updated.body).toBe(previous.body);
+    expect(updated.limits).toEqual(previous.limits);
+    expect(updated.quiz).toEqual(previous.quiz);
+    return updated.summary;
+  } catch (failure) {
+    if (previous) {
+      await client.query("UPDATE diet_pages SET summary = $1 WHERE slug = 'detox'", [previous.summary]);
+    }
+    throw failure;
+  } finally {
+    await client.end();
+  }
+}
+
 test('029/AC-046.4 Entenda a dieta shows the plate, the catalog chart, and the published limit', async ({ page, request }) => {
   test.setTimeout(180_000);
+  const summary = await reseedDetoxSummary();
   const a = await member(request, 'diet-understand');
+  const published = await request.get(`${api}/v1/app/nutrition/diets/detox`, { headers: bearer(a.token) });
+  expect(published.status()).toBe(200);
+  expect(dietPageSchema.parse(await published.json()).summary).toBe(summary);
   await openDiet(page, a.email, 'cetogenica', '?parte=texto');
   await expect(page.getByTestId('diet-understand-summary')).toBeVisible();
   await expect(page.getByTestId('diet-understand-plate')).toBeVisible();
@@ -453,6 +496,9 @@ test('029/AC-046.4 Entenda a dieta shows the plate, the catalog chart, and the p
   await expect(page.getByTestId('diet-understand-carb')).toContainText('teto');
   await page.goto('/nutricao/dietas/detox?parte=texto');
   await expect(page.getByTestId('diet-understand-summary')).toContainText('evidência');
+  await expect(page.getByTestId('diet-understand-summary')).toHaveText(summary);
+  await expect(page.getByTestId('diet-understand-summary'))
+    .toContainText('A evidência de que um cardápio “desintoxica” é fraca.');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/nutricao/dietas/cetogenica?parte=texto');
   await expect(page.getByTestId('diet-understand')).toBeVisible();

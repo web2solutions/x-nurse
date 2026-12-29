@@ -1,0 +1,39 @@
+{
+  "sha": "e210a2fb59cf93bd0cd34ea72ceb1e5edcf4cf0b",
+  "passed": [
+    "source-state",
+    "request-path",
+    "delegation-path",
+    "panel-limits",
+    "panel"
+  ],
+  "externalProviderProof": false,
+  "productRuntimeProof": false,
+  "provider": "actions",
+  "runId": 52467076749,
+  "runUrl": "https://github.com/web2solutions/x-nurse/actions/runs/52467076749",
+  "job": "panel-e2e",
+  "jobConclusion": "success",
+  "aggregateVerified": false,
+  "logSha256": {
+    "panel-limits.log": "13f83f5a9f6401dc1733b31b24d974444cbddfbd38d068cde80b80c5c70a05d6",
+    "panel.log": "787d7f146a83f4e66c09585bf41d250735874dd234e3c3635657ae330de9f67f",
+    "delegation-path.log": "d20197333d41573b72d611b3ca7c433cca00e196e640f048a7667058547fe604",
+    "request-path.log": "1233444c059dd09627d63e360359ebb22975ea5a7964f632ea7abb7c12b23e32",
+    "source-state.log": "fd924a1e0017d7c20487df56f7387a6de96c91386a6a5a5101302d28f07c6c92"
+  },
+  "observed": {
+    "retainedRequests": 1000001,
+    "firstPageMs": 439.1,
+    "fiveFirstScreensMs": [
+      308.9,
+      260.4,
+      324.9,
+      316.8,
+      261.5
+    ],
+    "fullAgentCpuPercent": 1.671,
+    "cpuWindowSeconds": 60,
+    "quietWindowMinutes": 10
+  }
+}

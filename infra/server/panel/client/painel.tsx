@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import {
   live, useConnection, useLive, useNow,
 } from './live.ts';
+import type { TopicName } from '../live.ts';
+import SourceState from './components/UI/source-state.tsx';
 import { NoticeBar } from './parts.tsx';
 import Access from './screens/access.tsx';
 import Data from './screens/data.tsx';
@@ -31,6 +33,19 @@ const screens = {
   carga: { name: 'Carga e CI', Screen: Load },
 } as const;
 type ScreenKey = keyof typeof screens;
+const sourceTopics: Record<ScreenKey, readonly TopicName[]> = {
+  geral: ['host', 'nginx', 'uptime', 'release', 'services', 'database', 'backup', 'jobs', 'pages',
+    'cache', 'processes', 'mailWaiting'],
+  problemas: ['problems'],
+  acessos: ['origins'],
+  logs: ['faults'],
+  servidor: ['host', 'units', 'table', 'processes'],
+  postgresql: ['database', 'backup', 'backups'],
+  dados: [],
+  nginx: ['nginx'],
+  deploy: ['release'],
+  carga: ['load', 'ci'],
+};
 const screenOf = (): ScreenKey => {
   const name = window.location.hash.slice(1).split('?')[0]!;
   return name in screens ? (name as ScreenKey) : 'geral';
@@ -94,8 +109,17 @@ function App() {
   const { problems } = useLive('problems');
   const title = useRef<HTMLHeadingElement>(null);
   const nav = useRef<HTMLElement>(null);
+  const previousScreen = useRef(screen);
+  const positions = useRef(new Map<ScreenKey, number>());
   useEffect(() => {
-    const change = () => setScreen(screenOf());
+    const change = () => {
+      const next = screenOf();
+      if (next !== previousScreen.current) {
+        positions.current.set(previousScreen.current, window.scrollY);
+        previousScreen.current = next;
+      }
+      setScreen(next);
+    };
     window.addEventListener('hashchange', change);
     return () => window.removeEventListener('hashchange', change);
   }, []);
@@ -108,7 +132,7 @@ function App() {
     // The first screen does not take the focus: the reader begins at the top.
     if (!first.current) {
       title.current?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
+      window.scrollTo(0, positions.current.get(screen) ?? 0);
     }
     first.current = false;
   }, [screen]);
@@ -156,6 +180,7 @@ function App() {
         </h1>
         <Outage />
         <NoticeBar />
+        <SourceState topics={sourceTopics[screen]} />
         <Safe key={screen}>
           <Screen />
         </Safe>

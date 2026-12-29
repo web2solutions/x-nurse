@@ -304,6 +304,28 @@ summary { min-height: 40px; font-weight: 600; line-height: 40px; cursor: pointer
 .dialog header { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 16px 12px 12px 20px; border-bottom: 1px solid var(--border); }
 .dialog header h2 { padding-top: 6px; overflow-wrap: anywhere; }
 .dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px; overflow-y: auto; }
+.investigation-heading { min-width: 0; flex: 1; display: grid; gap: 6px; }
+.country { display: inline-flex; align-items: center; gap: 8px; }
+.country img { flex: 0 0 auto; object-fit: cover; border: 1px solid var(--border); border-radius: 3px; }
+.country-unknown { display: inline-grid; place-items: center; width: 24px; color: var(--muted); }
+.source-state { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); }
+.source-state summary { cursor: pointer; }
+.source-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding-block-start: 12px; }
+.source-list > div { display: grid; gap: 4px; }
+.source-list dt { font-weight: 600; color: var(--text); }
+.investigation-veil { place-items: stretch end; padding: 12px; background: rgb(4 8 18 / 32%); backdrop-filter: none; }
+.investigation-veil .dialog { width: min(620px, 100%); height: 100%; max-height: calc(100dvh - 24px); }
+.investigation-veil .dialog.large { width: min(700px, 100%); }
+.investigation-veil .dialog > header { flex-wrap: wrap; }
+.investigation-veil .dialog > header .icon { flex: 0 0 auto; }
+.investigation-veil .dialog-body { flex: 1; align-content: start; }
+.investigation-veil.full { padding: 0; background: var(--background); }
+.investigation-veil.full .dialog.large { width: 100%; max-height: 100dvh; border-radius: 0; }
+.investigation-veil.full .dialog-body { width: min(1440px, 100%); margin-inline: auto; }
+@media (width < 600px) {
+  .investigation-veil { padding: 0; }
+  .investigation-veil .dialog.large { width: 100%; max-height: 100dvh; border-radius: 0; }
+}
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid var(--warn); border-radius: 10px; background: var(--elevated); }
 .notice[data-tone='good'] { border-color: var(--good); }
 .notice[data-tone='bad'] { border-color: var(--bad); }

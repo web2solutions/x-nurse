@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
-  expect, test, type APIRequestContext, type Page,
+  expect, test, type APIRequestContext, type Locator, type Page,
 } from '@playwright/test';
 import pg from 'pg';
 import confirmOfficeWrite from './office-write';
@@ -12,6 +12,8 @@ import {
 } from './support';
 import choose from './choice';
 import { origins, ptSite } from './origins';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { productSchema } from '../packages/contracts/src/catalog';
 
 // 003/FR-030, FR-031, AC-006.2, AC-030.1, AC-031.1, AC-031.2: origin, provenance, import runs,
 // and the shelf-life publish refusal. Real screens, real API, real Postgres.
@@ -33,6 +35,26 @@ async function openFact(page: Page, field: string, label: string) {
   await expect(page.getByTestId('product-fact-panel').getByRole('heading')).toContainText(label);
 }
 
+class CatalogProductLookup {
+  constructor(private readonly page: Page) {}
+
+  async link(slug: string, name: string): Promise<Locator> {
+    const client = await db();
+    try {
+      const { rows } = await client.query<{ id: string }>('SELECT id FROM products WHERE slug = $1', [slug]);
+      const [product] = rows;
+      if (rows.length !== 1 || !product) {
+        throw new Error('Catalog lookup requires exactly one stored product for its slug.');
+      }
+      const identity = this.page.locator(`a[href="/catalogo/${product.id}"]`);
+      return this.page.getByTestId('catalog-table').getByRole('row')
+        .filter({ has: identity }).getByRole('link', { name, exact: true });
+    } finally {
+      await client.end();
+    }
+  }
+}
+
 async function openProduct(page: Page, slug: string, name: string, tab?: string) {
   const search = page.getByLabel('Buscar neste catálogo');
   const listTab = page.getByRole('tab', { name: 'Lista', exact: true });
@@ -41,8 +63,7 @@ async function openProduct(page: Page, slug: string, name: string, tab?: string)
   }
   await expect(search).toBeVisible();
   await search.fill(slug);
-  // Other tests leave products of the same name, and the grid shows them until the search applies.
-  const link = page.getByTestId('catalog-table').getByRole('link', { name, exact: true });
+  const link = await new CatalogProductLookup(page).link(slug, name);
   await expect(link).toHaveCount(1);
   await link.click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);
@@ -1209,5 +1230,61 @@ test('003/AC-006.2 clearing an imported half-life removes the old chart only aft
   } finally {
     await client.end();
     await visitor.close();
+  }
+});
+
+test('003/AC-031.2 009/FR-019 catalog lookup binds duplicate names to the stored slug', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const name = `0 Nome B ${suffix}`;
+  const otherSlug = `lookup-other-${suffix}`;
+  const targetSlug = `lookup-target-${suffix}`;
+  const draft = (slug: string, halfLife: string) => ({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `lookup-category-${suffix}`,
+    categoryNameEn: `Lookup ${suffix}`,
+    categoryNamePt: `Identidade ${suffix}`,
+    halfLife,
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  applySnapshot(draft(otherSlug, '3D'));
+  applySnapshot(draft(targetSlug, '4.5D'));
+  const client = await db();
+  try {
+    const readRows = () => client.query<{ id: string; slug: string; name: string }>(
+      'SELECT id, slug, name FROM products WHERE slug = ANY($1) ORDER BY slug',
+      [[otherSlug, targetSlug]],
+    );
+    const { rows } = await readRows();
+    expect(rows).toHaveLength(2);
+    const target = rows.find((row) => row.slug === targetSlug);
+    if (!target) throw new Error('Owned lookup fixture has no target product.');
+    await signIn(page, createOperator('catalog editor'));
+    const search = page.getByLabel('Buscar neste catálogo');
+    await search.fill(name);
+    const table = page.getByTestId('catalog-table');
+    await expect(table.getByRole('link', { name, exact: true })).toHaveCount(2);
+    const link = await new CatalogProductLookup(page).link(targetSlug, name);
+    await expect(link).toHaveCount(1);
+    await expect(search).toHaveValue(name);
+    const read = page.waitForResponse((response) => (
+      response.request().method() === 'GET'
+      && new URL(response.url()).pathname === `/v1/admin/catalog/products/${target.id}`
+    )).then(async (response) => {
+      expect(response.status()).toBe(200);
+      return productSchema.parse(await response.json());
+    });
+    await link.click();
+    const loaded = await read;
+    await expect(page).toHaveURL(`${backoffice}/catalogo/${target.id}`);
+    await expect(page.getByLabel('Slug', { exact: true })).toHaveValue(targetSlug);
+    expect(loaded).toMatchObject({
+      id: target.id, slug: targetSlug, name, facts: { halfLife: '4.5D', primaryRoute: 'IM' },
+    });
+    expect((await readRows()).rows).toEqual(rows);
+  } finally {
+    await client.end();
   }
 });

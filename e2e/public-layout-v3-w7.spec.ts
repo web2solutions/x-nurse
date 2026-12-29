@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
+import { db } from './training-support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
 
@@ -16,9 +17,25 @@ test('the compare tray collects published products and opens the side-by-side pa
     sealedShelfDays: null, reconstitutedShelfDays: 14, halfLife: '30 min', evidenceGrade: 'C',
   });
   try {
-    await page.goto(`${ptSite(site, '/peptideos')}?q=E2E+Vial`);
-    await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
-    await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
+    const client = await db();
+    try {
+      await client.query(
+        `UPDATE products SET category_id = (
+           SELECT category_id FROM products WHERE slug = $1
+         ) WHERE slug = $2`,
+        [first.slug, second.slug],
+      );
+    } finally {
+      await client.end();
+    }
+    await page.goto(`${ptSite(site, '/peptideos')}?categoria=cat-${first.slug.replace(/^e2e-/u, '')}`);
+    const opening = page.locator('[data-board="desktop"]');
+    const front = (name: string) => opening.getByRole('list', { name: 'Peptídeos', exact: true })
+      .getByRole('button', { name: new RegExp(name, 'u') }).click();
+    await front(first.name);
+    await opening.getByRole('button', { name: `Comparar ${first.name}` }).click();
+    await front(second.name);
+    await opening.getByRole('button', { name: `Comparar ${second.name}` }).click();
     const tray = page.getByRole('complementary', { name: 'Comparação' });
     await expect(tray).toContainText('2/4');
     await tray.getByRole('link', { name: 'Comparar agora' }).click();

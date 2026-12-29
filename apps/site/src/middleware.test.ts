@@ -76,6 +76,16 @@ describe('site language prefix (032/FR-004, FR-005)', () => {
     expect(structure.headers.get('location')).toBeNull();
   });
 
+  it.each(['pt', 'en'])('039/AC-001.3 rewrites the %s generated reading with its explicit locale', async (locale) => {
+    const response = await middleware(new NextRequest(
+      `https://x-coach.app/${locale}/peptides/texto/bpc-157.json`,
+      { headers: { 'accept-language': locale === 'pt' ? 'en' : 'pt' } },
+    ));
+    expect(response.headers.get('x-middleware-rewrite'))
+      .toBe('https://x-coach.app/peptideos/texto/bpc-157.json');
+    expect(response.headers.get('x-middleware-request-x-site-locale')).toBe(locale);
+  });
+
   it('032/FR-004 keeps the rewrite when the second middleware pass sees the stamped locale', async () => {
     const response = await middleware(new NextRequest('https://x-coach.app/peptideos', {
       headers: { 'accept-language': 'en', 'x-site-locale': 'pt', 'x-site-path': '/pt/peptides' },

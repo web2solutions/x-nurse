@@ -29,10 +29,12 @@ import {
   coreUse, diskUse, memoryUse, processView, type Snapshot,
 } from '../../../infra/server/panel/metrics.ts';
 import { readStatus } from '../../../infra/server/panel/nginx.ts';
+import { readUnits } from '../../../infra/server/panel/services.ts';
 import {
   defaultsOf, fields as values, onlyValid, problemOf, render, siteNames, topics,
 } from '../../../infra/server/panel/nginx-settings.ts';
-import Panel from '../../../infra/server/panel/panel.ts';
+import Panel, { type PanelPorts } from '../../../infra/server/panel/panel.ts';
+import LogExport from '../../../infra/server/panel/log-export.ts';
 import {
   queriesView, shapeOf, statements, subjectOf,
 } from '../../../infra/server/panel/queries.ts';
@@ -257,7 +259,7 @@ describe('entry of the panel (035/AC-017.1, AC-017.2)', () => {
 });
 
 describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
-  const setup = () => {
+  const setup = (logExport?: PanelPorts['logExport']) => {
     const around = door();
     const asked: string[] = [];
     const orders: unknown[] = [];
@@ -270,6 +272,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       read: async () => ({ at: 1, changed: {} }),
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
       ask: async (ask) => ({ ok: true, value: ask.kind }),
+      ...(logExport ? { logExport } : {}),
       tail: async (source, _stop, onLines) => { onLines([source]); },
       data: async (target) => new Response(target, { headers: { 'content-type': 'text/plain' } }),
       load: async (token, size) => {
@@ -294,6 +297,52 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       ...around, panel, asked, orders, logs, upgraded, call, signIn,
     };
   };
+
+  it('040/AC-020.1 serves only local allowlisted flags through the owner session', async () => {
+    const { call, signIn } = setup();
+    expect((await call('/flags/br.svg'))?.status).toBe(403);
+    const entry = await signIn();
+    const cookie = entry?.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const flag = await call('/flags/br.svg', { headers: { cookie } });
+    expect(flag?.status).toBe(200);
+    expect(flag?.headers.get('content-type')).toBe('image/svg+xml');
+    expect(await flag?.text()).toStartWith('flags/br.svg');
+    expect((await call('/flags/zz.svg', { headers: { cookie } }))?.status).toBe(404);
+    expect((await call('/flags/br.svg/extra', { headers: { cookie } }))?.status).toBe(404);
+    expect((await call('/flags/%2e%2e/panel.ts', { headers: { cookie } }))?.status).toBe(404);
+  });
+
+  it('040/T-020 streams a complete redacted export only through the owner session', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'panel-export-http-'));
+    try {
+      const file = path.join(directory, 'database.log');
+      const at = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      writeFileSync(file, `${at} needle password=do-not-export\n`);
+      const exporter = new LogExport({ database: file });
+      let asked = 0;
+      const { call, signIn } = setup(async (filter, stop) => {
+        asked += 1;
+        return new Response(await exporter.stream(filter, stop));
+      });
+      expect((await call('/logs/exportar?source=database'))?.status).toBe(403);
+      expect(asked).toBe(0);
+      const entry = await signIn();
+      const cookie = entry?.headers.get('set-cookie')?.split(';')[0] ?? '';
+      expect((await call('/logs/exportar?source=unknown', { headers: { cookie } }))?.status).toBe(400);
+      expect((await call('/logs/exportar?source=database', {
+        headers: { cookie, origin: 'https://other.example' },
+      }))?.status).toBe(403);
+      expect(asked).toBe(0);
+      const answer = await call('/logs/exportar?source=database&find=needle', { headers: { cookie } });
+      expect(answer?.headers.get('content-disposition')).toBe('attachment; filename="logs.txt"');
+      expect(answer?.headers.get('cache-control')).toBe('no-store');
+      const text = await answer?.text();
+      expect(text).toContain('needle');
+      expect(text).toContain('Exportação concluída');
+      expect(text).not.toContain('do-not-export');
+      expect(asked).toBe(1);
+    } finally { rmSync(directory, { recursive: true }); }
+  });
 
   it('035/AC-017.17: takes an order of the CI without a session, and only with an identity', async () => {
     const { call, orders, logs } = setup();
@@ -622,7 +671,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     const now = Date.parse('2026-12-27T11:02:30Z');
     const line = '203.0.113.9 [27/Dec/2026:11:02:00 +0000] x-coach.app "GET /" 200 10 0.001\n';
     const log = new TrafficLog(name);
-    await log.read();
+    await expect(log.read()).rejects.toThrow('A fonte de tráfego do nginx não está disponível.');
     writeFileSync(name, line);
     await log.read();
     await log.read();
@@ -705,9 +754,13 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       slowestMs: 0,
     };
     const now = Date.parse('2026-12-27T11:00:00Z');
+    const available = Object.fromEntries([
+      'server', 'nginx', 'database', 'cache', 'mail', 'guard', 'data',
+      'site', 'api', 'app', 'office', 'panel',
+    ].map((key) => [key, { up: true }]));
     const world = (change: object = {}, published = true) => ({
       at: now,
-      uptime: {},
+      uptime: available,
       host: {
         bootedAt: now - minute,
         cpuPercent: 3,
@@ -717,7 +770,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
         disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
       },
       processes: ['api', 'api', 'site'].map((service) => ({ service, status: 'online' })),
-      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'cache', 'mail', 'guard', 'firewall']
+      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'cache', 'mail', 'guard', 'firewall', 'panel', 'data']
         .map((name) => [name, 'active'])),
       release: {
         current: 'a'.repeat(40), automatic: true, newest: { at: now, commit: null, state: 'current' }, running: null,
@@ -759,10 +812,11 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       'https://x-coach.app/', 'https://x-coach.app/app/', 'https://api.x-coach.app/v1/health',
       'https://office.x-coach.app/', 'https://painel.x-coach.app/',
     ]);
-    const down = { api: { up: false }, mail: { up: false } };
+    const down = { ...available, api: { up: false }, mail: { up: false } };
     expect(tones(world({ uptime: down }))).toEqual(['API: Fora do ar', 'E-mail do servidor: Fora do ar']);
-    // Until everything was read once, the page says that it waits.
-    expect(tones(world({ uptime: undefined }))).toEqual([]);
+    // Missing monitoring stays explicit while unrelated source cards remain visible.
+    expect(appsOf(world({ uptime: undefined }), now).every(({ state }) => state[0] === 'Sem leitura'))
+      .toBe(true);
     // No address is on, the panel's own included.
     expect(tones(world({}, false))).toHaveLength(5);
     expect(appsOf(world({}, false), now).every(({ address }) => address === undefined)).toBe(true);
@@ -774,6 +828,55 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(tones(world({ pages: failed }))).toEqual(['Páginas do site: 1 falha']);
     // A version from before the pages works as it did.
     expect(tones(world({ pages: null }))).toEqual(['Páginas do site: Versão antiga']);
+    // 040/FR-017: one unavailable secondary source never hides the other live services.
+    const partial = world({ pages: undefined, cache: undefined, jobs: undefined });
+    expect(servicesOf(partial, now).map(({ key }) => key)).toContain('server');
+    expect(servicesOf(partial, now).find(({ key }) => key === 'pages')?.state)
+      .toEqual(['Sem leitura', 'warn']);
+    expect(appsOf(world({ uptime: undefined }), now)).toHaveLength(5);
+    const partialUptime = { ...available, mail: undefined };
+    expect(servicesOf(world({ uptime: partialUptime }), now)
+      .find(({ key }) => key === 'mail')?.state).toEqual(['Sem leitura', 'warn']);
+    expect(appsOf(world({ uptime: {} }), now).every(({ state }) => state[0] === 'Sem leitura'))
+      .toBe(true);
+    const failedUnits = { ...world().services, api: 'failed', firewall: 'inactive' };
+    expect(appsOf(world({ services: failedUnits }), now)
+      .find(({ key }) => key === 'api')?.state).toEqual(['Fora do ar', 'bad']);
+    expect(servicesOf(world({ services: failedUnits }), now)
+      .find(({ key }) => key === 'guard')?.state).toEqual(['Fora do ar', 'bad']);
+    ['host', 'nginx', 'uptime', 'services', 'release', 'jobs', 'database', 'cache', 'pages',
+      'backup', 'mailWaiting'].forEach((source) => {
+      const cards = servicesOf(world({ [source]: undefined }), now);
+      expect(cards).toHaveLength(11);
+      expect(cards.flatMap(({ lines }) => lines).join(' ')).not.toContain('undefined');
+    });
+  });
+
+  it('040/FR-017 AC-017.1 never reports an unverified individual service as available', () => {
+    const now = Date.now();
+    const { views } = readUnits([
+      'Id=postfix@-.service\nActiveState=failed',
+      'Id=postgresql@16-main.service\nActiveState=inactive',
+      'Id=xnurse-pg-view.service\nActiveState=activating',
+      'Id=redis-server.service\nActiveState=deactivating',
+    ].join('\n\n'), now, null);
+    const services = Object.fromEntries(views.map(({ key, state }) => [key, state]));
+    const cards = servicesOf({ services }, now);
+    const state = (key: string) => cards.find((card) => card.key === key)?.state;
+    expect(state('mail')).toEqual(['Fora do ar', 'bad']);
+    expect(state('database')).toEqual(['Fora do ar', 'bad']);
+    expect(state('cache')).toEqual(['Fora do ar', 'bad']);
+    expect(state('data')).toEqual(['Iniciando', 'warn']);
+    expect(state('guard')).toEqual(['Sem leitura', 'warn']);
+    expect(servicesOf({ services: { mail: 'active' } }, now)
+      .find(({ key }) => key === 'mail')?.state).toEqual(['Sem leitura', 'warn']);
+    const transitions: readonly (readonly [string, string])[] = [
+      ['reloading', 'Atualizando'], ['maintenance', 'Em manutenção'], ['unknown', 'Sem leitura'],
+    ];
+    transitions.forEach(([unit, label]) => {
+      expect(servicesOf({ services: { mail: unit } }, now)
+        .find(({ key }) => key === 'mail')?.state).toEqual([label, 'warn']);
+    });
   });
 
   it('039/FR-001, FR-006 — reads the state of the pages and the counters of the cache', () => {

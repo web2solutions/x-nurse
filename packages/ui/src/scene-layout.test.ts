@@ -3,8 +3,8 @@ import { atlasOutline } from './atlas-men';
 import atlasOrgans from './atlas-organs';
 import {
   STRAND_LIMIT, bodySystems, chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf,
-  isBehind, muscles, pourPlaces, systemLabels, systemViews, womanViews, turnTo, wallColumns,
-  wallPlaces,
+  ganttOf, isBehind, muscles, pourPlaces, systemLabels, systemViews, womanViews, turnTo,
+  wallColumns, wallPlaces,
 } from './scene-layout';
 
 const span = (values: number[]) => Math.max(...values) - Math.min(...values);
@@ -109,6 +109,25 @@ describe('the body (005/FR-036)', () => {
     expect(women.reproductive).toEqual(expect.arrayContaining(['Ovários', 'Útero', 'Tubas uterinas']));
     expect(men.reproductive).toEqual(expect.arrayContaining(['Pênis', 'Próstata', 'Testículos']));
     expect(men.reproductive.filter((name) => women.reproductive.includes(name))).toEqual([]);
+  });
+
+  it('starts the Gantt on the published numbers and leaves an unnumbered mark off that axis', () => {
+    const chart = ganttOf([
+      { label: '4 a 6 semanas', text: 'O peso começa a cair.', span: { from: 4, to: 6, unit: 'semana' } },
+      { label: 'poucos dias', text: 'O apetite baixa.', span: null },
+    ]);
+    expect(chart.start).toBe(4);
+    expect(chart.end).toBe(6);
+    expect(chart.rows[0]).toEqual({
+      kind: 'span', from: 4, to: 6, mark: false,
+    });
+    expect(chart.rows[1]).toEqual({ kind: 'untimed' });
+    expect(ganttOf([{ label: 'primeira semana', text: 'Sem número.' }]).rows)
+      .toEqual([{ kind: 'untimed' }]);
+    expect(ganttOf([{ label: '4 semanas', text: 'Um ponto.', span: { from: 4, to: 4, unit: 'semana' } }]).rows)
+      .toEqual([{
+        kind: 'span', from: 4, to: 4, mark: true,
+      }]);
   });
 
   it('draws each training group on the side it is seen from', () => {

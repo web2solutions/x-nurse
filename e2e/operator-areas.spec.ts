@@ -1,4 +1,7 @@
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import nodePath from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import BrowserGate from '../tools/e2e/src/browser-gate';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { db, totp } from './training-support';
@@ -77,6 +80,73 @@ async function expectArea(page: Page, path: string) {
   await expect(page).toHaveURL((url) => `${url.origin}${url.pathname}` === area);
 }
 
+async function headingDiagnostic(page: Page, role: Role, area: Area): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const observed: unknown = await Promise.race([
+      page.evaluate((catalog) => {
+        const headings = [...document.querySelectorAll('h1, [role="heading"][aria-level="1"]')]
+          .filter((element) => element.getClientRects().length > 0
+            && getComputedStyle(element).visibility !== 'hidden'
+            && !element.closest('[aria-hidden="true"], [hidden]'));
+        const text = headings.length === 1 ? headings[0]?.textContent ?? '' : '';
+        const title = text.length <= 256 ? text.trim() : '';
+        return [
+          title ? catalog.findIndex((entry) => entry[1] === title || entry[2] === title) : -1,
+          catalog.findIndex((entry) => entry[0] === window.location.pathname),
+          Math.min(headings.length, 9),
+          ['pt-BR', 'en'].indexOf(document.documentElement.lang),
+          Number(Boolean(document.querySelector('[data-testid="area-denied"]'))),
+          Number(Boolean(document.querySelector('[data-testid="office-error"]'))),
+          Number(Boolean(document.querySelector('[data-testid="operator-chip"]'))),
+        ];
+      }, areas.map(([path, , pt, en]) => [`/${path}`, pt, en])).catch(() => null),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 500); }),
+    ]);
+    const minimum = [-1, -1, 0, -1, 0, 0, 0];
+    const maximum = [areas.length - 1, areas.length - 1, 9, 1, 1, 1, 1];
+    let state: number[] | null = null;
+    if (Array.isArray(observed) && observed.length === minimum.length) {
+      const checked: number[] = [];
+      for (let index = 0; index < minimum.length; index += 1) {
+        const value: unknown = observed[index];
+        const lower = minimum[index];
+        const upper = maximum[index];
+        if (lower === undefined || upper === undefined
+          || typeof value !== 'number' || !Number.isSafeInteger(value)
+          || value < lower || value > upper) break;
+        checked.push(value);
+      }
+      if (checked.length === minimum.length) state = checked;
+    }
+    // State is heading/address indexes, heading count, locale and denied/error/operator flags.
+    // Only copied, bounded primitives leave the page; unknown private headings become -1.
+    const info = test.info();
+    const root = nodePath.dirname(info.config.configFile ?? nodePath.join(process.cwd(), 'playwright.config.ts'));
+    const identity = BrowserGate.identity({
+      file: nodePath.relative(root, info.file).split(nodePath.sep).join('/'), id: info.testId,
+    });
+    if (!Number.isSafeInteger(info.retry) || info.retry < 0 || info.retry > 9) return;
+    const folder = nodePath.join(root, 'playwright-report', 'diagnostics');
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    chmodSync(folder, 0o700);
+    const target = nodePath.join(folder, `operator-area-${identity.id}-${info.retry}.json`);
+    writeFileSync(target, JSON.stringify({
+      kind: 'operator-area',
+      ...identity,
+      retry: info.retry,
+      role: roles.indexOf(role),
+      area: areas.indexOf(area),
+      state,
+    }), { mode: 0o600 });
+    chmodSync(target, 0o600);
+  } catch {
+    // Best-effort diagnostics must never replace the original assertion failure.
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 async function checkArea(page: Page, role: Role, area: Area) {
   const [path, endpoint, pt, en, readers, [fixedPt, fixedEn]] = area;
   const menu = page.getByRole('navigation', { name: 'Principal' });
@@ -94,7 +164,12 @@ async function checkArea(page: Page, role: Role, area: Area) {
   await link.click();
   await expectArea(page, path);
   const heading = page.getByRole('heading', { level: 1 });
-  await expect(heading, endpoint).toHaveText(pt);
+  try {
+    await expect(heading, endpoint).toHaveText(pt);
+  } catch (failure) {
+    await headingDiagnostic(page, role, area);
+    throw failure;
+  }
   if (role === 'super admin') {
     const portuguese = page.getByText(fixedPt, { exact: true }).first();
     const english = page.getByText(fixedEn, { exact: true }).first();

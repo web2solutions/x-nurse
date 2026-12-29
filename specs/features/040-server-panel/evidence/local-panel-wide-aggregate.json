@@ -1,0 +1,30 @@
+{
+  "requirement": "040/T-029; 040/NFR-001; 040/AC-009.2-3",
+  "baseSha": "df940ece38f195de218c09abf17decb833bb3973",
+  "sourceSha256": {
+    "infra/server/panel/request-archive.ts": "e7a7e2267a2f1f8fb01caca8fa3e68981b157f7d13571ad2f083ba0012d9888c",
+    "tools/tooling/src/server-panel-request-coverage-budget.test.ts": "c065f253d9a8c532d81204e662386583ddf396a4cba34245cb0c401cb44fb3a5"
+  },
+  "panelLogSha256": "878155f6912da27802c6f7086d5f8ead25c184e77dbed277cd66603a5c78be8a",
+  "environment": "Fresh disposable local Ubuntu 24.04 Docker laboratory xnurse-drill-71863; Bun 1.4.5; real panel, agent, SQLite, nginx, PostgreSQL and service controls",
+  "panelStagePassed": true,
+  "allFiveStagesRerun": false,
+  "externalProviderProof": false,
+  "productionProductRuntimeProof": false,
+  "osColdClaim": false,
+  "observed": {
+    "retainedRequests": 1000001,
+    "firstPageMs": 250.09095799998613,
+    "domAfterHashMs": 200.40000000223517,
+    "frameAfterHashMs": 205.40000000223517,
+    "firstRequestRoundtripMs": 192.39999999990687,
+    "firstPageRows": 100,
+    "equalTimeRowsPagedExactlyOnce": 250,
+    "fiveFirstScreensMs": [87.4, 89.6, 99.8, 88.9, 94.8],
+    "fullAgentCpuPercent": 2.071,
+    "cpuWindowSeconds": 60,
+    "quietWindowMinutes": 10,
+    "loadRequestsWithoutRefusal": 1378622
+  },
+  "remainingVerification": "Completed exact-head review and fresh complete same-provider checks/e2e/zap-baseline, including mandatory panel-e2e, remain required. Product endpoints and external mutation providers in this panel laboratory are labelled fixtures; product-runtime Postgres acceptance remains a separate CI gate."
+}

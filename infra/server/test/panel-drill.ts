@@ -5,6 +5,12 @@ import {
   chromium, expect, type Locator, type Page,
 } from '@playwright/test';
 import { codes } from '../panel/access.ts';
+import InvestigationDrill from './investigation-drill.ts';
+import proveCpus from './panel-cpu-proof.ts';
+import RequestInvestigationProof from './request-investigation-proof.ts';
+import PanelBudgetProof from './panel-budget-proof.ts';
+import ProcessSearchProof from './process-search-proof.ts';
+import ProblemDestinationsProof from './problem-destinations-proof.ts';
 
 // 035/AC-017.1 to AC-017.5 and spec 040: what a person does in the panel. panel-drill.sh starts it.
 const env = (name: string): string => process.env[name] ?? '';
@@ -49,9 +55,11 @@ const browser = await chromium.launch({
     `--ignore-certificate-errors-spki-list=${env('PANEL_PIN')}`,
   ],
 });
+let currentPage: Page | null = null;
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
+  currentPage = page;
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
 
@@ -215,13 +223,15 @@ try {
   await press('Fechar', dialog);
   await shot(page, 'server');
   pass('every process opens, without its environment and without a secret of its command');
+  await ProcessSearchProof.run(page, server);
 
   await view('PostgreSQL');
   await expect(page.getByRole('heading', { name: 'PostgreSQL 16' })).toBeVisible(patient);
   const slow = card('Consultas lentas');
   // As the role of the product: the panel must find it, and must not show the value.
+  const queryMarker = `panel_problem_${crypto.randomUUID().replaceAll('-', '')}`;
   server('bash', '-c', `cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_STOP=1 -c "
-    SET ROLE lab_product; SELECT pg_sleep(1.2), 'ana@example.test' AS mail FROM lab_people"`);
+    SET ROLE lab_product; /* ${queryMarker} */ SELECT pg_sleep(1.2), 'ana@example.test' AS mail FROM lab_people"`);
   await slow.getByRole('button').filter({ hasText: 'lab_people' }).click(patient);
   await expect(dialog).toContainText('O caminho que o PostgreSQL escolheu', patient);
   await expect(dialog).toContainText('Como corrigir');
@@ -229,7 +239,10 @@ try {
   await expect(dialog.locator('pre')).toContainText('FROM lab_people');
   await expect(dialog).not.toContainText('ana@example.test');
   await shot(page, 'slow');
+  const problemQueryId = new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('id');
+  if (!problemQueryId) throw new Error('The slow statement must expose its PostgreSQL query ID.');
   await press('Fechar', dialog);
+  await ProblemDestinationsProof.query(page, server, problemQueryId, queryMarker);
   await act(slow.getByRole('button', { name: 'Medir de novo' }), 'A medição das consultas começou de novo.');
   await expect(slow).toContainText('Nenhuma', patient);
   pass('a slow statement is found, explained by its plan without its value, and measured again');
@@ -270,8 +283,23 @@ try {
   expect(psql("SELECT count(*) FROM pg_roles WHERE rolname = 'xnurse-viewer' AND NOT rolsuper AND NOT rolbypassrls")).toBe('1');
   expect(server('systemctl', 'show', 'xnurse-pg-view', '-p', 'PrivateNetwork').trim()).toBe('PrivateNetwork=yes');
   const stranger = await browser.newContext();
-  expect((await stranger.request.get(`${url}/dados/`)).status()).toBe(404);
-  await stranger.close();
+  try {
+    // Only Chromium navigation uses this laboratory's host-resolver and certificate pin.
+    // APIRequestContext would instead resolve the public deployment independently.
+    const anonymous = await stranger.newPage();
+    const refusedData = await anonymous.goto(`${url}/dados/`);
+    expect(refusedData?.status(), 'anonymous Data navigation must reach the isolated panel and return 404').toBe(404);
+    const refusedFlag = await anonymous.goto(`${url}/flags/us.svg`);
+    expect(refusedFlag?.status(), 'anonymous local flag navigation must reach the isolated panel and return 403').toBe(403);
+  } finally {
+    await stranger.close();
+  }
+  const { default: DataAccessibilityProof } = await import('./data-accessibility-proof.ts');
+  await data.getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(data.getByText('Food, 51', { exact: true })).toBeVisible(patient);
+  await data.getByRole('button', { name: 'Previous page', exact: true }).click();
+  await expect(data.getByText('Food, 1', { exact: true })).toBeVisible(patient);
+  await DataAccessibilityProof.run(page);
   pass('pg-view reads only what a visitor may read, and answers only behind the session');
 
   const visit = (name: string, path = '/') => server(
@@ -314,10 +342,14 @@ try {
   expect(visit('x-coach.app', '/en')).toBe('503');
   expect(visit('api.x-coach.app')).toBe('404');
   await expect(card('Endereços')).toContainText('Manutenção', patient);
+  await expect(accept.getByRole('button', { name: /Conexão parada/u }).locator('span').first())
+    .toHaveText(/^45\s*s$/u, patient);
   pass('one name shows the maintenance page, and the others go on');
-  // A file of the repository that nginx refuses stands for any value that it refuses.
-  server('sed', '-i.kept', 's/^send_timeout/send_timeouts/', '/usr/local/lib/xnurse/nginx/xnurse-limits.conf');
-  const files = () => server('bash', '-c', 'cat /etc/nginx/conf.d/xnurse-*.conf /etc/nginx/sites-enabled/*');
+  // Keep the defaults readable, then exercise nginx -t and actual rollback after rendering.
+  server('/opt/xnurse/bun/current/bun', '-e', `const file='/usr/local/lib/xnurse/nginx/xnurse-limits.conf';
+    const original=await Bun.file(file).text();await Bun.write(file+'.kept',original);
+    await Bun.write(file,original+'\\npanel_drill_invalid on;\\n');`);
+  const files = () => server('bash', '-c', 'cat /etc/nginx/conf.d/xnurse-*.conf /etc/nginx/sites-enabled/* /etc/xnurse/nginx.json');
   const inUse = files();
   await adjust(5);
   await apply.click();
@@ -329,8 +361,8 @@ try {
   server('bash', '-c', 'cd /usr/local/lib/xnurse/nginx && mv xnurse-limits.conf.kept xnurse-limits.conf');
   pass('values that nginx refuses change nothing');
   await press('Descartar');
-  // The refused values were in the file for a moment, so the page can still show them.
   const maintenance = card('Endereços').getByLabel(/Manutenção/u).first();
+  // Discarding restores the latest observed server state, independently from the failed draft.
   await expect(maintenance).toBeChecked(patient);
   await maintenance.uncheck();
   await act(apply, 'Valores do nginx salvos e em uso.');
@@ -359,13 +391,31 @@ try {
   await view('Acessos');
   const attacks = card('Ataques');
   await expect(attacks).toContainText('/.env', patient);
-  await expect(card('Fechados no firewall').getByRole('button')).toHaveCount(1, patient);
+  await expect(card('Fechados no firewall').locator('.lines button')).toHaveCount(1, patient);
   await shot(page, 'access');
-  await attacks.getByRole('button').first().click();
+  await attacks.locator('.lines button').first().click();
   await expect(dialog).toContainText('Por que o painel desconfiou');
   await expect(dialog).toContainText('/wp-login.php');
+  const originSource = page.locator('.source-list > div').filter({
+    has: page.getByText('Origens de acesso', { exact: true }),
+  });
+  server('systemctl', 'stop', 'fail2ban');
+  try {
+    await press('Abrir de novo', dialog);
+    await expect(notice).toContainText('Não foi possível confirmar a abertura', patient);
+    await expect(dialog).toContainText('Ação não concluída', patient);
+    await expect(originSource).toContainText('coleta falhou', patient);
+    expect(attack('/en')).toBe('closed');
+  } finally {
+    server('systemctl', 'start', 'fail2ban');
+  }
+  await expect(originSource).toContainText('Atualizada', patient);
+  await press('Atualizar detalhes', dialog);
+  await expect(dialog.getByRole('button', { name: 'Atualizar detalhes', exact: true })).toBeEnabled(patient);
+  await expect(dialog.getByText('As regras estão sem atualização.', { exact: false })).toHaveCount(0);
   await press('Abrir de novo', dialog);
   await expect(notice).toContainText('pode conectar de novo', patient);
+  await expect(dialog).toContainText('Reabertura', patient);
   await press('Fechar', dialog);
   expect(attack('/en')).toBe('200');
   pass('who looks for secrets is closed by the firewall, and the owner can open it again');
@@ -401,6 +451,8 @@ try {
   await press('Fechar', dialog);
   pass('the code of an answer finds its request and its steps');
   pass('an error opens its request, step by step, with the one that failed');
+  await ProblemDestinationsProof.requests(page, server, requestCode);
+  pass('Problems opens its actual failed request interval and preserves the selected request');
 
   await view('Logs');
   const log = page.getByRole('log');
@@ -532,6 +584,16 @@ try {
   await expect(outage).toHaveCount(0, patient);
   await expect.poll(() => letters().sort(), { timeout: 60_000 }).toEqual(['O site público está fora do ar', 'O site público voltou']);
   pass('every screen says that the site is down, and the owner receives one message, and one when it is back');
+  await ProblemDestinationsProof.job(page, server);
+  pass('Problems opens the actual failed job source with its search and time context');
+  await InvestigationDrill.run(page, server);
+  pass('all ten screens and request summary/full investigation preserve their addresses');
+  const { default: LogVisibilityProof } = await import('./log-visibility-proof.ts');
+  await LogVisibilityProof.run(page, server);
+  await proveCpus(page, server);
+  pass('every logical CPU has retained history, complete tables and stable identity after restart');
+  await RequestInvestigationProof.run(page, server);
+  await PanelBudgetProof.run(browser, page, server);
 
   const names = ['Visão geral', 'Problemas', 'Acessos', 'Logs', 'Servidor', 'PostgreSQL', 'Dados', 'nginx',
     'Deploy', 'Carga e CI'];
@@ -543,9 +605,12 @@ try {
     for (const name of names) {
       /* eslint-disable no-await-in-loop */
       await view(name);
+      if (name === 'Dados') {
+        await expect(page.frameLocator('iframe[title="pg-view"]').getByText('public.lab_foods', { exact: true })).toBeVisible(patient);
+      }
       await page.waitForTimeout(500);
       expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), name).toBe(true);
-      const { violations } = await new AxeBuilder({ page }).exclude('iframe').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       expect(violations.map(({ id, nodes }) => `${name}: ${id} ${nodes[0]!.html.slice(0, 120)}`)).toEqual([]);
       if (width === 390) {
         await shot(page, `${name.toLowerCase().replace('visão ', '')}-390`);
@@ -589,6 +654,16 @@ try {
   await expect(page.getByRole('alert')).toContainText('incorreto');
   expect(problems).toEqual([]);
   pass('the session ends, and the page had no error');
+} catch (error) {
+  if (currentPage && env('PANEL_SHOTS')) {
+    await currentPage.screenshot({
+      path: `${env('PANEL_SHOTS')}/failure.png`,
+      fullPage: true,
+      mask: [currentPage.locator('input, code, canvas, img')],
+      timeout: 5000,
+    }).catch(() => process.stderr.write('The failure screenshot could not be saved.\n'));
+  }
+  throw error;
 } finally {
   await browser.close();
 }

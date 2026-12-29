@@ -283,3 +283,147 @@ T-050 positive deactivation control: after the support role is granted, perform 
 T-053 — preserve a category working copy through metadata changes (009/FR-019, FR-029): keep a nullable draft carrying its actual known category identity/label, independently of incoming Product objects. A failed usage read or a successful read that makes the draft ineligible keeps the selected option visible but blocks submission until it is valid or explicitly replaced. Initial failure without a draft remains saved-category-only. Reconcile the draft functionally only when the saved category confirms the same id; preserve newer edits during pending writes. Validate at submission and again after confirmation, and remove the empty FormData-to-saved-category fallback. Prove real failure/recovery, retained name/preparation/table and final accepted API/Postgres values; assess the equivalent sheet boundary before broadening the change.
 
 T-054 — preset acceptance response lifetime (003/FR-006, 009/FR-019): the real preset-create browser proof must wait for the created sheet and consume a matching successful GET body before another navigation discards its response resource. Preserve every preset/preparation/syringe/cycle and SQL assertion, original title, timeouts and runtime; reproduce the prior ordered browser prefix and verify the corrected case.
+
+T-055 — contract-valid owned office-desk fixtures (009/FR-030, AC-030.7):
+reproduce the readiness boundary where an exact SQL sequence survives in a
+partial guide but the real controller omits that contract-invalid guide. A
+controlled local probe restores any shared row exactly after the RED receipt;
+it does not identify the historical CI writer. The permanent criterion uses a
+uniquely identified real BPC record with the complete committed guide validated
+by peptideGuideSchema, verifies its real typed GET and persisted facts, and
+scopes the sequence/preparation assertions to that record and named fact.
+Create and remove only owned fixture rows. Preserve every original assertion,
+actor, title and budget; do not weaken the controller/schema, deduplicate UI or
+use first() to conceal ambiguity. Confirm the complete affected browser file
+and forward the reviewed test-only correction to canonical PR 363.
+
+T-055 complete-file follow-up (009/AC-020.3, AC-020.7): the owned monograph
+criterion must explicitly store its intended oral route instead of inheriting
+the route of an arbitrary supplement selected with LIMIT 1. Confirm the
+divergent route in the real failed trace, set that fixture field only and retain
+its scientific-name, no-reconstitution, units and monograph assertions. Product
+runtime, controller/schema, actor and budgets remain unchanged.
+
+T-055 name-isolation follow-up: the owned fixture must also have its own visible
+name, without the shared BPC-157 substring. While both real rows coexist, prove
+the unchanged shared exact-name locator has cardinality one, then find the owned
+row by its id and require its actual unique name before checking the canonical
+guide facts. First reproduce cardinality two with the original owned name.
+Retain the complete guide, typed GET, all original acceptance assertions and
+budgets; the correction changes only fixture identity and prevents interference
+with other files that still open the shared record by its exact name.
+The row filter must retain both the identity href and that actual display name
+after expansion: the detail's separate open-sheet link carries the same href.
+Prove the summary row remains unique before and after opening its facts.
+
+T-056 — later food-read coverage failure (009/FR-029, AC-029.6): start from the
+exact JUnit testcase identity and the frozen provider order where needed.
+Reproduce and identify the failing selector/state transition before choosing a
+correction to the fixture or approved runtime behavior. Preserve real reads,
+existing rows while refreshing, the visible later-read bar, strict selectors,
+and all timeout/retry budgets. Validate the bounded mitigation with a controlled
+RED/GREEN and affected regressions; any product behavior change also needs its
+real screen/API/Postgres acceptance. Do not infer a cause from the sanitized
+helper stack or a passing isolated replay, and retain the new provider gate.
+
+T-056 controlled ordering mitigation: a real-API regression holds the second
+foods GET and then releases the older BI response; the old read currently
+removes the bar while the new read is still pending. Give each NutritionAdminPage
+read an owning generation/lifetime. After each awaited foods/BI result and in
+catch/finally, update state only while that read still owns the scope. Preserve
+the stored rows during refresh, every real call and the existing budgets. Prove
+this exact ordering in the controlled API unit and through the actual browser,
+API and Postgres. This reproduction establishes a stale-read ownership defect,
+not the historical provider's precise request ordering.
+
+T-056 accepted-write lifetime: scope the owning lifetime by operator email and
+keep current session/token, translation and usage-filter inputs in a ref. A load
+callback remains stable within that scope and reads the current inputs; refresh
+effects still react to their changes. A write accepted for the same operator
+must therefore refresh the current language/filter view even when its callback
+was captured earlier. Another operator or unmount invalidates the old scope.
+Extend real browser acceptance with a held POST, a language switch before its
+response and a verified current-view reload after success, alongside the held
+BI/foods ordering. Preserve policy, API calls, stored rows and all budgets.
+
+
+T-057 — owned feedback text acceptance (009/FR-030, AC-030.9, XNU-522):
+The existing acceptance assumes a particular global seed message is present in
+the default new-state list. Catalog readiness does not prove that precondition,
+and the demo feedback seed intentionally skips a nonempty feedback table.
+First preserve a conclusive original focal result, then prove the boundary with
+a controlled state change of only the expected local fixture and restore it in
+finally. Do not attribute an unobserved historical writer or change runtime,
+filters, list bounds, titles or timeouts. Establish an owned new feedback record
+through the real member API, retain the original message plus a unique suffix,
+materialize and validate the real support GET, assert its full stored text in
+the exact row, and remove only the owned record. Preserve every editorial,
+account, audit and support fact assertion. Run the full affected browser file.
+
+T-058 — owned route-conflict acceptance (009/FR-028, AC-028.3; XNU-522,
+XNU-489): audit the ten office-desk-030 criteria against their actual fixture
+preconditions. The selected-route criterion currently opens the shared BPC-157
+record, while catalog readiness proves neither its stored route nor its two
+source contributions. Preserve the provider's exact failure identity and prove
+this boundary using real SQL, the typed provenance API and the browser in the
+agent-owned isolated database. Restore any controlled shared-row change exactly
+in finally; do not attribute a historical writer or interleaving. Distinguish
+missing source data from a rendering defect before choosing a correction.
+Use the existing real snapshot/guide importer pattern to own SubQ and
+subcutaneous contributions under a unique slug and visible name. Verify the
+stored route, conflict outcome, source classes/keys and chosen state against the
+typed read. Keep the fact title, list-mounted and address assertions, source
+literals, actor, baseline test title and original budgets. Remove only the
+created fixture and its owned dependent rows. A missing fixture precondition
+does not justify runtime or normalization changes. Run the focal RED/GREEN and
+complete affected file, then obtain independent review before a single
+consolidated publication. Public and panel bytes remain unchanged.
+
+T-058 bounded audit of the ten office-desk-030 criteria:
+
+| Criterion | Actual precondition and isolation | Disposition |
+| --- | --- | --- |
+| AC-030.1–4 context facts | Canonical named context/stack records, then the real blank form. The criterion does not write these records. | Retain full literal assertions; the bounded named-identity search found no external direct named mutator. This is not a guarantee against every broad import. |
+| AC-030.5–9 catalog facts | T-055 owns the complete guide and checks SQL plus its typed product read. Other named catalog gaps, food, exercise and program facts are canonical reads; fiber/preparation values come from SQL. | Retain the existing owned guide, exact facts and gap assertions. No additional concrete mutation or failure was demonstrated by the bounded audit. |
+| AC-030.9 editorial/account/feedback | Editorial/account are canonical reads; support signs in through real MFA. T-057 owns the new feedback through the API and verifies SQL plus its typed support read. The support route criterion needs the normalized list label, not the specific provenance conflict. | Preserve T-057 and every original editorial/account/support criterion. |
+| AC-030.10 reload | A real authenticated operator session is established before reload. | Retain the identity/session assertions. |
+| FR-020 BI role matrix | Real sign-in produces each role's credential; real endpoint status establishes the allowed/denied matrix. | Retain every HTTP 200/403 assertion. |
+| FR-019/FR-030 refrigeration/preparation | A UUID product is inserted, its preparation is read, and its own form/row is saved and checked in SQL. | Retain its owned identity, preparation equality and accepted-write flow. |
+| AC-028.3 selected route | The original shared BPC lookup did not establish SubQ or the two conflicting contributions; its old q parameter also did not filter this desk, whose canonical key is busca. | T-058 owns two real imports, verifies SQL and typed reads, uses the actual search key and preserves the full fact/list contract. |
+| AC-020.15/17 outside-use dashboards | Expected blend/program names are selected from current SQL rather than assumed from a named seed row. | Retain the SQL-derived names, empty-state branch and no-reconstitution criterion. |
+| FR-019/AC-019.13 category eligibility | UUID categories/products establish unused versus peptide-only usage; the real editor persists the selected owned identity. | Retain both eligibility boundaries and stored result. |
+| AC-020.3/7 and 003/FR-023 units/monographs | UUID food, supplement and stock rows carry explicit 120-unit/oral/scientific-name facts and exact cleanup. The steroid language criterion reads the canonical named cycle. | Retain T-055's explicit oral preparation and every original units/language assertion; no additional named-mutator finding was demonstrated. |
+
+This source audit is limited to this file and its named identities. The exact
+0e35 provider run attempted the first seven criteria, passing six and failing
+the route criterion; its last three criteria had no attempt after fail-fast.
+They require the corrected complete-file local proof and the next exact-head
+provider gate. A passing focal or source audit does not replace either proof.
+
+URL, field and request correspondence, checked against the real full-file traces:
+
+| Criterion | URL or field selection | Actual API boundary |
+| --- | --- | --- |
+| Context facts | colateral and aba select the context filter or stacks; the form's Colateral field selects its real description. | GET /v1/admin/harm-control and /v1/admin/bi/harm supply the stored collection; these are not search-query requests. |
+| Catalog facts/gaps | The visible product, food, exercise and program search fields select their named rows; the exercise is the exact Agachamento cell, not the first partial match. | Typed products?type=peptide plus nutrition/foods and training/exercises/programs collection reads; these searches filter their loaded collection. |
+| Editorial/account/feedback | Peptide busca initializes its asserted field; account search is filled/submitted; feedback selects its own id in the new-state list. | products?type=peptide, accounts?q and feedback?state=new respectively. The account API's q is distinct from the domain desk's busca. |
+| Reload | The authenticated context path is reloaded, without a search selector. | The real session and harm-control reads remain required. |
+| BI role matrix | No browser search: sign-in credentials call each named domain endpoint directly. | GET /v1/admin/bi/{nutrition,pharmacology,sports,harm}; every allowed/denied status stays asserted. |
+| Refrigeration/preparation | The owned sheet uses its id; returning busca initializes the asserted product search field and exact named row. | products/:id for the sheet and products?type=peptide for the locally filtered list. |
+| Selected route | busca initializes the asserted UUID name; clicking the route sets produto and fato=primaryRoute while retaining the list. | products?type=peptide and the exact products/:id/provenance response; both typed responses must match the owned fixture. |
+| Outside-use dashboards | aba/tipo select the visible blend/supplement/program views; expected names are derived from SQL. | Real pharmacology/sports BI reads, not a fabricated server search. |
+| Category eligibility | busca initializes the asserted owned steroid search field; the sheet retains the same id. | products?type=steroid plus the existing all-products/category usage reads and products/:id. |
+| Units/monographs | aba/tipo select the owned dashboard rows; the English steroid busca initializes its asserted English search field and exact named link. | Real nutrition/pharmacology BI and products?type=steroid reads; the list applies busca locally. |
+
+No q alias is added to the runtime. All four old pharmacological q addresses in
+this test file use the existing busca contract. Search-field values and exact
+target identities prevent a first-page coincidence from establishing a false
+precondition. The account API and other families keep their own query contracts.
+
+T-058 cross-file mitigation: 022/T-008 isolates the estimate-board writer from
+canonical BPC-157, TB-500 and their healing stack, using the reviewed fixture
+change from Claude Code commit 981069277cf1e58eba218b15c26cf22696b03da4. A combined
+022/030 run compares those complete SQL records and contributions before and
+afterward. This inspection identifies a concrete shared writer; it does not
+establish which writer or interleaving caused the historical provider failure.
+The owned two-source route fixture and exact sequence assertions remain intact.

@@ -1,5 +1,20 @@
 # Tasks 005: Public website
 
+## PR 351 completion (XNU-522, XNU-448)
+
+- [x] T-061 — Integrate the purpose opening with the static site's browser list,
+  preserving locale, query, history and complete published facts (FR-019,
+  FR-029; AC-029.7 to AC-029.11). Verify with unit, component and real
+  screen/API/PostgreSQL tests in `e2e/peptide-hero.spec.ts`.
+- [x] T-062 — Keep the reading retryable and current after publication; omit
+  unpublished package forms and retain full atlas credits and system framing
+  (FR-019, FR-029, FR-036). Verify the reading route and the browser flow.
+
+Verification on 2026-12-28: 121 focused tests, all 28 production food/peptide/locale
+cases, and all 14 production domain-guide/list-tool cases passed. Existing browser
+baseline titles and IDs are preserved. Scene fixtures explicitly publish their
+package instead of depending on an inferred vial.
+
 ## XNU-52 optional guide read-contract slice
 
 - [ ] 005/T-010: First write contract and real-browser/API/Postgres checks for optional guide
@@ -239,3 +254,166 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-059 — Models of a man and of a woman, and the body with skin for outer effects (FR-036,
   AC-036.4, AC-036.5, 023/FR-023, decision 0051, XNU-329). Verified by
   `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.
+- [x] T-060 — Opening of the peptide list (XNU-448, FR-029, AC-029.4, AC-029.7 to AC-029.11). Verified by
+  `peptide-list.test.ts`, `peptide-words.test.ts`, `peptide-hero.test.ts`, `pack-pieces.test.tsx`, and
+  `e2e/peptide-hero.spec.ts`.
+
+Final review follow-up (032/FR-004): extend the English facts regression with a
+decimal storage temperature and the real browser opening with focused facts and
+table half-life/route assertions. Retain published qualifiers and the existing
+Portuguese formatting; verify tests fail before the locale rendering correction.
+
+Final review regression coverage (005/AC-029.8, 032/FR-003/FR-004): regulatory
+priority reads the stored status independently of its complete display sentence.
+English browser proofs cover suggestions and empty searches, sort/filter labels,
+published effect/timeline accessible names, the food reference profile and local
+number formatting. No stored source prose is translated by these interface fixes.
+
+Final review verification: 138 tests across 15 files passed with 2,457 assertions,
+including the production dependency regression from dev. The rebuilt production
+site passed all 29 food, peptide and language cases in 2.1 minutes, including the
+English regulatory ordering, complete fixed copy and accessible instructions.
+
+- [x] XNU-522 final review maintenance (FR-002, FR-029, AC-029.8–AC-029.11):
+  prove sort reset/default validation, removable unique statuses, shared native
+  initial selection, an empty result after focus, complete focus navigation
+  names, and untimed timeline rows outside the numeric axis. Preserve canonical
+  query values and all existing real browser cases.
+
+Technical implementation proof for T-060: the complete production food, peptide,
+language, editorial and public-layout-v3-w7 suites passed 38 cases (1.9m). The
+extended existing peptide search case then passed Right Arrow completion from a
+unique prefix before the original ArrowDown/Enter selection. The separate
+AC-029.4 band cases in list-tools passed for steroids, stacks and programs (T-044);
+they are not attributed to the peptide tests. Additional real peptide and food
+cases verify native initial selection with JavaScript disabled, complete long
+names without clipping or page overflow on desktop and phone, retained mostrar,
+and focus-to-empty transitions without browser errors. The mixed timed/untimed
+English reading preserves its full source text and has no invented coordinate.
+
+Both complete native Bun shards passed locally before incorporating PR 350:
+3520 tests across exactly 626/626 files, no omissions or duplicates; unchanged
+CoveragePolicy accepted 132156/133309 lines (99.14%). These local proofs mark
+implementation complete, not provider CI or integration. Same-SHA checks/e2e/
+zap-baseline and independent review remain merge gates. Global owner layout
+acceptance T-034 and the broader spec status remain unchanged.
+
+- [x] T-063 (FR-029, AC-029.7, AC-029.9, AC-029.11, XNU-522): bind the
+  reading to the active viewport's actual addressed front through paging/filter
+  and history, with no hidden-layout read of another item. Preserve duplicate
+  published effects with unique positional pager keys. Keep raw-space completion
+  coherent by suppressing a misaligned ghost, without losing suggestions/search.
+  Prove regressions before code and real screen/API/PostgreSQL afterwards.
+- [x] T-064 (FR-002, 032/FR-004, XNU-522): translate the visible evidence-grade
+  prefix on English steroid/SARM/supplement lists, preserving canonical filter
+  values and all published facts. Verify real localized facets and query behavior.
+
+Technical proof for T-063/T-064: the five new isolated regressions first failed
+against the prior runtime. The complete food/peptide unit files then passed
+21 tests with 182 assertions. A production browser first reproduced the English
+facet as “Grau A”; the corrected case exercises real published steroid, SARM and
+supplement records, displays “Grade A” and retains the canonical evidencia=A.
+Four focused production browser cases passed in 34.4 seconds with the real API
+and PostgreSQL. They cover raw-space Right Arrow safety and normal completion;
+all repeated effect occurrences and selection reset; addressed reading through
+paging, Back/Forward, phone-to-desktop resize and filtering; and no request for
+an inactive layout's different front. The food expansion acceptance is traced
+in 023/T-033. These are technical proofs; exact-head review and provider gates
+remain mandatory, and global owner acceptance T-034 stays open.
+
+The final complete affected production files (food opening, peptide opening and
+language) passed all 35 cases with two workers in 2.6 minutes, retaining their
+existing accessibility, no-script, published-fact, retry and history assertions.
+Focal lint finished without errors or warnings.
+
+T-063 native-first-render addendum: the new real no-script acceptance reproduced
+HTTP 200 with the first desktop item instead of the explicit seventh front when
+viewport readiness defaulted to five rows. Before viewport resolution, the board
+now retains the addressed row and lets each existing CSS layout apply pageOf;
+reading stays disabled. The same native address selects the seventh desktop
+front and first phone front without any reading fetch. After rebuilding, the
+complete peptide file passed 10/10 in 44.3 seconds, retaining all later paging,
+resize, history and filter assertions; both unit files passed 21/21 with 182
+assertions, and focal lint was clean. Other food and language source remains
+identical to the preceding complete 35-case proof. Provider verification remains
+a separate merge gate.
+
+
+- [x] T-065 (005/FR-002, AC-002.3; 039/FR-001, FR-005; XNU-522): reproduce
+  stale dirty search text after clear and history in real published steroid,
+  SARM and supplement catalogs, then bind only the input reset to its catalog
+  path and committed query. Preserve unsent typing with unchanged identity,
+  native GET/hidden filters, Back/Forward and cross-catalog document behavior.
+  Run the affected complete production file, lint and types before claiming
+  technical completion; provider verification remains a separate gate.
+
+
+Technical proof for T-065: the real production browser first removed q from
+the address while retaining the dirty input value. After the input-only reset
+identity, the focused case passed 1/1 in 2.4s across the three catalogs; the
+complete language file first passed 10/10 in 23.4s. After the explicit dirty
+draft/same-q cross-catalog addendum, the final full file passed 10/10 in 18.8s,
+including native GET serialization, hidden evidence filters, same-query drafts,
+history and cross-catalog documents.
+Focal lint and the canonical typecheck passed. Provider gates remain separate.
+
+- [x] T-066 (005/FR-029, AC-029.1, AC-029.2; XNU-522): mitigate the reproduced
+  non-idempotent focus retry in the existing domain-guide browser acceptance.
+  Wait for the owned filtered row/front, accept already-focused state only for
+  the exact item address, retain the original click/assert budgets and both
+  published sequence counts, and prove the failing prefix plus the full file.
+  No runtime or publication contract changes are authorized by this task.
+
+
+Technical proof for T-066: the unchanged preceding keyboard case passed, then
+the original pointer case exhausted 120000ms at the provider's same outer retry
+location. The trace records the intended owned item focused immediately after
+the first 1000ms click deadline, followed by 58 retries for the removed button.
+After the identity-specific readiness/idempotence change, that prefix passed
+2/2 in 14.3s and the complete domain-guide file passed 10/10 in 31.0s. Original
+titles, pointer/keyboard actions, nine-/three-residue assertions and budgets are
+preserved. Canonical types and the subsequent browser types passed; focal lint
+was clean. Historical provider scheduling remains unattributed; exact-head
+review and all three provider gates still determine integration.
+
+
+- [x] T-067 (005/FR-029; 039/AC-005.2; XNU-522): reproduce native submission
+  retaining a previous valid peptide front; reset it like the existing scripted
+  path while preserving unrelated filters, no-script selection and no-store.
+- [x] T-068 (005/FR-029; XNU-522): reproduce duplicate timeline keys from
+  repeated published label/text occurrences; preserve every row and its order
+  with positional identity, then verify reading transitions and selection.
+
+The preceding combined run9e9 was deliberately cancelled after both review
+findings required a later commit, reducing duplicate provider cost. Its unfinished
+jobs are not failures or verification; panel-e2e had not finished. Both fixes
+are batched before a single next push and full provider run.
+
+
+T-067/T-068 technical proof: both real production regressions failed before
+runtime changes. The no-script action returned HTTP200/no-store but retained
+the prior valid front. The repeated timeline changed from three to two rows
+and incorrectly returned four rows when revisiting the first reading. After
+only clearing native frente and adding positional timeline identity, the focal
+pair passed 2/2 in 4.1s and the complete peptide file passed 12/12 in 51.5s,
+including native first-render selection, viewport/history/focus, language, axe,
+full timeline ordering, selection reset and SQL source preservation. Native
+selection units passed 4/4 and canonical types passed. The independent bounded
+audit found no additional must-fix within its then-limited inspection of adjacent
+reset helpers or repeatable-list keys. That historical conclusion is superseded
+by the complete T-069–T-071 address-parity review below, which includes food
+expansion and collection/address readiness. Pagination/front/stage helpers retain
+their intentional selection state.
+Focal formatting is checked before committing. These local proofs do not verify
+a later provider head; both review threads close only after exact remote review.
+
+
+- [x] T-069 (023/FR-002, 039/FR-005): prove native new-filter expansion divergence with real owned foods; reset mostrar while preserving filters/no-store and same-result expansion.
+- [x] T-070 (005/FR-029, AC-029.11): unify first-value address projection and prove complete semantic collection readiness, including valid explicit order presence, without mixing harm or presentation parameters. Prove duplicates/empty-first/encoding/unknown keys and real front/request ownership; complete relevant browsers, units, lint/types and two reviews.
+
+- [x] T-071 (023/AC-002.5/.8, 039/FR-005): prevent an unfiltered first-paint food read before its actual address collection/selection is ready. Preserve the original exact three-request browser assertion, focused units and full relevant browser proof.
+
+
+T-069/T-070/T-071 technical evidence: the old runtime failed the real native mostrar reset and duplicate first-value reading cases. A separate controlled post-hydration URL-notification gap (resize before popstate) emitted two previous-product reads for each of explicit nome, meia-vida, objetivo=forca and faixa=longos. Natural explicit-name loading passed before the fix; no natural openPage interleaving is attributed. The first complete relevant run was 31/32: the unchanged food AC-002.5 exact-three-request assertion exposed an unrelated unfiltered first-paint read. T-071's focused stale-collection unit reproduced it without prefetched amounts. Final source gates the family's collection and own address selectors, preserving that browser assertion.
+
+Final canonical unit run: 29/29, 202 assertions, four files, 654 ms. Final real production food/peptide browser run: 32/32 in 59.5 s with two workers, including first-value frente/item/inicio, Back/Forward, native POST/GET/no-store, same-result expansion, selected-front ownership, language, keyboard, accessibility and the exact food read array. Canonical types, focal lint and production Site build exit 0. These are local technical receipts, not provider verification or global owner acceptance. The previous b7 automatic provider run was deliberately canceled because a new candidate was necessary; the next automatic run is held for completed Bugbot review before full dispatch on the same SHA.

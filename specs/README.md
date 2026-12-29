@@ -94,7 +94,7 @@ Only `Approved` (or later) specs may be implemented.
 | 020 | Diet recipes and menus | Done (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348; XNU-445 and XNU-396, approved 2026-12-26) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326, XNU-355) | Eduardo Almeida |
@@ -110,7 +110,7 @@ Only `Approved` (or later) specs may be implemented.
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
 | 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
 | 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
-| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
+| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -197,9 +197,12 @@ new image-approval round and instructed implementation of the approved public ex
 | 0075 | Backoffice menu by product domain | Accepted (spec 009) |
 | 0076 | Backoffice dashboards by product domain | Accepted (spec 009) |
 | 0077 | Long backoffice screens as tabs | Accepted (spec 009) |
+| 0078 | Repair retained Data delegation paths without losing evidence identity | Accepted (spec 040) |
 
 ## Security
 
 | Document | Purpose | Status |
 | --- | --- | --- |
 | [asvs-l2.md](security/asvs-l2.md) | OWASP ASVS 4.0.3 Level 2 mapping; gaps G-01 to G-11 closed into specs and tasks | Approved |
+
+Decision 0079: [No-script public list selections](decisions/0079-no-script-list-selections.md), Accepted, owner approval 2026-12-28 (XNU-522).
