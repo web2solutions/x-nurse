@@ -142,7 +142,7 @@ export default class Logs {
       ],
       most,
     );
-    const lines = readLines<Entry>(text).map(journalLine);
+    const lines = readLines<Entry>(text).map((entry) => journalLine(entry));
     return (around === null ? lines.reverse() : lines).filter(({ id }) => id !== before);
   }
 
@@ -194,7 +194,7 @@ export default class Logs {
           serial += 1;
           return fileLine(line, `${generation}-${serial}`);
         })
-        : readLines<Entry>(lines.join('\n')).map(journalLine);
+        : readLines<Entry>(lines.join('\n')).map((entry) => journalLine(entry));
       for (let start = 0; start < found.length && !stop.aborted; start += pageLines) {
         onLines(found.slice(start, start + pageLines));
       }

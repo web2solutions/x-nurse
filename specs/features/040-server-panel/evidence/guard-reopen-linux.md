@@ -63,3 +63,30 @@ c794609d5c81d9aa5c735a5d445181ac3a14fd257d9b8d4e2168b31ff4a1e484  infra/server/t
 This evidence covers the privileged enforcement boundary. The root agent must still verify the
 integrated screen/API/state journey and obtain independent review before closing the acceptance
 criterion. No production host or hosted database was changed.
+
+
+## Enforcement-reading extension, 2026-12-29 02:51 UTC
+
+The current mandatory invocation in `xnurse-drill-26840-server` passed ten real
+scenarios after `c841ca2d`, with root integration at `c494e658`. The original eight
+scenarios remain. The runner additionally checks that a genuinely empty kernel and
+ticket state reads as empty, and that matching fail2ban/kernel coverage reads as
+complete. The failed-unban scenario now also asserts that `Guard.banned()` rejects
+the orphaned kernel rule instead of returning a misleading empty complete list.
+
+```json
+{"criterion":"040/AC-019.1","realNftables":true,"realFail2ban":true,"cases":10,"passed":true}
+```
+
+Current source SHA-256:
+
+```text
+4836c6be3b18d85f7387c78fa4a7d10ab8b0fa863e92fb682385bbcc8e51fc68  infra/server/panel/guard.ts
+33c5903b6bb481952e0edab944949ee53ad1b640fe692f91a81a1dac91295a2a  infra/server/panel/guard-state.ts
+805bd69f747bb2b0737be546693acd8669bff88732aceaeb516df03f5c37449f  infra/server/test/guard-open-drill.ts
+```
+
+Exact normalized prefixes are compared without expanding action targets. A read
+failure preserves the previous enforcement reading with an unavailable source
+state. This adds no automatic firewall mutation. The integrated browser and CI
+gates remain separate from this privileged-boundary receipt.
