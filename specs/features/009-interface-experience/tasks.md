@@ -441,3 +441,14 @@ contribution and category cleanup. The ten-case audit and family-specific
 URL/field/API matrix are in the plan. Browser TypeScript and file ESLint checks
 pass. Exact-head provider verification and integration remain required before
 T-058 closes.
+
+T-058 also verifies the writer-isolation dependency 022/T-008 in the same
+isolated harness. Canonical product, contribution and stack snapshots must stay
+equal across the complete 022/030 run. The approved route-conflict assertions,
+exact sequence fact and original browser identities remain unchanged.
+
+The combined 022/030 proof passes 23/23 in 1.1m with complete canonical product,
+import-profile, contribution and stack SQL equality. All ten desk criteria pass
+after the estimate writer runs in the same database; the 030 source is unchanged
+from its independent T-058 review. This local evidence supplements, and does not
+replace, the exact-head provider gates and dev integration.

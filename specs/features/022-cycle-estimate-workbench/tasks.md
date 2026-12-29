@@ -29,3 +29,26 @@
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [x] Every acceptance criterion has a passing automated test
 - [x] Spec status set to `Done` and `specs/README.md` index updated
+
+## Acceptance maintenance (XNU-522)
+
+- [ ] T-008 (022/FR-001 to FR-005, FR-009; 009/T-058): integrate Claude Code's
+  estimate-owned product and stack fixture from commit
+  981069277cf1e58eba218b15c26cf22696b03da4 without importing its other changes.
+  Preserve every scenario, value, budget and original test identity. Prove the
+  complete estimate-board and office-desk-030 files in one isolated harness, with
+  complete before/after SQL equality for canonical BPC-157, TB-500, their import
+  profiles and source contributions, the healing stack and its members. Check
+  lint, browser types, all 539 baseline IDs and exact-commit independent review
+  before publication.
+  Provider verification and dev integration close this maintenance task.
+
+T-008 local proof: the combined real browser run executes all 13 estimate-board
+cases before all ten office-desk-030 cases in one isolated 8351 harness and
+passes 23/23 in 1.1m. Complete before/after SQL snapshots remain equal for two
+canonical products, two import profiles, 19 source contributions, one stack and
+two stack members. All 13 original estimate test titles are unchanged. The
+office-desk-030 source remains byte-identical to the independently reviewed
+009/T-058 commit 0192192ae9bafd564a9614539500755edb412d13. File ESLint and browser
+TypeScript checks pass. The exact candidate still requires provider verification
+and integration into dev before this maintenance task closes.

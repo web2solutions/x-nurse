@@ -419,3 +419,11 @@ No q alias is added to the runtime. All four old pharmacological q addresses in
 this test file use the existing busca contract. Search-field values and exact
 target identities prevent a first-page coincidence from establishing a false
 precondition. The account API and other families keep their own query contracts.
+
+T-058 cross-file mitigation: 022/T-008 isolates the estimate-board writer from
+canonical BPC-157, TB-500 and their healing stack, using the reviewed fixture
+change from Claude Code commit 981069277cf1e58eba218b15c26cf22696b03da4. A combined
+022/030 run compares those complete SQL records and contributions before and
+afterward. This inspection identifies a concrete shared writer; it does not
+establish which writer or interleaving caused the historical provider failure.
+The owned two-source route fixture and exact sequence assertions remain intact.

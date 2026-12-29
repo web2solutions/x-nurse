@@ -58,3 +58,27 @@ Paths in `packages/contracts/src/coach.ts`. The board, preview, and list schemas
 - Catalog phrases such as `2x Daily` and `6w on / 2w off` do not parse today. The normalizer covers the phrases the seed actually stores.
 - No committed price exists. The screen leaves price empty rather than inventing one.
 - PGlite shares one connection. Board reads stay sequential.
+
+## 7. Acceptance fixture isolation (022/T-008; XNU-522)
+
+The estimate board proof currently upserts the canonical BPC-157, TB-500 and
+healing-stack records. That writer can replace catalog facts that another real
+browser criterion reads. Preserve the approved 022/FR-001 to FR-005 and FR-009
+scenarios, values, arithmetic and test identities while moving those writes and
+their dependent inventory/protocol reads to estimate-owned products and stack.
+Keep the original test title so the committed browser baseline retains its ID.
+The scientific fixture values stay unchanged; only its catalog identities change.
+
+Integrate the independently reviewed cycle-estimate-board.spec.ts isolation from
+Claude Code commit 981069277cf1e58eba218b15c26cf22696b03da4. This imports no other
+file or runtime change from PR #369. In particular, preserve the exact sequence
+fact assertion and the owned route-conflict proof of 009/T-058.
+
+Run the complete estimate-board file followed by the complete office-desk-030
+file in the same isolated database and harness. Compare complete SQL snapshots
+of the canonical BPC-157 and TB-500 products, their import profiles and source
+contributions, the healing stack and its members before and after that run. A mismatch fails the
+proof; retain the existing fixture cleanup and account-isolation scenarios.
+Check ESLint, browser TypeScript and the independent six-suite browser inventory
+against all 539 committed baseline IDs. Independent exact-commit review and the
+same-provider CI gates remain required before integration into dev.
