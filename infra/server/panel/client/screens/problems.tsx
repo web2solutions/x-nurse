@@ -138,6 +138,8 @@ export default function Problems() {
               <li key={ticket.key}>
                 <div className="row">
                   <Chip tone={states[ticket.state][1]}>{states[ticket.state][0]}</Chip>
+                  {ticket.observation?.state === 'unavailable'
+                    ? <Chip tone="warn">Medição pausada: fonte sem leitura</Chip> : null}
                   {ticket.identifier && ticket.url ? (
                     <a href={ticket.url} target="_blank" rel="noopener">
                       {ticket.identifier}

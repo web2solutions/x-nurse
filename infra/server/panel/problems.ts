@@ -1,8 +1,8 @@
 import { duration, reasonOf } from './advice.ts';
-import type { Snapshot } from './metrics.ts';
+import type { PartialSnapshot, Snapshot } from './metrics.ts';
 import { siteNames } from './nginx-settings.ts';
 import type Requests from './requests.ts';
-import type { UnitView } from './services.ts';
+import type { ServiceKey, UnitView } from './services.ts';
 import type { EvidenceTarget } from './evidence.ts';
 
 /**
@@ -18,15 +18,22 @@ export type Problem = {
   screen: string;
   /** A structured read-only destination; absent only for legacy stored problems. */
   target?: EvidenceTarget;
+  /** Explicit rule coverage; absent only in stored legacy occurrences. */
+  family?: ProblemFamily;
   issue: { title: string; evidence: string[]; where: string; check: string };
+};
+export type ProblemFamily = `service:${ServiceKey}` | 'disk' | 'backup' | 'certificates' | 'jobs'
+  | 'pages' | 'release' | 'queries' | 'requests' | 'incidents' | 'firewall';
+export type ProblemSample = {
+  at: number; problems: readonly Problem[]; observed: readonly ProblemFamily[];
 };
 
 const day = 24 * 60 * 60_000;
 const whole = (value: number) => Math.round(value).toLocaleString('pt-BR');
 
 const serviceNames: Readonly<Record<string, readonly [string, string]>> = {
-  api: ['A API', 'infra/server/pm2/api.cjs and apps/api'],
-  site: ['O site', 'infra/server/pm2/site.cjs and apps/site'],
+  api: ['A API', 'infra/server/files/xnurse-api.service and apps/api'],
+  site: ['O site', 'infra/server/files/xnurse-site.service and apps/site'],
   database: ['O PostgreSQL', 'infra/server/files/postgresql.conf'],
   nginx: ['O nginx', 'infra/server/files/nginx'],
   cache: ['O Redis', 'infra/server/files/redis-server.conf'],
@@ -36,13 +43,13 @@ const serviceNames: Readonly<Record<string, readonly [string, string]>> = {
   data: ['O pg-view', 'infra/server/files/xnurse-pg-view.service'],
 };
 
-function serviceProblems(units: readonly UnitView[], { release }: Snapshot): Problem[] {
+function serviceProblems(units: readonly UnitView[], release: Snapshot['release'] | undefined): Problem[] {
   return units
     .filter(
       ({ key, state }) => key in serviceNames
         && state !== 'active'
         // Without a version there is no product to run yet.
-        && !(release.current === null && (key === 'api' || key === 'site')),
+        && !((!release || release.current === null) && (key === 'api' || key === 'site')),
     )
     .map(({ key, state, unit }) => {
       const [name, where] = serviceNames[key]!;
@@ -65,6 +72,7 @@ function serviceProblems(units: readonly UnitView[], { release }: Snapshot): Pro
       }
       return {
         key: `down:${key}`,
+        family: `service:${key}`,
         text: `${name} está fora do ar.`,
         fix: key === 'firewall'
           ? 'Entre no servidor e rode o setup de novo: as regras voltam com ele.'
@@ -81,7 +89,7 @@ function serviceProblems(units: readonly UnitView[], { release }: Snapshot): Pro
     });
 }
 
-function queryProblems({ database }: Snapshot): Problem[] {
+function queryProblems(database: Snapshot['database']): Problem[] {
   return (database?.queries?.slow ?? [])
     .filter(({ meanMs }) => meanMs >= 100)
     .map((query) => {
@@ -174,13 +182,14 @@ function requestProblems(
   return [...links, ...failures];
 }
 
-function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
+function serverMeasures(snapshot: PartialSnapshot, now: number): Problem[] {
   const {
     host, backup, nginx, jobs, pages, release,
   } = snapshot;
-  const [disk] = host.disks;
-  const full = disk ? (disk.usedBytes / disk.totalBytes) * 100 : 0;
+  const disk = host?.disks[0];
+  const full = disk && disk.totalBytes > 0 ? (disk.usedBytes / disk.totalBytes) * 100 : null;
   const make = (
+    family: ProblemFamily,
     key: string,
     text: string,
     fix: string,
@@ -194,11 +203,13 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
     screen,
     issue,
     target,
+    family,
   });
   return [
-    ...(full >= 80
+    ...(full !== null && full >= 80
       ? [
         make(
+          'disk',
           'disk',
           `O disco está em ${whole(full)}%.`,
           'Com o disco cheio o banco para de gravar.',
@@ -213,9 +224,10 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
         ),
       ]
       : []),
-    ...(backup === null || now - backup.at > 2 * day
+    ...(backup !== undefined && (backup === null || now - backup.at > 2 * day)
       ? [
         make(
+          'backup',
           'backup',
           backup === null
             ? 'Ainda não há cópia do banco.'
@@ -236,9 +248,10 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
         ),
       ]
       : []),
-    ...nginx.sites
+    ...(nginx?.sites ?? [])
       .filter(({ certificateEnds }) => certificateEnds !== null && certificateEnds - now < 14 * day)
       .map(({ name, certificateEnds }) => make(
+        'certificates',
         `certificate:${name}`,
         `O certificado de ${name} acaba em ${Math.max(0, Math.floor((certificateEnds! - now) / day))} dias.`,
         'Ele devia ter se renovado sozinho.',
@@ -251,7 +264,7 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
         },
         { screen: 'nginx', kind: 'host', host: name },
       )),
-    ...jobs.failed.map((name) => make(`job:${name}`, `A tarefa ${name} falhou.`, 'Veja o log em Logs, Tarefas.', 'logs', {
+    ...(jobs?.failed ?? []).map((name) => make('jobs', `job:${name}`, `A tarefa ${name} falhou.`, 'Veja o log em Logs, Tarefas.', 'logs', {
       title: `The scheduled job ${name} failed`,
       evidence: ['Its last run ended with an error'],
       where: `infra/server/files/jobs and the job \`${name}\` of the API`,
@@ -260,6 +273,7 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
       screen: 'logs', kind: 'log', source: 'jobs', find: name, at: now,
     })),
     ...(pages?.failures ?? []).map(({ path, reason }) => make(
+      'pages',
       `page:${path}`,
       `A página ${path} não foi gerada: ${reason}.`,
       'A versão anterior continua no ar. O site tenta de novo a cada minuto.',
@@ -272,9 +286,10 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
       },
       { screen: 'geral', kind: 'page', path },
     )),
-    ...(release.newest?.state === 'failed' || release.newest?.state === 'refused'
+    ...(release?.newest?.state === 'failed' || release?.newest?.state === 'refused'
       ? [
         make(
+          'release',
           `release:${release.newest.commit ?? ''}`,
           'A versão nova não entrou no servidor.',
           'Veja os passos em Deploy.',
@@ -306,6 +321,56 @@ export type ProblemPorts = {
   incidents: readonly Problem[];
   guarded: boolean;
 };
+export type PartialProblemPorts = {
+  [K in keyof Omit<ProblemPorts, 'since'>]?: ProblemPorts[K] | undefined;
+} & Pick<ProblemPorts, 'since'>;
+
+/** Independent families are measured only when their own dependencies are fresh and known. */
+export function observeProblems(
+  snapshot: PartialSnapshot,
+  ports: PartialProblemPorts,
+): ProblemSample {
+  const observed: ProblemFamily[] = [];
+  const problems: Problem[] = [];
+  const add = (family: ProblemFamily, found: readonly Problem[]) => {
+    observed.push(family);
+    problems.push(...found.map((problem) => ({ ...problem, family })));
+  };
+  const units = ports.units?.filter(({ key, state }) => key in serviceNames && state !== 'unknown'
+    && ((key !== 'api' && key !== 'site') || snapshot.release !== undefined));
+  units?.forEach((unit) => add(`service:${unit.key}`, serviceProblems([unit], snapshot.release)));
+  const measures = serverMeasures(snapshot, snapshot.at);
+  const measure = (family: ProblemFamily) => (
+    measures.filter((problem) => problem.family === family));
+  const disk = snapshot.host?.disks[0];
+  if (disk && disk.totalBytes > 0) add('disk', measure('disk'));
+  if (snapshot.backup !== undefined) add('backup', measure('backup'));
+  if (snapshot.nginx !== undefined) add('certificates', measure('certificates'));
+  if (snapshot.jobs !== undefined) add('jobs', measure('jobs'));
+  if (snapshot.pages !== undefined && snapshot.pages !== null) add('pages', measure('pages'));
+  if (snapshot.release !== undefined) add('release', measure('release'));
+  if (snapshot.database?.queries) add('queries', queryProblems(snapshot.database));
+  if (ports.requests !== undefined) {
+    add('requests', requestProblems(ports.requests, ports.since, snapshot.at));
+  }
+  if (ports.incidents !== undefined) add('incidents', ports.incidents);
+  if (ports.guarded !== undefined) {
+    add('firewall', ports.guarded ? [] : [{
+      key: 'guard',
+      text: 'As regras do painel não alcançam o firewall.',
+      fix: 'Rode o setup de novo. Os limites do nginx continuam.',
+      screen: 'acessos',
+      target: { screen: 'acessos', kind: 'firewall' },
+      issue: {
+        title: 'The panel cannot close an address in the firewall',
+        evidence: ['The table xnurse_guard of nftables is missing'],
+        where: 'infra/server/files/guard.nft and infra/server/panel/guard.ts',
+        check: '`nft list table inet xnurse_guard` works',
+      },
+    }]);
+  }
+  return { at: snapshot.at, problems, observed: [...new Set(observed)] };
+}
 
 export function problemsOf(
   snapshot: Snapshot,
@@ -313,29 +378,7 @@ export function problemsOf(
     units, requests, since, incidents, guarded,
   }: ProblemPorts,
 ): Problem[] {
-  const now = snapshot.at;
-  return [
-    ...serviceProblems(units, snapshot),
-    ...(guarded
-      ? []
-      : [
-        {
-          key: 'guard',
-          text: 'As regras do painel não alcançam o firewall.',
-          fix: 'Rode o setup de novo. Os limites do nginx continuam.',
-          screen: 'acessos',
-          target: { screen: 'acessos', kind: 'firewall' },
-          issue: {
-            title: 'The panel cannot close an address in the firewall',
-            evidence: ['The table xnurse_guard of nftables is missing'],
-            where: 'infra/server/files/guard.nft and infra/server/panel/guard.ts',
-            check: '`nft list table inet xnurse_guard` works',
-          },
-        } satisfies Problem,
-      ]),
-    ...incidents,
-    ...requestProblems(requests, since, now),
-    ...queryProblems(snapshot),
-    ...serverMeasures(snapshot, now),
-  ];
+  return [...observeProblems(snapshot, {
+    units, requests, since, incidents, guarded,
+  }).problems];
 }

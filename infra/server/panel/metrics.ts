@@ -55,6 +55,8 @@ export type Snapshot = {
   /** Messages of the server that wait for the relay. */
   mailWaiting: number;
 };
+/** Only fresh successful topic readings belong to rule evaluation. Missing keys are unknown. */
+export type PartialSnapshot = Pick<Snapshot, 'at'> & Partial<Omit<Snapshot, 'at'>>;
 
 const finite = (value: unknown): number => {
   const number = Number(value);
