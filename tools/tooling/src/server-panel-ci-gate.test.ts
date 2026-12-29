@@ -27,7 +27,7 @@ it('040/T-028,T-025 requires the real panel laboratory before the e2e gate', () 
   const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8')) as Workflow;
   const panel = workflow.jobs['panel-e2e'];
   expect(panel).toBeDefined();
-  expect(panel?.if).toBe("vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'");
+  expect(panel?.if).toBe("(vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch') && needs.scope.outputs.panel == 'true'");
   expect(workflow.jobs.e2e?.needs).toContain('panel-e2e');
   const drill = panel?.steps.find(({ run }) => run?.includes('bash infra/server/test/ci-panel.sh'));
   expect(drill).toBeDefined();
@@ -104,4 +104,25 @@ it('040/AC-015.1 redacts secrets before keeping or printing drill output', async
   } finally {
     rmSync(directory, { recursive: true });
   }
+});
+
+it('026/AC-013.1 measures load and performance on dev and main, and proves that it did', () => {
+  const runner = readFileSync('infra/server/test/ci-panel.sh', 'utf8');
+  const lines = runner.split('\n');
+  const from = lines.findIndex((line) => line.startsWith('case "$') && line.includes('XNU_CI_BRANCH:-dev'));
+  const choice = lines.slice(from, lines.indexOf('esac', from) + 1).join('\n');
+  const mode = (branch?: string) => Bun.spawnSync(['bash', '-euc', `${choice}\nprintf %s "$PANEL_MODE"`], {
+    env: { PATH: process.env.PATH ?? '', ...(branch === undefined ? {} : { XNU_CI_BRANCH: branch }) },
+  }).stdout.toString();
+  expect(['dev', 'main', undefined, 'topic', 'dev-old'].map(mode))
+    .toEqual(['complete', 'complete', 'complete', 'functional', 'functional']);
+  // Each proof that the complete mode asks for is a line that only that mode writes.
+  const asked = [...runner.matchAll(/'([^']+)'(?= '|; do)/gu)].map(([, text]) => text!);
+  expect(asked).toHaveLength(4);
+  const drill = ['panel-drill', 'panel-budget-proof', 'request-investigation-proof']
+    .map((name) => readFileSync(`infra/server/test/${name}.ts`, 'utf8')).join('\n');
+  asked.slice(0, 3).forEach((text) => expect(drill).toContain(text));
+  expect(drill).toContain('if (complete) await PanelBudgetProof.run(');
+  expect(drill).toContain('if (complete) await quiet.waitForTimeout(');
+  expect(runner).toContain('mode:process.env.PANEL_MODE');
 });

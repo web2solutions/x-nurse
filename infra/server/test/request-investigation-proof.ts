@@ -8,7 +8,7 @@ const fixture = '/repo/infra/server/test/request-volume-fixture.ts';
 
 /** 040/AC-009.2–3: the screen reads a real retained SQLite volume and immutable pages. */
 export default class RequestInvestigationProof {
-  static async run(page: Page, server: Server): Promise<void> {
+  static async run(page: Page, server: Server, complete: boolean): Promise<void> {
     await page.evaluate(() => { window.location.hash = 'acessos'; });
     await expect(page.locator('table.requests')).toBeVisible();
     const source = page.locator('.source-list > div').filter({
@@ -76,7 +76,11 @@ export default class RequestInvestigationProof {
     await expect(requests.getByText('1.000.001 pedidos', { exact: true })).toBeVisible({ timeout: 30_000 });
     const firstPageMs = performance.now() - opened;
     await timing.report(page, firstPageMs);
-    expect(firstPageMs).toBeLessThan(1000);
+    // 026/FR-013: the search is proved on every branch, and its time on dev and main.
+    if (complete) {
+      expect(firstPageMs).toBeLessThan(1000);
+      process.stdout.write(`ok: one million requests in ${firstPageMs.toFixed(1)}ms\n`);
+    }
     await rows.first().getByRole('button').first().click();
     await expect(page.getByRole('dialog')).toContainText('/volume-proof/');
     await expect(page.getByRole('dialog')).toContainText('Tempo total');

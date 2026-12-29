@@ -20,6 +20,8 @@ const server = (...command: string[]) => (
   execFileSync('docker', ['exec', env('PANEL_SERVER'), ...command], { encoding: 'utf8' })
 );
 const patient = { timeout: 90_000 };
+// 026/FR-013: a branch leaves out the load of the job and the measures. By hand, everything runs.
+const complete = env('PANEL_MODE') !== 'functional';
 
 let secret = '';
 let last = 0;
@@ -523,23 +525,25 @@ try {
   const test = card('Quantos visitantes aguenta');
   await expect(test).toContainText('Nenhum teste');
   pass('an order of another workflow starts nothing');
-  const first = stress('7');
-  await expect(test).toContainText('Em andamento', patient);
-  expect((await stress('8')).text).toContain('refused the order (409)');
-  const { code: end, text: told } = await first;
-  if (end !== 0) {
-    process.stdout.write(told);
+  if (complete) {
+    const first = stress('7');
+    await expect(test).toContainText('Em andamento', patient);
+    expect((await stress('8')).text).toContain('refused the order (409)');
+    const { code: end, text: told } = await first;
+    if (end !== 0) {
+      process.stdout.write(told);
+    }
+    expect(end).toBe(0);
+    expect(told).toContain('every step held');
+    await expect(test).toContainText('Aguentou tudo', patient);
+    await expect(test.getByRole('list', { name: 'Degraus do teste' }).getByRole('listitem')).toHaveCount(4);
+    // Far more than one address may ask, and none was refused.
+    const total = Number(server('bash', '-c', 'jq -s "[.[0].steps[].requests] | add" /var/lib/xnurse-load/runs.jsonl'));
+    expect(total).toBeGreaterThan(5000);
+    expect(server('jq', '-s', '[.[0].steps[].failed] | add', '/var/lib/xnurse-load/runs.jsonl').trim()).toBe('0');
+    await shot(page, 'load');
+    pass(`the job orders the load, follows it, and ${total} requests pass without a refusal`);
   }
-  expect(end).toBe(0);
-  expect(told).toContain('every step held');
-  await expect(test).toContainText('Aguentou tudo', patient);
-  await expect(test.getByRole('list', { name: 'Degraus do teste' }).getByRole('listitem')).toHaveCount(4);
-  // Far more than one address may ask, and none was refused.
-  const total = Number(server('bash', '-c', 'jq -s "[.[0].steps[].requests] | add" /var/lib/xnurse-load/runs.jsonl'));
-  expect(total).toBeGreaterThan(5000);
-  expect(server('jq', '-s', '[.[0].steps[].failed] | add', '/var/lib/xnurse-load/runs.jsonl').trim()).toBe('0');
-  await shot(page, 'load');
-  pass(`the job orders the load, follows it, and ${total} requests pass without a refusal`);
   await press('Começar um teste', test);
   await expect(dialog).toContainText('Direto no servidor');
   await dialog.getByLabel('Código novo do celular').fill(await code());
@@ -547,7 +551,7 @@ try {
   await expect(test).toContainText('Em andamento', patient);
   await act(test.getByRole('button', { name: 'Parar o teste' }), 'Teste de carga parado.');
   await expect(test).toContainText('Parado por você', patient);
-  await expect(card('Testes anteriores').locator('tbody tr')).toHaveCount(2);
+  await expect(card('Testes anteriores').locator('tbody tr')).toHaveCount(complete ? 2 : 1);
   pass('the owner starts a load without the CI, and stops it');
 
   await view('Deploy');
@@ -626,8 +630,8 @@ try {
   await LogVisibilityProof.run(page, server);
   await proveCpus(page, server);
   pass('every logical CPU has retained history, complete tables and stable identity after restart');
-  await RequestInvestigationProof.run(page, server);
-  await PanelBudgetProof.run(browser, page, server);
+  await RequestInvestigationProof.run(page, server, complete);
+  if (complete) await PanelBudgetProof.run(browser, page, server);
 
   const names = ['Visão geral', 'Problemas', 'Acessos', 'Logs', 'Servidor', 'PostgreSQL', 'Dados', 'nginx',
     'Deploy', 'Carga e CI'];
@@ -657,9 +661,9 @@ try {
   }
   pass('every screen meets WCAG 2.1 AA, and 390 px has no sideways scroll');
 
-  // The rest of the ten minutes, when the drill was faster.
+  // The rest of the ten minutes, when the drill was faster. A branch proves what has passed.
   await quiet.bringToFront();
-  await quiet.waitForTimeout(Math.max(0, quietSince + 600_000 - Date.now()));
+  if (complete) await quiet.waitForTimeout(Math.max(0, quietSince + 600_000 - Date.now()));
   await expect(quiet.locator('#stream')).toHaveText('Ao vivo');
   expect(quietAsked).toEqual([]);
   expect(Date.now() - quietNews).toBeLessThan(15_000);

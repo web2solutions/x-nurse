@@ -380,6 +380,12 @@ describe('required gate (026/FR-006)', () => {
     expect(await verified({ runs: [{ ...run, event: 'workflow_dispatch' }], jobs: jobs(green) })).toBe('actions');
   });
 
+  it('026/AC-012.3 does not count the run of a branch, which may have left jobs out', async () => {
+    const branch = { ...run, id: 9, head_branch: 'feature' };
+    expect(await verified({ runs: [branch], jobs: jobs(green) })).toBe('none');
+    expect(await verified({ runs: [{ ...run, head_branch: 'dev' }], jobs: jobs(green) })).toBe('actions');
+  });
+
   it('026/AC-006.1 lets the newest run decide', async () => {
     const newest = { id: 10, status: 'in_progress', conclusion: null };
     expect(await verified({ runs: [newest, run], jobs: { ...jobs(green), 10: [waitingJob] } })).toBe('none');

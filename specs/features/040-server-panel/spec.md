@@ -150,7 +150,7 @@ Defaults: dark only; neutral surfaces with the blue of X-Nurse; targets of 44 px
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-001 | The first screen appears in at most one second, and the agent uses less than 3% of a processor with five pages open. | Panel drill |
+| NFR-001 | The first screen appears in at most one second, and the agent uses less than 3% of a processor with five pages open. | Panel drill on `dev` and `main` (026/FR-013) |
 | NFR-002 | Every screen works by keyboard and on a phone, and meets WCAG 2.1 AA. | Browser suite with an accessibility check |
 | NFR-003 | The panel answers while the product is down. | Panel drill |
 | NFR-004 | A key of another company is kept on the server only, and is never shown. | Test over every message of the panel |

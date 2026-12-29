@@ -118,7 +118,8 @@ CircleCI and GitHub Actions carry the same jobs and commands, and a test compare
 other stands by.
 
 - A commit is verified when `checks`, `e2e` and `zap-baseline` are green **from the same
-  provider**. A skipped or missing gate is not green. `bun run ci:gate <full-sha>` answers
+  provider**, in the run of `dev` or `main`. A skipped or missing gate is not green. A branch runs
+  only the browser jobs of what it changes. `bun run ci:gate <full-sha>` answers
   `circleci`, `actions` or `none`; it reads GitHub with `GH_TOKEN`.
 - The repository variable `CI_PROVIDER` names the active provider. Verification moves only when
   a provider confirms that it refused a job for lack of credit. A red test never moves it. When

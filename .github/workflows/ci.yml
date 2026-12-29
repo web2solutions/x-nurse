@@ -304,8 +304,30 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  e2e-main:
+  # 026/FR-012: a branch runs only the browser jobs that its files can break. dev and main run all.
+  scope:
     if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      product: ${{ steps.files.outputs.product }}
+      panel: ${{ steps.files.outputs.panel }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install verified Bun
+        run: bash .circleci/bootstrap.sh
+      - name: Choose the browser jobs
+        id: files
+        run: |
+          git fetch origin dev
+          bun --no-env-file tools/affected/src/scope.ts | tee -a "$GITHUB_OUTPUT"
+
+  e2e-main:
+    needs: [scope]
+    if: (vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch') && needs.scope.outputs.product == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -440,7 +462,8 @@ jobs:
         run: docker rm --force xnu-postgres xnu-mailpit > /dev/null
 
   e2e-isolated:
-    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    needs: [scope]
+    if: (vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch') && needs.scope.outputs.product == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env: *browser-environment
@@ -651,7 +674,8 @@ jobs:
         run: docker rm --force xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-postgres-ac xnu-mailpit > /dev/null
 
   panel-e2e:
-    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    needs: [scope]
+    if: (vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch') && needs.scope.outputs.panel == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -691,7 +715,13 @@ jobs:
           retention-days: 7
 
   e2e:
-    needs: [e2e-main, e2e-isolated, panel-e2e]
+    needs: [scope, e2e-main, e2e-isolated, panel-e2e]
+    # The laboratory may be left out, and never fail. On dev and main nothing is left out.
+    if: >-
+      !cancelled() && needs.scope.outputs.product == 'true'
+      && needs.e2e-main.result == 'success' && needs.e2e-isolated.result == 'success'
+      && (needs.panel-e2e.result == 'success'
+      || (needs.panel-e2e.result == 'skipped' && needs.scope.outputs.panel == 'false'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env: *browser-environment
@@ -791,7 +821,8 @@ jobs:
 
   zap-baseline:
     # XNU-70 (asvs-l2.md G-11): WARN alerts never fail the step; the gate is FAIL-level only.
-    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    needs: [scope]
+    if: (vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch') && needs.scope.outputs.product == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

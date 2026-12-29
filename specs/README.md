@@ -199,6 +199,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0077 | Long backoffice screens as tabs | Accepted (spec 009) |
 | 0078 | Repair retained Data delegation paths without losing evidence identity | Accepted (spec 040) |
 | 0080 | A shared kit of original template components, used first by the server panel | Accepted (spec 040, XNU-547) |
+| 0081 | A branch tests what it changes, and `dev` tests everything before production | Accepted (specs 010, 026, 040, XNU-548) |
 
 ## Security
 

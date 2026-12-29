@@ -70,6 +70,8 @@ its description of verification no longer matches the repository.
 | FR-009 | The README shows the task board as an image kept on the branch `readme-status`. Every new commit on `main` refreshes it. It names its generation time and commit and is legible on light and dark pages. | Must |
 | FR-010 | Refreshing the board writes nothing but the image, and never to `main` or `dev`. When the task service fails, the previous image stays and the refresh job fails. | Must |
 | FR-011 | A verification stops at the first failure. A suite ends at the first test that still fails after its retries, a failed slice stops the other slices of its job, and a failed job stops the rest of the run. The failed job stays visible as failed, and a stopped run is never green (FR-006). Exception: CircleCI stops only the suite, because its jobs hold no credential that can stop a run. | Must |
+| FR-012 | On GitHub Actions, a branch other than `dev` and `main` runs only the browser jobs that its changed files can break: the product, the panel of the server, both, or none. Static checks, unit tests, and coverage always run. `dev` and `main` always run every job. When the choice is in doubt, every job runs. A run of such a branch never verifies a commit (FR-006). | Must |
+| FR-013 | The panel laboratory has two modes. A branch proves the functions. `dev` and `main` also prove the load, the time of the searches, the budget of the page, and the page open for ten minutes, and their evidence names the mode. | Must |
 
 ### Acceptance criteria
 
@@ -110,6 +112,14 @@ its description of verification no longer matches the repository.
   its suite runs no other test, the other jobs of the run are cancelled, and the run is not green.
 - **AC-011.2** — Given a test that fails once and passes in its retry, when the suite runs, then
   nothing is stopped.
+- **AC-012.1** — Given a branch that changes only the panel, only the product, or only documents, when
+  it is pushed, then only the browser jobs of that area run.
+- **AC-012.2** — Given a file that both use, a file of an unknown place, a failed comparison with `dev`,
+  or the branches `dev` and `main`, when the jobs are chosen, then every job that may break runs.
+- **AC-012.3** — Given a branch with the same commit as `dev`, when the commit is evaluated, then only
+  the run of `dev` or `main` counts.
+- **AC-013.1** — Given `dev` or `main`, when the panel laboratory ends without one of the measures of
+  load and performance, then it fails.
 
 ## 7. Non-functional requirements
 
@@ -176,3 +186,4 @@ state, never titles or people.
 | 2026-12-25 | The owner made the repository public and asked for safety against pull requests of forks: AC-006.2 and NFR-005 | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Merge with XNU-315: the hosted deploy also waits for `hosted-catalog-seed` of the same provider (019/FR-009), so only `sync-dev` no longer stops it. Safe default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |
 | 2026-12-27 | The owner asked that a failure stops the verification at once: FR-011, AC-011.1, AC-011.2 (XNU-446). Default chosen by the author: retries stay, so an unstable test alone stops nothing | Claude Code for Eduardo Almeida |
+| 2026-12-29 | FR-012 and FR-013: a pull request tests only what it changes, and everything runs on `dev` before production, asked by the owner (decision 0081, XNU-548) | Claude Code for Eduardo Almeida |
