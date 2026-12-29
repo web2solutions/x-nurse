@@ -271,3 +271,10 @@ Reporter/Gate/provider group passes 41 tests across three files with 645
 assertions in 746ms; focal lint and strict coverage-harness types pass. The
 independent reviewer checked the actual summaries and byte-identical probe
 source. Remote exact-head confirmation and provider gates remain pending.
+
+T-058 dev PR368 reconciliation: retain expectArea's exact origin/pathname check
+for both allowed and denied routes, including legitimate query filters. Preserve
+the full role/API/H1/denied assertions and the closed diagnostic byte for byte.
+Prepare only an external patch for the consolidated PR351; no PR363 commit,
+push, merge or CI is authorized. Review the diff and run focused lint/types;
+the receiving author owns combined verification and the final exact-head gate.

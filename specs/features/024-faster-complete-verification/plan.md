@@ -384,3 +384,12 @@ guards, size/work bounds, private sentinel rejection and unchanged receipts,
 attempts, gates and timeouts. Unknown API names must still be rejected. This
 maintains the parser's declared allowed calls; it does not infer another cause
 of the product or browser acceptance failures.
+
+T-058 integration with dev PR368 (003/FR-003, FR-023; 037/FR-003): consolidate
+the exact origin/pathname assertion in Claude's expectArea helper and use it in
+both allowed and denied navigation paths. Preserve the original role matrix,
+denied marker, API status assertions and bilingual H1 checks. Keep the closed
+heading diagnostic, identity validation, bounded state, permissions and original
+exception propagation byte-identical. This external reconciliation is delivered
+for the consolidated PR351 only; it neither publishes nor reopens PR363. Verify
+the small diff and browser types/lint, with no new full CI or budget change.
