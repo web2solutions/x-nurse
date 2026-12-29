@@ -164,9 +164,10 @@ mail records, and its present policy sends unsigned mail to quarantine.
   instance shows it.
 - **AC-016.4** — Given the refactored backend, when the present API tests and browser suites run,
   then they pass without a change to what they expect.
-- **AC-016.5** — Given a site that a command stopped, when a version is released or returned to, then the new
-  version is tried with its public pages, the API changes without a lost request, and the site stays stopped
-  until somebody starts it. A site that failed by itself is started.
+- **AC-016.5** — Given a site that a command stopped, when a version is released or returned to, then the API
+  changes without a lost request, the public pages of that version are there, and the site stays stopped until
+  somebody starts it. A release tries the new site before the change; a return uses the pages that the former
+  version already had. A site that failed by itself is started.
 - **AC-017.1** — Given `painel.x-coach.app`, when a person opens it, then nothing is shown before the
   e-mail, the password, and the code of the phone of the owner. The owner creates the password on the
   screen, by a link that the server makes, that is used once, and that ends in one hour. Later the

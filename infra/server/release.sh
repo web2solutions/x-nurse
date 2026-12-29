@@ -305,7 +305,7 @@ prune() {
 }
 
 cmd_release() {
-  local commit="$1" package="xnurse-$1.tar.zst" release="$releases/$1"
+  local commit="$1" package="xnurse-$1.tar.zst" release="$releases/$1" tried=""
   if [ "$(readlink -e "$current" || true)" = "$release" ]; then say "$commit is already in use"; return; fi
   announce "$commit"
   [ "$(df --output=avail -B1 "$root" | tail -n 1)" -ge "$free_bytes" ] || fail "less than 5 GB are free"
@@ -325,8 +325,15 @@ cmd_release() {
   say "the database is ready"
   prepare_pages "$release" || fail "the directory of the pages was not made"
   # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
-  if running && same_bun "$release"; then instances try "$release" || fail "the trial failed, and nothing in use changed"; fi
+  if running && same_bun "$release"; then
+    instances try "$release" || fail "the trial failed, and nothing in use changed"
+    tried=yes
+  fi
   switch_to "$release" "$release_grace"
+  # Without a trial nobody made the pages, and a stopped site does not make them.
+  if [ -z "$tried" ] && [ "${#parts[@]}" -eq 1 ]; then
+    instances pages || say "the pages were not all made: start the site in the panel"
+  fi
   forget_downloads
   prune
   say "$commit is in use"

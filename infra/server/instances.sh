@@ -5,6 +5,7 @@
 #   instances.sh try RELEASE   starts one instance of RELEASE beside the ones in use, on another
 #                              port, waits for its health and for its public pages (039/FR-002), and
 #                              ends it. Nothing in use changes, and a stopped site stays stopped
+#   instances.sh pages         makes the public pages of the version in use while the site is stopped
 #   instances.sh reload [SERVICE...]  replaces the instances by the version that /opt/xnurse/current
 #                              names. No request is lost
 #   instances.sh check [SERVICE...]  fails unless every instance runs that version, stays up, and answers
@@ -58,7 +59,9 @@ start_site_trial() {
     /etc/systemd/system/xnurse-site.service)
   [ "${#limits[@]}" -gt 5 ] || fail "xnurse-site.service has no limits"
   systemctl reset-failed "$site_trial" 2>/dev/null || true
+  # Both use one PM2. Who starts the site ends the trial first, and the release then changes nothing.
   systemd-run --quiet --collect "--unit=$site_trial" "${limits[@]}" \
+    --property=Conflicts=xnurse-site.service --property=Before=xnurse-site.service "--setenv=XNURSE_TRY_API=${2:-}" \
     --setenv=HOME=/var/lib/xnurse-site --setenv=PM2_HOME=/var/lib/xnurse-site/pm2 \
     --setenv=PM2_DISCRETE_MODE=true --setenv=NO_COLOR=1 "--setenv=XNURSE_TRY=$1" \
     "$bun" "$pm2" start "$1/infra/server/pm2/site.config.cjs" --no-daemon || fail "the new site did not start"
@@ -153,6 +156,16 @@ cmd_try() {
   echo "try: the new version answers"
 }
 
+# The pages of the version in use, made while the site stays stopped, from the API in use.
+cmd_pages() {
+  local release
+  release="$(readlink -e "$current")" || fail "no release is in use"
+  if listens site; then fail "the site runs, so it makes its own pages"; fi
+  trap end_trial EXIT
+  start_site_trial "$release" in-use
+  wait_pages "$release"
+}
+
 cmd_reload() {
   local service
   for service in "$@"; do
@@ -209,9 +222,10 @@ command="${1:-}"
 [ $# -eq 0 ] || shift
 case "$command" in
   try) require_services api; cmd_try "$@" ;;
+  pages) require_services api; cmd_pages ;;
   reload | check)
     [ $# -gt 0 ] || set -- api site
     require_services "$@"
     "cmd_$command" "$@" ;;
-  *) fail "usage: instances.sh try RELEASE | reload [api] [site] | check [api] [site]" 2 ;;
+  *) fail "usage: instances.sh try RELEASE | pages | reload [api] [site] | check [api] [site]" 2 ;;
 esac

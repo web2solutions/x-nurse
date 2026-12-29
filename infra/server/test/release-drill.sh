@@ -155,10 +155,22 @@ wait "$visitors"
 expect '"failures":{}' "$(cat /tmp/"$name".api)" "no request of the API failed"
 release 0 "$second is in use again" "a return keeps it stopped too" return
 site_stays_stopped "$second"
-server systemctl start xnurse-site
+# With the API stopped too there is no trial, so the pages come right after the change.
+server systemctl stop xnurse-api
+release 0 "a command stopped the site, so it stays stopped" "a release starts the API and leaves the site" "$first"
+site_stays_stopped "$first"
+expect "true 0" "$(state_of "$first" '"\(.complete) \(.failures | length)"')" "without a trial, the pages are made after the change"
+release 0 "$second is in use again" "and the version of before comes back" return
 until_check() { local end=$((SECONDS + 60)); until server /usr/local/lib/xnurse/instances.sh check >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "the site does not start again"; sleep 2; done; }
+offer "$first"
+server xnurse-release "$first" > /tmp/"$name".cut 2>&1 &
+pid=$!
+until server systemctl --quiet is-active xnurse-site-trial; do kill -0 "$pid" 2>/dev/null || { cat /tmp/"$name".cut; fail "the release ended early"; }; sleep 0.1; done
+server systemctl start xnurse-site
+code=0; wait "$pid" || code=$?
+[ "$code" -eq 1 ] && [ "$(in_use)" = "$second" ] || { cat /tmp/"$name".cut; fail "a site started during its trial (exit $code)"; }
 until_check
-pass "a command starts it again"
+pass "a command starts it again, also during its trial, and that release changes nothing"
 # A site that ends by itself is not a choice of the owner.
 server bash -c 'mkdir -p /run/systemd/system/xnurse-site.service.d && printf "[Service]\nRestart=no\n" > /run/systemd/system/xnurse-site.service.d/drill.conf
   systemctl daemon-reload && systemctl kill --signal=KILL xnurse-site && sleep 2; rm -r /run/systemd/system/xnurse-site.service.d; systemctl daemon-reload'
