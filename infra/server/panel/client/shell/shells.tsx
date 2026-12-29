@@ -48,10 +48,20 @@ function useScrolls(box: RefObject<HTMLElement | null>): boolean {
       sizes.disconnect();
       [node, ...node.children].forEach((each) => sizes.observe(each));
     };
-    const parts = new MutationObserver(follow);
-    parts.observe(node, { childList: true });
+    // What grows deep inside can overflow without a new size of a child, so any new content is measured, once for
+    // each drawing of the browser.
+    let asked = 0;
+    const parts = new MutationObserver(() => {
+      cancelAnimationFrame(asked);
+      asked = requestAnimationFrame(() => {
+        follow();
+        measure();
+      });
+    });
+    parts.observe(node, { childList: true, characterData: true, subtree: true });
     follow();
     return () => {
+      cancelAnimationFrame(asked);
       sizes.disconnect();
       parts.disconnect();
     };

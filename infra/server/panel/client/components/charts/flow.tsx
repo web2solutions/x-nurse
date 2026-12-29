@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { sum } from 'd3-array';
 import { sankey, sankeyLinkHorizontal, type SankeyGraph } from 'd3-sankey';
 import { decimal, whole } from '../../words.ts';
+import Cut from './cut.tsx';
 import Stage from './stage.tsx';
 
 export type FlowNode = { key: string; name: string; color: string; href?: string };
@@ -68,16 +69,15 @@ export default function Flow({ nodes, links, label }: {
               key, name, color, href, x0 = 0, x1 = 0, y0 = 0, y1 = 0,
             }) => {
               const left = x0 < width / 2;
-              // A narrow drawing has space for a short name only. The description of the link has all of it.
+              // A narrow drawing has space for a short name only.
               const narrow = width < 480;
-              const words = narrow && name.length > 11 ? `${name.slice(0, 10)}…` : name;
               const drawing = (
                 <g onPointerEnter={() => setChosen(key)} onPointerLeave={() => setChosen(null)}>
                   <rect x={x0} y={y0} width={x1 - x0} height={Math.max(2, y1 - y0)} rx={2} fill={color} />
-                  <text x={left ? x1 + 6 : x0 - 6} y={(y0 + y1) / 2} dy="0.35em" textAnchor={left ? 'start' : 'end'} className="fill-foreground text-[11px]" paintOrder="stroke" stroke="var(--card)" strokeWidth={3} opacity={narrow && y1 - y0 < 11 ? 0 : 1}>{words}{narrow ? null : <tspan className="fill-muted-foreground"> {whole(countOf(key))}</tspan>}</text>
+                  <text x={left ? x1 + 6 : x0 - 6} y={(y0 + y1) / 2} dy="0.35em" textAnchor={left ? 'start' : 'end'} className="fill-foreground text-[11px]" paintOrder="stroke" stroke="var(--card)" strokeWidth={3} opacity={narrow && y1 - y0 < 11 ? 0 : 1}><Cut name={name} most={narrow ? 11 : Infinity} more={narrow ? ` ${whole(countOf(key))}` : ''} />{narrow ? null : <tspan className="fill-muted-foreground"> {whole(countOf(key))}</tspan>}</text>
                 </g>
               );
-              return href ? <a key={key} href={href} aria-description={`${name}: ${whole(countOf(key))}`}>{drawing}</a> : <g key={key}>{drawing}</g>;
+              return href ? <a key={key} href={href}>{drawing}</a> : <g key={key}>{drawing}</g>;
             })}
           </svg>
         );
