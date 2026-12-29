@@ -337,3 +337,41 @@ resize, history and filter assertions; both unit files passed 21/21 with 182
 assertions, and focal lint was clean. Other food and language source remains
 identical to the preceding complete 35-case proof. Provider verification remains
 a separate merge gate.
+
+
+- [x] T-065 (005/FR-002, AC-002.3; 039/FR-001, FR-005; XNU-522): reproduce
+  stale dirty search text after clear and history in real published steroid,
+  SARM and supplement catalogs, then bind only the input reset to its catalog
+  path and committed query. Preserve unsent typing with unchanged identity,
+  native GET/hidden filters, Back/Forward and cross-catalog document behavior.
+  Run the affected complete production file, lint and types before claiming
+  technical completion; provider verification remains a separate gate.
+
+
+Technical proof for T-065: the real production browser first removed q from
+the address while retaining the dirty input value. After the input-only reset
+identity, the focused case passed 1/1 in 2.4s across the three catalogs; the
+complete language file first passed 10/10 in 23.4s. After the explicit dirty
+draft/same-q cross-catalog addendum, the final full file passed 10/10 in 18.8s,
+including native GET serialization, hidden evidence filters, same-query drafts,
+history and cross-catalog documents.
+Focal lint and the canonical typecheck passed. Provider gates remain separate.
+
+- [x] T-066 (005/FR-029, AC-029.1, AC-029.2; XNU-522): mitigate the reproduced
+  non-idempotent focus retry in the existing domain-guide browser acceptance.
+  Wait for the owned filtered row/front, accept already-focused state only for
+  the exact item address, retain the original click/assert budgets and both
+  published sequence counts, and prove the failing prefix plus the full file.
+  No runtime or publication contract changes are authorized by this task.
+
+
+Technical proof for T-066: the unchanged preceding keyboard case passed, then
+the original pointer case exhausted 120000ms at the provider's same outer retry
+location. The trace records the intended owned item focused immediately after
+the first 1000ms click deadline, followed by 58 retries for the removed button.
+After the identity-specific readiness/idempotence change, that prefix passed
+2/2 in 14.3s and the complete domain-guide file passed 10/10 in 31.0s. Original
+titles, pointer/keyboard actions, nine-/three-residue assertions and budgets are
+preserved. Canonical types and the subsequent browser types passed; focal lint
+was clean. Historical provider scheduling remains unattributed; exact-head
+review and all three provider gates still determine integration.

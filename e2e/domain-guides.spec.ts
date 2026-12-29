@@ -68,6 +68,12 @@ async function open(page: Page, path: string) {
     .some((key) => key.startsWith('__reactProps'))), { timeout: 60_000 }).toBe(true);
 }
 
+/** Focus belongs to the expected published record, not merely to any open scene (005/T-066). */
+async function focusedOn(page: Page, slug: string): Promise<boolean> {
+  return new URL(page.url()).searchParams.get('item') === slug
+    && await page.getByTestId('peptide-board').getAttribute('data-focused') === 'true';
+}
+
 /** The atoms and bonds of a structure; the API drops the line that names the source program. */
 const atoms = (text: string) => text.replace(/\r/gu, '').trim().split('\n').slice(2);
 
@@ -139,9 +145,16 @@ test('AC-029.1 the list hangs its own results, opens one with Enter, and keeps i
   await open(page, `/peptideos?q=${encodeURIComponent(short.name)}&vista=grade`);
   await expect(page.getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('button')).toHaveCount(1);
   await expect(page.locator('[data-design="product-card"]')).toHaveCount(0);
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(short.name);
+  await expect(board.locator('[data-front]:visible')).toHaveAttribute('data-front', short.slug);
+  // 005/T-066: a timed-out Enter can still commit focus; retry only while this item lacks it.
   await expect(async () => {
-    await row.press('Enter', { timeout: 1_000 });
-    await page.getByRole('button', { name: 'Abrir', exact: true }).press('Enter', { timeout: 1_000 });
+    if (!(await focusedOn(page, short.slug))) {
+      await row.press('Enter', { timeout: 1_000 });
+      await page.getByRole('button', { name: 'Abrir', exact: true }).press('Enter', { timeout: 1_000 });
+    }
+    expect(new URL(page.url()).searchParams.get('item')).toBe(short.slug);
     await expect(board).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
   }).toPass();
   await expect(page).toHaveURL(new RegExp(`${ptSite(site, '/peptideos').replace(site, '')}\\?q=.*item=${short.slug}$`, 'u'));
@@ -162,9 +175,18 @@ test('AC-029.2 a card draws the published structure, and the sequence when there
   expect((await page.request.get(`${site}/molecula/${short.slug}`)).status()).toBe(404);
   const openOne = async (item: Peptide) => {
     await open(page, `/peptideos?q=${encodeURIComponent(item.name)}`);
+    const board = page.getByTestId('peptide-board');
+    const row = page.getByRole('list', { name: 'Peptídeos', exact: true }).getByRole('button');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(item.name);
+    await expect(board.locator('[data-front]:visible')).toHaveAttribute('data-front', item.slug);
+    // 005/T-066: retry the outcome without clicking a control removed by successful focus.
     await expect(async () => {
-      await page.getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
-      await expect(page.getByTestId('peptide-board')).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
+      if (!(await focusedOn(page, item.slug))) {
+        await page.getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
+      }
+      expect(new URL(page.url()).searchParams.get('item')).toBe(item.slug);
+      await expect(board).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
     }).toPass();
   };
   await openOne(long);

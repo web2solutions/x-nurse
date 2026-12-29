@@ -459,3 +459,43 @@ each retain their existing pageOf selection. Published reads remain disabled
 until viewport/query readiness; a real no-script regression verifies a front
 that belongs to the desktop page but not the phone page before that fallback is
 changed.
+
+
+## T-065 — catalog search follows the selected address (XNU-522)
+
+Approved 005/FR-002 and 039/FR-005 require the visible catalog search to agree
+with the current browser selection. The non-peptide search currently uses an
+uncontrolled default without an address identity; a dirty field can survive a
+clear link or browser history and submit a search that the visitor removed.
+First reproduce that boundary through the real production page, API and
+PostgreSQL in the steroid, SARM and supplement catalogs. Preserve the original
+English labels and canonical filter values.
+
+Keep the native GET form and its hidden filters. Limit the reset identity to
+the search input's public catalog path and committed q, retaining unsent typing
+while that identity stays unchanged and avoiding any scene/list remount. Prove
+clear, Back/Forward, submission after clearing, native GET serialization and a
+new catalog document with the same query. A different catalog path is already a
+plain anchor/document navigation under 039/FR-001; no new navigation policy is
+introduced. Exact-head review and provider gates remain mandatory.
+
+
+## T-066 — idempotent peptide focus acceptance (XNU-522)
+
+The approved 005/FR-029 and AC-029.2 still require the real published structure
+and the sequence fallback. The unchanged AC-029.1→AC-029.2 browser prefix
+reproduced a fixture failure: the first Abrir click exceeded its 1000ms budget,
+then the correct owned item reached focused=true. Every retry searched the
+removed Abrir button and never reached the focus assertion, eventually exhausting
+the unchanged 120000ms test budget at the same location as provider CI. The
+closed trace receipt proves item/query identity; it does not attribute historical
+provider scheduling. No product runtime defect is established by this boundary.
+
+Before opening, wait for the intended owned result and front identity. Make
+the retry idempotent: only skip the click when focused=true and the address
+names that exact owned item. Otherwise keep the original click and focus checks.
+Always assert the expected item address and preserve both nine- and three-residue
+visibility checks. Apply the same identity guard to the preceding AC-029.1 keyboard retry,
+retaining both row Enter and Abrir Enter when opening is still required.
+Retain all existing budgets, titles, fixture facts and API/PG publication. Prove the original prefix RED, then the corrected prefix and full
+domain-guide file GREEN; do not change runtime or broaden timeouts.

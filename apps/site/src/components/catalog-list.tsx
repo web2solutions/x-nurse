@@ -385,7 +385,7 @@ export function CatalogList({
             {query.vista !== defaultView(base) ? <input type="hidden" name="vista" value={query.vista} /> : null}
             <label htmlFor="busca" className="sr-only">{siteSay(locale, 'Buscar')}</label>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input id="busca" name="q" defaultValue={query.q} placeholder={siteSay(locale, 'Nome, sinônimo, CAS…')} className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
+            <input key={`${publicBase}:${query.q}`} id="busca" name="q" defaultValue={query.q} placeholder={siteSay(locale, 'Nome, sinônimo, CAS…')} className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
           </form>
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted"><SlidersHorizontal className="size-3.5" aria-hidden /> {groupName}</p>
