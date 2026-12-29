@@ -248,3 +248,14 @@ submitting a form with no active submit button or text input. Such a form has no
 implicit JavaScript user submission; retain implicit submission only when an
 enabled owned text-like input can trigger it. Test both real noscript descendants
 and React's opaque noscript contents. Keep explicit submit and validation checks.
+
+### PR 351 catalog refusal selector follow-up (XNU-522)
+
+For FR-001 and AC-006.2, retain the real 003/FR-006 shelf-life publication
+refusal. A clean PostgreSQL run with the preceding concurrent browser cases
+reproduced the CI failure: the global refusal and its inline field error are
+both accessible alerts, so an unscoped single-alert locator is ambiguous.
+Select the refusal by its actual message, verify the field's invalid state and
+inline alert, and read PostgreSQL to confirm the product remains an unpublished
+draft. Apply the same message scoping to the overlong-summary refusal in that
+file. Preserve every existing case title, runtime alert, timeout and gate.

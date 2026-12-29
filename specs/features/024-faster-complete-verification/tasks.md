@@ -124,3 +124,17 @@ files, without omissions or duplicates; the unchanged CoveragePolicy accepted
 132174/133362 covered lines (99.11%). Production Playwright passed all six cases
 in editorial-site and public-layout-v3-w7 against the real API and PostgreSQL.
 These are local proofs; same-SHA provider checks remain the merge gate.
+
+- [x] Maintain T-008 (FR-001, AC-006.2; 003/FR-006, AC-006.2): reproduce the
+  shelf-life refusal's ambiguous alerts with a clean PostgreSQL browser run,
+  scope both refusal assertions in `catalog-provenance.spec.ts` by their
+  messages, and retain the inline invalid-field and unpublished SQL checks.
+  Rerun the actual refusal cases and the preceding concurrent browser sequence;
+  preserve titles, runtime validation, timeouts and provider gates.
+
+The clean-database concurrent run reproduced two correct accessible alerts at
+the old unscoped locator. With message scoping, all ten preceding/concurrent
+browser cases passed (40.9 seconds), including the invalid field, inline alert
+and PostgreSQL unpublished-draft assertions. The separate overlong-summary
+refusal also passed (one case, 4.2 seconds). Both runs use the real UI, API and
+PostgreSQL. Provider CI on the next combined head remains required.
