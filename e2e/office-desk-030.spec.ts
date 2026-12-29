@@ -2,15 +2,20 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 // eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
 import { peptideGuideSchema, productSchema } from '../packages/contracts/src/catalog';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { feedbackListSchema, feedbackSentSchema } from '../packages/contracts/src/feedback';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import { createOperator, openSheetTab, operatorPassword } from './support';
 import confirmOfficeWrite from './office-write';
 import { db, totp } from './training-support';
+import { member, bearer } from './nutrition-support';
 
 // 009/FR-030, AC-030.1 to AC-030.10. The desk shows the stored record. Real screen,
 // real API, real Postgres.
@@ -104,6 +109,49 @@ async function ownedDeskPeptide() {
       }
     },
   };
+}
+
+/** A new feedback record owned by this criterion, independent of the shared demo (009/T-057). */
+async function ownedDeskFeedback(request: APIRequestContext) {
+  const customer = await member(request, 'desk-feedback');
+  const message = `O lembrete da dose das 8h não tocou hoje. ${randomUUID()}`;
+  let id: string | null = null;
+  const remove = async () => {
+    const client = await db();
+    try {
+      if (id !== null) {
+        const removed = await client.query(
+          'DELETE FROM feedback WHERE id = $1 AND account_id IN (SELECT id FROM accounts WHERE email = $2) RETURNING id',
+          [id, customer.email],
+        );
+        expect(removed.rows).toEqual([{ id }]);
+      }
+      const removed = await client.query('DELETE FROM accounts WHERE email = $1 RETURNING id', [customer.email]);
+      expect(removed.rows).toHaveLength(1);
+    } finally { await client.end(); }
+  };
+  try {
+    const created = await request.post(`${api}/v1/app/feedback`, {
+      headers: bearer(customer.token),
+      data: {
+        message, stars: 2, category: 'bug', allowContact: true,
+      },
+    });
+    expect(created.status()).toBe(201);
+    id = feedbackSentSchema.parse(await created.json()).id;
+    const client = await db();
+    try {
+      const stored = await client.query(
+        'SELECT f.id, f.message, f.state FROM feedback f JOIN accounts a ON a.id = f.account_id WHERE f.id = $1 AND a.email = $2',
+        [id, customer.email],
+      );
+      expect(stored.rows).toEqual([{ id, message, state: 'new' }]);
+    } finally { await client.end(); }
+    return { id, message, remove };
+  } catch (error) {
+    await remove();
+    throw error;
+  }
 }
 
 async function signInEditor(page: Page) {
@@ -310,47 +358,63 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
   }
 });
 
-test('009/AC-030.9 stored editorial, account, and feedback text stay whole', async ({ page }) => {
-  await signInEditor(page);
-  await page.goto(`${backoffice}/artigos`);
-  await expect(page.getByText('Como reconstituir um peptídeo')).toBeVisible();
-  await page.goto(`${backoffice}/auditoria`);
-  await page.locator('tbody tr').first().click();
-  await expect(page.getByText('Justificativa', { exact: true })).toBeVisible();
-  await expect(page.getByText('Sem justificativa gravada')).toBeVisible();
+test('009/AC-030.9 stored editorial, account, and feedback text stay whole', async ({ page, request }) => {
+  const owned = await ownedDeskFeedback(request);
+  try {
+    await signInEditor(page);
+    await page.goto(`${backoffice}/artigos`);
+    await expect(page.getByText('Como reconstituir um peptídeo')).toBeVisible();
+    await page.goto(`${backoffice}/auditoria`);
+    await page.locator('tbody tr').first().click();
+    await expect(page.getByText('Justificativa', { exact: true })).toBeVisible();
+    await expect(page.getByText('Sem justificativa gravada')).toBeVisible();
 
-  await page.goto(`${backoffice}/entrar`);
-  await page.getByRole('button', { name: 'Sair' }).click();
-  await page.getByLabel('E-mail').fill(createOperator('support'));
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  const enroll = page.getByRole('heading', { name: 'Ative a verificação em duas etapas' });
-  await expect(enroll.or(page.getByRole('heading', { name: 'Painel' }))).toBeVisible();
-  if (await enroll.isVisible()) {
-    const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
-    await page.getByLabel('Código').fill(totp(secret));
-    await page.getByRole('button', { name: 'Verificar' }).click();
+    await page.goto(`${backoffice}/entrar`);
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await page.getByLabel('E-mail').fill(createOperator('support'));
+    await page.getByLabel('Senha').fill(operatorPassword);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    const enroll = page.getByRole('heading', { name: 'Ative a verificação em duas etapas' });
+    await expect(enroll.or(page.getByRole('heading', { name: 'Painel' }))).toBeVisible();
+    if (await enroll.isVisible()) {
+      const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+      await page.getByLabel('Código').fill(totp(secret));
+      await page.getByRole('button', { name: 'Verificar' }).click();
+    }
+    await expect(page).toHaveURL(/\/painel$/u);
+
+    // 009/FR-022: support reads facts and their state, without a writer-only provenance action.
+    await page.goto(`${backoffice}/farmacologia/peptideos?q=BPC-157`);
+    const supportRow = page.getByTestId('catalog-table').getByRole('row').filter({
+      has: page.getByRole('link', { name: 'BPC-157', exact: true }),
+    });
+    const supportRoute = supportRow.getByRole('cell').filter({ hasText: 'Subcutânea' });
+    await expect(supportRoute).toContainText('valor em uso');
+    await expect(supportRoute.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Proveniência', exact: true })).toHaveCount(0);
+
+    await page.goto(`${backoffice}/contas`);
+    // Contas shows the 25 most recent accounts. The seed account is found by search.
+    await page.getByLabel('Buscar contas').fill('cliente@x-nurse.test');
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByTestId('accounts-table').getByText('cliente@x-nurse.test')).toBeVisible();
+
+    const reading = page.waitForResponse((response) => {
+      const address = new URL(response.url());
+      return response.request().method() === 'GET' && address.pathname === '/v1/admin/feedback'
+        && address.searchParams.get('state') === 'new';
+    });
+    await page.goto(`${backoffice}/feedback`);
+    const response = await reading;
+    expect(response.status()).toBe(200);
+    const { entries } = feedbackListSchema.parse(await response.json());
+    expect(entries.find((entry) => entry.id === owned.id)).toMatchObject({
+      id: owned.id, message: owned.message, state: 'new',
+    });
+    await expect(page.getByTestId(`feedback-row-${owned.id}`).getByText(owned.message, { exact: true })).toBeVisible();
+  } finally {
+    await owned.remove();
   }
-  await expect(page).toHaveURL(/\/painel$/u);
-
-  // 009/FR-022: support reads facts and their state, without a writer-only provenance action.
-  await page.goto(`${backoffice}/farmacologia/peptideos?q=BPC-157`);
-  const supportRow = page.getByTestId('catalog-table').getByRole('row').filter({
-    has: page.getByRole('link', { name: 'BPC-157', exact: true }),
-  });
-  const supportRoute = supportRow.getByRole('cell').filter({ hasText: 'Subcutânea' });
-  await expect(supportRoute).toContainText('valor em uso');
-  await expect(supportRoute.getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: 'Proveniência', exact: true })).toHaveCount(0);
-
-  await page.goto(`${backoffice}/contas`);
-  // Contas shows the 25 most recent accounts. The seed account is found by search.
-  await page.getByLabel('Buscar contas').fill('cliente@x-nurse.test');
-  await page.getByRole('button', { name: 'Buscar' }).click();
-  await expect(page.getByTestId('accounts-table').getByText('cliente@x-nurse.test')).toBeVisible();
-
-  await page.goto(`${backoffice}/feedback`);
-  await expect(page.getByText('O lembrete da dose das 8h não tocou hoje.')).toBeVisible();
 });
 
 test('009/AC-030.10 a reload keeps the signed-in desk', async ({ page }) => {

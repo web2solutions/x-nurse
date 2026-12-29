@@ -345,3 +345,17 @@ was captured earlier. Another operator or unmount invalidates the old scope.
 Extend real browser acceptance with a held POST, a language switch before its
 response and a verified current-view reload after success, alongside the held
 BI/foods ordering. Preserve policy, API calls, stored rows and all budgets.
+
+
+T-057 — owned feedback text acceptance (009/FR-030, AC-030.9, XNU-522):
+The existing acceptance assumes a particular global seed message is present in
+the default new-state list. Catalog readiness does not prove that precondition,
+and the demo feedback seed intentionally skips a nonempty feedback table.
+First preserve a conclusive original focal result, then prove the boundary with
+a controlled state change of only the expected local fixture and restore it in
+finally. Do not attribute an unobserved historical writer or change runtime,
+filters, list bounds, titles or timeouts. Establish an owned new feedback record
+through the real member API, retain the original message plus a unique suffix,
+materialize and validate the real support GET, assert its full stored text in
+the exact row, and remove only the owned record. Preserve every editorial,
+account, audit and support fact assertion. Run the full affected browser file.

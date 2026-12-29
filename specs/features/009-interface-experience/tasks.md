@@ -388,3 +388,23 @@ pass in the frozen proof; the applied three files match its hashes exactly.
 Independent source/proof review confirms the mitigation without identifying
 the historical CI request ordering. The combined commit still requires its
 new exact-head provider gates and independent integration review.
+
+
+- [x] T-057 (009/FR-030, AC-030.9; 003/FR-015; XNU-522): demonstrate the
+  feedback acceptance's unverified global new-state precondition with a real
+  controlled RED and exact restoration. Replace only that feedback precondition
+  with a uniquely named owned API-created message, typed support read and exact
+  SQL identity/cleanup; retain all original criteria and budgets. Prove the
+  complete office-desk-030 browser file before technical completion.
+
+
+T-057 technical proof: the unmodified focal passed 1/1 in 4.3s. Changing only
+the expected local seed feedback from new to read reproduced the exact original
+353:77 missing-text assertion after its unchanged 15000ms budget; finally restored
+the original state exactly. The owned API fixture then passed its focal 1/1 in
+4.0s. Keeping that shared seed in read for the entire corrected file passed
+10/10 in 28.3s, including typed HTTP200 support reads, SQL identity/message/new
+equality, full text in the id-scoped row and exact owned cleanup. Finally again
+restored the shared state exactly. Lint and browser types passed. This proves
+the precondition boundary without attributing an unobserved historical writer;
+provider verification remains required on the eventual combined head.
