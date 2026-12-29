@@ -40,7 +40,10 @@ it('040/NFR-002 T-021 adapts actual DataTool HTML without widening its session o
     },
   });
   const delegate = await tool.begin('owner-session');
-  const response = await tool.fetch(new Request(`${origin}${delegate}`));
+  const first = await tool.fetch(new Request(`${origin}${delegate}`));
+  expect(first.status).toBe(302);
+  expect(first.headers.get('location')).toBe(`${delegate}dashboard`);
+  const response = await tool.fetch(new Request(`${origin}${delegate}dashboard`));
   const policy = response.headers.get('content-security-policy') ?? '';
   expect(policy).toContain('sandbox allow-scripts allow-forms allow-downloads;');
   expect(policy).not.toContain('allow-same-origin');
