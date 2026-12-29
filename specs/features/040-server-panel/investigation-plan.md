@@ -217,8 +217,7 @@ The panel's JSX source-state regression belongs to the client TypeScript project
 The general coverage inventory only discovers `apps`, `packages` and `tools`;
 therefore `ci-panel.sh` explicitly runs this regression before the privileged
 laboratories. Both providers call that same runner, and its success receipt also
-requires the source-state step. The existing coverage inventory is not broadened
-or weakened.
+requires the source-state step. The dedicated step remains required independently of the coverage inventory.
 
 
 ## Source-address guard and local flag geometry
@@ -240,3 +239,19 @@ remain inspected. Key and email checks always inspect the complete original
 file. Regression cases must prove these negative boundaries, and diagnostics
 identify only the file and category rather than echoing matched data. No runtime,
 asset, dependency, address-obfuscation or production change is part of this fix.
+
+
+## Native test inventory and coverage receipts
+
+The provider's actual two worker receipts for `e210a2fb` contain 671 distinct test
+atoms. The previous selection inventory lists 670; its only omission is the
+native client SourceState JSX test under `infra`. There are no duplicated or
+missing worker atoms. The aggregate guard correctly rejects that disagreement.
+
+Reconcile current and historical Git inventories with native test discovery by
+including `.test.ts` and `.test.tsx` under `infra`, preserving exclusions for
+build outputs and dependencies. Historical tree reads include the same root.
+Keep duplicate, unexpected, missing and stale-receipt rejection and the 99% line
+gate intact. Unknown runtime infrastructure changes still require complete test
+discovery. Prove the correction with native two-shard execution and replay of the
+unaltered actual provider receipts; do not rewrite receipts to obtain a pass.

@@ -134,3 +134,21 @@ failed locally before the correction; the complete tooling suite then passed
 404 tests with 10,499 assertions across 60 files. Fail-fast cancelled that run's
 remaining jobs, so its successful `zap-baseline` alone is not complete provider
 verification. A fresh exact-head run remains required.
+
+
+## Provider panel proof and inventory reconciliation
+
+The mandatory `panel-e2e` job passed all five stages on `e210a2fb` in Actions
+[52467076749](https://github.com/web2solutions/x-nurse/actions/runs/52467076749).
+Its [exact receipt](provider-panel-e210a2fb.json) retains redacted-log hashes.
+The million-row first page took 439.1 ms; the complete agent cgroup consumed
+1.671% of one CPU over 60 seconds. All ten screens, complete Data-frame
+accessibility and the ten-minute no-extra-HTTP proof passed.
+
+All three verification workers, isolated browser tests and ZAP also passed, but
+aggregate `checks` correctly rejected a test-inventory mismatch. The actual
+worker artifacts contain 671 distinct atoms with no duplicates or omissions;
+the old 670-atom inventory omitted the native SourceState JSX test under `infra`.
+The correction belongs in current/historical discovery, with complete receipt
+integrity and the line threshold preserved. Cancelled main-browser jobs are not
+passed, and this receipt alone does not authorize integration.
