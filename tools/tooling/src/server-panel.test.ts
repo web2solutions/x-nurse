@@ -439,8 +439,8 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     ] as unknown as typeof told);
     expect(logs.join()).not.toContain('Ana');
     const frame = told[2]!.told!.value!;
-    const data = await panel.fetch(new Request(`${origin}${frame}api/tables`), { upgrade: () => false });
-    expect(await data!.text()).toBe('/dados/api/tables');
+    const data = await panel.fetch(new Request(`${origin}${frame}api/schemas`), { upgrade: () => false });
+    expect(await data!.text()).toBe('/dados/api/schemas');
     world.now += 31 * minute;
     await send({ type: 'alive' });
     expect(closed).toEqual([4401]);
