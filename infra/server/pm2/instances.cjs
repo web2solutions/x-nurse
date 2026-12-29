@@ -46,9 +46,10 @@ module.exports.configuration = (name) => {
           increment_var: 'PORT',
           env: {
             PORT: first,
-            // The pages of a new version come from its own API, which is on trial beside it.
+            // The pages of a new version come from its own API, which is on trial beside it. When a stopped
+            // site gets its pages after the change, that API is already in use.
             ...(trial ? {
-              API_ORIGIN: `http://127.0.0.1:${services.api.port + spareOffset}`,
+              API_ORIGIN: `http://127.0.0.1:${services.api.port + (process.env.XNURSE_TRY_API === 'in-use' ? 0 : spareOffset)}`,
               SITE_PAGES_TRIAL: 'on',
             } : {}),
           },

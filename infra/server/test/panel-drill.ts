@@ -160,6 +160,12 @@ try {
   await view('Servidor');
   const services = card('Serviços');
   await expect(services.locator('tbody tr')).toHaveCount(12, patient);
+  await expect(services.getByRole('columnheader', { name: 'Memória do programa' })).toBeVisible();
+  await expect(services.getByRole('columnheader', { name: 'Cache de arquivos' })).toBeVisible();
+  // Both numbers come from the control group of the service.
+  await expect(row(services, 'Site').getByRole('cell').nth(4)).toHaveText(/^[\d.,]+ MB$/u, patient);
+  await expect(row(services, 'Site').getByRole('cell').nth(5)).toHaveText(/^[\d.,]+ (?:B|KB|MB)$/u);
+  await shot(page, 'memory');
   const pids = () => server(
     'bash',
     '-c',
@@ -323,7 +329,10 @@ try {
   server('bash', '-c', 'cd /usr/local/lib/xnurse/nginx && mv xnurse-limits.conf.kept xnurse-limits.conf');
   pass('values that nginx refuses change nothing');
   await press('Descartar');
-  await card('Endereços').getByLabel(/Manutenção/u).first().uncheck();
+  // The refused values were in the file for a moment, so the page can still show them.
+  const maintenance = card('Endereços').getByLabel(/Manutenção/u).first();
+  await expect(maintenance).toBeChecked(patient);
+  await maintenance.uncheck();
   await act(apply, 'Valores do nginx salvos e em uso.');
   // The first address only sends to a language (032/FR-005), so a page is asked.
   // The notice of the former change has the same words, and nginx replaces its workers one by one.
@@ -488,6 +497,41 @@ try {
   server('curl', '-s', 'http://127.0.0.1:8098/complete');
   await expect(problem).toContainText('Medindo de novo', patient);
   pass('a problem that lasts becomes one issue, and is measured again after its correction');
+
+  // 040/FR-016: the notice comes after twenty seconds here, and the lab keeps the mail.
+  const queue = 'find /var/spool/postfix/{incoming,active,deferred} -type f -exec postcat {} \\; 2>/dev/null';
+  const letters = () => server('bash', '-c', `${queue} || true`)
+    .split('\n').flatMap((line) => /^Subject: =\?UTF-8\?B\?(.+)\?=$/u.exec(line)?.[1] ?? [])
+    .map((words) => Buffer.from(words, 'base64').toString());
+  expect(letters()).toEqual([]);
+  const outage = page.locator('.outage');
+  await expect(outage).toHaveCount(0);
+  await view('Servidor');
+  await row(card('Serviços'), 'Site').getByRole('button', { name: 'Parar' }).click();
+  await expect(dialog).toContainText('um deploy não o inicia');
+  await dialog.getByLabel('Código novo do celular').fill(await code());
+  await press('Parar', dialog);
+  await expect(outage.getByRole('alert')).toContainText('O site público está fora do ar desde', patient);
+  await expect(outage).toContainText('Um comando o parou.');
+  await view('Logs');
+  await expect(outage).toBeVisible();
+  // 040/AC-015.2: the API was replaced before, so its log has lines of both programs.
+  await expect(page.locator('.log .mark')).toContainText('o programa em uso', patient);
+  await expect(page.locator('.log p[data-old]').first()).toBeAttached();
+  await page.locator('.log .mark').scrollIntoViewIfNeeded();
+  await shot(page, 'outage');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true);
+  const seen = await new AxeBuilder({ page }).include('.outage').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(seen.violations.map(({ id }) => id)).toEqual([]);
+  await shot(page, 'outage-390');
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await expect.poll(letters, { timeout: 60_000 }).toEqual(['O site público está fora do ar']);
+  await outage.getByRole('link', { name: 'Abrir Servidor' }).click();
+  await act(row(card('Serviços'), 'Site').getByRole('button', { name: 'Iniciar' }), 'Site iniciado.');
+  await expect(outage).toHaveCount(0, patient);
+  await expect.poll(() => letters().sort(), { timeout: 60_000 }).toEqual(['O site público está fora do ar', 'O site público voltou']);
+  pass('every screen says that the site is down, and the owner receives one message, and one when it is back');
 
   const names = ['Visão geral', 'Problemas', 'Acessos', 'Logs', 'Servidor', 'PostgreSQL', 'Dados', 'nginx',
     'Deploy', 'Carga e CI'];

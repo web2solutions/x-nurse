@@ -11,6 +11,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { askOf } from '../../../infra/server/panel/asks.ts';
@@ -22,10 +23,12 @@ import Logs from '../../../infra/server/panel/logs.ts';
 import { networkOf, readAsked, type Asked } from '../../../infra/server/panel/origins.ts';
 import Outside from '../../../infra/server/panel/outside.ts';
 import { explainOf, planOf } from '../../../infra/server/panel/plans.ts';
-import type { Problem } from '../../../infra/server/panel/problems.ts';
+import { mailSettings, sendMail } from '../../../infra/server/panel/mail.ts';
+import { problemsOf, type Problem } from '../../../infra/server/panel/problems.ts';
 import Requests from '../../../infra/server/panel/requests.ts';
 import { publicText, safeText } from '../../../infra/server/panel/safe-text.ts';
-import { readUnits } from '../../../infra/server/panel/services.ts';
+import { cacheOf, readUnits } from '../../../infra/server/panel/services.ts';
+import SiteNotice, { type Words } from '../../../infra/server/panel/site-notice.ts';
 import TailFile from '../../../infra/server/panel/tail-file.ts';
 import Tickets, { type Tracker } from '../../../infra/server/panel/tickets.ts';
 import Topics from '../../../infra/server/panel/topics.ts';
@@ -149,6 +152,17 @@ describe('kept history (040/FR-002, FR-004)', () => {
     expect(topics.changed(['host', 'broken'], { host: 1 }, 41)).toEqual({
       host: { version: 2, value: 'b' },
     });
+  });
+
+  it('tells the memory of a program from the files that Linux keeps for it (AC-005.2)', () => {
+    const stat = 'anon 300\nfile 90\nkernel 5\nshmem 20\nfile_mapped 7\n';
+    expect(cacheOf(stat)).toBe(70);
+    expect([cacheOf(''), cacheOf('file 9'), cacheOf('file 1\nshmem 2')]).toEqual([null, null, 0]);
+    const text = 'Id=xnurse-site.service\nActiveState=active\nMemoryCurrent=400\nControlGroup=/system.slice/xnurse-site.service';
+    const look = (stats: Map<string, string>) => readUnits(text, start, null, stats).views.find(({ key }) => key === 'site');
+    expect(look(new Map([['/system.slice/xnurse-site.service', stat]]))).toMatchObject({ memoryBytes: 330, cacheBytes: 70 });
+    // Without the parts, the whole is shown and nothing is made up.
+    expect(look(new Map())).toMatchObject({ memoryBytes: 400, cacheBytes: null });
   });
 
   it('reads every unit of one answer of systemctl', () => {
@@ -653,6 +667,167 @@ describe('problems that become issues (040/FR-012, FR-013)', () => {
       make({ linearKey: '', githubKey: '' }).answer('states', { ids: ['i'] }),
     ).rejects.toThrow('no key');
     await expect(outside.answer('other', {})).rejects.toThrow();
+  });
+});
+
+describe('the public site is down (040/FR-016)', () => {
+  const world = () => {
+    const sent: Words[] = [];
+    const mail = { away: false };
+    const file = memory();
+    const notice = () => new SiteNotice(file, async (words) => {
+      if (mail.away) {
+        throw new Error('no answer');
+      }
+      sent.push(words);
+    });
+    return { sent, mail, notice };
+  };
+
+  it('writes one message after five minutes, and one when it is back (AC-016.2)', async () => {
+    const { sent, notice } = world();
+    await notice().see({ up: true, from: start - hour }, false, start - minute);
+    await notice().see({ up: false, from: start }, true, start + 4 * minute);
+    expect(sent).toEqual([]);
+    await notice().see({ up: false, from: start }, true, start + 5 * minute);
+    // The agent restarts in the middle, and remembers.
+    await notice().see({ up: false, from: start }, true, start + 60 * minute);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.text).toContain('desde 27/12, 09:00');
+    expect(sent[0]!.text).toContain('Um comando o parou');
+    const again = { up: true, from: start + 76 * minute };
+    await notice().see(again, false, start + 77 * minute);
+    await notice().see(again, false, start + 78 * minute);
+    expect(sent.map(({ subject }) => subject)).toEqual([
+      'O site público está fora do ar', 'O site público voltou',
+    ]);
+    expect(sent[1]!.text).toContain('76 min');
+  });
+
+  it('says nothing of a short stop, and tells the next long one', async () => {
+    const { sent, notice } = world();
+    await notice().see({ up: false, from: start }, false, start + 2 * minute);
+    await notice().see({ up: true, from: start + 3 * minute }, false, start + 4 * minute);
+    expect(sent).toEqual([]);
+    await notice().see({ up: false, from: start + hour }, false, start + hour + 6 * minute);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.text).toContain('Nenhum comando o parou');
+    // It was back only between two readings: another stop, another message.
+    await notice().see({ up: false, from: start + 2 * hour }, false, start + 2 * hour + 6 * minute);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('tries again what the mail program did not take (AC-016.3)', async () => {
+    const { sent, mail, notice } = world();
+    const site = { up: false, from: start };
+    mail.away = true;
+    await expect(notice().see(site, true, start + 6 * minute)).rejects.toThrow('no answer');
+    mail.away = false;
+    await notice().see(site, true, start + 7 * minute);
+    await notice().see(site, true, start + 8 * minute);
+    expect(sent).toHaveLength(1);
+    mail.away = true;
+    const back = { up: true, from: start + 9 * minute };
+    await expect(notice().see(back, false, start + 9 * minute)).rejects.toThrow('no answer');
+    mail.away = false;
+    await notice().see(back, false, start + 10 * minute);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('tells a site that a command stopped from one that failed (AC-016.1)', () => {
+    const problems = (state: string) => problemsOf(
+      {
+        at: start,
+        release: {
+          current: 'a'.repeat(40), newest: null, steps: [], history: [],
+        },
+        database: null,
+        host: { disks: [] },
+        backup: { at: start, bytes: 1 },
+        nginx: { sites: [] },
+        jobs: { failed: [] },
+        pages: null,
+      } as unknown as Parameters<typeof problemsOf>[0],
+      {
+        units: [{ key: 'site', unit: 'xnurse-site.service', state }] as unknown as Parameters<typeof problemsOf>[1]['units'],
+        requests: { faults: () => [] } as unknown as Requests,
+        since: () => 0,
+        incidents: [],
+        guarded: true,
+      },
+    );
+    expect(problems('active')).toEqual([]);
+    expect(problems('inactive').map(({ key, text }) => [key, text])).toEqual([['down:site', 'O site está parado.']]);
+    expect(problems('inactive')[0]!.issue.evidence[0]).toContain('A command stopped it');
+    expect(problems('failed').map(({ key, text }) => [key, text])).toEqual([['down:site', 'O site está fora do ar.']]);
+  });
+
+  it('reads who writes and who receives, and says no address in an error', () => {
+    expect(mailSettings('SMTP_PORT=2525\nMAIL_FROM="no-reply@example.test"\nSECURITY_MAIL_TO=owner@example.test\n'))
+      .toEqual({ port: 2525, from: 'no-reply@example.test', to: 'owner@example.test' });
+    expect(mailSettings("MAIL_FROM=a@example.test\nSECURITY_MAIL_TO='b@example.test'").port).toBe(25);
+    ['', 'MAIL_FROM=a@example.test', 'MAIL_FROM=a@example.test\nSECURITY_MAIL_TO=b@example.test> x'].forEach((text) => {
+      expect(() => mailSettings(text)).toThrow('MAIL_FROM or SECURITY_MAIL_TO is missing');
+    });
+  });
+
+  const mailProgram = async (answer: (line: string) => string | null) => {
+    const heard: string[] = [];
+    let body = false;
+    const server = createServer((socket) => {
+      socket.write('220 lab\r\n');
+      let rest = '';
+      socket.on('error', () => {});
+      socket.on('data', (part) => {
+        const lines = `${rest}${part.toString()}`.split('\r\n');
+        rest = lines.pop()!;
+        lines.forEach((line) => {
+          heard.push(line);
+          if (body && line !== '.') {
+            return;
+          }
+          body = line === 'DATA';
+          const words = answer(line);
+          if (words === null) {
+            socket.destroy();
+          } else {
+            socket.write(words);
+          }
+        });
+      });
+    });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    return {
+      heard,
+      settings: {
+        port: (server.address() as AddressInfo).port, from: 'no-reply@example.test', to: 'owner@example.test',
+      },
+      close: () => new Promise((resolve) => { server.close(resolve); }),
+    };
+  };
+  const words = { subject: 'O site público voltou', text: 'Olá.\n\n. fim' };
+  const usual = (line: string) => (
+    (line.startsWith('EHLO') && '250-lab\r\n250 SIZE\r\n') || (line === 'DATA' && '354 go\r\n') || '250 ok\r\n');
+
+  it('gives the message to the mail program of the server', async () => {
+    const program = await mailProgram(usual);
+    await sendMail(program.settings, words);
+    expect(program.heard).toContain('RCPT TO:<owner@example.test>');
+    const text = program.heard.slice(program.heard.indexOf('') + 1, program.heard.indexOf('.')).join('');
+    expect(Buffer.from(text, 'base64').toString()).toBe(words.text);
+    const subject = program.heard.find((line) => line.startsWith('Subject:'))!;
+    expect(Buffer.from(subject.split('?')[3]!, 'base64').toString()).toBe(words.subject);
+    await program.close();
+  });
+
+  it('fails when the program refuses, ends, or is not there', async () => {
+    const refusing = await mailProgram((line) => (line.startsWith('RCPT') ? '550 owner@example.test unknown\r\n' : usual(line)));
+    await expect(sendMail(refusing.settings, words)).rejects.toThrow('the mail program refused the owner: 550');
+    await refusing.close();
+    const ending = await mailProgram((line) => (line === 'DATA' ? null : usual(line)));
+    await expect(sendMail(ending.settings, words)).rejects.toThrow('did not answer DATA');
+    await ending.close();
+    await expect(sendMail(ending.settings, words)).rejects.toThrow('did not answer the connection');
   });
 });
 

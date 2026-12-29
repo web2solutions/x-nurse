@@ -1,5 +1,5 @@
 import {
-  useEffect, useMemo, useRef, useState,
+  Fragment, useEffect, useMemo, useRef, useState,
 } from 'react';
 import type { ErrorRecord, LogRecord, TraceRecord } from '../../faults.ts';
 import { logSources, type LogSource } from '../../log-sources.ts';
@@ -242,6 +242,7 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
   const [following, setFollowing] = useState(true);
   const [chosen, setChosen] = useState<LogLine | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const { release, processes } = useLive('release', 'processes');
   const { value, busy, problem } = useAsk<LogView>({
     kind: 'log',
     source,
@@ -267,11 +268,25 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
       ({ id }) => !seen.has(id) && Boolean(seen.add(id)),
     );
   }, [value, older, fresh, level, find]);
+  // 040/AC-015.2: what a former version wrote is no problem of now.
+  const starts = (processes ?? []).filter((each) => each.service === source && each.startedAt)
+    .map(({ startedAt }) => startedAt!);
+  const isProduct = source === 'api' || source === 'site';
+  const began = isProduct && starts.length > 0 ? Math.min(...starts) : null;
+  const isOld = (line: LogLine) => began !== null && line.at !== null && line.at < began;
+  const old = lines.filter(isOld).length;
+  const mark = began !== null && old > 0 ? (
+    <p className="mark">
+      {old === lines.length
+        ? `O programa em uso começou em ${moment(began)} (versão ${short(release?.current)}) e não escreveu nada. Acima, só o que veio antes dele.`
+        : `Acima, o que veio antes. Abaixo, o programa em uso, desde ${moment(began)} (versão ${short(release?.current)}).`}
+    </p>
+  ) : null;
   useEffect(() => {
     if (following && box.current) {
       box.current.scrollTop = box.current.scrollHeight;
     }
-  }, [lines, following]);
+  }, [lines, following, old]);
   const save = () => {
     const file = URL.createObjectURL(
       new Blob(
@@ -375,18 +390,22 @@ export function LogReader({ first, only = false }: { first: LogSource; only?: bo
         {lines.length === 0 && !busy ? (
           <Empty>{find || level !== 'all' ? 'Nenhuma linha assim.' : 'Este log está vazio.'}</Empty>
         ) : null}
-        {lines.map((line) => (
-          <p key={line.id} data-tone={line.level}>
-            <time>{line.at ? exact(line.at) : ''}</time>
-            <button
-              type="button"
-              title="Ver inteira, com o que veio antes e depois"
-              onClick={() => setChosen(line)}
-            >
-              {line.text}
-            </button>
-          </p>
+        {lines.map((line, index) => (
+          <Fragment key={line.id}>
+            {index === old ? mark : null}
+            <p data-tone={line.level} data-old={isOld(line) || undefined}>
+              <time>{line.at ? exact(line.at) : ''}</time>
+              <button
+                type="button"
+                title="Ver inteira, com o que veio antes e depois"
+                onClick={() => setChosen(line)}
+              >
+                {line.text}
+              </button>
+            </p>
+          </Fragment>
         ))}
+        {old === lines.length ? mark : null}
       </div>
       <p className="subtle">
         {many(lines.length, 'linha', 'linhas')}

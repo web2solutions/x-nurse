@@ -64,7 +64,8 @@ export const administer = (sql: string, database = 'postgres') => [
 const service = (name: 'api' | 'site') => ({
   reload: [
     [...alone, `${lib}/instances.sh`, 'reload', name],
-    [`${lib}/instances.sh`, 'check'],
+    // The other service can be stopped, and this one restarts all the same.
+    [`${lib}/instances.sh`, 'check', name],
   ],
   // systemd waits for the open requests of the service.
   stop: [[...alone, '/usr/bin/systemctl', 'stop', `xnurse-${name}`]],

@@ -462,6 +462,8 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
     expect(commands['reload-site'][0]!.slice(-3)).toEqual([
       '/usr/local/lib/xnurse/instances.sh', 'reload', 'site',
     ]);
+    // The API restarts while the owner keeps the site stopped (035/AC-016.5).
+    expect(commands['reload-api'][1]).toEqual(['/usr/local/lib/xnurse/instances.sh', 'check', 'api']);
   });
 
   it('takes no secret from the environment of a process', () => {
@@ -483,7 +485,7 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
 
   it('reads memory, disk, and cores', () => {
     expect(memoryUse('MemTotal:  4000 kB\nMemFree: 100 kB\nMemAvailable:  3000 kB\n'))
-      .toEqual({ totalBytes: 4_096_000, usedBytes: 1_024_000 });
+      .toEqual({ totalBytes: 4_096_000, usedBytes: 1_024_000, cacheBytes: 2_969_600 });
     expect(diskUse('rchar: 9\nread_bytes: 4096\nwrite_bytes: 8192\n'))
       .toEqual({ readBytes: 4096, writeBytes: 8192 });
     expect(diskUse('')).toEqual({ readBytes: null, writeBytes: null });

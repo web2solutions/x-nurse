@@ -270,6 +270,9 @@ tbody tr:hover { background: rgb(23 35 64 / 60%); }
 .log p { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; padding: 1px 6px; border-left: 3px solid transparent; }
 .log p[data-tone='warning'] { border-color: var(--warn); }
 .log p[data-tone='error'] { border-color: var(--bad); }
+.log p[data-old] { border-color: transparent; }
+.log p[data-old] button { color: var(--muted); }
+.log .mark { display: block; margin: 8px 0; padding: 8px 6px; border: 0; border-top: 1px solid var(--focus); border-bottom: 1px solid var(--focus); color: var(--text); font-weight: 600; }
 .log p[data-now] { background: var(--elevated); }
 .log time { color: var(--muted); }
 .log p button { min-height: 0; padding: 0; border-radius: 2px; background: none; color: var(--text); font: inherit; text-align: left; overflow-wrap: anywhere; }
@@ -304,6 +307,12 @@ summary { min-height: 40px; font-weight: 600; line-height: 40px; cursor: pointer
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid var(--warn); border-radius: 10px; background: var(--elevated); }
 .notice[data-tone='good'] { border-color: var(--good); }
 .notice[data-tone='bad'] { border-color: var(--bad); }
+
+.outage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--bad); border-left-width: 4px; border-radius: 10px; background: var(--elevated); }
+/* The empty alert stays for the screen reader, and takes no place in the page. */
+.no-outage { position: absolute; }
+.outage p { font-weight: 600; }
+.outage .button { margin-left: auto; }
 
 /* The pages before the panel */
 .door main { max-width: 420px; margin: 0 auto; padding-top: 12vh; }
