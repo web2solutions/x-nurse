@@ -34,8 +34,9 @@ without a container program, with these limits:
   six, so the second opening had no database. The role now has twelve, which is room for a restart.
 - The panel takes out of the list the tables that the role does not read whole. pg-view listed them, and showed the rows
   of the former table under their name.
-- A visitor role reads `calendar_tokens` and `protocol_links`, because a link is opened without an account. The panel
-  refuses both in the Data screen.
+- A visitor role reads `calendar_tokens` and `protocol_links`, because a link is opened without an account. A policy
+  of the product gives the login of this screen no row of them, however the query is written, and the panel leaves both
+  out of the list.
 
 ## Alternatives considered
 

@@ -37,7 +37,7 @@ function world() {
   const see = (now: number) => new IncidentNotice(file, async (words) => {
     if (mail.away) { throw new Error('no answer'); }
     sent.push(words);
-  }).see(faults.view(now), now);
+  }).see(faults.view(now, Infinity), now);
   return {
     add, see, sent, mail,
   };
@@ -88,6 +88,16 @@ describe('the owner is told of an incident (038/FR-007)', () => {
     expect(sent).toHaveLength(10);
     expect(sent[9]!.subject).toBe('91 avisos de erro da API em uma só mensagem');
     expect(sent[9]!.text).toContain('e mais 71');
+  });
+
+  it('tells the end of an incident that a hundred newer errors follow', async () => {
+    const { add, see, sent } = world();
+    add('first', start);
+    await see(start);
+    Array.from({ length: 120 }).forEach((_, index) => add(`later.${index}`, start + 20 * minute));
+    await see(start + 90 * minute);
+    await see(start + 101 * minute);
+    expect(sent.map(({ subject }) => subject)).toContain('O erro acabou: first em GET /v1/foods');
   });
 
   it('tries again what the mail program did not take', async () => {

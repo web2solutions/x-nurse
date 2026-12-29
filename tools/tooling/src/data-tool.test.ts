@@ -11,6 +11,8 @@ class StandIn {
 
   late = 0;
 
+  checks = true;
+
   most = 1;
 
   names = ['affiliates', 'calendar_tokens', 'foods', 'products', 'protocol_links'];
@@ -44,6 +46,9 @@ class StandIn {
     }
     if (route === 'api/tables') {
       return Response.json({ tables: this.names.map((name) => ({ name, type: 'table' })) });
+    }
+    if (route === 'api/query' && !this.checks) {
+      return Response.json({}, { status: 500 });
     }
     if (route === 'api/query') {
       const names = this.names.filter((name) => name !== 'affiliates');
@@ -98,6 +103,10 @@ describe('pg-view in the panel (040/FR-008)', () => {
     expect((await get(`${place}api/tables?schema=public`)).body)
       .toEqual({ tables: [{ name: 'foods', type: 'table' }, { name: 'products', type: 'table' }] });
     expect((await get(`${place}api/last-view`)).body).toEqual({ view: { schema: 'public', table: 'products' } });
+    // A check that fails gives no list, and never the whole one.
+    pgView.checks = false;
+    expect((await get(`${place}api/tables?schema=public`)).status).toBe(502);
+    pgView.checks = true;
     pgView.names = [];
     expect((await get(`${place}api/last-view`)).body).toEqual({ view: null });
   });

@@ -134,13 +134,14 @@ export default class Faults {
     this.#file.query('DELETE FROM occurrence WHERE at < ?').run(now - 30 * day);
   }
 
-  view(now: number): FaultView[] {
+  /** The latest entries. Without a limit, all of them: what began must also be seen to end. */
+  view(now: number, most = 100): FaultView[] {
     const requests = this.#file.query<{ request: string }, [string]>(
       'SELECT request FROM occurrence WHERE key = ? AND request IS NOT NULL ORDER BY at DESC LIMIT 20',
     );
     return this.#file
-      .query<Omit<FaultView, 'requests'>, []>('SELECT * FROM fault ORDER BY lastAt DESC LIMIT 100')
-      .all()
+      .query<Omit<FaultView, 'requests'>, [number]>('SELECT * FROM fault ORDER BY lastAt DESC LIMIT ?')
+      .all(Number.isFinite(most) ? most : -1)
       .map((fault) => ({
         ...fault,
         // An incident ends by itself after thirty minutes without the error.

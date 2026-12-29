@@ -161,7 +161,8 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
     has: page.getByRole('link', { name: 'BPC-157', exact: true }),
   }).getByRole('button', { name: 'Abrir linha' }).click();
   expect(storedSequence).toBe('Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val');
-  await expect(page.getByText(storedSequence)).toBeVisible();
+  // The description of the product may also quote the sequence, so only the fact itself counts.
+  await expect(page.getByText(storedSequence, { exact: true })).toBeVisible();
   const prep = await db();
   let reconstitution: { vial?: string; ml?: string; concentration?: string }[] = [];
   let syringeUnits: string | null = null;

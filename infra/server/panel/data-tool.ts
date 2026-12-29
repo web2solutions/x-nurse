@@ -14,7 +14,10 @@ export type DataPorts = {
 
 export const base = '/dados/';
 const most = 60_000;
-/** Whoever has a link of these may open it, so they are secrets that a visitor role can read. */
+/**
+ * Whoever has a link of these may open it. PostgreSQL gives this login no row of them (decision
+ * 0068), and the panel shows no table that is always empty.
+ */
 const secret = /\b(?:calendar_tokens|protocol_links)\b/iu;
 /**
  * The tables that this role reads whole. pg-view also lists one of which it reads one column. The
@@ -131,7 +134,9 @@ export default class DataTool {
     }
     if (method === 'GET' && rest === 'api/tables') {
       const tables = await this.#tables(search);
-      return tables && Response.json({ tables });
+      // Without the check, the list of pg-view would show closed tables again.
+      return tables ? Response.json({ tables })
+        : Response.json({ statusCode: 502, statusMessage: 'No list of tables' }, { status: 502 });
     }
     if (method === 'GET' && rest === 'api/last-view') {
       const last = await this.#read<{ view: unknown }>(rest);

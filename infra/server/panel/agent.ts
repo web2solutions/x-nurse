@@ -926,7 +926,7 @@ if (import.meta.main) {
   repeat(listenMs, 'requests', () => agent.listen(tail, 'requests'));
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());
-  repeat(10_000, 'incident notice', () => incidents.see(faults.view(Date.now()), Date.now()));
+  repeat(10_000, 'incident notice', () => incidents.see(faults.view(Date.now(), Infinity), Date.now()));
   setTimeout(
     () => repeat(Number(process.env.TICKETS_EVERY ?? 120) * 1000, 'tickets', () => agent.follow()),
     20_000,
