@@ -168,3 +168,22 @@ CSP, authenticated session and PostgreSQL read-only restrictions are unchanged.
 Unit jobs verify bundled HTML and security invariants without requiring Chromium;
 the required real panel laboratory checks DOM mutation, isolation, actual paging
 and complete-frame accessibility after temporary fixtures are removed.
+
+### Retained Data delegation privacy (040/AC-015.1, AC-019.2, T-020–021)
+
+The actual Access capture exposed delegation segments inside retained Data paths.
+Decision [0078](../../decisions/0078-panel-delegation-privacy-repair.md) records the
+correction: nginx normalizes log paths without changing routing; shared redaction
+protects narrative output; one versioned SQLite data transaction repairs requests
+and all derived ticket references before serving them or creating schema backups.
+Deterministic non-credential surrogates preserve distinct historical identities,
+matching request filters, issue identifiers and verification clocks. Preflight
+conflicts, malformed structures and injected write failures must roll back every
+affected table; repeated startup must be idempotent. Existing schema migrations
+retain their verified-backup requirement.
+
+Regenerate the actual affected application captures after the correction and
+verify both nginx formats, database records, exports and provider payloads without
+publishing a capability. Existing private production files and previously sent
+provider evidence remain in XNU-545 for an explicitly authorized rollout,
+coordinated with XNU-500. The dev correction does not close that operational task.
