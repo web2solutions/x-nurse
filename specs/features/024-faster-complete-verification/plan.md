@@ -412,3 +412,17 @@ node_modules exclusions, unknown-runtime fallback and all existing hostile
 receipt/sub-99% regressions. Reconcile the original provider artifacts without
 editing their receipts, then require a fresh same-head provider run. Retain the
 explicit SSR stage in the real panel runner.
+
+
+### T-061 — native timing-priority fixture precondition (XNU-522)
+
+Preserve 024/AC-011.2 and every strict start/failure/coverage assertion. The
+current benchmark assumes its fixed short-sleep target is learned outside the
+first worker group. Real recorded cost may differ under load, so a target already
+first cannot be strictly earlier. First reproduce that boundary with an actual
+training-only delay in the real Bun child; never fabricate timing JSON. Then
+select the target using actual learned order/cost observations and explicitly
+prove the control target is outside the first worker group before comparing
+priority.start < control.start. Keep native parallel TSX execution, measured
+files, complete inventory, failure visibility and equal nonempty LCOV coverage.
+Do not change runtime Timings, CI gates or timeouts to satisfy the benchmark.

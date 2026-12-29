@@ -298,3 +298,27 @@ the original unchanged artifacts reconciles all 671 cases and passes the
 unchanged global line check at 134733/135980 (99.08%), with 1165 executable
 and 15 type-only files. This is a replay of e210a2fb provider evidence, not
 verification of the new commit; exact-head review and provider gates remain open.
+
+
+- [x] T-061 (024/AC-011.2; XNU-522): reproduce the timing benchmark's
+  unverified learned-order precondition with real delayed training, then choose
+  an affected target from actual observations outside the first control group.
+  Prove that precondition explicitly before retaining strict earlier-start,
+  earlier-failure and equal complete real coverage assertions. No fabricated
+  timings, weakened assertion, production timing change or timeout increase.
+
+
+T-061 technical proof: a real 350ms training-only delay of `case-03.test.tsx` makes the
+old strict comparison fail with control.start=0 and priority.start=0, without
+fabricating any timing report. The revised fixture adds a successful timed
+control observation, freezes a late observed target before either failing
+comparison and requires the actual failing control to start outside the first
+four entries. It never retries or reselects after failure. All original strict
+start/failure/exit/inventory/nonempty-equal-LCOV assertions remain. The focal
+passes 2/2 with 36 assertions in 2.15s. A diagnostic-only external copy records
+real `case-07.test.tsx` cost 92ms, control start 19/failure 16 versus priority start 2/failure 0,
+with identical SF:value.ts coverage. The affected group passes 29/29 with
+393 assertions in 4.95s under native `--parallel=4 --isolate`; focused lint and strict
+coverage-harness types pass. Production Timings, gates and budgets are unchanged.
+These are local fixture proofs; the previous provider's verification0 failure
+stays historical and a later exact-head full provider run remains mandatory.
