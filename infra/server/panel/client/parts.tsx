@@ -142,17 +142,39 @@ export function Tabs<T extends string>({
 
 const reachable = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex="0"]';
 
-/** A window in the centre of the page. Escape and the button close it, and Tab stays inside. */
+class DialogLayers {
+  static #open = 0;
+
+  static acquire(): void {
+    DialogLayers.#open += 1;
+    document.body.classList.add('still');
+  }
+
+  static release(): void {
+    DialogLayers.#open = Math.max(0, DialogLayers.#open - 1);
+    if (DialogLayers.#open === 0) document.body.classList.remove('still');
+  }
+}
+
+/** Confirmations stay centred; investigations may use a side or full summary. */
 export function Dialog({
   title,
   onClose,
   children,
   wide = false,
+  presentation = 'modal',
+  onExpand,
+  onCollapse,
+  context,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  presentation?: 'modal' | 'summary' | 'full';
+  onExpand?: (() => void) | undefined;
+  onCollapse?: (() => void) | undefined;
+  context?: ReactNode;
 }) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -164,10 +186,10 @@ export function Dialog({
       box.current?.querySelector<HTMLElement>('[data-first]')
       ?? box.current?.querySelector<HTMLElement>('button')
     )?.focus();
-    document.body.classList.add('still');
+    DialogLayers.acquire();
     return () => {
-      document.body.classList.remove('still');
-      former?.focus();
+      DialogLayers.release();
+      if (former?.isConnected) former.focus({ preventScroll: true });
     };
   }, []);
   const onKey = (event: KeyPress | KeyboardEvent) => {
@@ -205,7 +227,7 @@ export function Dialog({
     // The button and Escape do the same for who uses no pointer.
     // eslint-disable-next-line
     <div
-      className="veil"
+      className={`veil${presentation === 'modal' ? '' : ` investigation-veil ${presentation}`}`}
       onKeyDown={onKey}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -221,7 +243,20 @@ export function Dialog({
         aria-labelledby={titleId}
       >
         <header>
-          <h2 id={titleId}>{title}</h2>
+          <div className="investigation-heading">
+            <h2 id={titleId}>{title}</h2>
+            {context ? <div className="subtle">{context}</div> : null}
+          </div>
+          {presentation === 'summary' && onExpand ? (
+            <button type="button" className="quiet small" onClick={onExpand}>
+              Investigar em tela completa
+            </button>
+          ) : null}
+          {presentation === 'full' && onCollapse ? (
+            <button type="button" className="quiet small" onClick={onCollapse}>
+              Voltar ao resumo
+            </button>
+          ) : null}
           <button type="button" className="icon" aria-label="Fechar" onClick={onClose}>
             ✕
           </button>

@@ -3,6 +3,7 @@ import type { Snapshot } from './metrics.ts';
 import { siteNames } from './nginx-settings.ts';
 import type Requests from './requests.ts';
 import type { UnitView } from './services.ts';
+import type { EvidenceTarget } from './evidence.ts';
 
 /**
  * One thing that harms a visitor or the server, with one cause (040/FR-012). `key` stays the same
@@ -15,6 +16,8 @@ export type Problem = {
   fix: string;
   /** The screen of the panel that shows it. */
   screen: string;
+  /** A structured read-only destination; absent only for legacy stored problems. */
+  target?: EvidenceTarget;
   issue: { title: string; evidence: string[]; where: string; check: string };
 };
 
@@ -67,6 +70,7 @@ function serviceProblems(units: readonly UnitView[], { release }: Snapshot): Pro
           ? 'Entre no servidor e rode o setup de novo: as regras voltam com ele.'
           : 'Abra o serviço em Servidor, veja o log e use Iniciar.',
         screen: 'servidor',
+        target: { screen: 'servidor', kind: 'service', service: key },
         issue: {
           title: `The service ${unit} is not running`,
           evidence: [`State: ${state}`],
@@ -87,6 +91,7 @@ function queryProblems({ database }: Snapshot): Problem[] {
         text: `${query.verb} ${query.tables.join(', ') || 'o banco'} leva ${duration(query.meanMs)}. ${text}`,
         fix,
         screen: 'postgresql',
+        target: { screen: 'postgresql', kind: 'query', id: query.id },
         issue: {
           title: `Slow statement on ${query.tables.join(', ') || 'the database'}: ${Math.round(query.meanMs)} ms on average`,
           evidence: [
@@ -116,6 +121,15 @@ function requestProblems(
       text: `${fault.host}${fault.path} não existe, e uma página nossa leva até lá: ${whole(fault.count)} vezes em 24 h.`,
       fix: 'Corrija o link, ou crie um desvio para o endereço novo.',
       screen: 'acessos',
+      target: {
+        screen: 'acessos',
+        kind: 'requests',
+        host: fault.host,
+        path: fault.path,
+        cause: 'broken-link',
+        from: from(key, day),
+        to: now + 1,
+      },
       issue: {
         title: `Broken link to ${fault.path}`,
         evidence: [
@@ -129,13 +143,22 @@ function requestProblems(
   const failures = (['failed', 'late'] as const)
     .flatMap((cause) => requests
       .faults(cause, now - 15 * 60_000)
-      .map((fault) => ({ fault, key: `${cause}:${fault.host}${fault.path}` })))
+      .map((fault) => ({ fault, cause, key: `${cause}:${fault.host}${fault.path}` })))
     .filter(({ fault, key }) => fault.lastAt >= from(key, 15 * 60_000))
-    .map(({ fault, key }): Problem => ({
+    .map(({ fault, cause, key }): Problem => ({
       key,
       text: `${fault.host}${fault.path} falhou ${whole(fault.count)} vezes em 15 min.`,
       fix: 'Abra os pedidos e veja o passo que falhou.',
       screen: 'acessos',
+      target: {
+        screen: 'acessos',
+        kind: 'requests',
+        host: fault.host,
+        path: fault.path,
+        cause,
+        from: from(key, 15 * 60_000),
+        to: now + 1,
+      },
       issue: {
         title: `${fault.path} fails on ${fault.host}`,
         evidence: [
@@ -163,12 +186,14 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
     fix: string,
     screen: string,
     issue: Problem['issue'],
+    target: EvidenceTarget,
   ): Problem => ({
     key,
     text,
     fix,
     screen,
     issue,
+    target,
   });
   return [
     ...(full >= 80
@@ -184,6 +209,7 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
             where: '/var/lib/xnurse/backups, /opt/xnurse/releases, /var/log, and the database',
             check: 'The disk is below 80%',
           },
+          { screen: 'servidor', kind: 'host', measure: 'disk' },
         ),
       ]
       : []),
@@ -206,6 +232,7 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
             where: 'infra/server/backup.sh and /etc/xnurse/backup.env',
             check: '`xnurse-backup.service` ends well, and a new copy exists',
           },
+          { screen: 'postgresql', kind: 'backup' },
         ),
       ]
       : []),
@@ -222,12 +249,15 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
           where: 'infra/server/certificate.sh and certbot.timer',
           check: 'The certificate is valid for more than 14 days',
         },
+        { screen: 'nginx', kind: 'host', host: name },
       )),
     ...jobs.failed.map((name) => make(`job:${name}`, `A tarefa ${name} falhou.`, 'Veja o log em Logs, Tarefas.', 'logs', {
       title: `The scheduled job ${name} failed`,
       evidence: ['Its last run ended with an error'],
       where: `infra/server/files/jobs and the job \`${name}\` of the API`,
       check: 'The next run of the job ends well',
+    }, {
+      screen: 'logs', kind: 'log', source: 'jobs', find: name, at: now,
     })),
     ...(pages?.failures ?? []).map(({ path, reason }) => make(
       `page:${path}`,
@@ -240,6 +270,7 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
         where: 'apps/site/src/app and apps/site/src/lib/pages',
         check: 'The page leaves the list of failures',
       },
+      { screen: 'geral', kind: 'page', path },
     )),
     ...(release.newest?.state === 'failed' || release.newest?.state === 'refused'
       ? [
@@ -256,6 +287,9 @@ function serverMeasures(snapshot: Snapshot, now: number): Problem[] {
             ],
             where: 'infra/server/release.sh, and the change of this commit',
             check: 'A newer version of `main` is in use',
+          },
+          {
+            screen: 'deploy', kind: 'release', commit: release.newest.commit, at: release.newest.at,
           },
         ),
       ]
@@ -290,13 +324,14 @@ export function problemsOf(
           text: 'As regras do painel não alcançam o firewall.',
           fix: 'Rode o setup de novo. Os limites do nginx continuam.',
           screen: 'acessos',
+          target: { screen: 'acessos', kind: 'firewall' },
           issue: {
             title: 'The panel cannot close an address in the firewall',
             evidence: ['The table xnurse_guard of nftables is missing'],
             where: 'infra/server/files/guard.nft and infra/server/panel/guard.ts',
             check: '`nft list table inet xnurse_guard` works',
           },
-        },
+        } satisfies Problem,
       ]),
     ...incidents,
     ...requestProblems(requests, since, now),

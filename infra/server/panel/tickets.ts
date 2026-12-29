@@ -2,6 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
 import type { Problem } from './problems.ts';
 import { publicText } from './safe-text.ts';
+import EvidenceLocation, { type EvidenceTarget } from './evidence.ts';
 
 /**
  * seen: not long enough to be sure. waiting: Linear did not take it yet. open, started: an agent
@@ -14,6 +15,7 @@ export type TicketView = {
   text: string;
   fix: string;
   screen: string;
+  target: EvidenceTarget | null;
   state: TicketState;
   firstAt: number;
   lastAt: number;
@@ -340,7 +342,9 @@ export default class Tickets {
     )
       .all(now - 7 * day)
       .map((row) => {
-        const { text, fix, screen } = JSON.parse(row.body) as Problem;
+        const {
+          text, fix, screen, target,
+        } = JSON.parse(row.body) as Problem;
         const {
           key, state, firstAt, lastAt, identifier, url, completedAt, reopened, note,
         } = row;
@@ -349,6 +353,7 @@ export default class Tickets {
           text,
           fix,
           screen,
+          target: EvidenceLocation.read(target),
           state,
           firstAt,
           lastAt,
