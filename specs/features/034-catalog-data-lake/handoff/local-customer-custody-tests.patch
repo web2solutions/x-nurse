@@ -1,0 +1,81 @@
+--- /dev/null
++++ b/packages/adapters/src/local-customer-custody.test.ts
+@@ -0,0 +1,78 @@
++import { expect, test } from 'bun:test';
++import { randomBytes } from 'node:crypto';
++import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import LocalCustomerCustody from './local-customer-custody';
++
++test('034/T-010 AC-012.2 erases historical exports and copies without rewriting catalog', async () => {
++  const root = await mkdtemp(join(tmpdir(), 'lake-custody-'));
++  const custody = new LocalCustomerCustody(root);
++  try {
++    let generation = '';
++    let first = '';
++    await custody.withLease(async (lease) => {
++      generation = lease.state.generation;
++      first = await mkdtemp(join(lease.exportsRoot, 'export-'));
++      await writeFile(join(first, 'products.jsonl'), 'catalog-retained');
++      await lease.writeEnvelope(first, randomBytes(48));
++      await mkdir(join(root, 'customer-zone'), { mode: 0o700 });
++      await writeFile(join(root, 'customer-zone', `${'a'.repeat(64)}.sealed`), randomBytes(48));
++    }, { initialize: true });
++    let committed = false;
++    await custody.withLease(async (lease) => {
++      await lease.revoke(async () => {
++        expect(await readdir(first)).toEqual(['products.jsonl']);
++        expect(await readdir(join(root, 'customer-zone'))).toEqual([]);
++        committed = true;
++      });
++    }, { allowBlocked: true });
++    expect(committed).toBe(true);
++    expect(await readFile(join(first, 'products.jsonl'), 'utf8')).toBe('catalog-retained');
++    await custody.withLease(async (lease) => {
++      expect(lease.state.generation).not.toBe(generation);
++      expect(lease.state.blocked).toBe(false);
++    });
++  } finally { await rm(root, { recursive: true, force: true }); }
++});
++
++test('034/T-010 refuses concurrent private operations and retains denial after failed commit', async () => {
++  const root = await mkdtemp(join(tmpdir(), 'lake-custody-'));
++  const custody = new LocalCustomerCustody(root);
++  try {
++    await custody.withLease(async () => {
++      await expect(custody.withLease(async () => undefined)).rejects.toThrow('busy');
++    }, { initialize: true });
++    await expect(custody.withLease(async (lease) => {
++      await lease.revoke(async () => { throw new Error('commit failed'); });
++    })).rejects.toThrow('commit failed');
++    await expect(custody.withLease(async () => undefined)).rejects.toThrow('blocked');
++    await custody.withLease(async (lease) => {
++      await lease.revoke(async () => undefined);
++    }, { allowBlocked: true });
++    await custody.withLease(async (lease) => { expect(lease.state.blocked).toBe(false); });
++  } finally { await rm(root, { recursive: true, force: true }); }
++});
++
++test('034/T-010 refuses private path escape, symlinks and missing authority recovery', async () => {
++  const root = await mkdtemp(join(tmpdir(), 'lake-custody-'));
++  const other = await mkdtemp(join(tmpdir(), 'lake-other-'));
++  const custody = new LocalCustomerCustody(root);
++  try {
++    await custody.withLease(async (lease) => {
++      await expect(lease.writeEnvelope(other, randomBytes(48))).rejects.toThrow('path');
++      const dir = await mkdtemp(join(lease.exportsRoot, 'export-'));
++      const external = join(other, 'keep');
++      await writeFile(external, 'unchanged');
++      await symlink(external, join(dir, 'customer.sealed'));
++      await expect(lease.revoke(async () => undefined)).rejects.toThrow('regular');
++      expect(await readFile(external, 'utf8')).toBe('unchanged');
++    }, { initialize: true });
++    await rm(join(root, 'authority.json'));
++    await expect(custody.withLease(async () => undefined, { initialize: true }))
++      .rejects.toThrow('authority');
++  } finally {
++    await rm(root, { recursive: true, force: true });
++    await rm(other, { recursive: true, force: true });
++  }
++});
