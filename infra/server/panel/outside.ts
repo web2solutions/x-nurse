@@ -41,6 +41,10 @@ export type OutsidePorts = {
 const repository = 'web2solutions/x-nurse';
 const team = 'XNU';
 const label = 'painel';
+const jobsPerPage = 100;
+const mostRunJobs = 10_000;
+const mostRunSteps = 200_000;
+const incompleteJobs = 'A cobertura dos jobs mudou ou está incompleta. Atualize a execução e tente novamente.';
 
 const stateOf = (status: unknown, conclusion: unknown): CiRun['state'] => (status !== 'completed' && (status === 'in_progress' ? 'running' : 'waiting'))
   || ((conclusion === 'success' || conclusion === 'skipped' || conclusion === 'neutral') && 'good')
@@ -266,27 +270,90 @@ export default class Outside {
     }
   }
 
-  async run(id: string): Promise<CiJob[]> {
-    const { jobs = [] } = (await this.#github(
-      `/actions/runs/${id}/jobs?per_page=60`,
-      this.#pace,
-    )) as {
-      jobs?: (Record<string, unknown> & { steps?: Record<string, unknown>[] })[];
+  static #record(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  static #step(value: unknown): CiStep {
+    if (!Outside.#record(value) || typeof value.name !== 'string' || typeof value.status !== 'string'
+      || !(value.conclusion == null || typeof value.conclusion === 'string')) {
+      throw new Error(incompleteJobs);
+    }
+    const from = typeof value.started_at === 'string' ? Date.parse(value.started_at) : NaN;
+    const to = typeof value.completed_at === 'string' ? Date.parse(value.completed_at) : NaN;
+    return {
+      name: value.name,
+      state: stateOf(value.status, value.conclusion),
+      seconds: Number.isFinite(from + to) ? Math.max(0, Math.round((to - from) / 1000)) : null,
     };
-    const step = (each: Record<string, unknown>): CiStep => {
-      const [from, to] = [each.started_at, each.completed_at]
-        .map((text) => Date.parse(String(text)));
+  }
+
+  static #jobsPage(value: unknown, run: string): {
+    total: number; jobs: { id: string; value: CiJob }[]; steps: number;
+  } {
+    if (!Outside.#record(value) || typeof value.total_count !== 'number'
+      || !Number.isSafeInteger(value.total_count) || value.total_count < 0
+      || !Array.isArray(value.jobs) || value.jobs.length > jobsPerPage) {
+      throw new Error(incompleteJobs);
+    }
+    if (value.total_count > mostRunJobs) {
+      throw new Error('A cobertura excede o limite seguro de 10.000 jobs. Consulte a execução completa no GitHub.');
+    }
+    let steps = 0;
+    const jobs = value.jobs.map((job: unknown) => {
+      if (!Outside.#record(job)
+        || !(typeof job.id === 'string' || (typeof job.id === 'number' && Number.isSafeInteger(job.id)))
+        || !/^[1-9]\d{0,19}$/u.test(String(job.id))
+        || !(job.steps === undefined || Array.isArray(job.steps))) throw new Error(incompleteJobs);
+      const list: unknown[] = job.steps ?? [];
+      steps += list.length;
+      if (steps > mostRunSteps) {
+        throw new Error('A cobertura excede o limite seguro de 200.000 etapas. Consulte a execução completa no GitHub.');
+      }
       return {
-        name: String(each.name),
-        state: stateOf(each.status, each.conclusion),
-        seconds: Number.isNaN(from! + to!) ? null : Math.round((to! - from!) / 1000),
+        id: String(job.id),
+        value: {
+          ...Outside.#step(job),
+          url: `https://github.com/${repository}/actions/runs/${run}/job/${String(job.id)}`,
+          steps: list.map((step) => Outside.#step(step)),
+        },
       };
-    };
-    return jobs.map((job) => ({
-      ...step(job),
-      url: `https://github.com/${repository}/actions/runs/${id}/job/${String(job.id)}`,
-      steps: (job.steps ?? []).map(step),
-    }));
+    });
+    return { total: value.total_count, jobs, steps };
+  }
+
+  async run(id: string): Promise<CiJob[]> {
+    if (!/^[1-9]\d{0,19}$/u.test(id)) throw new Error('O identificador da execução não é válido.');
+    const jobs: CiJob[] = [];
+    const seen = new Set<string>();
+    let total: number | null = null;
+    let page = 1;
+    let steps = 0;
+    while (total === null || jobs.length < total) {
+      // Numeric pages keep credentials on the fixed repository; Link URLs are not followed.
+      // eslint-disable-next-line no-await-in-loop
+      const value = await this.#github(
+        `/actions/runs/${id}/jobs?filter=latest&per_page=${jobsPerPage}&page=${page}`,
+        this.#pace,
+      );
+      const found = Outside.#jobsPage(value, id);
+      total ??= found.total;
+      const expected = Math.min(jobsPerPage, total - jobs.length);
+      if (found.total !== total || found.jobs.length !== expected) {
+        throw new Error(incompleteJobs);
+      }
+      steps += found.steps;
+      if (steps > mostRunSteps) {
+        throw new Error('A cobertura excede o limite seguro de 200.000 etapas. Consulte a execução completa no GitHub.');
+      }
+      found.jobs.forEach((job) => {
+        if (seen.has(job.id)) throw new Error(incompleteJobs);
+        seen.add(job.id);
+        jobs.push(job.value);
+      });
+      page += 1;
+    }
+    return jobs;
   }
 
   async start(visitors: number, seconds: number): Promise<void> {
