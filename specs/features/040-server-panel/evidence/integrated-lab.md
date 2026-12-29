@@ -45,6 +45,15 @@ test cookie or disclosed credential was used.
 
 ## Findings corrected during verification
 
+- The first required Actions laboratory run exposed two anonymous checks using
+  Playwright's APIRequestContext, which does not use Chromium's host-resolver
+  mapping. Those checks could reach public DNS instead of the disposable panel.
+  Both now navigate an anonymous Chromium page, preserve the exact Data 404 and
+  flag 403 refusals, name each assertion and close their context in a finally block.
+  A policy regression failed before the correction and passes afterward. A bounded
+  real Chromium rerun against `xnurse-drill-57207-server` received both exact
+  statuses, with uniquely marked requests confirmed in that laboratory's real
+  nginx request log. This targeted proof does not replace the fresh complete CI run.
 - Journal batch mapping passed array indexes as the optional truncation limit.
   Explicit entry callbacks now preserve every message; the 201-message regression
   failed before correction and passes afterward.

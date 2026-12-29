@@ -44,6 +44,15 @@ it('040/T-025 creates success evidence only after all drills and labels external
   expect(runner).toContain('productRuntimeProof:false');
 });
 
+it('040/AC-020.1 T-025 keeps mapped laboratory requests in Chromium transport', () => {
+  const drill = readFileSync('infra/server/test/panel-drill.ts', 'utf8');
+  // APIRequestContext does not use Chromium's host-resolver-rules. A request through
+  // it can reach the public deployment instead of the certificate-pinned laboratory.
+  const bypasses = [...drill.matchAll(/\.request\.(?:get|post|fetch|head|delete|put|patch)\s*\(/gu)]
+    .map(([call]) => call);
+  expect(bypasses).toEqual([]);
+});
+
 it('040/AC-015.1 redacts secrets before keeping or printing drill output', async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'panel-report-'));
   mkdirSync(path.join(directory, 'panel-reports'));

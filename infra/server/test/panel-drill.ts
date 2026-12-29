@@ -276,9 +276,17 @@ try {
   expect(psql("SELECT count(*) FROM pg_roles WHERE rolname = 'xnurse-viewer' AND NOT rolsuper AND NOT rolbypassrls")).toBe('1');
   expect(server('systemctl', 'show', 'xnurse-pg-view', '-p', 'PrivateNetwork').trim()).toBe('PrivateNetwork=yes');
   const stranger = await browser.newContext();
-  expect((await stranger.request.get(`${url}/dados/`)).status()).toBe(404);
-  expect((await stranger.request.get(`${url}/flags/us.svg`)).status()).toBe(403);
-  await stranger.close();
+  try {
+    // Only Chromium navigation uses this laboratory's host-resolver and certificate pin.
+    // APIRequestContext would instead resolve the public deployment independently.
+    const anonymous = await stranger.newPage();
+    const refusedData = await anonymous.goto(`${url}/dados/`);
+    expect(refusedData?.status(), 'anonymous Data navigation must reach the isolated panel and return 404').toBe(404);
+    const refusedFlag = await anonymous.goto(`${url}/flags/us.svg`);
+    expect(refusedFlag?.status(), 'anonymous local flag navigation must reach the isolated panel and return 403').toBe(403);
+  } finally {
+    await stranger.close();
+  }
   const { default: DataAccessibilityProof } = await import('./data-accessibility-proof.ts');
   await data.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(data.getByText('Food, 51', { exact: true })).toBeVisible(patient);
