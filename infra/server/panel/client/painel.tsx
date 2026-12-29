@@ -39,7 +39,7 @@ const sourceTopics: Record<ScreenKey, readonly TopicName[]> = {
   problemas: ['problems'],
   acessos: ['origins'],
   logs: ['faults'],
-  servidor: ['host', 'units', 'table'],
+  servidor: ['host', 'units', 'table', 'processes'],
   postgresql: ['database', 'backup', 'backups'],
   dados: [],
   nginx: ['nginx'],

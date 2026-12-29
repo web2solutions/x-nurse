@@ -26,12 +26,12 @@ const labels: Readonly<Record<TopicName, string>> = {
   ci: 'CI',
 };
 
-/** Transport connectivity and measurement freshness are deliberately shown separately. */
+/** The top-level report includes the global outage/navigation consumers on every screen. */
 export default function SourceState({ topics }: { topics: readonly TopicName[] }) {
   const sources = useSources();
   const now = useNow();
-  if (topics.length === 0) return null;
-  const failed = topics.filter((topic) => sources[topic]?.state !== 'current');
+  const participating = [...new Set<TopicName>(['uptime', 'units', 'problems', ...topics])];
+  const failed = participating.filter((topic) => sources[topic]?.state !== 'current');
   return (
     <details className="source-state" open={failed.some((topic) => sources[topic] !== undefined)}>
       <summary>
@@ -39,7 +39,7 @@ export default function SourceState({ topics }: { topics: readonly TopicName[] }
           : `${failed.length} ${failed.length === 1 ? 'fonte aguardando' : 'fontes aguardando'} atualização`}
       </summary>
       <dl className="source-list">
-        {topics.map((topic) => {
+        {participating.map((topic) => {
           const source = sources[topic];
           return (
             <div key={topic} data-tone={source?.state === 'current' ? 'good' : 'warn'}>
