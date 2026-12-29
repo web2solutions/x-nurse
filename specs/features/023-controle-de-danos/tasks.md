@@ -115,3 +115,24 @@ native POST filter cases, mostrar through page/focus/return, complete long
 published names on desktop and phone, and focus-to-empty without page errors.
 Same-SHA provider CI and integration remain pending gates; this does not finish
 the broader spec or its global visual acceptance.
+
+- [x] T-031 (AC-003.1, 008/FR-014, XNU-522): keep one owned nutrient-confirmed
+  food publicly listed while every glycemic value is cleared. Prove successful
+  typed public API data and HTTP 200 before the original ordering/absent-filter
+  assertions. Restore all original glycemic pairs and remove only the owned food.
+  Preserve the original title, assertions, timeout and complete-provider gates.
+
+T-031 proof: Actions run 52434709435 identifies the unchanged AC-003.1 case
+and bounded failure location at the ordering sentinel. The original two-case
+production prefix reproduces the missing control (one pass, one failure in 24.5s).
+Its real page is HTTP 404 after clearing every glycemic value, because the fixture
+leaves no other confirmed public field. A new typed API precondition independently
+reproduces an empty bank (zero rows). The owned food's four confirmed nutrients
+keep it listed with a null index while every public glycemic value is null.
+The successful typed API and HTTP 200 opening precede both original ordering
+and absent-filter assertions. The focused case passes in 2.6s and the complete
+four-case production file passes in 11.8s, including the original preceding
+seed case, later source replay, and confirmed/unconfirmed filter checks. The
+original title, timeout, global value snapshot/restoration and gate requirements
+remain; cleanup removes exactly the owned food. This is local real API/Postgres
+proof; a new exact-head provider run and independent review remain required.

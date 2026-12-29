@@ -223,3 +223,14 @@ Native initial selection reaches nested opening consumers. Leaving focus for
 an empty result cannot access an unmounted root, and focus navigation keeps
 complete published names readable without page overflow. Verify these edges
 with focused regressions and the real food opening against API/PostgreSQL.
+
+## T-031 — glycemic absence with a real published food (XNU-522)
+
+Keep the AC-003.1 browser fixture's list precondition explicit after launch
+(008/FR-014): create one owned food with confirmed nutrient fields and no glycemic
+index. Clearing every glycemic index must not remove that positive control from
+the public API. Require a successful typed public-bank response containing the
+owned food and an HTTP 200 food opening before preserving the existing ordering
+and absent-glycemic-control assertions. Keep the full snapshot/restoration of all
+other glycemic values and remove only the owned fixture. Verify the original
+ordered browser prefix; no runtime behavior, title, timeout or gate changes.

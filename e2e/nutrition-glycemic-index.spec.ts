@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { publicFoodListSchema } from '../packages/contracts/src/nutrition';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import confirmOfficeWrite from './office-write';
 import {
@@ -123,7 +125,7 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
 });
 
 test('023/AC-003.1 the glycemic filters stay absent without a published value', async ({
-  page,
+  page, request,
 }) => {
   test.setTimeout(120_000);
   await withLaunchState(true, async () => {
@@ -133,22 +135,49 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
          FROM foods
          WHERE glycemic_index IS NOT NULL OR glycemic_source IS NOT NULL`,
       );
-      await client.query('UPDATE foods SET glycemic_index = NULL, glycemic_source = NULL');
+      // T-031: launch needs a confirmed field independent of the removed index.
+      const fixture = await seedFood(client, {
+        namePt: `Glycemic-free ${randomUUID()}`,
+        category: 'Frutas',
+        nutrients: {
+          calories: 42, protein: 1, carbohydrate: 8, fat: 0,
+        },
+        confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
+      });
       try {
-        await page.goto(`${ptSite(site, '/alimentos')}`);
+        await client.query('UPDATE foods SET glycemic_index = NULL, glycemic_source = NULL');
+        const listed = await request.get(`${api}/v1/public/alimentos`);
+        expect(listed.status()).toBe(200);
+        const bank = publicFoodListSchema.parse(await listed.json());
+        expect(bank.foods.length).toBeGreaterThan(0);
+        expect(bank.foods.find(({ id }) => id === fixture)).toMatchObject({
+          id: fixture,
+          glycemicIndex: null,
+          macros: {
+            calories: 42, protein: 1, carbohydrate: 8, fat: 0,
+          },
+        });
+        expect(bank.foods.every(({ glycemicIndex }) => glycemicIndex === null)).toBe(true);
+        const opened = await page.goto(`${ptSite(site, '/alimentos')}`);
+        expect(opened?.status()).toBe(200);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.getByRole('combobox', { name: /^Ordenar por/u })).toBeVisible();
         await expect(page.getByRole('combobox', { name: /^Índice glicêmico/u })).toHaveCount(0);
       } finally {
-        await current.rows.reduce(async (chain, row) => {
-          await chain;
-          await client.query(
-            `UPDATE foods
-             SET glycemic_index = $1, glycemic_source = $2
-             WHERE id = $3`,
-            [row.glycemic_index, row.glycemic_source, row.id],
-          );
-        }, Promise.resolve());
+        try {
+          await current.rows.reduce(async (chain, row) => {
+            await chain;
+            await client.query(
+              `UPDATE foods
+               SET glycemic_index = $1, glycemic_source = $2
+               WHERE id = $3`,
+              [row.glycemic_index, row.glycemic_source, row.id],
+            );
+          }, Promise.resolve());
+        } finally {
+          const removed = await client.query('DELETE FROM foods WHERE id = $1', [fixture]);
+          expect(removed.rowCount).toBe(1);
+        }
       }
     });
   });
