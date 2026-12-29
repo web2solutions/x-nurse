@@ -685,7 +685,8 @@ test('005/T-070 repeated address values keep the first collection and its publis
 test('005/T-070 an explicit name order reads the published front rather than the initial purpose front', async ({ page, request }) => {
   await withPeptides(request, [{ benefits: 'Leitura própria ordenada por nome.' }], async ([one]) => {
     const client = await db();
-    const name = `000000 ${one!.slug}`;
+    // The sign comes before every digit: other files leave published names such as `0 Nome B`.
+    const name = `_ 000000 ${one!.slug}`;
     try { await client.query('UPDATE products SET name=$2 WHERE slug=$1', [one!.slug, name]); } finally { await client.end(); }
     const reads: string[] = [];
     page.on('request', (sent) => {

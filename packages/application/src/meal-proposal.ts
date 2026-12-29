@@ -103,6 +103,7 @@ export default class MealProposal {
     try {
       seen = await this.#reader.read(jpeg);
     } catch {
+      // Expected: the member types the meal. The watch of the reader keeps the error.
       return { status: 'unavailable' };
     }
     return { status: 'ok', foods: await this.#match(memberId, seen) };

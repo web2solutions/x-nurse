@@ -121,6 +121,10 @@ export default class Panel {
     server: Pick<Server<Client>, 'upgrade'>,
   ): Promise<Response | undefined> {
     const { pathname } = new URL(request.url);
+    // A browser asks this name by itself, also for a file of the panel that names no icon.
+    if (pathname === '/favicon.ico') {
+      return new Response(null, { status: 301, headers: { ...headers, location: '/icone.svg' } });
+    }
     if (pathname === '/carga') {
       return this.#order(request);
     }

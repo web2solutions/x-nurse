@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'bun:test';
+import ErrorScanner from './error-scanner.ts';
 import ExportedFunctionScanner from './exported-function-scanner.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -76,6 +77,24 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
       .filter((file) => /Import(?:Guides|Glossary|Programs|Foods)Cli|SeedFile\b|GUIDE_SEED/u.test(readFileSync(file, 'utf8')))
       .map((file) => path.relative(root, file));
     expect(importers).toEqual([]);
+  });
+
+  it('gives a kind to every error, and lets no error end in silence (038/AC-001.1, AC-009.1)', () => {
+    const scanner = new ErrorScanner();
+    // The base class itself, the database of the tests, and the stores of the tests.
+    const apart = /backend-error\.ts$|dry-run-database\.ts$|training-fakes/u;
+    const files = ['apps/api/src', 'packages/domain/src', 'packages/application/src', 'packages/adapters/src']
+      .flatMap((layer) => sourceFiles(path.join(root, layer))).filter((file) => !apart.test(file));
+    expect(files.length).toBeGreaterThan(300);
+    const found = files.flatMap((file) => {
+      const { plain, silent } = scanner.scan(file, readFileSync(file, 'utf8'));
+      const name = path.relative(root, file);
+      return [
+        ...plain.map((line) => `${name}:${line} throws an error without a kind`),
+        ...silent.map((line) => `${name}:${line} hides an error: report it, or write "Expected: <why>"`),
+      ];
+    });
+    expect(found).toEqual([]);
   });
 
   it('has no exported function in the core layers outside the known list', async () => {

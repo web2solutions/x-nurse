@@ -38,6 +38,7 @@ export default class OperationsModule implements Module {
     });
     this.#operations = new OperationsController(new OperationsDesk({
       store: operationsStore,
+      report: shared.report,
       jobs: [{
         name: 'training-drafts',
         run: async () => ({

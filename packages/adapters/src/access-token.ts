@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { authorize, type Audience } from '@x-nurse/domain';
+import { BackendError, authorize, type Audience } from '@x-nurse/domain';
 
 type TokenInput = {
   accountId: string;
@@ -14,7 +14,7 @@ function encode(value: string): string {
 
 export function signAccessToken(input: TokenInput): string {
   if (input.secret.length === 0) {
-    throw new Error('Access token secret is required');
+    throw new BackendError('internal', 'config.invalid', 'Access token secret is required');
   }
   const header = encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const body = encode(JSON.stringify({
@@ -45,6 +45,7 @@ function readClaims(token: string, secret: string): {
   try {
     payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as typeof payload;
   } catch {
+    // Expected: the caller sent a token that is not ours.
     return null;
   }
   if ((payload.aud !== 'app' && payload.aud !== 'admin') || !payload.sub || !payload.exp) {

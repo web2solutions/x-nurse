@@ -4,6 +4,7 @@ import type {
   NutritionAssessment, StoredAssessment, WaitingAccess,
 } from '@x-nurse/application';
 import {
+  BackendError,
   DiaryEntry, LocalDayMath, mealSlots, type MeasurementPatch,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -265,7 +266,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
           base,
         ))[0] as [{ allowed: boolean }];
         if (open?.allowed !== true) {
-          throw new Error('grant_closed');
+          throw new BackendError('conflict', 'grant_closed', 'grant_closed');
         }
         await query(
           `INSERT INTO nutrition_grant_reads (grant_id, account_id, section)
@@ -299,8 +300,8 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
         }
       });
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      return PostgresGrantedReadingStore.#refused(error);
     }
   }
 
@@ -320,7 +321,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
     try {
       await this.#as(professionalId, values, async (run) => {
         if (!(await PostgresGrantedReadingStore.#mayWrite(run))) {
-          throw new Error('grant_closed');
+          throw new BackendError('conflict', 'grant_closed', 'grant_closed');
         }
         await run(
           `INSERT INTO nutrition_grant_reads (grant_id, account_id, section)
@@ -333,8 +334,8 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
         );
       });
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      return PostgresGrantedReadingStore.#refused(error);
     }
   }
 
@@ -373,7 +374,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
           base,
         ))[0] as [{ allowed: boolean }];
         if (open?.allowed !== true) {
-          throw new Error('grant_closed');
+          throw new BackendError('conflict', 'grant_closed', 'grant_closed');
         }
         const [closed] = (await query(
           `SELECT 1 AS found FROM plan_outcomes
@@ -381,7 +382,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
           base,
         ))[0] as [{ found: number } | undefined];
         if (closed?.found === 1) {
-          throw new Error('meal_closed');
+          throw new BackendError('conflict', 'meal_closed', 'meal_closed');
         }
         await query(
           `INSERT INTO nutrition_grant_reads (grant_id, account_id, section)
@@ -415,10 +416,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
       });
       return true;
     } catch (error) {
-      if (error instanceof Error && error.message === 'meal_closed') {
-        throw error;
-      }
-      return false;
+      return PostgresGrantedReadingStore.#refused(error);
     }
   }
 
@@ -465,7 +463,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
           base,
         ))[0] as [{ allowed: boolean }];
         if (open?.allowed !== true) {
-          throw new Error('grant_closed');
+          throw new BackendError('conflict', 'grant_closed', 'grant_closed');
         }
         await query(
           `INSERT INTO nutrition_grant_reads (grant_id, account_id, section)
@@ -502,8 +500,8 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
         }
       });
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      return PostgresGrantedReadingStore.#refused(error);
     }
   }
 
@@ -524,7 +522,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
     try {
       await this.#as(professionalId, values, async (run) => {
         if (!(await PostgresGrantedReadingStore.#mayWrite(run))) {
-          throw new Error('grant_closed');
+          throw new BackendError('conflict', 'grant_closed', 'grant_closed');
         }
         await run(
           `INSERT INTO nutrition_grant_reads (grant_id, account_id, section)
@@ -538,9 +536,17 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
         );
       });
       return true;
-    } catch {
+    } catch (error) {
+      return PostgresGrantedReadingStore.#refused(error);
+    }
+  }
+
+  /** Only a closed grant means "not saved". Any other failure goes on and is kept (038/FR-009). */
+  static #refused(error: unknown): false {
+    if (error instanceof BackendError && error.code === 'grant_closed') {
       return false;
     }
+    throw error;
   }
 
   static async #mayWrite(run: Run): Promise<boolean> {

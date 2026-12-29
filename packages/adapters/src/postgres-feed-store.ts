@@ -6,6 +6,7 @@ import type {
   ReactionRecord,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import { BackendError } from '@x-nurse/domain';
 import { withAccount } from './group-access';
 
 type FollowRow = {
@@ -292,7 +293,7 @@ export default class PostgresFeedStore implements FeedStore {
   ): Promise<T> {
     const accountId = this.#accountId ?? fallback;
     if (accountId === null) {
-      throw new Error('feed store without an account scope');
+      throw new BackendError('internal', 'feed.no_scope', 'feed store without an account scope');
     }
     return withAccount(this.#sequelize, accountId, work);
   }

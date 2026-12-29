@@ -3,6 +3,7 @@ import {
   createDecipheriv,
   randomBytes,
 } from 'node:crypto';
+import { BackendError } from '@x-nurse/domain';
 
 const ivLength = 12;
 const tagLength = 16;
@@ -49,7 +50,7 @@ export function openBytes(key: Buffer, sealed: string): Buffer {
 
 function masterKey(key: Buffer): Buffer {
   if (key.length !== keyLength) {
-    throw new Error('Master key must be 32 bytes');
+    throw new BackendError('internal', 'config.invalid', 'Master key must be 32 bytes');
   }
   return key;
 }

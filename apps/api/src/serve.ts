@@ -22,6 +22,7 @@ process.on('unhandledRejection', (error) => report(error, 'work'));
 process.on('uncaughtException', (error) => {
   // The state of the process is not known any more, so another one takes its place.
   report(error, 'work');
+  trace?.flush();
   process.exit(1);
 });
 
@@ -37,14 +38,17 @@ const stop = () => {
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 
-try {
-  const address = await application.start();
-  if (address !== null) {
-    say(`x-nurse API listening on http://${address.host}:${address.port}`);
-    // PM2 waits for this word before it ends the instance that this one replaces (035/FR-016).
-    process.send?.('ready');
+const begin = async () => {
+  try {
+    const address = await application.start();
+    if (address !== null) {
+      say(`x-nurse API listening on http://${address.host}:${address.port}`);
+      // PM2 waits for this word before it ends the instance that this one replaces (035/FR-016).
+      process.send?.('ready');
+    }
+  } catch (error) {
+    report(error, 'start');
+    process.exit(1);
   }
-} catch (error) {
-  report(error, 'start');
-  process.exit(1);
-}
+};
+await (trace ? trace.start(begin) : begin());

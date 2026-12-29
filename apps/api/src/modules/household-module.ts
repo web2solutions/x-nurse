@@ -63,7 +63,9 @@ export default class HouseholdModule implements Module {
       new ItemProposal(
         config.labelReader === null
           ? null
-          : new HttpLabelReader(fetchImpl, config.labelReader.endpoint, config.labelReader.key),
+          : shared.watched(
+            new HttpLabelReader(fetchImpl, config.labelReader.endpoint, config.labelReader.key),
+          ),
       ),
       gate,
     );

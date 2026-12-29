@@ -5,6 +5,7 @@ import type {
   ScheduleStore,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import { BackendError } from '@x-nurse/domain';
 import HealthFieldVault from './health-field-vault';
 import { withGroup } from './group-access';
 import UsageGuard from './usage-guard';
@@ -535,7 +536,7 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
             );
             if (claimed.length !== doseIds.length) {
               stale = true;
-              throw new Error('stale_batch_claim');
+              throw new BackendError('conflict', 'stale_batch_claim', 'stale_batch_claim');
             }
           }
           await write.entries.reduce(async (previous, entry) => {
@@ -551,9 +552,10 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
       );
       within = await UsageGuard.within(() => work);
     } catch (error) {
-      if (!stale || (error as Error).message !== 'stale_batch_claim') {
+      if (!stale || !(error instanceof BackendError && error.code === 'stale_batch_claim')) {
         throw error;
       }
+      // Expected: another request took the dose first.
       return 'stale';
     }
     return within ? 'saved' : 'over_remaining';
@@ -588,7 +590,7 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
             );
             if (claimed.length === 0) {
               stale = true;
-              throw new Error('stale_combined_claim');
+              throw new BackendError('conflict', 'stale_combined_claim', 'stale_combined_claim');
             }
           }, Promise.resolve());
           await this.#query(
@@ -623,9 +625,10 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
       );
       within = await UsageGuard.within(() => work);
     } catch (error) {
-      if (!stale || (error as Error).message !== 'stale_combined_claim') {
+      if (!stale || !(error instanceof BackendError && error.code === 'stale_combined_claim')) {
         throw error;
       }
+      // Expected: another request took the dose first.
       return 'stale';
     }
     return within ? 'saved' : 'over_remaining';

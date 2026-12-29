@@ -108,7 +108,7 @@ Only `Approved` (or later) specs may be implemented.
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
-| 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
+| 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Done (XNU-500, XNU-546) | Eduardo Almeida |
 | 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
 | 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539) | Eduardo Almeida |
 

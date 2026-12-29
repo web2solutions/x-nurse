@@ -22,6 +22,6 @@ describe('ComparisonPair (005/FR-007)', () => {
   });
 
   it('rejects comparing a product with itself (005 §10: same product shows not-found)', () => {
-    expect(() => new ComparisonPair('same', 'same')).toThrow(RangeError);
+    expect(() => new ComparisonPair('same', 'same')).toThrow('a product cannot be compared with itself');
   });
 });

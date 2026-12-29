@@ -64,12 +64,25 @@ describe('the requests that the API follows (038)', () => {
     expect(JSON.stringify(records())).not.toMatch(/ana@example|\/77/u);
   });
 
+  it('lets the page of the product read a failure and its code (AC-015.1)', async () => {
+    const { ask } = make();
+    const read = async (path: string, origin: string) => (
+      await ask(path, { headers: { origin } })).headers;
+    await Promise.all(['/broken/77', '/kind/validation'].map(async (path) => {
+      const headers = await read(path, 'https://app.test');
+      expect(headers.get('access-control-allow-origin')).toBe('https://app.test');
+      expect(headers.get('access-control-expose-headers')).toBe('x-request-code');
+      expect((await read(path, 'https://other.test')).has('access-control-allow-origin')).toBe(false);
+    }));
+  });
+
   it('answers each kind with its status and code, and keeps no refusal (AC-002.1, AC-003.2)', async () => {
     const { ask, records } = make();
     const answers = await Promise.all(kinds.map((kind) => ask(`/kind/${kind}`)));
     expect(answers.map(({ status }) => status)).toEqual(Object.values(errorKinds));
     const bodies = await Promise.all(answers.map((answer) => answer.json()));
-    expect(bodies).toEqual(kinds.map((kind) => ({ code: `the.${kind}`, fields: [] })));
+    // The code of a defect stays in the log: the answer is the one of today (AC-002.2).
+    expect(bodies).toEqual(kinds.map((kind) => ({ code: kind === 'internal' ? 'internal' : `the.${kind}`, fields: [] })));
     expect(answers.every(({ headers }) => headers.has('x-correlation-id'))).toBe(true);
     const kept = records().filter(({ kind }) => kind === 'error');
     expect(kept).toHaveLength(Object.values(errorKinds).filter((status) => status >= 500).length);

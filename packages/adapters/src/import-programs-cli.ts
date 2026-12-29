@@ -67,6 +67,7 @@ export default class ImportProgramsCli {
     try {
       changeSet = JSON.parse(readFileSync(file, 'utf8')) as ChangeSet;
     } catch {
+      // Expected: the command says it and ends with a code.
       return { code: 2, out: 'import:programs: the change-set file is not valid JSON.\n' };
     }
     if (!Array.isArray(changeSet?.programs)) {

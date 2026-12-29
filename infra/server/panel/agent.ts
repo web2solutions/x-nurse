@@ -24,11 +24,13 @@ import {
 } from './database.ts';
 import Cpus from './cpus.ts';
 import LinuxCpuSource from './cpu-source.ts';
-import Faults, { recordOf, type ErrorRecord, type LogRecord } from './faults.ts';
+import ErrorJournal from './error-journal.ts';
+import Faults, { recordOf, type LogRecord } from './faults.ts';
 import Guard, {
   closedHours, isNetwork, isOpenTarget, type Closed,
 } from './guard.ts';
 import History, { keptDays, openKept } from './history.ts';
+import IncidentNotice from './incident-notice.ts';
 import type { Live, ProblemsView, TopicName } from './live.ts';
 import Load, { follow, readKeys } from './load.ts';
 import Logs, { LogCursor } from './logs.ts';
@@ -998,6 +1000,11 @@ if (import.meta.main) {
     async (words) => sendMail(mailSettings(await readFile('/etc/xnurse/api.env', 'utf8')), words),
     Number(process.env.NOTICE_AFTER ?? 300) * 1000,
   );
+  // 038/FR-007: the same mail program and the same address as the notice of the site.
+  const incidents = new IncidentNotice(
+    file,
+    async (words) => sendMail(mailSettings(await readFile('/etc/xnurse/api.env', 'utf8')), words),
+  );
   const agent = new Agent({
     load,
     requests,
@@ -1030,6 +1037,7 @@ if (import.meta.main) {
   repeat(10_000, 'request-recovery', () => replay.step());
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());
+  repeat(10_000, 'incident notice', () => incidents.see(faults.view(Date.now(), Infinity), Date.now()));
   setTimeout(
     () => repeat(Number(process.env.TICKETS_EVERY ?? 120) * 1000, 'tickets', () => agent.follow()),
     20_000,
@@ -1039,35 +1047,14 @@ if (import.meta.main) {
     faults.prune(Date.now());
   });
   // The errors of the API since the last line that was read (038/FR-004).
+  const journal = new ErrorJournal(file, faults, requests.place('errors')?.offset ?? null);
   const errors = () => {
-    const since = requests.place('errors')?.offset ?? Date.now() - 3_600_000;
-    const child = spawn(
-      '/usr/bin/journalctl',
-      [
-        '--quiet',
-        '--no-pager',
-        '--unit=xnurse-api.service',
-        '--output=cat',
-        '--follow',
-        '--lines=all',
-        `--since=@${Math.floor(since / 1000)}`,
-        '--grep="kind":"error"',
-      ],
-      { stdio: ['ignore', 'pipe', 'ignore'] },
-    );
+    const child = spawn('/usr/bin/journalctl', journal.asked(Date.now()), { stdio: ['ignore', 'pipe', 'inherit'] });
     let rest = '';
-    child.stdout.on('data', (part: Buffer) => {
-      const lines = `${rest}${part.toString()}`.split('\n');
+    child.stdout.setEncoding('utf8').on('data', (part: string) => {
+      const lines = `${rest}${part}`.split('\n');
       rest = lines.pop() ?? '';
-      lines
-        .flatMap((line) => recordOf(line) ?? [])
-        .filter(
-          ({ kind, at }) => kind === 'error' && Date.parse(at) > (requests.place('errors')?.offset ?? 0),
-        )
-        .forEach((record) => {
-          faults.add(record as ErrorRecord);
-          requests.keepPlace('errors', Date.parse(record.at));
-        });
+      lines.forEach((line) => journal.take(line));
     });
     child.on('error', () => {});
     child.on('close', () => setTimeout(errors, 5000));

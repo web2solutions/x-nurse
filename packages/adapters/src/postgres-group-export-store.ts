@@ -589,6 +589,7 @@ export default class PostgresGroupExportStore implements GroupExportStore {
     try {
       return { ...rest, [openField]: JSON.parse(opened) };
     } catch {
+      // Expected: an old value was sealed as plain text.
       return { ...rest, [openField]: opened };
     }
   }

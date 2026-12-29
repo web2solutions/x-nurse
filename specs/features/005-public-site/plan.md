@@ -167,7 +167,7 @@ Each class lives in `packages/domain` and has unit tests.
 | NFR-004 | `packages/ui` components meeting WCAG 2.1 AA | axe in e2e plus the manual review note |
 | NFR-005 | Middleware sets the security headers and a nonce-based strict CSP | Header test; OWASP ZAP baseline with no high alert |
 | NFR-006 | Separate origin; the site sends no `Set-Cookie` of its own and never reads the API cookie value | Cookie test |
-| FR-033 | Header probes `GET /v1/app/auth/session` with credentials; anonymous offers stay for 401; a 200 shows the avatar menu. The header re-reads that probe on focus, refreshes the CSRF marker before sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out | e2e of AC-033.1 to AC-033.4 |
+| FR-033 | Header probes `GET /v1/app/auth/session` with credentials; anonymous offers stay for an answer without an e-mail; a 200 shows the avatar menu. The header re-reads that probe on focus, refreshes the CSRF marker before sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out | e2e of AC-033.1 to AC-033.4 |
 | FR-034 | After the first paint the home page re-reads public catalog counts from the API, including foods, on focus and every 60 seconds. A zero count hides HTML and SVG catalog hosts and updates the accessible name | e2e of AC-034.1 and AC-034.2 |
 | FR-035 | Section 12: one-row header, Catálogos disclosure, overlay panels on narrow windows | e2e of AC-035.1 to AC-035.6 |
 | NFR-007 | `SafeRichText` re-sanitizes with the import allowlist before rendering | Component test with hostile markup |

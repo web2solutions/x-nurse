@@ -115,6 +115,7 @@ export default class ImportGuidesCli {
       }
       return value as GuideChangeSet;
     } catch {
+      // Expected: the command refuses this row and says so.
       return null;
     }
   }
@@ -136,6 +137,7 @@ export default class ImportGuidesCli {
       }
       return Object.fromEntries(kept);
     } catch {
+      // Expected: the command refuses this row and says so.
       return null;
     }
   }
@@ -148,6 +150,7 @@ export default class ImportGuidesCli {
       }
       return value as Record<string, Record<string, unknown>>;
     } catch {
+      // Expected: the command refuses this row and says so.
       return null;
     }
   }

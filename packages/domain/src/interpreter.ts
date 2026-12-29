@@ -1,4 +1,5 @@
 import type { ProtocolFrequency } from './protocol-calendar';
+import BackendError from './backend-error';
 
 /**
  * 001/FR-026: a free-text protocol description becomes a proposal in process. The
@@ -122,7 +123,7 @@ function findTimes(lower: string): string[] {
 
 export function interpretInProcess(text: string, outbound: Outbound): Proposal {
   if (typeof outbound.complete !== 'function') {
-    throw new Error('health content is not sent to an outside model');
+    throw new BackendError('internal', 'model.outside', 'health content is not sent to an outside model');
   }
   const lower = text.toLowerCase();
   const ambiguities: string[] = [];

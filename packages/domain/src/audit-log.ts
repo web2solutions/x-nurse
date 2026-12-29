@@ -1,3 +1,5 @@
+import BackendError from './backend-error';
+
 export const sensitiveLogFields = [
   'health',
   'healthNotes',
@@ -35,7 +37,7 @@ export type AuditEvent = {
 function correlationCode(value: string): string {
   const code = value.trim();
   if (code.length === 0) {
-    throw new Error('Correlation code is required');
+    throw new BackendError('internal', 'audit.no_correlation', 'Correlation code is required');
   }
   return code;
 }

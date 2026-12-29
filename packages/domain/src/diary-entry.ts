@@ -3,6 +3,7 @@ import Food, {
 } from './food';
 import type { MealSlot } from './meal-slot';
 import OwnFood from './own-food';
+import BackendError from './backend-error';
 
 /** Nutrients whose display is detail only; they never join the protein total (008/FR-004). */
 export const detailNutrientKeys = ['collagen', ...aminoAcidKeys] as const;
@@ -76,7 +77,7 @@ export default class DiaryEntry {
     const { food } = input;
     const own = food instanceof OwnFood;
     if (!own && food.retired) {
-      throw new Error('a retired food cannot be logged (008/FR-013)');
+      throw new BackendError('internal', 'diary.retired_food', 'a retired food cannot be logged (008/FR-013)');
     }
     const scaled: Record<string, number | null> = {};
     Object.entries(food.working()).forEach(([key, value]) => {

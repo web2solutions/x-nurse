@@ -41,6 +41,7 @@ export default class FileGrantIssuer implements FileGrants {
         groupId?: unknown;
       };
     } catch {
+      // Expected: the caller sent a link that is not ours.
       return null;
     }
     const groupId = typeof payload.groupId === 'string' ? payload.groupId : '';

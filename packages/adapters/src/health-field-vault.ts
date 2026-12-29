@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { BackendError } from '@x-nurse/domain';
 import { openBytes, sealBytes } from './envelope';
 
 const keyIdPattern = /^[a-z0-9][a-z0-9_-]{0,31}$/u;
@@ -19,14 +20,14 @@ export default class HealthFieldVault {
   constructor(keys: Readonly<Record<string, Buffer>>) {
     const entries = Object.entries(keys);
     if (entries.length === 0) {
-      throw new Error('At least one health field key is required.');
+      throw new BackendError('internal', 'config.invalid', 'At least one health field key is required.');
     }
     entries.forEach(([id, key]) => {
       if (!keyIdPattern.test(id)) {
-        throw new Error(`Health field key id "${id}" is invalid.`);
+        throw new BackendError('internal', 'config.invalid', `Health field key id "${id}" is invalid.`);
       }
       if (key.length !== 32) {
-        throw new Error(`Health field key "${id}" must be 32 bytes.`);
+        throw new BackendError('internal', 'config.invalid', `Health field key "${id}" must be 32 bytes.`);
       }
     });
     this.#keys = Object.freeze({ ...keys });
@@ -49,11 +50,11 @@ export default class HealthFieldVault {
   open(stored: string): string {
     const [version, keyId, wrappedKey, sealed] = stored.split('.');
     if (version !== 'v1' || !keyId || !wrappedKey || !sealed) {
-      throw new Error('Health field value has an unknown format.');
+      throw new BackendError('internal', 'vault.unknown_format', 'Health field value has an unknown format.');
     }
     const master = this.#keys[keyId];
     if (!master) {
-      throw new Error(`Health field key "${keyId}" is not in the ring.`);
+      throw new BackendError('internal', 'vault.unknown_key', `Health field key "${keyId}" is not in the ring.`);
     }
     return openBytes(openBytes(master, wrappedKey), sealed).toString('utf8');
   }

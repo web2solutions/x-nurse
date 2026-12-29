@@ -1,3 +1,5 @@
+import BackendError from './backend-error';
+
 /**
  * Builds the canonical order of a product comparison (005/FR-007): alphabetical
  * by slug, so the comparison address is stable and shareable. The reversed order
@@ -10,7 +12,7 @@ export default class ComparisonPair {
 
   constructor(a: string, b: string) {
     if (a === b) {
-      throw new RangeError('a product cannot be compared with itself');
+      throw new BackendError('internal', 'pair.same_product', 'a product cannot be compared with itself');
     }
     this.#first = a < b ? a : b;
     this.#second = a < b ? b : a;

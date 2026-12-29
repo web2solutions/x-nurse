@@ -1,3 +1,5 @@
+import BackendError from './backend-error';
+
 /**
  * The plan wizard rules (016/FR-005, FR-006, FR-007). The same answers and the same catalog
  * always give the same plan: no randomness and no clock.
@@ -226,7 +228,7 @@ export default class TrainingPlan {
   /** The week the answers give (016/FR-006). */
   static generate(answers: PlanAnswers, catalog: readonly CatalogExercise[]): PlanDay[] {
     if (!TrainingPlan.validAnswers(answers)) {
-      throw new RangeError('The plan answers are out of range.');
+      throw new BackendError('internal', 'plan.answers', 'The plan answers are out of range.');
     }
     const usable = TrainingPlan.usable(catalog, answers);
     const rule = goalRules[answers.goal];

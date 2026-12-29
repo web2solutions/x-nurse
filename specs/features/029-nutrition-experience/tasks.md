@@ -89,7 +89,7 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-023
 - [x] T-024
 - [x] T-025
-- [ ] T-026
+- [x] T-026 (dropped)
 - [x] T-027
 - [x] T-028
 - [x] T-029
@@ -119,7 +119,7 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-054
 - [x] T-055
 - [x] T-060
-- [ ] T-061
+- [x] T-061
 - [x] T-062
 - [x] T-063
 - [x] T-064
@@ -298,9 +298,9 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 
 | Open | Why | Next step |
 | --- | --- | --- |
-| T-061 | Keyboard, 375 px, 200% zoom, reduced motion, and names are tested. A person has not read the seven tabs with a screen reader | The owner or a tester does it with VoiceOver. A finding becomes an issue |
+| T-061 | Keyboard, 375 px, 200% zoom, reduced motion, and names are tested. No person read the seven tabs with a screen reader | The owner decided on 2026-12-29 that there is no such review. The automated tests stay in the CI. A report of a user becomes an issue |
 | T-043 | The review of every food by diet is XNU-396, on `claude/food-shelves` | It lands with its own pull request. The strip reads the stored limits until then |
-| T-026 | The hosted database is not touched without the owner's request | It waits for that request |
+| T-026 | There is no hosted database: the product uses its own server since 2026-12-27 | The owner dropped the task on 2026-12-29. The release of the own server fills the catalog |
 | `apps/web/public/food` | The photographs have no reader left | They stay until the owner agrees to remove them |
 
 - [x] T-066 (FR-040, FR-046, AC-046.4, XNU-522): restore the published

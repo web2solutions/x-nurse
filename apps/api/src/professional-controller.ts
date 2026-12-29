@@ -5,7 +5,7 @@ import {
   type NutritionMember, type OperatorSignIn, type ProfessionalAccounts,
   type ProfessionalListing, type ProfessionalResult, type TokenCodec,
 } from '@x-nurse/application';
-import { LocalDayMath, Measurement } from '@x-nurse/domain';
+import { BackendError, LocalDayMath, Measurement } from '@x-nurse/domain';
 import {
   assessmentInputSchema,
   grantSectionSchema, grantTokenSchema,
@@ -325,7 +325,7 @@ export default class ProfessionalController {
         const saved = await this.#deps.reading.savePlan(id, person, localDay, mealSlot, items);
         return saved ? done : fail(404, 'not_found');
       } catch (error) {
-        if (error instanceof Error && error.message === 'meal_closed') {
+        if (error instanceof BackendError && error.code === 'meal_closed') {
           return fail(409, 'refused', ['meal-closed']);
         }
         throw error;

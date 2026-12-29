@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SiteCaller, SitePagesGenerator, SitePagesOutcome } from '@x-nurse/application';
+import { BackendError } from '@x-nurse/domain';
 
 /** One of the bodies that `siteCallSchema` of the contracts accepts. */
 type SiteCall = { tags: string[] } | { changed: string[] } | { generate: string } | { state: true };
@@ -42,11 +43,11 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
     groups: readonly string[] = [],
   ) {
     if (origins.length === 0) {
-      throw new Error('HttpSiteCaller needs at least one site address.');
+      throw new BackendError('internal', 'config.invalid', 'HttpSiteCaller needs at least one site address.');
     }
     const [newest] = secrets;
     if (!newest) {
-      throw new Error('HttpSiteCaller needs at least one refresh secret.');
+      throw new BackendError('internal', 'config.invalid', 'HttpSiteCaller needs at least one refresh secret.');
     }
     this.#fetchImpl = fetchImpl;
     this.#origins = origins;
@@ -67,14 +68,14 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
       failures.push(...await this.#confirmed(first!, { changed: [scope] }));
     }
     if (failures.length > 0) {
-      throw new Error(failures.map(({ origin, reason }) => `${origin}: ${reason}`).join('; '));
+      throw new BackendError('dependency', 'site.refused', failures.map(({ origin, reason }) => `${origin}: ${reason}`).join('; '));
     }
   }
 
   /** The state of the generated pages, which the API checks. The first instance keeps them. */
   async state(): Promise<unknown> {
     const answer = await this.#send(this.#origins[0]!, { state: true });
-    if (answer.status !== 200) throw new Error(`site pages answered ${answer.status}`);
+    if (answer.status !== 200) throw new BackendError('dependency', 'site.refused', `site pages answered ${answer.status}`);
     return answer.json();
   }
 
@@ -86,6 +87,7 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
     const answer = await this.#send(this.#origins[0]!, { generate: target }, 60_000);
     if (answer.status === 202 || answer.status === 204) return { status: 'ok' };
     if (answer.status === 404) return { status: 'not_found' };
+    // Expected: an answer without a code is read as a site that is not available.
     const { code } = await answer.json().catch(() => ({})) as { code?: string };
     const known = ['running', 'pages_off', 'page_failed'] as const;
     return { status: 'conflict', code: known.find((one) => one === code) ?? 'site_unavailable' };
@@ -102,6 +104,7 @@ export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<un
       const { status } = await this.#send(origin, call);
       return status === 204 ? [] : [{ origin, reason: `site refresh answered ${status}` }];
     } catch (error) {
+      // Expected: the queue repeats it, and the backoffice shows it as pending.
       return [{ origin, reason: error instanceof Error ? error.message : 'unknown error' }];
     }
   }

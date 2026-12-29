@@ -70,6 +70,7 @@ export default class SiteRefresh {
     try {
       await this.#caller.call(scope);
     } catch (error) {
+      // Expected: the queue repeats it, and the backoffice shows it as pending.
       await this.#queue.enqueue(scope, SiteRefresh.#message(error), this.#clock.now());
       return 'pending';
     }
@@ -96,6 +97,7 @@ export default class SiteRefresh {
           await this.#queue.markSucceeded(item.scope, this.#clock.now());
           return { ...totals, affected: totals.affected + 1 };
         } catch (error) {
+          // Expected: the queue counts it and repeats it.
           await this.#queue.markAttemptFailed(
             item.scope,
             SiteRefresh.#message(error),

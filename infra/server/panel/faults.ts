@@ -18,6 +18,8 @@ export type ErrorRecord = LogRecord & {
   place: string;
   message: string;
   causes: { name: string; code: string; place: string; message: string }[];
+  /** `hidden` is how many equal errors this line stands for, beside itself. */
+  meta?: { hidden?: number };
   origin: string;
 };
 export type TraceStep = {
@@ -102,8 +104,8 @@ export default class Faults {
       const incident = (open && before.incidentAt) || at;
       this.#file
         .query(
-          `INSERT INTO fault VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, 1, ?8, ?8, ?9)
-        ON CONFLICT (key) DO UPDATE SET lastAt = max(lastAt, ?7), count = count + 1, route = ?6,
+          `INSERT INTO fault VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?10, ?8, ?8, ?9)
+        ON CONFLICT (key) DO UPDATE SET lastAt = max(lastAt, ?7), count = count + ?10, route = ?6,
           message = ?5, lastVersion = ?8, incidentAt = ?9`,
         )
         .run(
@@ -116,6 +118,7 @@ export default class Faults {
           at,
           record.version,
           incident,
+          1 + (record.meta?.hidden ?? 0),
         );
       this.#file
         .query(
@@ -131,13 +134,14 @@ export default class Faults {
     this.#file.query('DELETE FROM occurrence WHERE at < ?').run(now - 30 * day);
   }
 
-  view(now: number): FaultView[] {
+  /** The latest entries. Without a limit, all of them: what began must also be seen to end. */
+  view(now: number, most = 100): FaultView[] {
     const requests = this.#file.query<{ request: string }, [string]>(
       'SELECT request FROM occurrence WHERE key = ? AND request IS NOT NULL ORDER BY at DESC LIMIT 20',
     );
     return this.#file
-      .query<Omit<FaultView, 'requests'>, []>('SELECT * FROM fault ORDER BY lastAt DESC LIMIT 100')
-      .all()
+      .query<Omit<FaultView, 'requests'>, [number]>('SELECT * FROM fault ORDER BY lastAt DESC LIMIT ?')
+      .all(Number.isFinite(most) ? most : -1)
       .map((fault) => ({
         ...fault,
         // An incident ends by itself after thirty minutes without the error.

@@ -130,11 +130,16 @@ export const changeEmailResponseSchema = z.object({ status: z.literal('confirmat
 
 export const confirmEmailChangeResponseSchema = z.object({ status: z.literal('changed') });
 
-/** Read-only session probe: does not rotate the renewal credential (005/FR-033). */
-export const sessionProbeSchema = z.object({
+const liveProbeSchema = z.object({
   email: z.string(),
   csrfToken: z.string().min(1),
 });
+
+/**
+ * Read-only session probe: does not rotate the renewal credential (005/FR-033). Nobody signed in is
+ * an answer, not a refusal, so a visitor makes no error in the browser (decision 0030).
+ */
+export const sessionProbeSchema = z.union([liveProbeSchema, z.object({ email: z.null() })]);
 
 export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
 export type SignInRequest = z.infer<typeof signInRequestSchema>;
@@ -146,7 +151,8 @@ export type EndSessionRequest = z.infer<typeof endSessionRequestSchema>;
 export type AccountSession = z.infer<typeof accountSessionSchema>;
 export type AccountSessionList = z.infer<typeof accountSessionListSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
-export type SessionProbe = z.infer<typeof sessionProbeSchema>;
+export type SessionProbe = z.infer<typeof liveProbeSchema>;
+export type SessionProbeAnswer = z.infer<typeof sessionProbeSchema>;
 export type MeResponse = z.infer<typeof meResponseSchema>;
 export type AccountLanguage = z.infer<typeof accountLanguageSchema>;
 export type LanguageResponse = z.infer<typeof languageResponseSchema>;
