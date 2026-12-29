@@ -391,6 +391,8 @@ export default class Agent {
 
   /** 040/FR-016: the owner is told that visitors do not reach the site, and that they do again. */
   async warn(): Promise<void> {
+    const sources = this.topics.sources(['uptime', 'units'], {});
+    if (sources.uptime?.state !== 'current' || sources.units?.state !== 'current') return;
     const site = this.#live('uptime')?.site;
     const unit = this.#live('units')?.find(({ key }) => key === 'site');
     if (site && unit) {
