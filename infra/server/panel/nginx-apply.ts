@@ -47,7 +47,11 @@ function make(source: string, target: string): void {
 
 /** The panel asks for other values: tested, used, and checked, or the former files come back. */
 async function apply(text: string): Promise<string | null> {
-  const change = NginxChange.read(JSON.parse(text));
+  let input: unknown;
+  try { input = JSON.parse(text); } catch {
+    return 'Os ajustes recebidos não são um JSON válido. Nenhuma alteração foi feita.';
+  }
+  const change = NginxChange.read(input);
   if (!change.ok) return change.message;
   let persisted: unknown;
   try {
@@ -57,22 +61,33 @@ async function apply(text: string): Promise<string | null> {
   }
   const problem = problemOf(persisted);
   if (problem) return 'Os ajustes salvos não são válidos. Nenhuma alteração foi feita.';
-  // actions.ts holds xnurse-setup.lock across this comparison and every subsequent write/reload.
-  const defaults = defaultsOf((name) => readFileSync(path.join(templates, `${name}.conf`), 'utf8'));
-  const conflict = NginxChange.conflict(change.value, { ...defaults, ...onlyValid(persisted) });
-  if (conflict) return conflict;
   const settings = change.value.next;
-  const files = Object.entries(places)
-    .map(([name, directory]) => ({ name, file: path.join(directory, `${name}.conf`) }))
-    // A name without its certificate is not published yet.
-    .filter(({ file }) => existsSync(file))
-    .map(({ name, file }) => ({ name, file, before: readFileSync(file, 'utf8') }));
+  let files: { file: string; before: string; after: string }[];
+  try {
+    // Read and render the complete template set before the first active configuration write.
+    const sources = new Map(Object.keys(places).map((name) => (
+      [name, readFileSync(path.join(templates, `${name}.conf`), 'utf8')] as const)));
+    const source = (name: string) => {
+      const found = sources.get(name);
+      if (found === undefined) throw new Error('The installed nginx template is missing.');
+      return found;
+    };
+    // actions.ts holds xnurse-setup.lock across this comparison and every subsequent write/reload.
+    const defaults = defaultsOf(source);
+    const conflict = NginxChange.conflict(change.value, { ...defaults, ...onlyValid(persisted) });
+    if (conflict) return conflict;
+    files = Object.entries(places)
+      .map(([name, directory]) => ({ name, file: path.join(directory, `${name}.conf`) }))
+      // A name without its certificate is not published yet.
+      .filter(({ file }) => existsSync(file))
+      .map(({ name, file }) => ({
+        file, before: readFileSync(file, 'utf8'), after: render(name, source(name), settings),
+      }));
+  } catch {
+    return 'Os modelos de configuração do nginx não são válidos ou não puderam ser lidos. Nenhuma alteração foi feita.';
+  }
   const goBack = () => files.forEach(({ file, before }) => replace(file, before));
-  files.forEach(({ name, file }) => replace(file, render(
-    name,
-    readFileSync(path.join(templates, `${name}.conf`), 'utf8'),
-    settings,
-  )));
+  files.forEach(({ file, after }) => replace(file, after));
   if (!works('/usr/sbin/nginx', '-tq')) {
     goBack();
     return 'O nginx recusou os valores. Os anteriores continuam em uso.';
