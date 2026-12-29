@@ -562,6 +562,8 @@ try {
   pass('every screen says that the site is down, and the owner receives one message, and one when it is back');
   await InvestigationDrill.run(page);
   pass('all ten screens and request summary/full investigation preserve their addresses');
+  const { default: LogVisibilityProof } = await import('./log-visibility-proof.ts');
+  await LogVisibilityProof.run(page, server);
   await proveCpus(page, server);
   pass('every logical CPU has retained history, complete tables and stable identity after restart');
   await RequestInvestigationProof.run(page, server);

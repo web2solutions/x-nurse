@@ -4,7 +4,7 @@ import { safeText } from '../panel/safe-text.ts';
 class DrillOutput {
   static async write(destination: string): Promise<void> {
     const input = await Bun.stdin.text();
-    const text = safeText(input);
+    const text = safeText(input, input.length);
     await Bun.write(destination, text);
     process.stdout.write(text);
   }

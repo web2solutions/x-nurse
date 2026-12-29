@@ -49,7 +49,7 @@ it('040/AC-015.1 redacts secrets before keeping or printing drill output', async
   try {
     const run = Bun.spawn([process.execPath, script, 'panel-reports/check.log'], {
       cwd: directory,
-      stdin: new Blob(['password=drill-only-password token=drill-only-token ana@example.test\n']),
+      stdin: new Blob([`${'ok: retained stage\n'.repeat(400)}password=drill-only-password token=drill-only-token ana@example.test\nfinal laboratory result\n`]),
       stdout: 'pipe',
       stderr: 'pipe',
     });
@@ -57,6 +57,8 @@ it('040/AC-015.1 redacts secrets before keeping or printing drill output', async
     expect(await run.exited).toBe(0);
     const kept = readFileSync(path.join(directory, 'panel-reports/check.log'), 'utf8');
     expect(output).toBe(kept);
+    expect(kept).toContain('final laboratory result');
+    expect(kept.split('ok: retained stage')).toHaveLength(401);
     ['drill-only-password', 'drill-only-token', 'ana@example.test'].forEach((secret) => {
       expect(kept).not.toContain(secret);
     });
