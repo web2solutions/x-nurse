@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import GuardState from './guard-state.ts';
 
 const table = 'xnurse_guard';
 export const guardFile = '/usr/local/lib/xnurse/guard.nft';
@@ -23,6 +24,10 @@ export const isNetwork = (value: unknown): value is string => {
   return more === undefined && ((size === undefined && isIP(address) === 4)
     || (size === '64' && isIP(address) === 6));
 };
+
+/** Reopening an existing address never turns it into a wider firewall range. */
+export const isOpenTarget = (value: unknown): value is string => isNetwork(value)
+  || (typeof value === 'string' && isIP(value) === 6);
 
 /** `fail2ban-client banned`: a list of one rule and its addresses, in the form of Python. */
 export function readBanned(text: string): Closed[] {
@@ -72,11 +77,44 @@ export default class Guard {
     return this.#element('add', network, ` timeout ${Math.max(1, Math.round(seconds))}s`);
   }
 
-  async open(network: string): Promise<void> {
-    if (isNetwork(network)) {
-      await this.#element('delete', network);
-      await this.#run(['/usr/bin/fail2ban-client', 'unban', network]);
+  async open(network: string): Promise<boolean> {
+    if (!isOpenTarget(network)) return false;
+    try {
+      const before = await this.#state(network);
+      const previousBans = await this.#bans();
+      const previousKernel = await this.#fail2banKernel();
+      if (before === null || previousBans === null || previousKernel === null) return false;
+      const sources = [before, previousBans, previousKernel];
+      if (sources.some((source) => source.differentOverlap(network))) {
+        return false;
+      }
+      // A host inside an existing /64 is not permission to delete that /64.
+      if (before.exact(network)) await this.#element('delete', network);
+      if (previousBans.exact(network)) await this.#run(['/usr/bin/fail2ban-client', 'unban', network]);
+      const after = await this.#state(network);
+      const rules = await this.#bans();
+      const kernel = await this.#fail2banKernel();
+      return after !== null && rules !== null && kernel !== null
+        && [after, rules, kernel].every((source) => !source.overlaps(network));
+    } catch {
+      return false;
     }
+  }
+
+  async #fail2banKernel(): Promise<GuardState | null> {
+    const result = await this.#run(['/usr/sbin/nft', '-j', 'list', 'ruleset']);
+    return result.code === 0 ? GuardState.fail2banKernel(result.text) : null;
+  }
+
+  async #bans(): Promise<GuardState | null> {
+    const banned = await this.#run(['/usr/bin/fail2ban-client', 'banned']);
+    return banned.code === 0 ? GuardState.fail2ban(banned.text) : null;
+  }
+
+  async #state(network: string): Promise<GuardState | null> {
+    const set = network.includes(':') ? 'closed6' : 'closed4';
+    const result = await this.#run(['/usr/sbin/nft', '-j', 'list', 'set', 'inet', table, set]);
+    return result.code === 0 ? GuardState.nft(result.text, set) : null;
   }
 
   async banned(): Promise<Closed[]> {

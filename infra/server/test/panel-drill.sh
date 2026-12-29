@@ -23,6 +23,7 @@ server bash -c 'for name in painel.x-coach.app x-coach.app api.x-coach.app offic
   done'
 server /repo/infra/server/setup.sh > /dev/null 2>&1 || fail "the setup with the certificate"
 expect "setup: 0 changes" "$(server /repo/infra/server/setup.sh 2>&1)" "the next setup changes nothing"
+server unshare --net "$bun" /repo/infra/server/test/guard-open-drill.ts
 make_settings
 
 # A role and a table that stand for the product, for the slow statements (AC-017.11).

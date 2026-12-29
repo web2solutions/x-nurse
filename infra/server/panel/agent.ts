@@ -25,7 +25,9 @@ import {
 import Cpus from './cpus.ts';
 import LinuxCpuSource from './cpu-source.ts';
 import Faults, { recordOf, type ErrorRecord, type LogRecord } from './faults.ts';
-import Guard, { closedHours, isNetwork, type Closed } from './guard.ts';
+import Guard, {
+  closedHours, isNetwork, isOpenTarget, type Closed,
+} from './guard.ts';
 import History, { keptDays, openKept } from './history.ts';
 import type { Live, ProblemsView, TopicName } from './live.ts';
 import Load, { follow, readKeys } from './load.ts';
@@ -543,11 +545,13 @@ export default class Agent {
         }),
       );
     }
-    if (!isNetwork(network)) {
+    if (!isOpenTarget(network) || (name !== 'origin-open' && !isNetwork(network))) {
       return { ok: false, message: 'O endereço não é válido.' };
     }
     if (name === 'origin-open') {
-      await guard.open(network);
+      if (!await guard.open(network)) {
+        return { ok: false, message: 'Não foi possível confirmar a abertura. O endereço pode continuar fechado por uma regra ou grupo; atualize e consulte os detalhes antes de tentar de novo.' };
+      }
       requests.reopen(network);
       this.#banned = await guard.banned();
       return { ok: true, message: '' };
