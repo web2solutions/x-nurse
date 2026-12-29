@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type Locator, type Page,
 } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { adminSessionSchema } from '../packages/contracts/src/admin-auth';
 import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorInviteLink, operatorPassword } from './support';
@@ -141,6 +143,20 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ browse
     await expect(page.getByTestId('operators-notice')).toHaveText('Papéis salvos.');
     await expect(row).toContainText('Editor de catálogo, Suporte');
 
+    // Support now requires its own real second-factor enrollment before revocation is tested.
+    const enrollment = invitee.waitForResponse((answer) => new URL(answer.url()).pathname === '/v1/admin/auth/enroll' && answer.request().method() === 'POST');
+    await signIn(invitee, email, invitedPassword, true);
+    const enrolled = await enrollment;
+    expect(enrolled.status()).toBe(200);
+    const liveSession = adminSessionSchema.parse(await enrolled.json());
+    expect(liveSession.email).toBe(email);
+    expect(liveSession.roles).toContain('support');
+
+    // 003/FR-004, 009/T-050: a live credential must work before revocation is tested.
+    const authorization = `Bearer ${liveSession.token}`;
+    const active = await invitee.request.get(`${origins.api}/v1/admin/audit`, { headers: { authorization } });
+    expect(active.status()).toBe(200);
+
     // Deactivation asks for the e-mail, then the invitee's next action is refused.
     await detail.getByRole('button', { name: 'Desativar' }).click();
     const confirm = page.getByRole('dialog', { name: 'Desativar este operador?' });
@@ -150,6 +166,8 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ browse
     await expect(page.getByTestId('operators-notice')).toHaveText('Operador desativado; as sessões dele terminaram.');
     await expect(detail.getByTestId('operator-status')).toHaveText('Desativado');
 
+    const revoked = await invitee.request.get(`${origins.api}/v1/admin/audit`, { headers: { authorization } });
+    expect(revoked.status()).toBe(401);
     await invitee.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Auditoria' }).click();
     await expect(invitee).toHaveURL(/\/entrar$/u);
 
