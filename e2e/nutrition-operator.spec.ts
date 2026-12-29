@@ -3,7 +3,7 @@ import confirmOfficeWrite from './office-write';
 import { totp, withLaunchState } from './training-support';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
-  resetAttempts, seedFood, signInCatalogEditorUi, site, ptSite,
+  findFood, openFoodFact, resetAttempts, seedFood, signInCatalogEditorUi, site, ptSite,
 } from './nutrition-support';
 
 // 008/T-114: operator estimates, confirmations, and food creation on the backoffice.
@@ -37,10 +37,10 @@ test('AC-012.1 a folate estimate inside the bounds waits apart until the operato
   }
   const email = createOperator('catalog editor');
   await signInCatalogEditorUi(page, email);
+  await findFood(page, 'Folato e2e', foodId);
 
-  await page.getByTestId(`provenance-${foodId}`).click();
+  await openFoodFact(page, foodId, 'Vitamina B9');
   await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
-  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('vitaminB9');
   await page.getByTestId(`estimate-value-${foodId}`).fill('200');
   await page.getByTestId(`estimate-min-${foodId}`).fill('100');
   await page.getByTestId(`estimate-max-${foodId}`).fill('300');
@@ -82,11 +82,11 @@ test('AC-012.2 an estimate outside the bounds, or failing the calorie check, is 
   }
   const email = createOperator('catalog editor');
   await signInCatalogEditorUi(page, email);
+  await findFood(page, 'Estimativa e2e', foodId);
 
-  await page.getByTestId(`provenance-${foodId}`).click();
+  await openFoodFact(page, foodId, 'Vitamina B9');
   await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
 
-  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('vitaminB9');
   await page.getByTestId(`estimate-value-${foodId}`).fill('500');
   await page.getByTestId(`estimate-min-${foodId}`).fill('100');
   await page.getByTestId(`estimate-max-${foodId}`).fill('300');
@@ -97,7 +97,7 @@ test('AC-012.2 an estimate outside the bounds, or failing the calorie check, is 
   );
   await expect(page.getByTestId('estimate-vitaminB9')).toHaveCount(0);
 
-  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('calories');
+  await openFoodFact(page, foodId, 'Calorias');
   await page.getByTestId(`estimate-value-${foodId}`).fill('900');
   await page.getByTestId(`estimate-min-${foodId}`).fill('800');
   await page.getByTestId(`estimate-max-${foodId}`).fill('1000');
@@ -128,21 +128,12 @@ test('AC-012.2 an estimate for a nutrient that already has a value is refused an
   }
   const email = createOperator('catalog editor');
   await signInCatalogEditorUi(page, email);
+  await findFood(page, 'Nutriente cheio e2e', foodId);
 
-  await page.getByTestId(`provenance-${foodId}`).click();
-  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
-  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('calories');
-  await page.getByTestId(`estimate-value-${foodId}`).fill('110');
-  await page.getByTestId(`estimate-min-${foodId}`).fill('90');
-  await page.getByTestId(`estimate-max-${foodId}`).fill('130');
-  await page.getByTestId(`estimate-submit-${foodId}`).click();
-  await confirmOfficeWrite(page);
-  // The refusal is explained next to the form: estimates are only for missing data (008/FR-012).
-  await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
-    'Estimativas servem apenas para dados ausentes.',
-  );
+  await openFoodFact(page, foodId, 'Calorias');
+  // A nutrient that already has a value offers no estimate form (008/FR-012).
+  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toHaveCount(0);
   await expect(page.getByTestId('estimate-calories')).toHaveCount(0);
-  // The working value is untouched by the refused estimate.
   await expect(page.getByTestId('prov-field-calories')).toContainText('110');
 });
 
@@ -194,22 +185,22 @@ test('AC-016.1 both calorie values are visible; confirming keeps the value throu
   }
   const email = createOperator('catalog editor');
   await signInCatalogEditorUi(page, email);
+  await findFood(page, 'Conflito e2e', foodId);
 
-  await page.getByTestId(`provenance-${foodId}`).click();
+  await openFoodFact(page, foodId, 'Calorias');
   const row = page.getByTestId('prov-field-calories');
   await expect(row).toContainText('200');
   await expect(row).toContainText('100');
   await expect(row).toContainText('em conflito');
 
-  await page.getByTestId(`confirm-field-${foodId}`).selectOption('calories');
-  await page.getByTestId(`confirm-chosen-${foodId}`).selectOption('working');
-  await page.getByTestId(`confirm-save-${foodId}`).click();
+  await page.getByTestId(`confirm-working-${foodId}`).click();
   await confirmOfficeWrite(page);
-  // The list reload remounts the row (its key carries the confirmed fields), closing
-  // the panel; reopen it and the badge is there (same remount as the XNU-127 test).
-  await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
-  await page.getByTestId(`provenance-${foodId}`).click();
-  await expect(page.getByTestId('prov-field-calories')).toContainText('confirmado');
+  if (await page.getByTestId(`provenance-panel-${foodId}`).count() === 0) {
+    await openFoodFact(page, foodId, 'Calorias');
+  }
+  // A confirmed working value that still differs from the import stays em conflito.
+  await expect(page.getByTestId('prov-field-calories')).toContainText('em conflito');
+  await expect(page.getByTestId('prov-field-calories')).toContainText('200');
   // XNU-172 (decision 0019 item 14): the screen names the confirmer, and the row plus the
   // audit event are in Postgres.
   await expect(page.getByTestId('prov-confirmer-calories')).toContainText(email);
@@ -286,8 +277,9 @@ test('XNU-117 the operator accepts a calorie correction and the snapshot stays',
   }
   const email = createOperator('catalog editor');
   await signInCatalogEditorUi(page, email);
+  await findFood(page, 'Correção de caloria e2e', foodId);
 
-  await page.getByTestId(`provenance-${foodId}`).click();
+  await openFoodFact(page, foodId, 'Calorias');
   await page.getByTestId(`calorie-correction-value-${foodId}`).fill('80');
   const saved = page.waitForResponse((res) => {
     const post = res.request().method() === 'POST' && res.status() === 200;
@@ -296,12 +288,14 @@ test('XNU-117 the operator accepts a calorie correction and the snapshot stays',
   await page.getByTestId(`calorie-correction-save-${foodId}`).click();
   await confirmOfficeWrite(page);
   await saved;
-  await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
-  await page.getByTestId(`provenance-${foodId}`).click();
+  if (await page.getByTestId(`provenance-panel-${foodId}`).count() === 0) {
+    await openFoodFact(page, foodId, 'Calorias');
+  }
   const row = page.getByTestId('prov-field-calories');
   await expect(row).toContainText('80');
   await expect(row).toContainText('10');
-  await expect(row).toContainText('confirmado');
+  // The accepted calories still differ from the import, so the fact stays em conflito.
+  await expect(row).toContainText('em conflito');
   await expect(page.getByTestId(`calorie-correction-${foodId}`)).toHaveCount(0);
   await expect(page.getByTestId(`provenance-flags-${foodId}`)).toContainText('Calorias divergentes');
 
@@ -360,23 +354,20 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
     await client.end();
   }
 
-  await expect(page.getByTestId(`food-row-${foodId}`)).toBeVisible();
-  await page.getByTestId(`provenance-${foodId}`).click();
+  await findFood(page, name, foodId);
+  await openFoodFact(page, foodId, 'Proteína');
   await expect(page.getByTestId('prov-field-protein')).toBeVisible();
   await expect(page.getByTestId('prov-field-protein')).not.toContainText('em conflito');
   // The non-conflicted field is offered for confirmation (was: only conflicts, XNU-127).
-  await page.getByTestId(`confirm-field-${foodId}`).selectOption('protein');
-  await page.getByTestId(`confirm-chosen-${foodId}`).selectOption('working');
   const confirmed = page.waitForResponse(
     (res) => res.url().includes('/confirm') && res.status() === 200,
   );
-  await page.getByTestId(`confirm-save-${foodId}`).click();
+  await page.getByTestId(`confirm-working-${foodId}`).click();
   await confirmOfficeWrite(page);
   await confirmed;
-  // The list reload remounts the row (its key carries the confirmed fields), closing the
-  // panel; reopen it and the badge is there.
-  await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
-  await page.getByTestId(`provenance-${foodId}`).click();
+  if (await page.getByTestId(`provenance-panel-${foodId}`).count() === 0) {
+    await openFoodFact(page, foodId, 'Proteína');
+  }
   await expect(page.getByTestId('prov-field-protein')).toContainText('confirmado');
 
   // Persistence in Postgres.
@@ -509,20 +500,21 @@ test('XNU-123 a manually created food shows manual origin and no imported badge;
     await client2.end();
   }
 
-  await expect(page.getByTestId(`food-row-${foodId}`)).toBeVisible();
-  await page.getByTestId(`provenance-${foodId}`).click();
+  await findFood(page, name, foodId);
+  await openFoodFact(page, foodId, 'Calorias');
   await expect(page.getByTestId(`provenance-origin-manual-${foodId}`))
     .toContainText('criado manualmente');
   await expect(page.getByTestId(`provenance-origin-imported-${foodId}`)).toHaveCount(0);
   const caloriesRow = page.getByTestId('prov-field-calories');
   await expect(caloriesRow).toContainText('88');
-  await expect(caloriesRow).toContainText('valor de trabalho');
-  await expect(caloriesRow).not.toContainText('importado');
+  await expect(caloriesRow).toContainText('Valor em uso');
+  await expect(caloriesRow).not.toContainText('Importado');
 
   // The imported food carries the source id as real evidence and keeps the badge.
-  await page.getByTestId(`provenance-${importedId}`).click();
+  await findFood(page, importedName, importedId);
+  await openFoodFact(page, importedId, 'Calorias');
   const importedPanel = page.getByTestId(`provenance-panel-${importedId}`);
   await expect(importedPanel.getByTestId(`provenance-origin-imported-${importedId}`))
     .toContainText('importado');
-  await expect(importedPanel.getByTestId('prov-field-calories')).toContainText('importado');
+  await expect(importedPanel.getByTestId('prov-field-calories')).toContainText('Importado');
 });

@@ -596,6 +596,13 @@ queue. The product starts with one site instance and two of the API.
 `infra/server/instances.sh` has these steps: `try <release>` is step 1 and 5, `reload` the second half of step
 2, and `check` step 3. `xnurse-release` joins them with the package, the database, and the return (T-018).
 
+**A stopped site (AC-016.5).** systemd calls a service that a command stopped `inactive`, and one that failed
+`failed`. A release and a return leave out an `inactive` site: they reload and check only the API. The new site is
+still tried, by a PM2 of its own in the unit `xnurse-site-trial`, which has the limits of `xnurse-site.service`.
+So nginx has every public page of the new version, and the site stays stopped. When there is no trial, because the API
+is stopped too or the version needs another Bun, `instances.sh pages` makes them right after the change. A site that somebody
+starts during its trial ends the trial, and the release changes nothing.
+
 **Step 7, 2026-12-27.** Measured with the real API, site, and PostgreSQL, in a disposable Ubuntu 24.04
 (`infra/server/test/instances-drill.sh`).
 

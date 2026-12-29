@@ -4,7 +4,9 @@ import {
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
 import { origins, ptSite } from './origins';
-import { createOperator, operatorPassword, signUpCustomer } from './support';
+import {
+  createOperator, openSheetTab, operatorPassword, signUpCustomer,
+} from './support';
 import { api, jobSecret } from './training-support';
 
 // 001/FR-006, AC-006.1, 002/AC-019.1, decision 0019 item 17 (XNU-174): a group creates a
@@ -22,8 +24,8 @@ async function signInOperator(page: Page, email: string) {
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Blends' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/blends$/u);
 }
 
 /** The public catalog entries right now: name and slug of each. */
@@ -87,8 +89,12 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     expect((await publicEntries(request)).map((product) => product.name)).not.toContain(formula);
 
     // 3. The editor completes the required summaries and publishes, like any other product.
-    await page.getByLabel('Buscar por nome ou slug').fill(formula);
+    // The approved formula is stored as a supplement, so it is listed on that desk.
+    await page.getByRole('link', { name: 'Suplementos' }).first().click();
+    await expect(page).toHaveURL(/\/farmacologia\/suplementos$/u);
+    await page.getByLabel('Buscar neste catálogo').fill(formula);
     await page.getByRole('link', { name: formula }).click();
+    await openSheetTab(page, 'Textos');
     await page.getByLabel('Resumo (PT)').fill('Fórmula da casa, revisada pelo time.');
     await page.getByLabel('Resumo (EN)').fill('Household formula, reviewed by the team.');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();

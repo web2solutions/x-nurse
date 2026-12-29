@@ -97,6 +97,18 @@ async function enter(host: HTMLElement, selector: string, value: string) {
   await act(async () => FrontEndCoverage.writeField(field(host, selector), value));
 }
 
+async function findFood(host: HTMLElement, name: string) {
+  await enter(host, 'input[type="search"]', name);
+}
+
+async function openFoodRow(host: HTMLElement) {
+  if (host.querySelector('button[aria-label="Fechar linha"]')) return;
+  await FrontEndCoverage.waitUntilSelector(host, act, 'button[aria-label="Abrir linha"]');
+  const open = host.querySelector('button[aria-label="Abrir linha"]');
+  if (!(open instanceof HTMLElement)) throw new Error('Missing the food row opener.');
+  await act(async () => { open.click(); });
+}
+
 async function choose(item: Element | undefined, value: string) {
   if (!(item instanceof HTMLSelectElement)) throw new Error('Missing choice control');
   await act(async () => {
@@ -164,6 +176,17 @@ async function untilPainted(ready: () => boolean, budget = 160): Promise<void> {
   await untilPainted(ready, budget - 1);
 }
 
+async function untilStored(
+  ready: () => Promise<boolean>,
+  message: string,
+  start = Date.now(),
+): Promise<void> {
+  if (await ready()) return;
+  if (Date.now() - start >= 5000) throw new Error(message);
+  await act(async () => FrontEndCoverage.pause(20));
+  await untilStored(ready, message, start);
+}
+
 async function complete(host: HTMLElement, values: string[]) {
   const inputs = [...host.querySelectorAll('input')];
   expect(inputs).toHaveLength(values.length);
@@ -185,7 +208,9 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
   test('023/FR-007 explicitly marks and unmarks a published stack', async () => {
     const read = async () => (await client.publicStacks()).find((one) => one.slug === 'base-diaria');
     expect((await read())?.controlStack).toBe(false);
-    await visit('/controle-de-danos', createElement(HarmControlAdminPage), async (host) => {
+    await visit('/controle-de-danos/contextos', createElement(HarmControlAdminPage), async (host) => {
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Stacks');
       await waitText(host, /Base diária/u);
       await staleSession(async () => {
         await press(host, 'Marcar controle');
@@ -207,22 +232,40 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
   test('023/FR-008 saves only explicit context values and leaves missing mitigations blank', async () => {
     const contexts = () => client.adminHarmControl(api.operatorToken);
     const before = await contexts();
-    await visit('/controle-de-danos', createElement(HarmControlAdminPage), async (host) => {
-      await waitText(host, /Base diária/u);
+    await visit('/controle-de-danos/contextos', createElement(HarmControlAdminPage), async (host) => {
+      await waitText(host, /Contextos gravados/u);
+      await press(host, 'Gravar contexto');
       const form = control(host, 'form');
       await press(form, 'Gravar contexto');
       await acceptWrite();
       await waitText(host, /Revise o item/u);
       expect(await contexts()).toEqual(before);
-      await complete(form, ['bpc-157', 'Colateral de teste', 'Ciclo A', 'Queixa A', 'Registro A']);
-      await choose(control(form, 'select'), 'female');
+      await choose(control(form, 'select'), 'bpc-157');
+      await choose(form.querySelectorAll('select')[1], 'Colesterol');
+      await act(async () => FrontEndCoverage.writeField(field(form, 'input'), 'Ciclo A'));
+      const complaint = form.querySelectorAll('input')[1];
+      if (!(complaint instanceof HTMLInputElement)) throw new Error('Missing complaint.');
+      await act(async () => FrontEndCoverage.writeField(complaint, 'Queixa A'));
+      await act(async () => FrontEndCoverage.writeField(field(form, 'textarea'), 'Registro A'));
+      await choose(form.querySelectorAll('select')[2], 'female');
       await press(form, 'Gravar contexto');
       await acceptWrite();
-      await waitText(host, /bpc-157 · Colateral de teste · Registro A/u);
+      await untilStored(async () => (await contexts()).some((item) => (
+        item.productSlug === 'bpc-157' && item.collateral === 'Colesterol' && item.mitigation === 'Registro A'
+      )), 'The Colesterol context was not stored.');
+      await untilStored(async () => {
+        const select = form.querySelector('select');
+        return select instanceof HTMLSelectElement && select.value === '';
+      }, 'The context form stayed filled.');
+      await waitText(host, /BPC-157/u);
+      await waitText(host, /Colesterol/u);
+      await waitText(host, /Registro A/u);
       expect(host.textContent).not.toContain('Revise o item');
       expect(field(form, 'input').value).toBe('');
       expect(form.querySelector('select')?.value).toBe('');
-      const saved = (await contexts()).find((item) => item.collateral === 'Colateral de teste');
+      const saved = (await contexts()).find((item) => (
+        item.productSlug === 'bpc-157' && item.collateral === 'Colesterol' && item.mitigation === 'Registro A'
+      ));
       expect(saved).toMatchObject({
         productSlug: 'bpc-157',
         cycle: 'Ciclo A',
@@ -230,12 +273,18 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
         sex: 'female',
         mitigation: 'Registro A',
       });
-      await complete(form, ['tb-500', 'Colateral sem registro', '', '', '']);
+      await choose(control(form, 'select'), 'tb-500');
+      await choose(form.querySelectorAll('select')[1], 'Acne');
       await press(form, 'Gravar contexto');
       await acceptWrite();
-      await waitText(host, /tb-500 · Colateral sem registro · Sem mitigação gravada/u);
+      await untilStored(async () => (await contexts()).some((item) => (
+        item.productSlug === 'tb-500' && item.collateral === 'Acne' && item.mitigation === null
+      )), 'The Acne context was not stored.');
+      await waitText(host, /TB-500/u);
+      await waitText(host, /Acne/u);
+      await waitText(host, /Sem mitigação gravada/u);
       const published = await client.publicHarmControl();
-      expect(published.find((entry) => entry.collateral === 'Colateral sem registro')).toMatchObject({
+      expect(published.find((entry) => entry.productSlug === 'tb-500' && entry.collateral === 'Acne')).toMatchObject({
         productSlug: 'tb-500', cycle: null, complaint: null, sex: null, mitigation: null,
       });
     });
@@ -572,7 +621,10 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     const options = async () => (
       (await client.adminFoodProvenance(api.operatorToken, food)).glycemicOptions
     );
-    await visit('/alimentos', createElement(NutritionAdminPage), async (host) => {
+    await visit('/nutricao/alimentos', createElement(NutritionAdminPage), async (host) => {
+      await waitFor(host, 'input[type="search"]');
+      await findFood(host, 'Arroz em revisão');
+      await openFoodRow(host);
       const open = id(`provenance-${food}`);
       await waitFor(host, open);
       await click(host, open);
@@ -611,14 +663,14 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
   test('008/FR-016 a stale session leaves no new food and keeps the draft available for retry', async () => {
     const token = api.operatorToken;
     const page = () => createElement(NutritionAdminPage);
-    await visit('/alimentos', page(), async (host) => {
+    await visit('/nutricao/alimentos', page(), async (host) => {
       await waitText(host, /Sua sessão terminou/u);
       expect(host.querySelector('[data-testid^="food-row-"]')).toBeNull();
     }, { token: 'expired' });
     const draft = 'Farinha de milho integral';
     const rows = () => client.adminNutritionFoods(token);
     const before = await rows();
-    await visit('/alimentos', page(), async (host) => {
+    await visit('/nutricao/alimentos', page(), async (host) => {
       await waitFor(host, '[data-testid^="food-row-"]');
       await press(host, 'Novo alimento');
       await enter(host, id('create-name-pt'), draft);
@@ -640,18 +692,24 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await acceptWrite();
       await untilRemoved(host, id('nutrition-admin-error'));
       expect(field(host, id('create-name-pt')).value).toBe('');
-      await waitFor(host, '[aria-label="Salvar Farinha de milho integral"]');
+      await waitText(host, /Farinha de milho integral/u);
       const entries = (await rows()).filter((one) => one.namePt === draft);
       expect(entries).toHaveLength(1);
       const [food] = entries;
       if (!food) throw new Error('Missing food after retry.');
+      await findFood(host, draft);
       await waitFor(host, id(`food-row-${food.id}`));
+      await openFoodRow(host);
       await staleSession(async () => {
         await click(host, id(`retire-food-${food.id}`));
         await acceptWrite(true);
         await waitText(host, /Sua sessão terminou/u);
       });
       expect((await rows()).find((entry) => entry.id === food.id)?.retired).toBe(false);
+      await openFoodRow(host);
+      const edit = [...host.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === 'Edição');
+      if (!(edit instanceof HTMLElement)) throw new Error('Missing the edit tab.');
+      await act(async () => { edit.click(); });
       await enter(host, id(`food-name-en-${food.id}`), 'Whole corn flour');
       await click(host, id(`save-food-${food.id}`));
       await acceptWrite();
@@ -668,7 +726,10 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     const open = id(`provenance-${food}`);
     const panel = id(`provenance-panel-${food}`);
     const error = id('nutrition-admin-error');
-    await visit('/alimentos', createElement(NutritionAdminPage), async (host) => {
+    await visit('/nutricao/alimentos', createElement(NutritionAdminPage), async (host) => {
+      await waitFor(host, 'input[type="search"]');
+      await findFood(host, 'Alimento importado');
+      await openFoodRow(host);
       await waitFor(host, open);
       await staleSession(async () => {
         await click(host, open);
@@ -679,6 +740,8 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await click(host, open);
       await waitFor(host, panel);
       expect(host.querySelector(error)).toBeNull();
+      await click(host, '[data-testid="food-fact-calories"]');
+      await waitFor(host, id(`calorie-correction-value-${food}`));
       await enter(host, id(`calorie-correction-value-${food}`), '80');
       await staleSession(async () => {
         await click(host, id(`calorie-correction-save-${food}`));
@@ -691,18 +754,19 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await click(host, open);
       await waitFor(host, panel);
       expect(host.querySelector(error)).toBeNull();
-      await choose(control(host, id(`confirm-field-${food}`)), 'protein');
-      await choose(control(host, id(`confirm-chosen-${food}`)), 'snapshot');
+      await click(host, '[data-testid="food-fact-protein"]');
+      await waitFor(host, id(`confirm-snapshot-${food}`));
       await staleSession(async () => {
-        await click(host, id(`confirm-save-${food}`));
+        await click(host, id(`confirm-snapshot-${food}`));
         await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(await prov()).toEqual(before);
-      await click(host, id(`confirm-save-${food}`));
+      await click(host, id(`confirm-snapshot-${food}`));
       await acceptWrite();
       await untilRemoved(host, error);
-      await untilRemoved(host, panel);
+      await waitText(host, /Confirmado por/u);
+      expect(host.querySelector(panel)).not.toBeNull();
       const saved = (await prov()).fields.find((one) => one.field === 'protein');
       expect(saved).toMatchObject({ working: 20, snapshot: 20, confirmed: true });
     });
@@ -717,10 +781,15 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       nutrient, value: 200, minimum: 100, maximum: 300,
     });
     const before = await client.adminFoodProvenance(token, food.id);
-    await visit('/alimentos', createElement(NutritionAdminPage), async (host) => {
+    await visit('/nutricao/alimentos', createElement(NutritionAdminPage), async (host) => {
+      await waitFor(host, 'input[type="search"]');
+      await findFood(host, 'Arroz branco');
+      await openFoodRow(host);
       const open = id(`provenance-${food.id}`);
       await waitFor(host, open);
       await click(host, open);
+      await waitFor(host, id(`food-fact-${nutrient}`));
+      await click(host, id(`food-fact-${nutrient}`));
       const accept = id(`estimate-accept-${nutrient}`);
       await waitFor(host, accept);
       await staleSession(async () => {

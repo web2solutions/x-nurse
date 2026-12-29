@@ -63,7 +63,7 @@ without a kind, and about seventy places catch one, some without a trace. The pr
 | FR-009 | A place that catches an error and goes on reports it, or says in the code why it is expected. | Must |
 | FR-010 | Every request has a request code that the server makes, also a refused one, a job, and the start of a process. The answer carries it. The correlation code that a caller may send stays beside it, and never replaces it. | Must |
 | FR-011 | The code of the request, its route, the version, and the process follow the work by themselves, through every wait, so that an error, a log line, a query, and a call to another service all carry them. | Must |
-| FR-012 | Each request leaves one complete trace: its route, its answer, its time, and each step in order with its own time and result. A step is a query, a call to another service, a mail, or a use case. | Must |
+| FR-012 | Each request leaves one complete trace: its route, its answer, its time, and each step in order with its own time and result. A step is a query, a call to another service, a mail, or a use case. The checks of health and the jobs of the server leave one only when they fail or are slow. | Must |
 | FR-013 | Errors, log lines, and traces are kept serialized, one JSON object in each line, in one published shape with a version. No free text is written beside them. | Must |
 | FR-014 | An error gives all its data by itself when it is serialized: name, code, kind, status, message, request code, correlation code, time, version, process, route, place in the code, metadata, and the whole chain of its causes. | Must |
 | FR-015 | The panel shows the trace of a request from its code, step by step, and marks the step that failed and the slowest one. | Must |
@@ -88,6 +88,7 @@ without a kind, and about seventy places catch one, some without a trace. The pr
 - **AC-011.1** — Given two hundred requests at the same time, each with several queries, when they end, then no line carries the code of another request.
 - **AC-012.1** — Given a request that makes three queries and one outside call, when it ends, then its trace has the four steps in order, with times that fit in the time of the request.
 - **AC-012.2** — Given a request that fails in the second query, when it ends, then the trace is kept, and that step has the code of the error.
+- **AC-012.3** — Given a check of health or a job of the server, when it ends well in less than one second, then it writes no trace; when it fails, when a step of it fails, or when it takes longer, then it does.
 - **AC-013.1** — Given the output of the API in a run of every route, when each line is read, then each is a JSON object of the published shape.
 - **AC-014.1** — Given an error with two causes, when it is serialized and read again, then the three are there with their data, and a cause that points to itself does not stop it.
 - **AC-015.1** — Given the code that a customer reads on the screen, when the owner types it in the panel, then the steps of that request are shown.
@@ -143,3 +144,4 @@ None. Each default above is a decision that the owner can reverse.
 | --- | --- | --- |
 | 2026-12-27 | Created at the owner's request (XNU-494) | Claude Code for Eduardo Almeida |
 | 2026-12-27 | FR-010 to FR-015: the owner asked for serialized errors and logs, classes that give all their data, a code for each request, and its complete trace by asynchronous storage | Claude Code for Eduardo Almeida |
+| 2026-12-28 | FR-012, AC-012.3: 361 of the 373 lines that the API wrote in one hour were checks and jobs that went well. The owner asked for less log | Claude Code for Eduardo Almeida |

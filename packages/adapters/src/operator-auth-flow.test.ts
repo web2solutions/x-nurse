@@ -60,6 +60,17 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     await database.close();
   });
 
+  it('lets the version before the renewals open a session during a release (035/AC-016.1)', async () => {
+    await create('old@example.com', 'super admin');
+    // The statement of that version: it names no id.
+    await database.query(
+      `INSERT INTO operator_sessions (token_hash, operator_id, created_at, last_used_at)
+       SELECT 'former', id, now(), now() FROM operators`,
+    );
+    const [rows] = await database.query('SELECT id, renewal_hash FROM operator_sessions');
+    expect(rows).toEqual([{ id: expect.stringMatching(/^[\da-f-]{36}$/u), renewal_hash: null }]);
+  });
+
   it('enrolls a super admin, then accepts each code once, and audits every outcome', async () => {
     await create('Root@Example.com', 'super admin');
     const first = await signIn.signIn({ email: 'root@example.com', password, origin: 'o1' });
@@ -132,8 +143,10 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     const id = await create('editor@example.com', 'catalog editor');
     const opened = await signIn.signIn({ email: 'editor@example.com', password, origin: 'o' });
     if (opened.status !== 'signed_in') throw new Error('expected a session');
-    const [stored] = await database.query('SELECT token_hash FROM operator_sessions');
+    const [stored] = await database.query('SELECT token_hash, renewal_hash FROM operator_sessions');
     expect(JSON.stringify(stored)).not.toContain(opened.token);
+    expect(opened.renewal).toBeTruthy();
+    expect(JSON.stringify(stored)).not.toContain(opened.renewal ?? '');
 
     now = new Date(now.getTime() + 29 * minute);
     await expect(signIn.session(opened.token)).resolves.toEqual({
@@ -159,6 +172,20 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     await expect(signIn.session(third.token)).resolves.toBeNull();
     const signOuts = (await audits()).filter((row) => row.action === 'operator_sign_out');
     expect(signOuts).toHaveLength(1);
+  });
+
+  it('renews a live session and refuses renewal after 30 idle minutes (003/FR-033)', async () => {
+    await create('renew@example.com', 'catalog editor');
+    const opened = await signIn.signIn({ email: 'renew@example.com', password, origin: 'o' });
+    if (opened.status !== 'signed_in' || !opened.renewal) throw new Error('expected a session');
+    const renewed = await signIn.renew(opened.renewal);
+    expect(renewed?.token).toBeTruthy();
+    expect(renewed?.token).not.toBe(opened.token);
+    await expect(signIn.session(opened.token)).resolves.toBeNull();
+    await expect(signIn.renew(opened.renewal)).resolves.toBeNull();
+    await expect(signIn.session(renewed?.token ?? '')).resolves.toBeNull();
+    now = new Date(now.getTime() + 30 * minute);
+    await expect(signIn.renew(renewed?.renewal ?? '')).resolves.toBeNull();
   });
 
   it('refuses bad operator input in the owner tool', async () => {

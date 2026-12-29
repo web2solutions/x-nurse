@@ -387,15 +387,16 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
-  await page.getByRole('searchbox', { name: 'Buscar por nome ou slug' })
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
+  await page.getByRole('searchbox', { name: 'Buscar neste catálogo' })
     .fill(`Produto do formulário ${suffix}`);
   await page.getByRole('link', { name: `Produto do formulário ${suffix}` }).click();
   await expect(page.getByRole('heading', { name: 'Recomendações clínicas' })).toBeVisible();
 
   await fillRecommendation(page, null);
   await expect(page.getByText('Sem publicação ligada')).toBeVisible();
+  await expect(page.getByTestId('clinical-recommendations').getByText('Não publicada', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Texto (PT)')).toHaveValue('');
 
   await page.getByRole('button', { name: 'Publicar' }).click();
@@ -409,11 +410,14 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await expect(page.getByText('Sem publicação ligada')).toHaveCount(0);
 
   await fillRecommendation(page, paperTitle);
-  await expect(page.getByText(`${paperTitle} · Periódico de teste`)).toBeVisible();
+  await expect(page.getByTestId('clinical-recommendations')
+    .getByText(`${paperTitle} · Periódico de teste`)).toBeVisible();
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
 
+  await page.reload();
+  await expect(page.getByTestId('clinical-recommendations').getByText('Publicada', { exact: true })).toBeVisible();
   await page.getByLabel('Texto (EN)').fill('A later draft stays unpublished.');
   await page.getByLabel('Texto (PT)').fill('Um rascunho posterior fica sem publicar.');
   await page.getByLabel('População estudada (PT)').fill('Adultos em um ensaio.');
@@ -428,7 +432,7 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await expect(page.getByRole('heading', { name: 'Clinical recommendations' })).toBeVisible();
   await expect(page.getByText('The study reports a shorter time to sleep.')).toBeVisible();
   await expect(page.getByText('A later draft stays unpublished.')).toBeVisible();
-  await expect(page.getByText('Um rascunho posterior fica sem publicar.')).toHaveCount(0);
+  await expect(page.getByText('Um rascunho posterior fica sem publicar.')).toBeVisible();
 
   await page.goto(`${ptSite(site, '/peptideos')}/recomendacao-form-${suffix}`);
   const section = page.getByTestId('guide-recommendations');
@@ -884,15 +888,22 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
 
   const openOffice = async () => {
     await page.goto(`${backoffice}/entrar`);
-    await page.getByLabel('E-mail').fill(createOperator('catalog editor'));
+    const leave = page.getByRole('button', { name: 'Sair' });
+    const email = page.getByLabel('E-mail');
+    await expect(leave.or(email)).toBeVisible();
+    if (await leave.isVisible()) {
+      await leave.click();
+      await expect(email).toBeVisible();
+    }
+    await email.fill(createOperator('catalog editor'));
     await page.getByLabel('Senha').fill(operatorPassword);
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page).toHaveURL(/\/painel$/u);
   };
   const openProduct = async () => {
-    await page.getByRole('link', { name: 'Catálogo' }).first().click();
-    await expect(page).toHaveURL(/\/catalogo$/u);
-    await page.getByRole('searchbox', { name: 'Buscar por nome ou slug' })
+    await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+    await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
+    await page.getByRole('searchbox', { name: 'Buscar neste catálogo' })
       .fill(`Produto da restauração ${suffix}`);
     await page.getByRole('link', { name: `Produto da restauração ${suffix}` }).click();
     await expect(page.getByRole('heading', { name: 'Recomendações clínicas' })).toBeVisible();
@@ -913,10 +924,12 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
 
   await openOffice();
   await openProduct();
+  await page.getByRole('tab', { name: 'Proveniência' }).click();
   await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
   await expect(page.getByRole('dialog', { name: 'Restaurar esta versão?' })).toBeVisible();
   await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
+  await page.getByRole('tab', { name: 'Identidade' }).click();
   await expect(page.getByText(firstPt)).toBeVisible();
   await expect(page.getByText(secondPt)).toHaveCount(0);
   const unpublished = await page.goto(`${ptSite(site, '/peptideos')}/${productSlug}`);

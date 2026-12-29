@@ -16,6 +16,7 @@ export type { OperatorNavGroup, OperatorNavItem } from './components/UI/operator
 export {
   ConfirmDialog, DataTable, DeniedPanel, DetailDrawer, Facts, FilterBar, FilterField, Pager, Panel, StatusBadge, TypeToConfirmDialog,
 } from './components/UI/operator/workspace';
+export { CrudGrid } from './components/UI/operator/crud-grid';
 export type { Column, StatusTone } from './components/UI/operator/workspace';
 export { default as TableView } from './table-view';
 export type { TableSort, TablePage } from './table-view';

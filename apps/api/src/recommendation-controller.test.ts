@@ -6,6 +6,7 @@ import type { ApiRequest } from './router';
 const id = '00000000-0000-4000-8000-000000000001';
 const citationId = '00000000-0000-4000-8000-000000000002';
 const row: StoredRecommendation = {
+  published: false,
   id,
   textPt: 'O estudo relata menor tempo até o sono.',
   textEn: 'The study reports a shorter time to sleep.',

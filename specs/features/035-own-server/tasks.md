@@ -50,6 +50,7 @@
 | T-040 | The timer of the daily copy (plan 2.9). The copy outside the server stays in T-022 | FR-007 | T-009 | XNU-493 | `panel-drill.sh` starts the unit |
 | T-041 | The screen of the data (plan 2.13, decision 0064) | FR-017 / AC-017.15 | T-038 | XNU-495 | `server-panel.test.ts`; `panel-drill.sh` with a browser |
 | T-042 | The stress test: the workflow, the order, the load, and its screen (plan 2.13, decision 0065) | FR-017, NFR-001 / AC-017.16 to AC-017.19 | T-038 | XNU-496 | `server-load.test.ts`; `panel-drill.sh` with a browser and a signed order |
+| T-043 | A release and a return keep a stopped site, and try the new one all the same (plan 2.8) | FR-016 / AC-016.5 | T-018, T-037 | XNU-500 | `release-drill.sh` stops the site, releases, returns, and fails the site by force |
 | T-028 | **Owner:** approve the removal of the old server | — | T-025 | XNU-386 | Panel shows one server |
 
 ## Progress

@@ -99,7 +99,7 @@ test('support searches a real account and the dashboard shows aggregates only (X
   // table alternative naming the measure and its unit, with every date and its real count,
   // zeros included. Counts are structural (digits), not exact values: parallel e2e suites
   // share this Postgres and keep creating accounts, so an exact per-day count would race.
-  await page.getByRole('link', { name: 'Painel', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Principal' }).locator('a[href="/painel"]').click();
   await expect(page).toHaveURL(/\/painel$/u);
   await expect(page.getByRole('heading', { name: 'Cadastros por dia' })).toBeVisible();
   // The visual bars are not a graphic anymore: no role=img leaks the title or duplicates

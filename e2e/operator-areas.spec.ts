@@ -23,10 +23,21 @@ const areas: Area[] = [
   ['feedback', 'feedback', 'Feedback', 'Feedback', support, ['Atualizar', 'Refresh']],
   ['profissionais', 'professionals', 'Profissionais', 'Professionals', support, ['Atualizar', 'Refresh']],
   ['afiliados', 'affiliates', 'Afiliados', 'Affiliates', ['super admin', 'affiliate finance'], ['Salvar comissão', 'Save commission']],
-  ['catalogo', 'catalog/products', 'Catálogo', 'Catalog', editorial, ['Novo produto', 'New product']],
-  ['controle-de-danos', 'harm-control', 'Controle de danos', 'Harm control', editors, ['Contextos gravados', 'Stored contexts']],
-  ['treinos', 'training/exercises', 'Treinos', 'Training', editorial, ['Programas importados', 'Imported programs']],
-  ['alimentos', 'nutrition/foods', 'Alimentos', 'Foods', editors, ['Novo alimento', 'New food']],
+  ['nutricao', 'nutrition/foods', 'Nutrição', 'Nutrition', editors, ['Registros do diário', 'Diary records']],
+  ['nutricao/alimentos', 'nutrition/foods', 'Alimentos', 'Foods', editors, ['Novo alimento', 'New food']],
+  ['receitas', 'recipes', 'Receitas', 'Recipes', editors, ['Receitas', 'Recipes']],
+  ['farmacologia', 'catalog/products', 'Farmacologia', 'Pharmacology', editorial, ['Peptídeos no estoque', 'Peptides in stock']],
+  ['farmacologia/peptideos', 'catalog/products', 'Peptídeos', 'Peptides', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/esteroides', 'catalog/products', 'Esteroides', 'Steroids', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/sarms', 'catalog/products', 'SARMs', 'SARMs', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/suplementos', 'catalog/products', 'Suplementos', 'Supplements', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/blends', 'catalog/products', 'Blends', 'Blends', editorial, ['Novo produto', 'New product']],
+  ['medicina-esportiva', 'training/exercises', 'Medicina esportiva', 'Sports medicine', editorial, ['Lançamento público', 'Public launch']],
+  ['medicina-esportiva/exercicios', 'training/exercises', 'Exercícios', 'Exercises', editorial, ['Biblioteca de exercícios', 'Exercise library']],
+  ['medicina-esportiva/programas', 'training/programs', 'Programas', 'Programs', editorial, ['Programas importados', 'Imported programs']],
+  ['controle-de-danos', 'catalog/products', 'Controle de danos', 'Harm control', editorial, ['Produtos em estoque', 'Products in stock']],
+  ['controle-de-danos/farmacos', 'catalog/products', 'Fármacos', 'Drugs', editorial, ['Novo produto', 'New product']],
+  ['controle-de-danos/contextos', 'harm-control', 'Contextos', 'Contexts', editors, ['Contextos gravados', 'Stored contexts']],
   ['categorias', 'content/categories/product', 'Categorias', 'Categories', editorial, ['Nova categoria', 'New category']],
   ['glossario', 'editorial/term', 'Glossário', 'Glossary', editorial, ['Novo termo', 'New term']],
   ['artigos', 'editorial/article', 'Artigos do guia', 'Guide articles', editorial, ['Novo artigo', 'New article']],
@@ -60,6 +71,12 @@ async function signIn(page: Page, role: Role) {
   return { email, headers: { authorization: `Bearer ${token}` } };
 }
 
+/** The area is open. A desk may add its first filter to the address, as Receitas does (037). */
+async function expectArea(page: Page, path: string) {
+  const area = `${origins.backoffice}/${path}`;
+  await expect(page).toHaveURL((url) => `${url.origin}${url.pathname}` === area);
+}
+
 async function checkArea(page: Page, role: Role, area: Area) {
   const [path, endpoint, pt, en, readers, [fixedPt, fixedEn]] = area;
   const menu = page.getByRole('navigation', { name: 'Principal' });
@@ -70,12 +87,12 @@ async function checkArea(page: Page, role: Role, area: Area) {
       window.history.replaceState(window.history.state, '', url);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, `/${path}`);
-    await expect(page).toHaveURL(`${origins.backoffice}/${path}`);
+    await expectArea(page, path);
     await expect(page.getByTestId('area-denied')).toBeVisible();
     return;
   }
   await link.click();
-  await expect(page).toHaveURL(`${origins.backoffice}/${path}`);
+  await expectArea(page, path);
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading, endpoint).toHaveText(pt);
   if (role === 'super admin') {
@@ -96,7 +113,7 @@ async function checkArea(page: Page, role: Role, area: Area) {
 
 roles.forEach((role) => {
   test(`003/AC-003.1 AC-023.1 ${role} has the same area access by menu, URL and API`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const { email, headers } = await signIn(page, role);
     await areas.reduce(async (previous, area) => {
       await previous;

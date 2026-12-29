@@ -53,4 +53,20 @@ describe('csrf guard (XNU-42)', () => {
     })).toBe(true);
     expect(CsrfGuard.allows('GET', '/v1/app/auth/sessions', { cookie: jar })).toBe(true);
   });
+
+  it('demands the operator marker on the backoffice cookie routes (003/FR-033)', () => {
+    const operator = '__Host-xn_op_renew=renew-1; __Host-xn_op_csrf=marker-op';
+    expect(CsrfGuard.allows('POST', '/v1/admin/auth/renew', {
+      cookie: '__Host-xn_op_renew=renew-1',
+    })).toBe(false);
+    expect(CsrfGuard.allows('POST', '/v1/admin/auth/renew', {
+      cookie: operator,
+      'x-csrf-token': 'marker-op',
+    })).toBe(true);
+    expect(CsrfGuard.allows('POST', '/v1/admin/auth/sign-out', {
+      cookie: operator,
+      'x-csrf-token': 'marker-op',
+    })).toBe(true);
+    expect(CsrfGuard.allows('POST', '/v1/admin/auth/renew', {})).toBe(true);
+  });
 });

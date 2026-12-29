@@ -14,6 +14,7 @@ import {
 import { api } from '../api';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 import { roleLabels, roleLabelsEn } from '../areas';
 import { actionName, auditFailure, formatWhen } from './audit-names';
 
@@ -21,9 +22,9 @@ export { auditFailure } from './audit-names';
 
 const pageSize = 25;
 
-function values(record: Record<string, string> | null) {
+function values(record: Record<string, string> | null, empty: string) {
   if (!record) {
-    return '—';
+    return empty;
   }
   return (
     <ul className="space-y-0.5 font-mono text-xs">
@@ -133,17 +134,16 @@ export function AuditPage() {
       key: 'at', header: t('Quando', 'When'), className: 'w-44 whitespace-nowrap font-mono text-xs text-muted', cell: (entry) => formatWhen(entry.at, language),
     },
     {
-      key: 'operator', header: t('Operador', 'Operator'), className: 'max-w-56 truncate', cell: (entry) => entry.operatorEmail ?? entry.operatorId,
+      key: 'operator', header: t('Operador', 'Operator'), cell: (entry) => entry.operatorEmail ?? entry.operatorId,
     },
     {
       key: 'roles',
       header: t('Papel', 'Role'),
-      hideBelow: 'xl',
       cell: (entry) => <span className="text-xs text-muted">{entry.roles.map((role) => labels[role] ?? role).join(', ')}</span>,
     },
     { key: 'action', header: t('Ação', 'Action'), cell: (entry) => actionName(entry.action, language) },
     {
-      key: 'target', header: t('Alvo', 'Target'), hideBelow: 'lg', className: 'max-w-64 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
+      key: 'target', header: t('Alvo', 'Target'), className: 'font-mono text-xs text-muted', cell: (entry) => entry.target,
     },
     {
       key: 'result',
@@ -183,10 +183,11 @@ export function AuditPage() {
             `${result.total.toLocaleString('pt-BR')} registros neste filtro · ${isAdmin ? 'todos os operadores' : 'somente as suas ações'} · retenção de 5 anos`,
             `${result.total.toLocaleString('en-US')} records in this filter · ${isAdmin ? 'every operator' : 'only your own actions'} · 5-year retention`,
           )
-          : t('Carregando…', 'Loading…')}
+          : t('Carregando a auditoria', 'Loading the audit trail')}
         actions={<Button variant="outline" onClick={() => { void exportCsv(); }} disabled={exporting}><Download /> {t('Exportar', 'Export')}</Button>}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      {result || error ? null : <DeskSkeleton label={t('Carregando a auditoria', 'Loading the audit trail')} />}
       <FilterBar label={t('Filtros da auditoria', 'Audit filters')} onApply={apply}>
         <FilterField label={t('De', 'From')}>{(id) => <Input id={id} type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className="h-9" />}</FilterField>
         <FilterField label={t('Até', 'To')}>{(id) => <Input id={id} type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="h-9" />}</FilterField>
@@ -211,7 +212,7 @@ export function AuditPage() {
         <Button type="submit" variant="secondary" size="sm" className="h-9"><Filter /> {t('Aplicar', 'Apply')}</Button>
         {filtered ? <Button variant="ghost" size="sm" className="h-9" onClick={clear}><X /> {t('Limpar', 'Clear')}</Button> : null}
       </FilterBar>
-      <DataTable
+      {result || error ? <DataTable
         caption={t('Registros da auditoria', 'Audit records')}
         columns={columns}
         rows={result?.entries ?? []}
@@ -221,7 +222,7 @@ export function AuditPage() {
         testId="audit-table"
         empty={{
           icon: <ScrollText />,
-          title: result ? t('Nenhum registro', 'No record') : t('Carregando…', 'Loading…'),
+          title: t('Nenhum registro', 'No record'),
           description: result ? t('Nenhuma ação neste filtro. Amplie o período ou limpe os filtros.', 'No action in this filter. Widen the period or clear the filters.') : undefined,
         }}
         serverPage={(
@@ -230,7 +231,7 @@ export function AuditPage() {
             <Pager page={result?.page ?? 1} pages={pages} onPage={setPage} />
           </>
         )}
-      />
+      /> : null}
       <DetailDrawer
         open={detail !== null}
         onClose={() => setDetail(null)}
@@ -259,10 +260,10 @@ export function AuditPage() {
                 label: t('Justificativa', 'Justification'),
                 value: detail.justification !== null
                   ? <span data-testid="audit-justification">{detail.justification}</span>
-                  : '—',
+                  : t('Sem justificativa gravada', 'No stored justification'),
               },
-              { label: t('Antes', 'Before'), value: values(detail.before) },
-              { label: t('Depois', 'After'), value: values(detail.after) },
+              { label: t('Antes', 'Before'), value: values(detail.before, t('Sem valor gravado', 'No stored value')) },
+              { label: t('Depois', 'After'), value: values(detail.after, t('Sem valor gravado', 'No stored value')) },
             ]}
           />
         ) : null}

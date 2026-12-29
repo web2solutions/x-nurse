@@ -13,6 +13,7 @@ import {
 import { api } from '../api';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'danger' | 'info';
 type Translate = (pt: string, en: string) => string;
@@ -41,9 +42,9 @@ function when(value: string, language: OfficeLanguage): string {
 }
 
 /** How long a run took, in seconds or minutes. */
-export function duration(run: ScheduledRunView): string {
+export function duration(run: ScheduledRunView, t: Translate = (pt) => pt): string {
   if (run.finishedAt === null) {
-    return '—';
+    return t('Em andamento', 'In progress');
   }
   const ms = new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime();
   return ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 60_000)} min`;
@@ -116,7 +117,7 @@ export function JobsPage() {
       },
     },
     {
-      key: 'duration', header: t('Duração', 'Duration'), align: 'end', cell: duration,
+      key: 'duration', header: t('Duração', 'Duration'), align: 'end', cell: (run) => duration(run, t),
     },
     {
       key: 'affected', header: t('Itens', 'Items'), align: 'end', cell: (run) => <span className="tabular-nums">{run.affected}</span>,
@@ -127,7 +128,6 @@ export function JobsPage() {
     {
       key: 'by',
       header: t('Origem', 'Origin'),
-      hideBelow: 'md',
       cell: (run) => <span className="text-muted">{run.triggeredByEmail ?? t('Agendada', 'Scheduled')}</span>,
     },
   ];
@@ -136,7 +136,7 @@ export function JobsPage() {
     <div className="space-y-4">
       <PageHeader title={t('Rotinas', 'Scheduled work')} description={t('Trabalho agendado, com a última execução e as falhas.', 'Scheduled work, with the last run and its failures.')} />
       {message ? <p role="status" data-testid="jobs-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
-      {jobs === null ? <p className="text-sm text-muted">{t('Carregando…', 'Loading…')}</p> : null}
+      {jobs === null ? <DeskSkeleton label={t('Carregando rotinas', 'Loading scheduled work')} /> : null}
       {jobs?.map((job) => (
         <Panel
           key={job.job}
@@ -257,7 +257,7 @@ export function RatesPage() {
       key: 'rate', header: 'USD → BRL', align: 'end', cell: (row) => <span className="tabular-nums">{rateText(row, language)}</span>,
     },
     {
-      key: 'reason', header: t('Motivo', 'Reason'), hideBelow: 'md', cell: (row) => <span className="text-muted">{row.reason ?? '—'}</span>,
+      key: 'reason', header: t('Motivo', 'Reason'), cell: (row) => <span className="text-muted">{row.reason ?? t('Sem motivo gravado', 'No stored reason')}</span>,
     },
   ];
 
@@ -275,7 +275,9 @@ export function RatesPage() {
               </p>
               {rates.current.reason ? <p className="text-sm text-muted">{t(`Motivo: ${rates.current.reason}`, `Reason: ${rates.current.reason}`)}</p> : null}
             </div>
-          ) : <p className="text-sm text-muted">{rates === null ? t('Carregando…', 'Loading…') : t('Nenhuma cotação registrada.', 'No rate recorded.')}</p>}
+          ) : null}
+          {rates === null ? <DeskSkeleton label={t('Carregando câmbio', 'Loading the exchange rate')} /> : null}
+          {rates && !rates.current ? <p className="text-sm text-muted">{t('Nenhuma cotação registrada.', 'No rate recorded.')}</p> : null}
         </Panel>
         <Panel title={t('Registrar cotação manual', 'Record a manual rate')} description={t('Use quando a fonte automática falhar. Vale para a hora atual.', 'Use it when the automatic source fails. It holds for the current hour.')}>
           <form onSubmit={ask} className="space-y-3">

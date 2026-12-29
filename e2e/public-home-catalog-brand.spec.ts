@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+// eslint-disable-next-line import/no-relative-packages -- isolated browser workspace source
+import { legalDocumentListSchema } from '../packages/contracts/src/legal';
 import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 
@@ -32,11 +34,23 @@ test('005/FR-002, 009/FR-009: catalog context exposes real result counts and cat
   }
 });
 
-test('009/AC-012.1: public utility routes retain recovery and legal hierarchy', async ({ page }) => {
+// 005/FR-015, 009/T-051: an official publication replaces the preliminary draft.
+test('009/AC-012.1: public utility routes retain recovery and legal hierarchy', async ({ page, request }) => {
   await page.goto(`${ptSite(site, '/')}/pagina-que-nao-existe`);
   await expect(page.locator('[data-design="public-empty"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voltar ao início' })).toBeVisible();
+  const response = await request.get(`${site}/v1/public/legal`);
+  expect(response.status()).toBe(200);
+  const { documents } = legalDocumentListSchema.parse(await response.json());
+  const published = documents.find((document) => document.kind === 'terms');
   await page.goto(`${ptSite(site, '/termos')}`);
-  await expect(page.locator('[data-design="public-legal"]')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Seções do documento' })).toBeVisible();
+  const legal = page.locator('[data-design="public-legal"]');
+  await expect(legal).toBeVisible();
+  if (published) {
+    await expect(legal.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeVisible();
+    await expect(legal.getByText(`Versão ${published.version}`, { exact: true })).toBeVisible();
+    await expect(legal.locator('article p')).toHaveText(published.bodyPt.split(/\n{2,}/u));
+  } else {
+    await expect(page.getByRole('navigation', { name: 'Seções do documento' })).toBeVisible();
+  }
 });

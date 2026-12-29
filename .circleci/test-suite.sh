@@ -5,8 +5,23 @@
 # workers in turn, and calls the same programs.
 set -euo pipefail
 suite=${1:?suite name is required}
+if [ "$suite" = bun-coverage ]; then
+  # A discovery or runner failure must never reuse another invocation's report.
+  rm -f -- test-results/bun-coverage.xml
+fi
+program() { bun --no-env-file --preload ./tools/toolchain/runtime.cjs "$@"; }
+failure_identity() {
+  status=$?
+  trap - EXIT
+  if [ "$status" -ne 0 ] && [ "$suite" = bun-coverage ]; then
+    program tools/tooling/src/junit-failures.ts test-results/bun-coverage.xml 2>/dev/null || true
+  fi
+  exit "$status"
+}
 if [ "${CIRCLECI:-}" = true ]; then
-  exec circleci testsuite run "$suite"
+  if [ "$suite" = bun-coverage ]; then trap failure_identity EXIT; fi
+  circleci testsuite run "$suite"
+  exit
 fi
 index=${XNU_CI_NODE_INDEX:?worker index is required}
 total=${XNU_CI_NODE_TOTAL:?worker count is required}
@@ -14,7 +29,7 @@ total=${XNU_CI_NODE_TOTAL:?worker count is required}
   echo 'Invalid test partition.' >&2
   exit 1
 }
-program() { bun --no-env-file --preload ./tools/toolchain/runtime.cjs "$@"; }
+if [ "$suite" = bun-coverage ]; then trap failure_identity EXIT; fi
 files=$(program tools/affected/src/smarter-discover.ts "$suite")
 if [ "$suite" = bun-coverage ]; then
   # The coverage command splits the files itself, from the shared order (spec 024).

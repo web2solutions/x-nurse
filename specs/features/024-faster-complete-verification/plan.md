@@ -228,3 +228,22 @@ only a predefined stage code. Do not serialize errors, step titles or account da
 For FR-012, log elapsed milliseconds for a fixed list of catalog steps using
 the existing reporter. Do not log arbitrary titles, screenshots or errors.
 Keep receipt format and reconciliation unchanged.
+
+### Sanitized Bun failure identities (XNU-522, T-012)
+
+Preserve 024/FR-013 and the original suite exit status. On a failed Bun coverage
+suite, read only the already-generated JUnit and emit its failing testcase
+identities through the common wrapper. Use the existing test inventory and exact
+real paths to allow repository files, a SHA-256 case identity, a fixed failure
+status and positive numeric testcase locations. Never output testcase names,
+messages, stacks, stdout, stderr, DOM or arbitrary XML content. Parse XML with
+explicitly pinned saxes 6.0.0, already present transitively in the lockfile.
+Malformed, missing or unsafe reports produce no arbitrary diagnostic output and
+cannot change the original failure into success. Keep the CircleCI runner as the
+only CircleCI runner. Permit only the exact sanitized receipt format through the
+existing coverage log filter. Test malicious XML, paths, locations, real Bun
+JUnit, both wrapper providers and a diagnostic-helper failure before rollout.
+
+Reviewed receipt regressions (XNU-522, 024/FR-013): clear the fixed Bun report before discovery and either provider runner; accept testcase XML only through the suite hierarchy, never system-out/error payloads; include the Bun classname in the private identity hash to distinguish equal leaf names. Three regressions failed before these corrections. The corrected receipt suite passes 7 tests and 52 assertions, including real Bun output, both provider paths, stale reports, helper failure and unchanged exit statuses. Install the Actions EXIT trap after required partition validation to preserve Bash parameter-error failures; verify the existing partition tests.
+
+T-055 — bounded browser failure location (FR-013): when a browser failure cannot be reproduced from its retained testcase identity/order, emit only its structured error location if the repository file is the same already validated testcase file and the line/column are valid bounded integers. Never emit an error message, title, stack, response, DOM or arbitrary path. Keep all current receipt schemas, statuses, gates, retries, timeouts and runners unchanged. Test the location allowlist and rejection cases before the reporter change and verify a real Playwright failure emits only the approved receipt. This improves diagnosis; it does not establish the root cause or resolve the observed catalog-provenance failure.

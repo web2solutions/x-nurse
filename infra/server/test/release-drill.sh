@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 035/AC-006.1, NFR-002 (T-018): `xnurse-release` with the real product, in a disposable Ubuntu 24.04:
-# refused packages, a first release that fails and the one after it, a release under load, one that fails in
-# the trial, one that fails after it, two that are interrupted, another Bun, and the return. Needs Docker. It removes what it creates.
+# refused packages, a first release that fails and the one after it, a release under load, one of a
+# stopped site, one that fails in the trial, one that fails after it, two that are interrupted, another Bun, and the return. Needs Docker. It removes what it creates.
 # Usage: infra/server/test/release-drill.sh
 set -euo pipefail
 
@@ -131,6 +131,55 @@ pages_ready "$second"
 [ "$(state_of "$second" .last.reason)" = release ] || fail "the pages were not made again after the trial"
 pass "and once again after it, for what changed in the middle"
 
+echo "== a site that the owner stopped (AC-016.5)"
+# site_stays_stopped COMMIT
+site_stays_stopped() {
+  [ "$(in_use)" = "$1" ] || fail "$1 is not in use"
+  [ "$(server systemctl is-active xnurse-site || true)" = inactive ] || fail "the release started the site"
+  if server ss -Hxl | grep -q /var/lib/xnurse-site/pm2; then fail "a PM2 of the site stayed"; fi
+  if server ss -Hltn "( sport = :3100 or sport = :4100 )" | grep -q .; then fail "a site still listens"; fi
+  expect "every instance runs $1" "$(server /usr/local/lib/xnurse/instances.sh check api 2>&1)" "the API runs $1, and the site stays stopped"
+}
+server systemctl stop xnurse-site
+server /opt/xnurse/bun/current/bun /repo/infra/server/test/load.mjs 300 5 api > /tmp/"$name".api &
+visitors=$!
+start=$SECONDS
+release 0 "a command stopped the site, so it stays stopped" "a release says that the site stays stopped" "$first"
+[ $((SECONDS - start)) -lt 300 ] || fail "the load ended before the release"
+expect "pages in" "$(cat /tmp/"$name".release)" "the site of the new version was tried all the same"
+site_stays_stopped "$first"
+# The trial made the pages. `lastFullAt` is only of a site in use.
+expect "true null 0 true" "$(state_of "$first" '"\(.complete) \(.running) \(.failures | length) \(.pages >= 400)"')" "every page of $first is ready, with the site stopped"
+server runuser -u www-data -- grep -q '</html>' "/opt/xnurse/current/pages/pt/peptides.html" || fail "nginx cannot read a page with the site stopped"
+wait "$visitors"
+expect '"failures":{}' "$(cat /tmp/"$name".api)" "no request of the API failed"
+release 0 "$second is in use again" "a return keeps it stopped too" return
+site_stays_stopped "$second"
+# With the API stopped too there is no trial, so the pages come right after the change.
+server systemctl stop xnurse-api
+release 0 "a command stopped the site, so it stays stopped" "a release starts the API and leaves the site" "$first"
+site_stays_stopped "$first"
+expect "true 0" "$(state_of "$first" '"\(.complete) \(.failures | length)"')" "without a trial, the pages are made after the change"
+release 0 "$second is in use again" "and the version of before comes back" return
+until_check() { local end=$((SECONDS + 60)); until server /usr/local/lib/xnurse/instances.sh check >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "the site does not start again"; sleep 2; done; }
+offer "$first"
+server xnurse-release "$first" > /tmp/"$name".cut 2>&1 &
+pid=$!
+until server systemctl --quiet is-active xnurse-site-trial; do kill -0 "$pid" 2>/dev/null || { cat /tmp/"$name".cut; fail "the release ended early"; }; sleep 0.1; done
+server systemctl start xnurse-site
+code=0; wait "$pid" || code=$?
+[ "$code" -eq 1 ] && [ "$(in_use)" = "$second" ] || { cat /tmp/"$name".cut; fail "a site started during its trial (exit $code)"; }
+until_check
+pass "a command starts it again, also during its trial, and that release changes nothing"
+# A site that ends by itself is not a choice of the owner.
+server bash -c 'mkdir -p /run/systemd/system/xnurse-site.service.d && printf "[Service]\nRestart=no\n" > /run/systemd/system/xnurse-site.service.d/drill.conf
+  systemctl daemon-reload && systemctl kill --signal=KILL xnurse-site && sleep 2; rm -r /run/systemd/system/xnurse-site.service.d; systemctl daemon-reload'
+[ "$(server systemctl is-active xnurse-site || true)" = failed ] || fail "the site did not fail"
+release 0 "$first is in use again" "a site that failed does not stop a return" return
+expect "every instance runs $first" "$(server /usr/local/lib/xnurse/instances.sh check 2>&1)" "and the site runs again"
+release 0 "$second is in use again" "the version of before comes back" return
+pages_ready "$second"
+
 echo "== a version that does not work (AC-006.1)"
 before="$(ids)"
 release 1 "the trial failed, and nothing in use changed" "the trial refuses a version that ends when it starts" "$broken"
@@ -205,7 +254,7 @@ expect "$(cat "$root/.bun-version")" "$(server /opt/xnurse/bun/current/bun --ver
 if server bash -c 'for file in api migrate backup; do sed -nE "s/^(JOB_SECRET|MIGRATION_DATABASE_URL|PGPASSWORD)=//p" "/etc/xnurse/$file.env"; done > /tmp/secrets
   journalctl | grep -qFf /tmp/secrets'; then fail "the journal holds a secret"; fi
 pass "the journal holds no secret"
-if server bash -c 'journalctl -u xnurse-site -o cat | grep -m 3 -E "EROFS|EACCES"'; then fail "the site writes where it may not"; fi
+if server bash -c 'journalctl -u xnurse-site -u xnurse-site-trial -o cat | grep -m 3 -E "EROFS|EACCES"'; then fail "the site writes where it may not"; fi
 pass "the site writes only where it may"
 rm -f /tmp/"$name".*
 history="$(server jq -r '"\(.kind) \(.code)"' /var/lib/xnurse/releases.jsonl | sort | uniq -c)"

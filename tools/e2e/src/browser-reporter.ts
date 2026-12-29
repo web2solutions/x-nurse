@@ -13,10 +13,12 @@ const mealStages = ['frozen-time', 'write', 'storage', 'sign-in', 'screen', 'rea
 type CaseResult = {
   id: string;
   location: { file: string; line?: number };
-  results: { status: string; duration: number; steps?: readonly Stage[] }[];
+  results: {
+    status: string; duration: number; steps?: readonly Stage[]; errors?: readonly unknown[];
+  }[];
 };
 
-/** Emit only case identifiers and timing data. Never forward traces or response bodies. */
+/** Emit identifiers, timings and validated source positions; never traces or response bodies. */
 export default class BrowserReporter implements Reporter {
   private tests: CaseResult[] = [];
 
@@ -65,10 +67,45 @@ export default class BrowserReporter implements Reporter {
     )));
   }
 
+  private failureLocations(file: string, errors: readonly unknown[] = []) {
+    const expected = path.resolve(file);
+    const seen = new Set<string>();
+    return errors.flatMap((error) => {
+      if (seen.size >= 3) return [];
+      try {
+        if (!error || typeof error !== 'object' || !('location' in error)) return [];
+        const value = error.location;
+        if (!value || typeof value !== 'object'
+          || !('file' in value) || !('line' in value) || !('column' in value)) return [];
+        const { file: candidate, line, column } = value;
+        if (typeof candidate !== 'string' || candidate.split(/[\\/]/u).includes('..')
+          || path.resolve(this.root, candidate) !== expected
+          || typeof line !== 'number' || typeof column !== 'number'
+          || !Number.isSafeInteger(line) || line <= 0 || line > 999_999_999
+          || !Number.isSafeInteger(column) || column <= 0 || column > 999_999_999) {
+          return [];
+        }
+        const key = `${line}:${column}`;
+        if (seen.has(key)) return [];
+        seen.add(key);
+        return [{ line, column }];
+      } catch {
+        return [];
+      }
+    });
+  }
+
   // Emit progress without Playwright's raw errors, application output or attachments.
   onTestEnd(test: CaseResult, result: CaseResult['results'][number]): void {
     const { file, line, id } = this.identify(test);
     const { status, duration } = BrowserReporter.attempt(result);
+    if (status === 'failed' || status === 'timedOut') {
+      this.failureLocations(test.location.file, result.errors).forEach((position) => {
+        process.stdout.write(
+          `Browser failure location: ${file} ${id} line=${position.line} column=${position.column}\n`,
+        );
+      });
+    }
     if (file === 'e2e/training-catalogs.spec.ts') {
       const times = BrowserReporter.catalogTimes(result.steps ?? []);
       if (times.length) process.stdout.write(`007/NFR-004 ${times.join(' ')}\n`);

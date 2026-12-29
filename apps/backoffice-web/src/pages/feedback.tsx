@@ -13,6 +13,7 @@ import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { DeskSkeleton } from '../load-state';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'info';
 
@@ -140,7 +141,7 @@ export function FeedbackPage() {
       sortValue: (entry) => entry.message,
       cell: (entry) => (
         <span className="min-w-0">
-          <span className="line-clamp-2 font-medium">{entry.message}</span>
+          <span className="font-medium whitespace-normal [overflow-wrap:anywhere]">{entry.message}</span>
           <span className="block text-[11px] text-subtle">{feedbackCategoryLabel(entry.category, t)}</span>
         </span>
       ),
@@ -157,14 +158,12 @@ export function FeedbackPage() {
     {
       key: 'stars',
       header: t('Nota', 'Rating'),
-      hideBelow: 'md',
       sortValue: (entry) => entry.stars ?? 0,
       cell: (entry) => <span className="text-muted" aria-label={entry.stars === null ? t('Sem nota', 'No rating') : t(`${entry.stars} de 5`, `${entry.stars} of 5`)}>{stars(entry.stars, t)}</span>,
     },
     {
       key: 'sent',
       header: t('Enviada em', 'Sent at'),
-      hideBelow: 'lg',
       sortValue: (entry) => entry.sentAt,
       cell: (entry) => <span className="tabular-nums text-muted">{when(entry.sentAt, language)}</span>,
     },
@@ -178,7 +177,7 @@ export function FeedbackPage() {
   ];
 
   const shown = entries === null
-    ? t('Carregando…', 'Loading…')
+    ? t('Carregando feedback', 'Loading feedback')
     : t(`${entries.length} ${entries.length === 1 ? 'mensagem' : 'mensagens'}`, `${entries.length} ${entries.length === 1 ? 'message' : 'messages'}`);
 
   return (
@@ -200,10 +199,11 @@ export function FeedbackPage() {
         </FilterField>
         <Button type="submit" variant="secondary" size="sm" className="h-9">{t('Atualizar', 'Refresh')}</Button>
       </FilterBar>
-      <DataTable
+      {entries === null && !error ? <DeskSkeleton label={t('Carregando feedback', 'Loading feedback')} /> : null}
+      {entries === null ? null : <DataTable
         caption={t('Feedback dos clientes', 'Customer feedback')}
         columns={columns}
-        rows={entries ?? []}
+        rows={entries}
         rowKey={(entry) => entry.id}
         rowTestId={(entry) => `feedback-row-${entry.id}`}
         onRowSelect={(entry) => { setNotice(null); setNote(''); setSelected(entry); }}
@@ -212,9 +212,9 @@ export function FeedbackPage() {
         empty={{
           icon: <MessageSquare />,
           title: t('Nenhuma mensagem', 'No message'),
-          description: entries === null ? t('Carregando…', 'Loading…') : t('Nada nesta situação. Troque o filtro para ver as outras.', 'Nothing in this state. Switch the filter to see the others.'),
+          description: t('Nada nesta situação. Troque o filtro para ver as outras.', 'Nothing in this state. Switch the filter to see the others.'),
         }}
-      />
+      />}
       <DetailDrawer
         open={selected !== null}
         onClose={() => setSelected(null)}

@@ -43,6 +43,23 @@ function serviceProblems(units: readonly UnitView[], { release }: Snapshot): Pro
     )
     .map(({ key, state, unit }) => {
       const [name, where] = serviceNames[key]!;
+      // systemd calls a service that a command stopped `inactive`, and one that failed `failed`.
+      if (key === 'site' && state === 'inactive') {
+        return {
+          key: `down:${key}`,
+          text: 'O site está parado.',
+          fix: 'Um comando o parou, e um deploy não o inicia. Use Iniciar em Servidor.',
+          screen: 'servidor',
+          issue: {
+            title: `The service ${unit} is stopped`,
+            evidence: [
+              `State: ${state}. A command stopped it, and a release keeps it stopped (035/AC-016.5)`,
+            ],
+            where: 'The panel, screen Servidor. Only the owner decides when it starts',
+            check: `\`systemctl is-active ${unit}\` answers \`active\` for ten minutes`,
+          },
+        };
+      }
       return {
         key: `down:${key}`,
         text: `${name} está fora do ar.`,

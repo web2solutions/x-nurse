@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-26
 
 This plan describes how the approved backoffice spec is built. It adds no behavior the spec does not ask for. The UI stack is decision 0002: React, Vite, TypeScript, and shadcn, desktop only.
 
@@ -111,6 +111,15 @@ countdown. Move only that test operator's persisted last-use time beyond 30 minu
 prove that the next route check receives the real 401 and returns to sign-in. Re-run the
 existing operator authentication and backoffice acceptance suites to preserve the other
 session and second-factor rules.
+
+### Reload keeps the operator session (XNU-320)
+
+003/FR-033. After a successful sign-in, the API sets an HttpOnly renewal cookie on the
+backoffice origin. The access token stays in memory. On load, the backoffice renews from
+that cookie, receives a new access token, and the server replaces the renewal credential.
+A reload then opens the same screen. Sign-out clears the cookie. Thirty idle minutes still
+end the session, and a role that requires a second factor still enrolls or checks it before
+the cookie is set. The professional area is XNU-321 and is not part of this change.
 
 ### Acceptance evidence after the catalog import (XNU-229, XNU-357)
 

@@ -24,7 +24,8 @@ export type HostView = {
   cpuPercent: number | null;
   perCore: number[];
   load: number[];
-  memory: { totalBytes: number; usedBytes: number; processBytes: number };
+  /** `cacheBytes` is free for whoever needs it, so it is not in `usedBytes`. */
+  memory: { totalBytes: number; usedBytes: number; cacheBytes: number; processBytes: number };
   disks: VolumeView[];
   /** Null in the first reading. */
   network: { inPerSecond: number; outPerSecond: number } | null;
@@ -94,12 +95,19 @@ export function diskUse(text: string): Pick<ProcessView, 'readBytes' | 'writeByt
 }
 
 /** Total and used memory from `/proc/meminfo`. The cache that the system gives back is free. */
-export function memoryUse(text: string): { totalBytes: number; usedBytes: number } {
+export function memoryUse(
+  text: string,
+): { totalBytes: number; usedBytes: number; cacheBytes: number } {
   const field = (name: string): number => (
     Number(new RegExp(`^${name}:\\s+(\\d+) kB$`, 'mu').exec(text)?.[1] ?? 0) * 1024
   );
   const totalBytes = field('MemTotal');
-  return { totalBytes, usedBytes: Math.max(0, totalBytes - field('MemAvailable')) };
+  const available = field('MemAvailable');
+  return {
+    totalBytes,
+    usedBytes: Math.max(0, totalBytes - available),
+    cacheBytes: Math.max(0, available - field('MemFree')),
+  };
 }
 
 /** The bytes that came and went, from `/proc/net/dev`, without the ones of the server to itself. */

@@ -320,7 +320,19 @@ export default class CatalogController {
           texts[kind] = entry;
         }
       });
-    return { ...input, texts };
+    return {
+      slug: input.slug,
+      name: input.name,
+      type: input.type,
+      categoryId: input.categoryId,
+      facts: input.facts,
+      texts,
+      ...(input.doseFrequency === undefined ? {} : { doseFrequency: input.doseFrequency }),
+      ...(input.cycleMinWeeks === undefined ? {} : { cycleMinWeeks: input.cycleMinWeeks }),
+      ...(input.cycleMaxWeeks === undefined ? {} : { cycleMaxWeeks: input.cycleMaxWeeks }),
+      ...(input.reconstitution === undefined ? {} : { reconstitution: input.reconstitution }),
+      ...(input.syringe === undefined ? {} : { syringe: input.syringe }),
+    };
   }
 
   static #product(product: ProductRecord): unknown {
@@ -360,6 +372,8 @@ export default class CatalogController {
       components: product.components,
       contentOrigin: product.contentOrigin,
       importedAt: product.importedAt ? product.importedAt.toISOString() : null,
+      profile: product.profile,
+      scientificName: product.scientificName ?? null,
     };
   }
 

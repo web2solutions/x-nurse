@@ -69,7 +69,7 @@ const actions: Partial<Record<ServiceKey, { on: ActionWords[]; off: ActionWords[
         action: 'stop-site',
         name: 'Parar',
         title: 'Parar o site?',
-        does: 'As páginas prontas continuam abrindo. As que ainda não têm arquivo param, e nada novo é publicado.',
+        does: 'As páginas prontas continuam abrindo. As que ainda não têm arquivo e os endereços antigos, sem idioma, dão erro. Nada novo é publicado, e um deploy não o inicia: só você.',
         done: 'Site parado.',
       },
     ],
@@ -152,6 +152,7 @@ function Unit({ unit, onOpen }: { unit: UnitView; onOpen: () => void }) {
       <td>{on && unit.since ? lasting(now - unit.since) : '—'}</td>
       <td>{percent(unit.cpuPercent, 1)}</td>
       <td>{bytes(unit.memoryBytes)}</td>
+      <td>{bytes(unit.cacheBytes)}</td>
       <td>{unit.restarts}</td>
       <td>
         <div className="row">
@@ -426,7 +427,8 @@ export default function Server() {
                 <th>Estado</th>
                 <th>No ar há</th>
                 <th>CPU</th>
-                <th>Memória</th>
+                <th>Memória do programa</th>
+                <th>Cache de arquivos</th>
                 <th>Reinícios</th>
                 <th>Ações</th>
               </tr>
@@ -438,6 +440,10 @@ export default function Server() {
             </tbody>
           </table>
         </div>
+        <p className="subtle">
+          Memória do programa é o que o serviço ocupa de verdade. Cache de arquivos é o que o Linux
+          guarda para abrir mais rápido, e devolve sozinho quando alguém precisa.
+        </p>
       </Card>
       <Card title="Uso" wide tools={<RangePicker value={range} onChange={setRange} />}>
         <Numbers>
@@ -445,6 +451,16 @@ export default function Server() {
             label="Fila de trabalho"
             value={decimal(host.load[0] ?? 0, 2)}
             note={`Folga até ${host.perCore.length}, um por núcleo`}
+          />
+          <Number
+            label="Memória dos programas"
+            value={bytes(host.memory.usedBytes)}
+            note={`de ${bytes(host.memory.totalBytes)}`}
+          />
+          <Number
+            label="Cache de arquivos"
+            value={bytes(host.memory.cacheBytes)}
+            note="Livre para quem precisar"
           />
           <Number
             label="Recebendo"
@@ -468,14 +484,14 @@ export default function Server() {
             series={[{ key: 'cpu', name: 'Processador' }]}
           />
           <TimeChart
-            title="Memória por serviço"
+            title="Memória do programa, por serviço"
             range={range}
             format={bytes}
             series={[
-              { key: 'unit.api.memory', name: 'API' },
-              { key: 'unit.site.memory', name: 'Site' },
-              { key: 'unit.database.memory', name: 'PostgreSQL' },
-              { key: 'unit.cache.memory', name: 'Redis' },
+              { key: 'unit.api.own', name: 'API' },
+              { key: 'unit.site.own', name: 'Site' },
+              { key: 'unit.database.own', name: 'PostgreSQL' },
+              { key: 'unit.cache.own', name: 'Redis' },
             ]}
           />
           <TimeChart
@@ -523,7 +539,10 @@ export default function Server() {
               title="Memória"
               range={range}
               format={bytes}
-              series={[{ key: `unit.${service.key}.memory`, name: 'Memória' }]}
+              series={[
+                { key: `unit.${service.key}.own`, name: 'Memória do programa' },
+                { key: `unit.${service.key}.files`, name: 'Cache de arquivos' },
+              ]}
             />
           </div>
           <LogReader first={logOf[service.key] ?? 'system'} only />

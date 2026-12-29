@@ -10,6 +10,7 @@ import {
 import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
+import { LoadBar, PanelSkeleton } from '../load-state';
 import { useOfficeSession } from '../session';
 
 const limit = 6;
@@ -44,11 +45,12 @@ export function PairsDrawer({ category, writer, onClose }: {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
-  const [pairs, setPairs] = useState<ComparisonPairView[]>([]);
+  const [pairs, setPairs] = useState<ComparisonPairView[] | null>(null);
   const [products, setProducts] = useState<{ id: string; name: string }[]>([]);
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -58,6 +60,7 @@ export function PairsDrawer({ category, writer, onClose }: {
     setMessage(null);
     setFirst('');
     setSecond('');
+    setReading(true);
     try {
       const [found, published] = await Promise.all([
         api.adminPairs(session.token, category.id),
@@ -68,10 +71,15 @@ export function PairsDrawer({ category, writer, onClose }: {
         .map((product) => ({ id: product.id, name: product.name })));
     } catch (failure) {
       setMessage(pairFailure(failure, t));
+    } finally {
+      setReading(false);
     }
   }, [session, category, t]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    setPairs(null);
+    void load();
+  }, [load]);
 
   const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -126,13 +134,18 @@ export function PairsDrawer({ category, writer, onClose }: {
       open={category !== null}
       onClose={onClose}
       title={category ? t(`Pares de ${category.namePt}`, `${category.namePt} pairs`) : ''}
-      subtitle={t(`${pairs.length} de ${limit} pares sugeridos no site`, `${pairs.length} of ${limit} pairs suggested on the site`)}
+      subtitle={pairs === null
+        ? t('Carregando pares', 'Loading pairs')
+        : t(`${pairs.length} de ${limit} pares sugeridos no site`, `${pairs.length} of ${limit} pairs suggested on the site`)}
       testId="pairs-drawer"
     >
       {writeDialog}
       <div className="space-y-6">
+        {pairs === null && reading ? <PanelSkeleton label={t('Carregando pares', 'Loading pairs')} /> : null}
+        {pairs !== null && reading ? <LoadBar label={t('Carregando pares', 'Loading pairs')} /> : null}
         {message ? <p role="status" data-testid="pairs-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
-        {pairs.length === 0 ? <p className="text-sm text-muted">{t('Nenhum par sugerido ainda.', 'No suggested pair yet.')}</p> : (
+        {pairs !== null && pairs.length === 0 ? <p className="text-sm text-muted">{t('Nenhum par sugerido ainda.', 'No suggested pair yet.')}</p> : null}
+        {pairs !== null && pairs.length > 0 ? (
           <ol className="space-y-2" data-testid="pairs-list">
             {pairs.map((pair) => (
               <li key={pair.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
@@ -145,8 +158,8 @@ export function PairsDrawer({ category, writer, onClose }: {
               </li>
             ))}
           </ol>
-        )}
-        {writer ? (
+        ) : null}
+        {writer && pairs !== null ? (
           <form onSubmit={(event) => { void add(event); }} className="space-y-3">
             <h3 className="text-sm font-semibold">{t('Adicionar par', 'Add pair')}</h3>
             {products.length < 2 ? (
