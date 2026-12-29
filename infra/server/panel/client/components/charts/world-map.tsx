@@ -75,15 +75,21 @@ function Drawing({
     node.call(own);
     return () => { node.on('.zoom', null); };
   }, [round, width, height]);
+  const applied = useRef(step.id);
   useEffect(() => {
-    if (step.id === 0) return;
+    // A change of view draws again, and must not repeat the last press.
+    if (step.id === applied.current) return;
+    applied.current = step.id;
     if (round) setSize((former) => Math.max(1, Math.min(4, former * step.by)));
     else if (moved.current) select(picture.current!).call(moved.current.scaleBy, step.by);
   }, [step.id]);
-  const projection = useMemo(() => (round
-    ? geoOrthographic().fitExtent([[6, 6], [width - 6, height - 6]], { type: 'Sphere' }).rotate([turn[0], -turn[1]])
-    : geoNaturalEarth1().fitExtent([[4, 4], [width - 4, height - 4]], { type: 'MultiPolygon', coordinates: lands.flatMap(({ shape }) => shape.coordinates) })), [round, width, height, turn]);
-  if (round) projection.scale(projection.scale() * size);
+  const projection = useMemo(() => {
+    if (round) {
+      const globe = geoOrthographic().fitExtent([[6, 6], [width - 6, height - 6]], { type: 'Sphere' });
+      return globe.scale(globe.scale() * size).rotate([turn[0], -turn[1]]);
+    }
+    return geoNaturalEarth1().fitExtent([[4, 4], [width - 4, height - 4]], { type: 'MultiPolygon', coordinates: lands.flatMap(({ shape }) => shape.coordinates) });
+  }, [round, width, height, turn, size]);
   const draw = geoPath(projection);
   const most = Math.max(1, ...Object.values(counts));
   const radius = scaleSqrt([0, most], [0, Math.min(26, height / 9)]);

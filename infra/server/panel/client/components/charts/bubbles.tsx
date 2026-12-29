@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
 import {
-  forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum,
+  useEffect, useMemo, useRef, useState,
+} from 'react';
+import {
+  forceCollide, forceSimulation, forceX, forceY, type Simulation, type SimulationNodeDatum,
 } from 'd3-force';
 import { scaleSqrt } from 'd3-scale';
 import Stage, { still, type Tip } from './stage.tsx';
@@ -15,6 +17,7 @@ export type Bubble = {
   onOpen: () => void
 };
 type Ball = SimulationNodeDatum & { key: string; r: number };
+type Running = { own: Simulation<Ball & { group: string }, undefined>; show: () => void };
 
 function Drawing({
   bubbles, groups, format, width, height, tip,
@@ -43,6 +46,7 @@ function Drawing({
       key, group, r: radius(value), x: x + Math.random(), y: y + Math.random(),
     };
   }), [shape, width, height]);
+  const running = useRef<Running>(null);
   useEffect(() => {
     const own = forceSimulation(balls)
       .force('x', forceX<Ball & { group: string }>(({ group }) => middle(group)[0]).strength(0.12))
@@ -51,12 +55,26 @@ function Drawing({
     const show = () => setPlaces(new Map(balls.map(({
       key, x = 0, y = 0, r,
     }) => [key, [Math.max(r, Math.min(width - r, x)), Math.max(r, Math.min(height - r, y))]])));
+    running.current = { own, show };
     if (still()) {
       own.stop().tick(160);
       show();
     } else own.on('tick', show);
     return () => { own.stop(); };
   }, [balls]);
+  // A program that grows pushes its neighbors. A change below one pixel moves nothing.
+  const sizes = bubbles.map(({ value }) => Math.round(radius(value))).join();
+  useEffect(() => {
+    if (!running.current) return;
+    const { own, show } = running.current;
+    const now = new Map(bubbles.map(({ key, value }) => [key, radius(value)]));
+    balls.forEach((ball) => { Object.assign(ball, { r: now.get(ball.key) ?? ball.r }); });
+    own.force('apart', forceCollide<Ball>(({ r }) => r + 1.5));
+    if (still()) {
+      own.tick(60);
+      show();
+    } else own.alpha(Math.max(own.alpha(), 0.2)).restart();
+  }, [balls, sizes]);
   return (
     <svg width={width} height={height}>
       {groups.map(({ key, name }) => {

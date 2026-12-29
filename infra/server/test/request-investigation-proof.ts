@@ -8,6 +8,23 @@ const fixture = '/repo/infra/server/test/request-volume-fixture.ts';
 
 /** 040/AC-009.2–3: the screen reads a real retained SQLite volume and immutable pages. */
 export default class RequestInvestigationProof {
+  /** What the agent itself says of the source, without the screen. */
+  static #state(server: Server): string | undefined {
+    const answer = JSON.parse(server(
+      '/usr/bin/curl',
+      '--fail',
+      '--silent',
+      '--unix-socket',
+      '/run/xnurse-panel/agent.sock',
+      '-X',
+      'POST',
+      '-d',
+      JSON.stringify({ follow: ['origins'], seen: {} }),
+      'http://agent/read',
+    )) as { sources?: { origins?: { state?: string } } };
+    return answer.sources?.origins?.state;
+  }
+
   static async run(page: Page, server: Server, complete: boolean): Promise<void> {
     await page.evaluate(() => { window.location.hash = 'acessos?aba=pedidos'; });
     const requests = page.getByRole('region', { name: 'Pedidos', exact: true });
@@ -17,6 +34,9 @@ export default class RequestInvestigationProof {
     // 040/FR-017: the sources of the screen are behind the state of the stream.
     await page.getByRole('button', { name: /Ver as fontes/u }).click();
     const source = page.getByRole('listitem').filter({ hasText: 'Origens de acesso' });
+    // The proof before this one starts the agent again, and the screen keeps the former reading for
+    // some seconds. The source can only become stale after the new agent has read it once.
+    await expect.poll(() => RequestInvestigationProof.#state(server), { timeout: 30_000 }).toBe('current');
     await expect(source).toContainText('Atual', { timeout: 30_000 });
     server(bun, fixture, filename, '--isolated-panel-lab', 'fail-tail');
     try {

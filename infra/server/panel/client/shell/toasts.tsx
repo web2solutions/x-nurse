@@ -36,6 +36,12 @@ const waitMs = 5000;
 const undoMs = 10_000;
 const shownMs = 8000;
 
+/** Only old results leave. What waits keeps its way to cancel, and what runs keeps its button closed. */
+export function inSight<Each extends Pick<Toast, 'state'>>(list: readonly Each[]): Each[] {
+  const ended = list.filter(({ state }) => state !== 'soon' && state !== 'busy').slice(-4);
+  return list.filter((each) => each.state === 'soon' || each.state === 'busy' || ended.includes(each));
+}
+
 class ToastStore {
   #list: readonly Toast[] = [];
 
@@ -52,9 +58,10 @@ class ToastStore {
 
   add(toast: Partial<Toast> & Pick<Toast, 'state' | 'text'>): number {
     this.#id += 1;
-    this.#set([...this.#list, {
+    const list: Toast[] = [...this.#list, {
       detail: '', action: null, until: null, undo: null, cancel: null, ...toast, id: this.#id,
-    }].slice(-4));
+    }];
+    this.#set(inSight(list));
     return this.#id;
   }
 
