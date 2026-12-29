@@ -138,15 +138,24 @@ export default function Postgres() {
   const [range, setRange] = useRange();
   const investigation = useInvestigation();
   const queryId = investigation.target?.kind === 'query' ? investigation.target.id : null;
-  if (database === undefined || !backups) {
-    return <Loading />;
-  }
   const slow = database?.queries?.slow ?? [];
   const used = database
     ? database.connections.active + database.connections.idle + database.connections.held
     : 0;
+  const latest = backups?.[0];
+  const backupTone = () => {
+    if (backups === undefined) return 'warn';
+    return latest && now - latest.at < 2 * 86_400_000 ? 'good' : 'bad';
+  };
+  const backupLabel = () => {
+    if (backups === undefined) return 'Sem leitura';
+    return latest ? `Última há ${lasting(now - latest.at)}` : 'Nenhuma';
+  };
   return (
     <>
+      {database === undefined ? <Card title="PostgreSQL" wide>
+        <Empty>As métricas do PostgreSQL estão sem leitura. As cópias continuam disponíveis abaixo.</Empty>
+      </Card> : null}
       {database === null ? (
         <Card title="PostgreSQL" wide chip={<Chip tone="bad">Não responde</Chip>}>
           <p>
@@ -154,7 +163,8 @@ export default function Postgres() {
             Servidor.
           </p>
         </Card>
-      ) : (
+      ) : null}
+      {database ? (
         <>
           <Card
             title={`PostgreSQL ${database.version}`}
@@ -268,13 +278,13 @@ export default function Postgres() {
             </Card>
           </div>
         </>
-      )}
+      ) : null}
       <Card
         title="Cópias do banco"
         wide
         chip={
-          <Chip tone={backups[0] && now - backups[0].at < 2 * 86_400_000 ? 'good' : 'bad'}>
-            {backups[0] ? `Última há ${lasting(now - backups[0].at)}` : 'Nenhuma'}
+          <Chip tone={backupTone()}>
+            {backupLabel()}
           </Chip>
         }
         tools={
@@ -287,13 +297,16 @@ export default function Postgres() {
               done: 'Cópia do banco feita.',
               quiet: false,
             }}
-            disabled={database === null}
+            disabled={!database}
           />
         }
       >
-        {backups.length === 0 ? (
+        {backups === undefined ? <Empty>As cópias estão sem leitura.
+          As métricas do banco continuam disponíveis.</Empty> : null}
+        {backups?.length === 0 ? (
           <Empty>Ainda não há cópia. Todo dia às 3h uma é feita sozinha.</Empty>
-        ) : (
+        ) : null}
+        {backups && backups.length > 0 ? (
           <div className="scroll">
             <table id="backups">
               <thead>
@@ -312,11 +325,13 @@ export default function Postgres() {
               </tbody>
             </table>
           </div>
-        )}
+        ) : null}
       </Card>
       {queryId ? <QueryInvestigation key={queryId} id={queryId} onClose={investigation.close} /> : null}
       {investigation.target?.kind === 'backup' ? <Summary title="Cópias do banco" onClose={investigation.close}>
-        {backups.length === 0 ? <Empty>Nenhuma cópia retida disponível.</Empty> : <ul className="lines">{backups.map((copy) => <li key={copy.at}><span>{moment(copy.at)}</span><strong>{bytes(copy.bytes)}</strong></li>)}</ul>}
+        {backups === undefined ? <Empty>A fonte de cópias está sem leitura.</Empty> : null}
+        {backups?.length === 0 ? <Empty>Nenhuma cópia retida disponível.</Empty> : null}
+        {backups ? <ul className="lines">{backups.map((copy) => <li key={copy.at}><span>{moment(copy.at)}</span><strong>{bytes(copy.bytes)}</strong></li>)}</ul> : null}
       </Summary> : null}
     </>
   );

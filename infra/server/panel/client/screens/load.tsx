@@ -68,7 +68,7 @@ export function CiWindow({
   view,
   onClose,
 }: {
-  view: CiView;
+  view: CiView | undefined;
   onClose: () => void;
 }) {
   const investigation = useInvestigation();
@@ -82,16 +82,22 @@ export function CiWindow({
     value: jobs,
     problem,
     busy,
-  } = useAsk<CiJob[]>(chosen ? { kind: 'ci-run', id: chosen } : null, view.at);
-  const run = view.runs.find((each) => each.id === chosen);
+  } = useAsk<CiJob[]>(chosen ? { kind: 'ci-run', id: chosen } : null, view?.at ?? 0);
+  const run = view?.runs.find((each) => each.id === chosen);
   const fallbackTitle = chosen ? `Execução do CI ${chosen}` : 'Execuções do CI';
+  let refreshNote = 'Os metadados do CI estão sem leitura. O detalhe usa o identificador desta execução.';
+  if (view) {
+    refreshNote = view.key ? 'Atualiza a cada 10 segundos.'
+      : 'Sem a chave do GitHub, atualiza a cada 2 minutos e meio, que é o limite dele.';
+  }
   return (
     <Summary title={run?.name ?? fallbackTitle} onClose={onClose}>
       {!chosen ? (
         <>
-          {view.problem ? <Empty>{view.problem}</Empty> : null}
+          {view?.problem ? <Empty>{view.problem}</Empty> : null}
+          {!view ? <Empty>A lista do CI está sem leitura.</Empty> : null}
           <ul className="lines">
-            {view.runs.map((each) => (
+            {view?.runs.map((each) => (
               <li key={each.id}>
                 <button type="button" onClick={() => setChosen(each.id)}>
                   <strong>{each.name}</strong>
@@ -149,9 +155,7 @@ export function CiWindow({
         </div>
       )}
       <p className="subtle">
-        {view.key
-          ? 'Atualiza a cada 10 segundos.'
-          : 'Sem a chave do GitHub, atualiza a cada 2 minutos e meio, que é o limite dele.'}
+        {refreshNote}
       </p>
     </Summary>
   );
@@ -259,14 +263,11 @@ export default function Load() {
   const selected = investigation.target?.kind === 'load' ? investigation.target.at : null;
   const [starting, setStarting] = useState(false);
   const [open, setOpen] = useState<{ id: string | null } | null>(() => (investigation.target?.kind === 'ci-run' ? { id: investigation.target.id } : null));
-  if (!load) {
-    return <Loading />;
-  }
-  const run = load.now ?? load.history[0] ?? null;
-  const [problem] = loadProblems({ load } as Snapshot);
+  const run = load?.now ?? load?.history[0] ?? null;
+  const [problem] = load ? loadProblems({ load } as Snapshot) : [];
   const held = run?.steps.filter((step) => step.held).at(-1);
   const step = run?.steps.at(-1);
-  const [word, tone] = (load.now && ['Em andamento', 'warn' as Tone])
+  const [word, tone] = (load?.now && ['Em andamento', 'warn' as Tone])
     || (run?.end && ends[run.end]) || ['Nenhum teste', 'calm' as Tone];
   return (
     <>
@@ -275,7 +276,7 @@ export default function Load() {
         wide
         chip={<Chip tone={tone as Tone}>{word}</Chip>}
         tools={
-          load.now ? (
+          load?.now ? (
             <ActionButton
               words={{
                 action: 'load-stop',
@@ -286,7 +287,7 @@ export default function Load() {
               }}
             />
           ) : (
-            <button type="button" onClick={() => setStarting(true)}>
+            <button type="button" disabled={!load} onClick={() => setStarting(true)}>
               Começar um teste
             </button>
           )
@@ -294,7 +295,8 @@ export default function Load() {
       >
         {run === null ? (
           <Empty>
-            Nenhum teste ainda. Ele mostra quantas pessoas cabem ao mesmo tempo e o que limita.
+            {load ? 'Nenhum teste ainda. Ele mostra quantas pessoas cabem ao mesmo tempo e o que limita.'
+              : 'Os testes de carga estão sem leitura. O CI continua disponível abaixo.'}
           </Empty>
         ) : (
           <>
@@ -370,9 +372,11 @@ export default function Load() {
         )}
       </Card>
       <Card title="Testes anteriores" wide>
-        {load.history.length === 0 ? (
+        {load === undefined ? <Empty>Histórico de carga sem leitura.</Empty> : null}
+        {load?.history.length === 0 ? (
           <Empty>Nenhum ainda.</Empty>
-        ) : (
+        ) : null}
+        {load && load.history.length > 0 ? (
           <div className="scroll">
             <table id="load-history">
               <thead>
@@ -419,7 +423,7 @@ export default function Load() {
               </tbody>
             </table>
           </div>
-        )}
+        ) : null}
       </Card>
       <Card
         title="CI"
@@ -464,7 +468,7 @@ export default function Load() {
           }}
         />
       ) : null}
-      {(open || investigation.target?.kind === 'ci-run') && view ? <CiWindow view={view} onClose={() => { setOpen(null); investigation.close(); }} /> : null}
+      {open || investigation.target?.kind === 'ci-run' ? <CiWindow view={view} onClose={() => { setOpen(null); investigation.close(); }} /> : null}
     </>
   );
 }

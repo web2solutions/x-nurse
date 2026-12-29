@@ -809,8 +809,9 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     ]);
     const down = { api: { up: false }, mail: { up: false } };
     expect(tones(world({ uptime: down }))).toEqual(['API: Fora do ar', 'E-mail do servidor: Fora do ar']);
-    // Until everything was read once, the page says that it waits.
-    expect(tones(world({ uptime: undefined }))).toEqual([]);
+    // Missing monitoring stays explicit while unrelated source cards remain visible.
+    expect(appsOf(world({ uptime: undefined }), now).every(({ state }) => state[0] === 'Sem leitura'))
+      .toBe(true);
     // No address is on, the panel's own included.
     expect(tones(world({}, false))).toHaveLength(5);
     expect(appsOf(world({}, false), now).every(({ address }) => address === undefined)).toBe(true);
@@ -822,6 +823,18 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(tones(world({ pages: failed }))).toEqual(['Páginas do site: 1 falha']);
     // A version from before the pages works as it did.
     expect(tones(world({ pages: null }))).toEqual(['Páginas do site: Versão antiga']);
+    // 040/FR-017: one unavailable secondary source never hides the other live services.
+    const partial = world({ pages: undefined, cache: undefined, jobs: undefined });
+    expect(servicesOf(partial, now).map(({ key }) => key)).toContain('server');
+    expect(servicesOf(partial, now).find(({ key }) => key === 'pages')?.state)
+      .toEqual(['Sem leitura', 'warn']);
+    expect(appsOf(world({ uptime: undefined }), now)).toHaveLength(5);
+    ['host', 'nginx', 'uptime', 'services', 'release', 'jobs', 'database', 'cache', 'pages',
+      'backup', 'mailWaiting'].forEach((source) => {
+      const cards = servicesOf(world({ [source]: undefined }), now);
+      expect(cards).toHaveLength(11);
+      expect(cards.flatMap(({ lines }) => lines).join(' ')).not.toContain('undefined');
+    });
   });
 
   it('039/FR-001, FR-006 — reads the state of the pages and the counters of the cache', () => {

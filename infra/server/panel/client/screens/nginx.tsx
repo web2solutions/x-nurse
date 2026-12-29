@@ -15,7 +15,7 @@ import type { NginxView } from '../../views.ts';
 import { RangePicker, TimeChart, useRange } from '../chart.tsx';
 import { useAsk, useLive, useNow } from '../live.ts';
 import {
-  Card, Chip, Confirm, Dialog, Empty, Loading, Number, Numbers,
+  Card, Chip, Confirm, Dialog, Empty, Number, Numbers,
 } from '../parts.tsx';
 import {
   bytes, decimal, many, speed, whole,
@@ -148,7 +148,8 @@ export default function Nginx() {
   const [applying, setApplying] = useState(false);
   const [files, setFiles] = useState(false);
   if (!nginx) {
-    return <Loading />;
+    return <Card title="nginx" wide><Empty>O nginx está sem leitura.
+      Nenhuma configuração pode ser aplicada sem conhecer a versão em uso.</Empty></Card>;
   }
   const inUse: NginxSettings = { ...nginx.defaults, ...nginx.settings };
   const expected = base ?? inUse;

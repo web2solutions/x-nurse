@@ -3,7 +3,7 @@ import EvidenceLocation from '../../evidence.ts';
 import { useInvestigation } from '../components/UI/navigation.ts';
 import {
   Empty,
-  Card, Chip, Loading, Meter,
+  Card, Chip, Meter,
 } from '../parts.tsx';
 import type { UptimeView } from '../../history.ts';
 import {
@@ -81,29 +81,30 @@ export default function Overview() {
   const [range, setRange] = useRange();
   const apps = appsOf(state, now);
   const services = servicesOf(state, now);
-  if (apps.length === 0 || services.length === 0 || !state.host) {
-    return <Loading />;
-  }
   const down = [...apps, ...services].filter(({ state: [, tone] }) => tone === 'bad');
+  const partial = [...apps, ...services].some(({ state: [label] }) => label === 'Sem leitura');
   const waiting = (state.problems?.tickets ?? []).filter(
     (ticket) => ticket.present && ticket.state !== 'muted',
   );
   const { host } = state;
-  const disk = host.disks[0]!;
+  const disk = host?.disks[0];
+  const waitingNote = waiting.length === 0 ? 'Nenhum problema aberto.' : waiting[0]!.text;
   return (
     <>
       <section
         className="hero"
         aria-label="Agora"
-        data-tone={(down.length > 0 && 'bad') || (waiting.length > 0 && 'warn') || 'good'}
+        data-tone={(down.length > 0 && 'bad') || ((waiting.length > 0 || partial) && 'warn') || 'good'}
       >
         <div>
           <h2>
             {(down.length > 0 && `${down.map(({ name }) => name).join(', ')}: precisa de você`)
               || (waiting.length > 0 && 'Tudo no ar, com pontos a corrigir')
+              || (partial && 'Visão parcial: há fontes sem leitura')
               || 'Tudo no ar'}
           </h2>
-          <p>{waiting.length === 0 ? 'Nenhum problema aberto.' : waiting[0]!.text}</p>
+          <p>{partial ? 'Os dados disponíveis continuam abaixo. Confira o estado das fontes.'
+            : waitingNote}</p>
         </div>
         {waiting.length > 0 ? (
           <a className="button" href="#problemas">
@@ -112,7 +113,7 @@ export default function Overview() {
         ) : null}
       </section>
       <Card title="Uso do servidor" wide tools={<RangePicker value={range} onChange={setRange} />}>
-        <div className="meters">
+        {host && disk ? <div className="meters">
           <Meter
             label="Processador"
             percent={host.cpuPercent ?? 0}
@@ -128,7 +129,7 @@ export default function Overview() {
             percent={share(disk.usedBytes, disk.totalBytes)}
             words={`${bytes(disk.usedBytes)} de ${bytes(disk.totalBytes)}`}
           />
-        </div>
+        </div> : <Empty>Os recursos do servidor estão sem leitura. As outras fontes continuam disponíveis.</Empty>}
         <div className="charts">
           <TimeChart
             title="Processador, memória e disco"
@@ -160,6 +161,7 @@ export default function Overview() {
       </Card>
       <h2 className="group">Abertos ao público</h2>
       <div className="cards">
+        {apps.length === 0 ? <Empty>Os endereços estão sem leitura do nginx.</Empty> : null}
         {apps.map((card) => (
           <Service key={card.key} card={card} view={state.uptime?.[card.key]} now={now} />
         ))}

@@ -38,7 +38,11 @@ export default function Deploy() {
   const selected = investigation.target?.kind === 'release' ? investigation.target : null;
   const now = useNow();
   if (!release) {
-    return <Loading />;
+    return <><Card title="Versão e publicação" wide>
+      <Empty>A publicação está sem leitura. Os detalhes retidos continuam acessíveis pelo link.</Empty>
+    </Card>{selected?.at !== null && selected?.at !== undefined
+      ? <ReleaseInvestigation at={selected.at} commit={selected.commit}
+          onClose={investigation.close} /> : null}</>;
   }
   const {
     current, former, since, automatic, newest, running, history, steps,

@@ -34,7 +34,8 @@ const screens = {
 } as const;
 type ScreenKey = keyof typeof screens;
 const sourceTopics: Record<ScreenKey, readonly TopicName[]> = {
-  geral: ['host', 'nginx', 'uptime', 'release', 'services', 'database', 'backup', 'jobs', 'pages'],
+  geral: ['host', 'nginx', 'uptime', 'release', 'services', 'database', 'backup', 'jobs', 'pages',
+    'cache', 'processes', 'mailWaiting'],
   problemas: ['problems'],
   acessos: ['origins'],
   logs: ['faults'],

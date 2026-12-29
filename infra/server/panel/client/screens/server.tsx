@@ -10,7 +10,6 @@ import {
   Card,
   Chip,
   Empty,
-  Loading,
   Number,
   Numbers,
   type ActionWords,
@@ -419,14 +418,12 @@ export default function Server() {
   const serviceKey = investigation.target?.kind === 'service' ? investigation.target.service : null;
   const measure = investigation.target?.kind === 'host' && investigation.target.screen === 'servidor'
     ? investigation.target.measure : null;
-  if (!host || !units || !table) {
-    return <Loading />;
-  }
-  const open = processTarget ? table.find((row) => row.pid === processTarget.pid
-    && (processTarget.startedAt === null || row.startedAt === processTarget.startedAt)) : null;
-  const service = units.find((unit) => unit.key === serviceKey);
+  const rows = table ?? [];
+  const open = processTarget ? rows.find((row) => row.pid === processTarget.pid
+    && row.startedAt === processTarget.startedAt) : null;
+  const service = units?.find((unit) => unit.key === serviceKey);
   const find = (pid: number) => {
-    const row = table.find((each) => each.pid === pid);
+    const row = rows.find((each) => each.pid === pid);
     if (row) {
       investigation.open({
         screen: 'servidor', kind: 'process', pid: row.pid, startedAt: row.startedAt,
@@ -451,7 +448,7 @@ export default function Server() {
               </tr>
             </thead>
             <tbody>
-              {units.map((unit) => (
+              {units?.map((unit) => (
                 <Unit key={unit.key} unit={unit} onOpen={() => investigation.open({
                   screen: 'servidor', kind: 'service', service: unit.key,
                 })} />
@@ -463,8 +460,9 @@ export default function Server() {
           Memória do programa é o que o serviço ocupa de verdade. Cache de arquivos é o que o Linux
           guarda para abrir mais rápido, e devolve sozinho quando alguém precisa.
         </p>
+        {!units ? <Empty>Os serviços estão sem leitura. Os recursos e processos continuam abaixo.</Empty> : null}
       </Card>
-      <CpuPanel cpus={host.cpus} average={host.cpuPercent} range={range} />
+      {host ? <><CpuPanel cpus={host.cpus} average={host.cpuPercent} range={range} />
       <Card title="Uso" wide tools={<RangePicker value={range} onChange={setRange} />}>
         <Numbers>
           <Number
@@ -529,12 +527,16 @@ export default function Server() {
           />
         </div>
       </Card>
-      <Tree rows={table} onOpen={find} />
+      </> : <Card title="Uso" wide><Empty>Os recursos do servidor estão sem leitura.
+        Os serviços e processos continuam disponíveis.</Empty></Card>}
+      {table ? <Tree rows={rows} onOpen={find} /> : <Card title="Processos" wide>
+        <Empty>A lista de processos está sem leitura. As outras fontes continuam disponíveis.</Empty>
+      </Card>}
       {open ? (
         <ProcessWindow
           key={open.pid}
           row={open}
-          table={table}
+          table={rows}
           onClose={investigation.close}
           onOpen={find}
         />
@@ -568,8 +570,9 @@ export default function Server() {
         </Summary>
       ) : null}
       {processTarget && !open ? <Summary title={`Processo ${processTarget.pid}`} onClose={investigation.close}>
-        <Empty>Este processo terminou ou o número já pertence a outro processo.
-          O painel não substitui a ocorrência original pelo processo atual.</Empty>
+        <Empty>{processTarget.startedAt === null
+          ? 'Esta ocorrência não registrou o início do processo. Selecione um processo atual na tabela para conferir a identidade.'
+          : 'Este processo terminou, a lista está sem leitura ou o número já pertence a outro processo. O painel preserva a identidade original.'}</Empty>
       </Summary> : null}
       {serviceKey && !service ? <Summary title="Serviço indisponível" onClose={investigation.close}>
         <Empty>Este serviço não está na leitura atual. Confira o estado da fonte.</Empty>

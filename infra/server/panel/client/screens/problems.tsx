@@ -76,7 +76,9 @@ export default function Problems() {
   const { problems } = useLive('problems');
   const now = useNow();
   if (!problems) {
-    return <Loading />;
+    return <><Card title="Problemas atuais" wide>
+      <Empty>Os problemas atuais estão sem leitura. O histórico retido continua disponível abaixo.</Empty>
+    </Card><History /></>;
   }
   const active = problems.tickets.filter(({ state }) => state !== 'solved' && state !== 'muted');
   return (
