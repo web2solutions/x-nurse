@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { askOf, type Ask } from '../../../infra/server/panel/asks.ts';
 
-describe('investigation boundary (040/FR-016, AC-009.2, AC-016.3)', () => {
+describe('investigation boundary (040/FR-022, AC-009.2, AC-022.3)', () => {
   it('retains an exact path, bounded interval, country and opaque snapshot', () => {
     const ask = {
       kind: 'requests',

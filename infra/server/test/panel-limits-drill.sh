@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 040/AC-016.2,NFR-001: real nginx must isolate Data/asset fanout from document and live quotas.
+# 040/AC-022.2,NFR-001: real nginx must isolate Data/asset fanout from document and live quotas.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd -P)"
 docker run --rm -i --network none --read-only --tmpfs /tmp --tmpfs /var/cache/nginx --tmpfs /var/run \

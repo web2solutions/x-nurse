@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 040/T-009,T-025: required real panel/nginx laboratory; never a deployment.
+# 040/T-028,T-025: required real panel/nginx laboratory; never a deployment.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
 cd "$root"

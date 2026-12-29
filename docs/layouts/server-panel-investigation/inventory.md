@@ -1,6 +1,6 @@
 # Panel component inventory and visual references
 
-- **Scope:** 040/T-008 and XNU-535/XNU-539.
+- **Scope:** 040/T-027 and XNU-535/XNU-539.
 - **Baseline:** origin/dev 3122a241; investigation amendment 3e9cdad1.
 - **Status:** design references saved before runtime UI changes. These images do not count as implementation or acceptance proof.
 
@@ -18,8 +18,8 @@ A side summary has a title, original context, evidence, data age, close and full
 
 | Shared component | Purpose | Source | Interaction | Proof |
 | --- | --- | --- | --- | --- |
-| Context header | Keep entity, time range and filters explicit | Validated route and fixed query snapshot | Back, refresh, clear or deliberate update | 040/AC-016.1–3; snapshot pagination journey |
-| Side summary | Inspect without losing list/chart | Durable query by entity identifier | Close, Escape, expand; return focus | 040/AC-016.2; keyboard/mobile journey |
+| Context header | Keep entity, time range and filters explicit | Validated route and fixed query snapshot | Back, refresh, clear or deliberate update | 040/AC-022.1–3; snapshot pagination journey |
+| Side summary | Inspect without losing list/chart | Durable query by entity identifier | Close, Escape, expand; return focus | 040/AC-022.2; keyboard/mobile journey |
 | Full investigation | Read all retained evidence | Same context and snapshot as summary | Addressable filters, pagination and history | 040/AC-009.2; refresh/back proof |
 | Source state | Distinguish transport from valid data | Per-topic lastValidAt/state/error | Recover without replacing absence with zero | 040/AC-017.1–2 |
 | Accessible country | Make location understandable | Local ISO country plus local flag | Name, unknown and lookup state | 040/AC-020.1 |

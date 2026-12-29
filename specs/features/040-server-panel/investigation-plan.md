@@ -147,7 +147,7 @@ Update Linear and ai-memory with reviewed SHA, proof and remaining acceptance.
 The release of the panel to production is not implied by its merge to dev.
 
 
-### Shared nginx quota recovery (040/AC-016.2, NFR-001, T-022)
+### Shared nginx quota recovery (040/AC-022.2, NFR-001, T-022)
 
 The real browser and a real-nginx regression reproduced an accepted Data burst
 consuming the shared page bucket and causing the next panel document or live

@@ -92,7 +92,7 @@ describe('040/T-010–013 request investigation (XNU-532, XNU-533)', () => {
     file.close();
   });
 
-  it('AC-016.1 matches the exact evidence path and loads a request by identifier', async () => {
+  it('AC-022.1 matches the exact evidence path and loads a request by identifier', async () => {
     const { file, requests, take } = world();
     await take([{ path: '/foods' }, { path: '/foods/other' }]);
     const found = requests.find({ ...all, path: '/foods' });
@@ -219,7 +219,7 @@ describe('040/T-010–013 request investigation (XNU-532, XNU-533)', () => {
     file.close();
   });
 
-  it('AC-016.3 lists every current block beyond the former 5000-row ceiling', () => {
+  it('AC-022.3 lists every current block beyond the former 5000-row ceiling', () => {
     const { file, requests } = world();
     const insert = file.query(`INSERT INTO origin
       (network,address,kind,agent,firstAt,lastAt,requests,errors,score,reasons,times,until)
@@ -246,7 +246,7 @@ describe('040/T-010–013 request investigation (XNU-532, XNU-533)', () => {
     file.close();
   });
 
-  it('AC-016.3 exposes external enforcement separately from existing HTTP classification', async () => {
+  it('AC-022.3 exposes external enforcement separately from existing HTTP classification', async () => {
     const { file, requests, take } = world();
     await take([{}]);
     const rule = { network: '203.0.113.7', by: 'fail2ban', until: null };

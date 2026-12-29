@@ -26,7 +26,7 @@ export type EvidenceTarget =
   | { screen: 'geral'; kind: 'page'; path: string };
 export type EvidenceMode = 'summary' | 'full';
 
-/** 040/FR-016: a read-only destination shared by stored incidents and browser links. */
+/** 040/FR-022: a read-only destination shared by stored incidents and browser links. */
 export default class EvidenceLocation {
   static readonly #causes: readonly (Cause | 'errors')[] = ['errors', 'fine', 'probe', 'gave-up', 'broken-link', 'not-found', 'limited', 'refused', 'entry', 'too-large', 'late', 'failed'];
 

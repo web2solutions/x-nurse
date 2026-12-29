@@ -15,7 +15,9 @@ const host: HostView = {
   perCore: [],
   load: [],
   bootedAt: start - minute,
-  memory: { usedBytes: 10, totalBytes: 100, processBytes: 1 },
+  memory: {
+    usedBytes: 10, totalBytes: 100, processBytes: 1, cacheBytes: 0,
+  },
   disks: [{ path: '/', totalBytes: 100, usedBytes: 99 }],
   network: null,
 };
@@ -27,6 +29,7 @@ const mail: UnitView = {
   restarts: 1,
   pid: 0,
   memoryBytes: null,
+  cacheBytes: null,
   cpuPercent: null,
 };
 const ports = { units: [mail], since: () => 0 };

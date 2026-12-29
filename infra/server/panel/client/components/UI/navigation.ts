@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import EvidenceLocation, { type EvidenceTarget } from '../../../evidence.ts';
 
-/** 040/FR-016: URL state survives refresh and never requires the former list object. */
+/** 040/FR-022: URL state survives refresh and never requires the former list object. */
 export default function useInvestigation() {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {

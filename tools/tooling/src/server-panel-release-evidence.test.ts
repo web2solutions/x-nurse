@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import ReleaseEvidence from '../../../infra/server/panel/release-evidence.ts';
 
-describe('040/AC-016.3 expired release evidence', () => {
+describe('040/AC-022.3 expired release evidence', () => {
   it('reports a missing history as expired without invoking a journal command', async () => {
     let calls = 0;
     const evidence = new ReleaseEvidence(async () => {

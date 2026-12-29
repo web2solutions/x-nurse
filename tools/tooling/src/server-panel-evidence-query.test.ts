@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import QueryEvidence from '../../../infra/server/panel/query-evidence.ts';
 
-describe('040/FR-016 durable query evidence', () => {
+describe('040/FR-022 durable query evidence', () => {
   it('looks up an exact identifier outside the slow list with a bound psql variable', async () => {
     const calls: { sql: string; id: string }[] = [];
     const evidence = new QueryEvidence(async (sql, id) => {

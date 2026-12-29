@@ -1,6 +1,6 @@
 # Integrated panel laboratory evidence
 
-**Scope:** 040/FR-001–021, NFR-001–004, T-008–026; XNU-532–539.
+**Scope:** 040/FR-001–022, NFR-001–004, T-010–028; XNU-532–539.
 
 **State:** Individual integrated journeys have passed. The complete fresh CI run,
 its exact-commit independent review and integration into `dev` remain required.
@@ -30,7 +30,7 @@ test cookie or disclosed credential was used.
 | FR-007; nginx settings | Profiles show before/after, confirmation precedes writes, real invalid `nginx -t` restores active configuration and `nginx.json`, then the site returns. CAS and invalid-template regressions cover refused preconditions separately. |
 | FR-009–011, FR-019; origin actions | Real attacker traffic was blocked, reopening while fail2ban was down was refused and recorded, the prior rules remained visible, and a later deliberate reopening succeeded only after a fresh enforcement reading. The separate privileged proof passed ten real kernel/fail2ban scenarios. |
 | AC-010.3, AC-015.1; original path | Real nginx served internally resolved JS/CSS while retaining the original redacted public path; neither the internal filesystem path nor query secret appeared. |
-| AC-016.1–3; investigations | All ten screens loaded. A request survived summary/full, back/forward, direct refresh, close/focus and phone layout. Two real problem links concerning different services opened distinct service evidence. Expired query/load evidence remained explicit. |
+| AC-022.1–3; investigations | All ten screens loaded. A request survived summary/full, back/forward, direct refresh, close/focus and phone layout. Two real problem links concerning different services opened distinct service evidence. Expired query/load evidence remained explicit. |
 | FR-015; export | Displayed and complete log downloads completed; the complete authenticated response contained its completion marker. A request without cookies was refused. Batch messages retained their content and redaction independently of array position. |
 | AC-017.1; failed source | A real SQLite write trigger interrupted tail persistence; the origin source became stale while the retained request table and connection remained usable. Removing the failure resumed ingestion without restart. |
 | AC-017.2; hidden logs | Only the temporary browser page's Page Visibility getters were emulated. Real `follow[]` and `tail:null` stopped its dedicated journal process. Two actually persisted hidden messages resumed by journal cursor exactly once; the follower was cleaned up. This is not claimed as physical desktop tab-hiding evidence. |

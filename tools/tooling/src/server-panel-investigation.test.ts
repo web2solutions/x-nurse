@@ -15,7 +15,7 @@ const requestTarget: EvidenceTarget = {
   to: time,
 };
 
-describe('panel evidence destinations (040/FR-016, AC-016.1–3, XNU-535)', () => {
+describe('panel evidence destinations (040/FR-022, AC-022.1–3, XNU-535)', () => {
   it('round-trips an exact request interval and distinguishes problems on the same screen', () => {
     const other = { ...requestTarget, path: '/v1/other', from: time - 60_000 };
     const first = EvidenceLocation.href(requestTarget);

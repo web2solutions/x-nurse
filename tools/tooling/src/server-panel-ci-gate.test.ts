@@ -23,7 +23,7 @@ type CircleWorkflow = {
   } }> }>;
 };
 
-it('040/T-009,T-025 requires the real panel laboratory before the e2e gate', () => {
+it('040/T-028,T-025 requires the real panel laboratory before the e2e gate', () => {
   const workflow = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8')) as Workflow;
   const panel = workflow.jobs['panel-e2e'];
   expect(panel).toBeDefined();
