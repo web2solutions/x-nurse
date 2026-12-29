@@ -15,6 +15,7 @@ import Logs from '../../../infra/server/panel/logs.ts';
 import { siteNames } from '../../../infra/server/panel/nginx-settings.ts';
 import Outside from '../../../infra/server/panel/outside.ts';
 import Requests from '../../../infra/server/panel/requests.ts';
+import SiteNotice from '../../../infra/server/panel/site-notice.ts';
 import TailFile from '../../../infra/server/panel/tail-file.ts';
 import Tickets from '../../../infra/server/panel/tickets.ts';
 
@@ -48,6 +49,7 @@ const world = (runner: ConstructorParameters<typeof Guard>[0] = forbidden) => {
     }),
     faults: new Faults(file),
     tickets: new Tickets(file, outside, forbidden),
+    notice: new SiteNotice(file, forbidden),
     logs: new Logs(forbidden),
     outside: (name, body) => outside.answer(name, { ...body }),
     bootedAt: Date.now(),
