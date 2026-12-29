@@ -41,7 +41,10 @@ async function openProduct(page: Page, slug: string, name: string, tab?: string)
   }
   await expect(search).toBeVisible();
   await search.fill(slug);
-  await page.getByTestId('catalog-table').getByRole('link', { name, exact: true }).click();
+  // Other tests leave products of the same name, and the grid shows them until the search applies.
+  const link = page.getByTestId('catalog-table').getByRole('link', { name, exact: true });
+  await expect(link).toHaveCount(1);
+  await link.click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);
   if (tab) {
     await page.getByRole('tab', { name: tab, exact: true }).click();
