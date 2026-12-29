@@ -247,3 +247,22 @@ JUnit, both wrapper providers and a diagnostic-helper failure before rollout.
 Reviewed receipt regressions (XNU-522, 024/FR-013): clear the fixed Bun report before discovery and either provider runner; accept testcase XML only through the suite hierarchy, never system-out/error payloads; include the Bun classname in the private identity hash to distinguish equal leaf names. Three regressions failed before these corrections. The corrected receipt suite passes 7 tests and 52 assertions, including real Bun output, both provider paths, stale reports, helper failure and unchanged exit statuses. Install the Actions EXIT trap after required partition validation to preserve Bash parameter-error failures; verify the existing partition tests.
 
 T-055 — bounded browser failure location (FR-013): when a browser failure cannot be reproduced from its retained testcase identity/order, emit only its structured error location if the repository file is the same already validated testcase file and the line/column are valid bounded integers. Never emit an error message, title, stack, response, DOM or arbitrary path. Keep all current receipt schemas, statuses, gates, retries, timeouts and runners unchanged. Test the location allowlist and rejection cases before the reporter change and verify a real Playwright failure emits only the approved receipt. This improves diagnosis; it does not establish the root cause or resolve the observed catalog-provenance failure.
+
+
+### T-060 — reconcile native infrastructure test discovery (XNU-539)
+
+Preserve FR-001 and AC-011.1–2. Provider run 52467076749 executed 671 distinct
+native Bun test files, but Selection inventoried only 670. The sole unexpected
+file is the real infrastructure SourceState SSR regression; no duplicate or
+missing execution exists. Include native `.test.ts` and `.test.tsx` under `infra`
+in both current and historical inventories, retaining generated-directory
+exclusions at every depth. Infrastructure runtime edits remain unknown changes
+and therefore request full verification. Leave CoverageParts, receipt identity,
+source coverage scope and the global 99% threshold unchanged.
+
+Prove the old inventory mismatch with a real two-shard Bun fixture before the
+correction. Verify current/historical TS/TSX, immediate/nested dist and
+node_modules exclusions, unknown-runtime fallback and all existing hostile
+receipt/sub-99% regressions. Reconcile the original provider artifacts without
+editing their receipts, then require a fresh same-head provider run. Retain the
+explicit SSR stage in the real panel runner.

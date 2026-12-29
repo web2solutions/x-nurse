@@ -126,3 +126,23 @@ XNU-522 final verification: the local helper/wrapper suite passes all 7 new case
 - [x] T-055 (FR-013): preserve a bounded structured browser failure location for the already validated testcase file/id, with safe line/column values only. Reject mismatched/arbitrary paths and all message/stack/title/payload fields; retain every gate, receipt schema, exit status, retry and timeout. Prove sanitizer RED/GREEN and actual Playwright emission without declaring the unreproduced catalog-provenance CI failure fixed.
 
 T-055 proof: the real Playwright reporter fixture initially fails the required bounded-location expectation. The corrected reporter validates file/id first, only emits locations belonging to that same testcase file, limits coordinates to positive safe integers at most 999999999, de-duplicates and caps output at three positions. File/line/column are captured once inside the guarded block, closing a reproduced mutable-getter bypass. Messages, stacks, snippets, titles and payloads never enter the output or receipt schema; statuses/attempts/gates remain unchanged. The final Reporter/Gate/provider regression group passes 36 tests across three files with 579 assertions, including real Playwright emission; coverage-harness types, focal lint and diff checks pass in the author's proof, with local verification repeated on the integrated patch. The unexplained catalog-provenance CI failure is not declared fixed by this diagnostic improvement; a complete new same-provider gate is required.
+
+
+- [ ] T-060 (FR-001, AC-011.1–2, XNU-539): reconcile native infrastructure
+  test discovery in current and historical inventories without suppressing any
+  executed test or weakening receipt completeness, exclusions or the 99% gate.
+  Prove native two-shard RED/GREEN, TS/TSX and generated-path boundaries, runtime
+  full fallback, original-artifact reconciliation and fresh provider verification.
+
+T-060 local proof: the exact provider artifacts contain 336 and 335 files, zero
+duplicates and zero missing cases; the sole off-inventory file is
+`infra/server/panel/client/components/UI/source-state.test.tsx`. The native
+two-shard regression fails the unchanged combine guard before correction. A
+new generated-directory negative also exposes the former lookahead missing an
+immediate dist directory; segment-aware exclusion fixes that boundary for all
+four roots. After correction, 24 focused tests pass with 368 assertions,
+including existing duplicate/unexpected/missing/under-99% rejection. Replaying
+the original unchanged artifacts reconciles all 671 cases and passes the
+unchanged global line check at 134733/135980 (99.08%), with 1165 executable
+and 15 type-only files. This is a replay of e210a2fb provider evidence, not
+verification of the new commit; exact-head review and provider gates remain open.

@@ -5,7 +5,7 @@ import cwdGitEnv from './git-env.ts';
 
 const BASE = 'origin/dev';
 const SHA = 'd94eb41b6a01c77b4d24027ca303bf562d43e3f9';
-const TEST = /^(apps|packages|tools)\/(?!.*(?:^|\/)(?:dist|node_modules)\/).+\.test\.tsx?$/u;
+const TEST = /^(apps|packages|tools|infra)\/(?!(?:[^/]+\/)*(?:dist|node_modules)\/).+\.test\.tsx?$/u;
 const SOURCE = /^(apps|packages)\/[^/]+\/src\/.+\.tsx?$/u;
 const FRONT_END = /^apps\/(web|site|backoffice-web)\/src\//u;
 const MODEL_READER = 'apps/model/src/read-schemas.test.ts';
@@ -40,7 +40,7 @@ export default class Selection {
   inventory(revision?: string): string[] {
     const output = revision === undefined
       ? this.git('ls-files', '-z', '--cached', '--others', '--exclude-standard')
-      : this.git('ls-tree', '-r', '--name-only', '-z', revision, '--', 'apps', 'packages', 'tools');
+      : this.git('ls-tree', '-r', '--name-only', '-z', revision, '--', 'apps', 'packages', 'tools', 'infra');
     return output.split('\0').filter((file) => TEST.test(file));
   }
 
