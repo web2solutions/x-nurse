@@ -1,3 +1,6 @@
+import { safeText } from './safe-text.ts';
+import RequestPath from './request-path.ts';
+
 /** Why a request did not give its page (040/AC-009.1). `fine` did. */
 export type Cause =
   | 'fine' | 'probe' | 'gave-up' | 'broken-link' | 'not-found' | 'limited' | 'refused' | 'entry'
@@ -17,6 +20,10 @@ export type Asked = {
   odd: boolean;
   /** The code of the request in the API (038/FR-010). */
   code: string;
+  /** nginx's independent request identifier permits idempotent archive recovery. */
+  requestId?: string;
+  /** Old rewritten paths cannot prove what a visitor originally requested. */
+  pathSource?: 'original' | 'legacy-internal' | 'legacy';
 };
 
 /** What nobody opens in this product: secrets, and programs that it does not have. */
@@ -46,28 +53,38 @@ export function readAsked(line: string): Asked | null {
       return null;
     }
     const service = Number.parseFloat(text('service', 60));
+    const requestPath = safeText(text('path', 2000).split(/[?#]/u)[0] ?? '', 400);
+    const original = Number(value.v) === 2;
+    const internal = /^\/(?:current|opt\/xnurse\/(?:current|releases\/[\w.-]+))\/apps\/site\/\.next\/static\//u.test(requestPath);
+    const requestId = text('requestId', 64);
+    let pathSource: Asked['pathSource'] = 'legacy';
+    if (original) pathSource = 'original';
+    else if (internal) pathSource = 'legacy-internal';
     return {
       at: Math.round(at),
       address: text('address', 60),
       host: text('host', 100),
       method: text('method', 12),
-      path: text('path', 400),
+      path: requestPath,
       status: Number(value.status) || 0,
       bytes: Number(value.bytes) || 0,
       ms: Math.round((Number(value.seconds) || 0) * 1000),
       serviceMs: Number.isFinite(service) ? Math.round(service * 1000) : null,
-      agent: text('agent', 300),
+      agent: safeText(text('agent', 1000), 300),
       from: text('from', 100),
       odd: Number(value.odd) === 1,
       code: /^[\w-]{8,64}$/u.test(text('code', 64)) ? text('code', 64) : '',
+      ...(original && /^[a-f\d]{32}$/iu.test(requestId) ? { requestId: requestId.toLowerCase() } : {}),
+      pathSource,
     };
   } catch {
     return null;
   }
 }
 
-export const isProbe = ({ path, odd }: Pick<Asked, 'path' | 'odd'>): boolean => (
-  odd || probed.test(path) || forms.test(path));
+export const isProbe = ({ path, odd, pathSource }: Pick<Asked, 'path' | 'odd' | 'pathSource'>): boolean => (
+  odd || forms.test(RequestPath.decoded(path))
+  || (pathSource !== 'legacy-internal' && probed.test(RequestPath.decoded(path))));
 
 export function causeOf(asked: Asked, hosts: readonly string[]): Cause {
   const { status } = asked;
@@ -144,11 +161,12 @@ export class Signs {
 
   add(asked: Asked, cause: Cause): void {
     const { at } = asked;
+    const decoded = RequestPath.decoded(asked.path);
     const sign = (key: string, score: number, text: string) => (
       this.#signs.set(key, { at, score, words: text }));
-    if (asked.odd || forms.test(asked.path)) {
+    if (asked.odd || forms.test(decoded)) {
       sign('odd', limit, words.odd);
-    } else if (probed.test(asked.path)) {
+    } else if (asked.pathSource !== 'legacy-internal' && probed.test(decoded)) {
       sign(`probe ${asked.path}`, limit / 2, `${words.probe} ${asked.path.slice(0, 60)}`);
     }
     if (scanners.test(asked.agent)) {

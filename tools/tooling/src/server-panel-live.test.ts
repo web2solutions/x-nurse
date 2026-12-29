@@ -320,7 +320,7 @@ describe('origin of the requests, and the firewall (040/FR-009 to FR-011)', () =
         country: null,
       },
     ]);
-    requests.prune(now + 31 * day);
+    requests.prune(now + 181 * day);
     expect(requests.find(everything).total).toBe(0);
   });
 

@@ -111,7 +111,9 @@ function Origin({
       {value ? (
         <div className="stack">
           <div className="row">
-            <Chip tone={kinds[value.kind].tone}>{kinds[value.kind].name}</Chip>
+            <Chip tone={value.kind === null ? 'calm' : kinds[value.kind].tone}>
+              {value.kind === null ? 'Sem classificação HTTP' : kinds[value.kind].name}
+            </Chip>
             {value.verified ? <Chip tone="good">Buscador verificado</Chip> : null}
             {value.owner ? <Chip tone="good">É você</Chip> : null}
             {shut ? <Chip tone="bad">Fechado até {moment(value.until!)}</Chip> : null}
@@ -208,7 +210,7 @@ function RequestDetail({
                 {row.address}
               </button>
             }
-            note={`${kinds[row.kind].name}, ${countryOf(row.country)}`}
+            note={`${row.kind === null ? 'Sem classificação histórica' : kinds[row.kind].name}, ${countryOf(row.country)}`}
           />
         </Numbers>
         <p className="subtle breakable">{row.agent || 'Não disse que programa usa.'}</p>
@@ -546,7 +548,7 @@ export default function Access() {
                         {each.address}
                       </button>
                       <span className="subtle">
-                        {kinds[each.kind].name}, {countryOf(each.country)}
+                        {each.kind === null ? 'Sem classificação histórica' : kinds[each.kind].name}, {countryOf(each.country)}
                       </span>
                     </td>
                   </tr>
