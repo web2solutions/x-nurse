@@ -126,3 +126,31 @@ XNU-522 final verification: the local helper/wrapper suite passes all 7 new case
 - [x] T-055 (FR-013): preserve a bounded structured browser failure location for the already validated testcase file/id, with safe line/column values only. Reject mismatched/arbitrary paths and all message/stack/title/payload fields; retain every gate, receipt schema, exit status, retry and timeout. Prove sanitizer RED/GREEN and actual Playwright emission without declaring the unreproduced catalog-provenance CI failure fixed.
 
 T-055 proof: the real Playwright reporter fixture initially fails the required bounded-location expectation. The corrected reporter validates file/id first, only emits locations belonging to that same testcase file, limits coordinates to positive safe integers at most 999999999, de-duplicates and caps output at three positions. File/line/column are captured once inside the guarded block, closing a reproduced mutable-getter bypass. Messages, stacks, snippets, titles and payloads never enter the output or receipt schema; statuses/attempts/gates remain unchanged. The final Reporter/Gate/provider regression group passes 36 tests across three files with 579 assertions, including real Playwright emission; coverage-harness types, focal lint and diff checks pass in the author's proof, with local verification repeated on the integrated patch. The unexplained catalog-provenance CI failure is not declared fixed by this diagnostic improvement; a complete new same-provider gate is required.
+
+- [ ] T-056 (FR-013, XNU-522): reproduce the missing browser failure-kind
+  diagnostic with tests before code. Allow only anchored structural Playwright
+  prefixes and the closed enum selector-ambiguity/timeout/target-closed/other;
+  reject inherited/accessor/proxy/non-string/oversized inputs without coercion
+  or invoking their getters. Bound array and string work, snapshot fields once,
+  and prove actual Playwright output plus private sentinel suppression. Keep
+  validated file/id, statuses, retries, gates, timeouts, inventory and all
+  receipt/JSON/JUnit schemas unchanged. Open a separate PR to dev for independent
+  review and complete CI; do not label this an RCA or product correction.
+
+T-056 local proof: four new adversarial tests fail before implementation. Real
+Chromium failures also expose a pinned-Bun prefix difference (`click`, rather
+than `locator.click`); three prefix regressions fail before accepting that single
+confirmed bare API name. Unknown methods remain `other`, including a reproduced
+structural-prefix spoof. The final Reporter/Gate/provider group passes 40 tests
+across three files, 634 assertions, in 763ms. Focal lint, coverage-harness strict
+types and diff checks pass.
+
+An external real Chromium comparison runs ambiguity, timeout, closed-target and
+unknown failures through Playwright and the reporter. The original reporter emits
+none of the four required kind records; the final reporter emits exactly the
+four fixed enums. The private sentinel is absent from stdout/stderr, and case
+identities, attempts and JSON schema remain unchanged. The tracked child-process
+test also verifies actual Playwright serialization and private-payload rejection
+without requiring a Chromium installation in coverage jobs. These are diagnostic
+proofs, not a root-cause claim about case 299. Independent exact-head review,
+publication and the complete new provider gate remain required.

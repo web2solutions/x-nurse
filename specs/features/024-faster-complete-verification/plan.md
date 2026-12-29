@@ -247,3 +247,29 @@ JUnit, both wrapper providers and a diagnostic-helper failure before rollout.
 Reviewed receipt regressions (XNU-522, 024/FR-013): clear the fixed Bun report before discovery and either provider runner; accept testcase XML only through the suite hierarchy, never system-out/error payloads; include the Bun classname in the private identity hash to distinguish equal leaf names. Three regressions failed before these corrections. The corrected receipt suite passes 7 tests and 52 assertions, including real Bun output, both provider paths, stale reports, helper failure and unchanged exit statuses. Install the Actions EXIT trap after required partition validation to preserve Bash parameter-error failures; verify the existing partition tests.
 
 T-055 — bounded browser failure location (FR-013): when a browser failure cannot be reproduced from its retained testcase identity/order, emit only its structured error location if the repository file is the same already validated testcase file and the line/column are valid bounded integers. Never emit an error message, title, stack, response, DOM or arbitrary path. Keep all current receipt schemas, statuses, gates, retries, timeouts and runners unchanged. Test the location allowlist and rejection cases before the reporter change and verify a real Playwright failure emits only the approved receipt. This improves diagnosis; it does not establish the root cause or resolve the observed catalog-provenance failure.
+
+### T-056 — bounded browser failure kinds (XNU-522, FR-013)
+
+The post-merge dev run 52437587335 identifies a failed click at
+`e2e/catalog-provenance.spec.ts:44`, but does not distinguish selector cardinality,
+timeout or a closed target. The unchanged case and a concurrent 17-case prefix
+pass locally, so neither root cause nor a product correction is established.
+
+Add one stdout diagnostic per failed/timed-out attempt, after the existing file/id
+validation: `Browser failure kind: <file> <id> <kind>`. The only kinds are
+`selector-ambiguity`, `timeout`, `target-closed` and `other`. Classify only an
+anchored, bounded structural Playwright prefix from the primary error's own
+primitive message data property. Do not search arbitrary message contents or
+coerce values. Missing, inherited, accessor, proxy, oversized and unknown inputs
+default to `other`; no message, stack, locator, DOM, title or payload is emitted
+or added to JSON/JUnit/receipt schemas.
+
+Snapshot at most 64 own array entries without invoking their accessors
+or proxy traps before either diagnostic consumes them. Read the primary message
+once, reject messages longer than 16384 code units and inspect at most its first
+256 code units. Preserve the existing location allowlist and every status,
+attempt, gate, timeout, runner, inventory and private-data boundary. First prove
+adversarial rejection and actual Playwright ambiguity/timeout/closed-target
+emission, then apply the reporter change. This is diagnostic maintenance, not an
+RCA or acceptance waiver. A new PR to dev and independent exact-head review are
+required; the verified historical PR350 receipt remains unchanged.

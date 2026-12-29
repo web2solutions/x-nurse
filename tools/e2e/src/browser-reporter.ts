@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { types } from 'node:util';
 import type { ReporterDescription } from '@playwright/test';
 import type {
   FullConfig, FullResult, Reporter,
@@ -9,6 +10,9 @@ import BrowserGate from './browser-gate.ts';
 type Environment = Record<string, string | undefined>;
 type Stage = { category: string; title: string; duration?: number; error?: unknown };
 const mealStages = ['frozen-time', 'write', 'storage', 'sign-in', 'screen', 'read'] as const;
+const failureLimits = { entries: 64, message: 16_384, prefix: 256 } as const;
+const failureCall = /^(locator\.(click|fill)|(?:page|frame)\.goto|browserContext\.newPage): /u;
+type FailureKind = 'selector-ambiguity' | 'timeout' | 'target-closed' | 'other';
 
 type CaseResult = {
   id: string;
@@ -67,13 +71,56 @@ export default class BrowserReporter implements Reporter {
     )));
   }
 
+  private static ownData(value: unknown, key: PropertyKey): unknown {
+    try {
+      if (!value || typeof value !== 'object' || types.isProxy(value)) return undefined;
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      return descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private static failureErrors(errors: unknown): unknown[] {
+    if (types.isProxy(errors) || !Array.isArray(errors)) return [];
+    const length = BrowserReporter.ownData(errors, 'length');
+    if (typeof length !== 'number' || !Number.isSafeInteger(length) || length < 0) return [];
+    return Array.from({ length: Math.min(length, failureLimits.entries) }, (_, index) => (
+      BrowserReporter.ownData(errors, String(index))
+    ));
+  }
+
+  static failureKind(error: unknown): FailureKind {
+    const message = BrowserReporter.ownData(error, 'message');
+    if (typeof message !== 'string' || message.length > failureLimits.message) return 'other';
+    const prefix = message.slice(0, failureLimits.prefix);
+    const name = /^(?:Error|TimeoutError): /u.exec(prefix);
+    const tail = name ? prefix.slice(name[0].length) : prefix;
+    // The pinned Bun stack exposes this Playwright API as bare click rather than locator.click.
+    const call = name ? failureCall.exec(tail) ?? /^click: /u.exec(tail) : null;
+    const body = call ? tail.slice(call[0].length) : tail;
+    if ((call?.[2] !== undefined || call?.[0] === 'click: ')
+      && body.startsWith('Error: strict mode violation: ')) {
+      return 'selector-ambiguity';
+    }
+    if (call && /^Target page, context or browser has been closed(?:\r?\n|$)/u.test(body)) {
+      return 'target-closed';
+    }
+    if ((call && /^Timeout [0-9]{1,9}ms exceeded\.(?:\r?\n|$)/u.test(body))
+      || /^Test timeout of [0-9]{1,9}ms exceeded\.(?:\r?\n|$)/u.test(body)) {
+      return 'timeout';
+    }
+    return 'other';
+  }
+
   private failureLocations(file: string, errors: readonly unknown[] = []) {
     const expected = path.resolve(file);
     const seen = new Set<string>();
     return errors.flatMap((error) => {
       if (seen.size >= 3) return [];
       try {
-        if (!error || typeof error !== 'object' || !('location' in error)) return [];
+        if (!error || typeof error !== 'object' || types.isProxy(error)
+          || !('location' in error)) return [];
         const value = error.location;
         if (!value || typeof value !== 'object'
           || !('file' in value) || !('line' in value) || !('column' in value)) return [];
@@ -100,11 +147,13 @@ export default class BrowserReporter implements Reporter {
     const { file, line, id } = this.identify(test);
     const { status, duration } = BrowserReporter.attempt(result);
     if (status === 'failed' || status === 'timedOut') {
-      this.failureLocations(test.location.file, result.errors).forEach((position) => {
+      const errors = BrowserReporter.failureErrors(result.errors);
+      this.failureLocations(test.location.file, errors).forEach((position) => {
         process.stdout.write(
           `Browser failure location: ${file} ${id} line=${position.line} column=${position.column}\n`,
         );
       });
+      process.stdout.write(`Browser failure kind: ${file} ${id} ${BrowserReporter.failureKind(errors[0])}\n`);
     }
     if (file === 'e2e/training-catalogs.spec.ts') {
       const times = BrowserReporter.catalogTimes(result.steps ?? []);
