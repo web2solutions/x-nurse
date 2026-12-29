@@ -1,0 +1,147 @@
+# Plan 040: Complete panel investigation and reliability
+
+- **Status:** Approved by the owner on 2026-12-29
+- **Scope:** XNU-539 and XNU-532–538; coordinates with XNU-500
+- **Base inspected:** `3122a2413b87cec9a1687b32fa9fdd1572143a44`
+
+## 1. Outcome and boundaries
+
+Keep every existing function across Overview, Problems, Access, Logs, Server,
+PostgreSQL, Data, nginx, Deploy, and Load and CI. Each useful count leads to the
+evidence it represents. A side summary preserves the list or chart; a complete
+investigation preserves its entity, filters, period and return location. Access
+and Server are delivered first.
+
+Preserve the panel/agent/outside boundary, Bun, D3, real SQLite persistence and the
+isolated read-only PostgreSQL viewer. Keep product data, the data lake, production
+service operations, promotion to main and deployment outside this delivery. New
+implementation belongs to Codex's claimed XNU-532–539; coordinate shared files
+with the holder of XNU-500 before integrating.
+
+## 2. Execution order
+
+1. Reconcile spec, plan and tasks; inventory existing components, actions and
+   states. Save sanitised visual references and editable designs before changing
+   interface components. Add failing regressions for the reported defects.
+2. Capture the original request path before nginx resolves its internal file.
+   Strip query and secrets before persistence or transmission. Keep real probe
+   detection, including HTTP 200 responses; do not whitelist extensions or trust
+   Referer. Mark legacy rewritten-path evidence as ambiguous.
+3. Migrate SQLite additively, with version, verified backup and isolated recovery.
+   Keep requests for 180 days without silent count-based deletion. Import only
+   recoverable rotated logs incrementally and idempotently. Historical replay
+   never executes firewall actions. Retained requests must not disappear through
+   a join when their active enforcement state expires.
+4. Introduce validated evidence destinations, stable snapshot queries and durable
+   detail lookups. Apply the side-summary/full-investigation flow. Preserve focus,
+   filters, ordering, period and position through close, back and refresh.
+5. Complete Access: every retained request, complete origin/block lists, countries
+   and flags, state versus event history, and detail for blocks without HTTP rows.
+   Complete Server: every logical CPU and history, separate average, stable CPU
+   identity and process identity including start time.
+6. Improve common charts and source states, then the remaining eight screens.
+   Expose all queried chart values in the table, including differing series times.
+   Show stale sources and stop all streams, including logs, when hidden.
+7. Run real integrated journeys, security/accessibility/performance checks and
+   independent review. Rebase and deliver one PR to dev. Only close the specific
+   acceptance criteria supported by real evidence and verified CI.
+
+## 3. Contracts and persistence
+
+Investigation context contains a validated evidence kind and identifier, host or
+service where applicable, filters, `from`, `to`, ordering and an opaque cursor.
+Intervals are `[from, to)`. The cursor fixes an ingestion high-water mark as well
+as filters; equal event times and later ingestion cannot move previously read
+pages. Counts, chart, list and detail use the same snapshot. Invalid or expired
+cursors and missing evidence produce explicit states rather than unrelated data.
+
+Persist typed problem destinations rather than extracting identifiers from human
+messages. Detail lookups do not depend on objects in a recently rendered list.
+Process lookup distinguishes a reused PID. Reconnection observes mutation status
+before a deliberate retry; it does not automatically repeat an uncertain action.
+URLs only read. Existing session, origin and action permission checks remain.
+
+Keep classification and action events separately from current origin state.
+Legacy classification, location, paths and per-CPU history are never fabricated.
+First coverage, missing periods and recovery limits are visible. Country lookup
+is local with a bounded retry and a neutral unknown state; flags are local assets
+with text names, and location alone does not establish an attack.
+
+Source freshness is per topic: last valid measurement, current attempt/state and
+error. A connected transport is not proof of a current value. Keep one socket per
+page, shared collection and lazy details. Hidden pages suspend topics and log
+followers; cursor resumption must deduplicate or report a gap.
+
+Storage pressure causes a visible fault, not silent retention reduction. Measure
+indexes, ingestion batches and queries with representative 180-day volumes.
+Recovery/checkpoint tests interrupt ingestion and resume it without duplicate
+requests or operational effects. Preserve recoverable files on corruption.
+
+## 4. Screen and component inventory
+
+| Screen | Layout and preserved functions | Required investigation |
+| --- | --- | --- |
+| Overview | Service health, incidents, uptime, traffic, resources, backups and existing indicators | Each count and chart point opens its own evidence and period |
+| Problems | Active issues, verification progress, past incidents, Linear links | Persisted contextual destination; missing evidence explained |
+| Access | Period and filters, traffic chart, requests, origin kinds, countries, attacks and closed origins | Complete snapshot pagination, request trace, origin events, firewall result |
+| Server | Service actions, CPU/average, memory, disks, network, process tree and relations | CPU history, process identity, files/connections and relevant logs |
+| Logs | Source, period, search, follow/pause, history, context, download, trace | Correct source and recut, hidden/resume cursor, complete sanitised download |
+| PostgreSQL | Connections, transactions, slow statements, plans, sizes and backups | Query identifier, expired statistics, actual plan and graph/table agreement |
+| Data | Original full-space pg-view with isolated session | Allowed/denied tables, refused write and session recovery preserving navigation |
+| nginx | Hosts, traffic, TLS, maintenance, settings, profiles, before/after and files | Concurrent draft detection, validation, confirmation and isolated rollback |
+| Deploy | Current/previous/available version, actions, progress, history and logs | Execution/commit details, partial failure and reconnect without duplication |
+| Load and CI | Load steps/history, charts, workflows, jobs and steps | Current and older execution details, stop and mutual exclusion |
+
+Reuse the panel's current components, extracting necessary common pieces under
+`client/components/UI`: side summary, investigation header, period/filter
+context, complete paginated lists, freshness, accessible flag and chart table.
+Use the existing identity tokens and do not create another palette. Loading,
+empty, stale, forbidden, expired, failed and recovering states are explicit.
+Keep keyboard focus, Escape, return focus, reduced motion and mobile readability.
+
+## 5. Acceptance and verification matrix
+
+| Area | Edge cases | Required proof |
+| --- | --- | --- |
+| Original request/classifier | Public asset resolving internally; real probe; encoding; 200/404; query secrets | Real nginx -> log -> SQLite -> classification -> isolated firewall decision |
+| Retention/recovery | 30/90/180-day boundaries; >1M rows; rotated/corrupt logs; interrupted migration/import; low disk | Correct coverage, idempotent recovery, no silent deletion or replayed actions |
+| Pagination | >=250 requests; equal timestamps; late arrivals; changed filters; expired cursor | Every snapshot row exactly once; same totals and `[from,to)` interval |
+| Origin/firewall | No HTTP row; IPv4/IPv6; owner address; action failure | Usable details, retained events, correct protection and real isolated result |
+| Navigation | Deep link, refresh, back, close, expand | Correct entity and period, preserved state and keyboard focus |
+| CPU/process | Two CPUs; first read; reset; reboot; topology change; >query limit; reused PID | Correct identities, average, persisted history and absence states |
+| Charts | >200 points; unequal timestamps; gaps; zoom; table/export | All queried values exposed, no fake zeros, keyboard and touch parity |
+| Live transport | One failed source; disconnected socket; hidden tab; old cursor | Per-source age, stopped followers, no duplicate subscriptions or silent gap |
+| Security | Expired/no session; isolated frame; forbidden action; secret-bearing log/URL | Real refusal and no secret in persistence, channel, download or Linear |
+| Interface | All ten screens, desktop/mobile, keyboard/focus, contrast | Real Playwright journeys, axe and sanitised before/after references |
+| Resource budget | First page, 90-day chart, five pages including logs and detail | <=1 second page/history; agent <3% of one CPU per 040/NFR-001 |
+
+Extend `infra/server/test/panel-drill.ts` and the existing tooling tests. Unit and
+integration regressions precede runtime changes. Real acceptance crosses browser,
+panel protocol, agent, SQLite and actual laboratory services. PostgreSQL surfaces
+use real PostgreSQL in CI; compatible local tests use PGlite. Linux system,
+firewall and PostgreSQL statistics are proved in the isolated Linux laboratory,
+not by replacing their implementations with mocks.
+
+External contract substitutes only test failure handling. Live Linear/GitHub
+proof uses authorised test resources; unavailable real-provider evidence keeps
+the corresponding acceptance open. The mandatory e2e gate must include the panel
+drill and its redacted evidence. Affected-test prioritisation must not omit it for
+infra changes. The final reviewed SHA needs checks/e2e/zap-baseline green from one
+provider, plus resolved review threads, before merging to dev.
+
+## 6. Investigation and delivery safety
+
+Identify the actually running release, applied dependencies and configuration
+through existing read-only evidence, in coordination with the server owner.
+Compare with official advisories. Do not scan, construct exploit payloads or
+conclude compromise from the screenshot or package.json alone. A verified
+vulnerable version or incident becomes a separate must-fix with the server owner;
+a visual correction cannot close it.
+
+Historical paths and per-CPU values may be irrecoverable. Show their actual start
+and coverage rather than reconstructing them. Never bulk-unblock origins because
+of the classifier defect. Run destructive/release exercises only in the isolated
+laboratory and preserve the current service-action confirmations.
+
+Update Linear and ai-memory with reviewed SHA, proof and remaining acceptance.
+The release of the panel to production is not implied by its merge to dev.
