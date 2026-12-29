@@ -626,12 +626,14 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(problemOf({ 'panel.maintenance': true })).not.toBeNull();
   });
 
-  it('gives every file of a screen the quota of the files, and not the one of the pages (040/AC-023.5)', () => {
-    // Five pages ask for every file together: neither the requests nor the connections refuse them.
-    const [, rule = '', burst, together] = /location ~ "([^"]+)" \{[^}]*zone=panel_assets burst=(\d+) [^}]*limit_conn visitor (\d+);/u
+  it('gives the files of the screens a quota of their own (040/AC-023.5)', () => {
+    const [, rule = ''] = /location ~ "([^"]+)" \{[^}]*zone=panel_assets burst=300 /u
       .exec(file(siteNames.panel)) ?? [];
-    expect(Number(burst)).toBe(300);
-    expect(Number(together)).toBe(300);
+    // The connections of the files are counted apart, by the same names.
+    const counted = `"~^painel\\.x-coach\\.app${rule.slice(1)}" $visitor;`;
+    expect(file('xnurse-limits')).toContain(counted);
+    expect(file('xnurse-server')).toContain('limit_conn files 300;');
+    expect(file(siteNames.panel)).not.toContain('limit_conn ');
     const assets = new RegExp(rule, 'u');
     ['/painel.js', '/painel.css', '/painel-0a1b2c3d.js', '/criar.js', '/porta.js', '/icone.svg', '/flags/br.svg']
       .forEach((name) => expect(assets.test(name), name).toBe(true));
