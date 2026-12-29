@@ -60,6 +60,7 @@ export type RequestAsk = {
   before: number | null;
   to?: number;
   path?: string | null;
+  country?: string | null;
   snapshot?: string | null;
 };
 export type RequestsView = {
@@ -81,6 +82,7 @@ export type OriginsView = {
   guarded: boolean;
   attacksTotal: number;
   closedTotal: number;
+  unknownRequests: number;
 };
 
 const day = 24 * 60 * 60_000;
@@ -159,6 +161,20 @@ export default class Requests {
     place: { name: string; inode: number; offset: number },
     historical = false,
   ): Promise<void> {
+    const { touched } = this.#store(asked, place, historical);
+    await [...touched].reduce(async (former, [network, ids]) => {
+      await former;
+      await this.#judge(network);
+      const origin = this.#origin(network);
+      if (origin) this.#archive.classify(ids, origin.kind);
+    }, Promise.resolve());
+  }
+
+  #store(
+    asked: readonly Asked[],
+    place: { name: string; inode: number; offset: number },
+    historical: boolean,
+  ): { touched: Map<string, number[]>; inserted: number } {
     const insert = this.#file.query(`INSERT OR IGNORE INTO request
       (id, at, network, address, host, method, path, status, bytes, ms, serviceMs, agent, source, odd, code, cause, requestId, kind, country, pathSource)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -166,9 +182,12 @@ export default class Requests {
       (network, address, kind, agent, firstAt, lastAt, requests, errors, score, reasons, times)
       VALUES (?1, ?2, ?3, ?4, ?5, ?5, 1, ?6, 0, '[]', 0)
       ON CONFLICT (network) DO UPDATE SET firstAt = min(firstAt, ?5), lastAt = max(lastAt, ?5), requests = requests + 1,
-        errors = errors + ?6, agent = CASE WHEN ?5 >= lastAt THEN ?4 ELSE agent END, address = ?2,
-        kind = CASE WHEN kind = 'attack' THEN kind ELSE ?3 END`);
+        errors = errors + ?6,
+        agent = CASE WHEN ?7 = 0 AND ?5 >= lastAt THEN ?4 ELSE agent END,
+        address = CASE WHEN ?7 = 0 THEN ?2 ELSE address END,
+        kind = CASE WHEN ?7 = 1 OR kind = 'attack' THEN kind ELSE ?3 END`);
     const touched = new Map<string, number[]>();
+    let inserted = 0;
     this.#file.transaction(() => {
       asked.forEach((each) => {
         const network = networkOf(each.address);
@@ -194,12 +213,13 @@ export default class Requests {
           each.code,
           cause,
           each.requestId ?? null,
-          historical ? null : kind,
+          null,
           this.#origin(network)?.country || null,
           each.pathSource ?? 'original',
         );
         if (result.changes === 0) return;
-        visit.run(network, each.address, kind, each.agent, each.at, Number(cause !== 'fine'));
+        inserted += 1;
+        visit.run(network, each.address, kind, each.agent, each.at, Number(cause !== 'fine'), Number(historical));
         if (historical) return;
         const { signs } = this.#signs.get(network) ?? { signs: new Signs() };
         signs.add(each, cause);
@@ -210,12 +230,7 @@ export default class Requests {
         .query('INSERT OR REPLACE INTO place VALUES (?, ?, ?)')
         .run(place.name, place.inode, place.offset);
     })();
-    await [...touched].reduce(async (former, [network, ids]) => {
-      await former;
-      await this.#judge(network);
-      const origin = this.#origin(network);
-      if (origin) this.#archive.classify(ids, origin.kind);
-    }, Promise.resolve());
+    return { touched, inserted };
   }
 
   async #judge(network: string): Promise<void> {
@@ -386,7 +401,7 @@ export default class Requests {
         this.#file
           .query('UPDATE origin SET country = ? WHERE network = ?')
           .run(country ?? '', network);
-        if (country) this.#file.query('UPDATE request SET country = ? WHERE network = ? AND country IS NULL').run(country, network);
+        if (country) this.#archive.enrichCountry(network, country);
         this.#file.query(`INSERT INTO country_lookup (network, retryAt, attempts) VALUES (?, ?, 1)
           ON CONFLICT (network) DO UPDATE SET retryAt = excluded.retryAt, attempts = attempts + 1`)
           .run(network, now + day);
@@ -488,8 +503,8 @@ export default class Requests {
     return {
       kinds: this.#file
         .query<OriginsView['kinds'][number], [number]>(
-        `SELECT o.kind, count(DISTINCT r.network) AS origins, count(*) AS requests
-         FROM request r JOIN origin o ON o.network = r.network WHERE r.at >= ? GROUP BY 1`,
+        `SELECT r.kind, count(DISTINCT r.network) AS origins, count(*) AS requests
+         FROM request r WHERE r.at >= ? AND r.kind IS NOT NULL GROUP BY 1`,
       )
         .all(since),
       causes: this.#file
@@ -499,8 +514,8 @@ export default class Requests {
         .all(since),
       countries: this.#file
         .query<OriginsView['countries'][number], [number]>(
-        `SELECT coalesce(o.country, '') AS country, count(*) AS requests
-         FROM request r JOIN origin o ON o.network = r.network WHERE r.at >= ? GROUP BY 1 ORDER BY 2 DESC LIMIT 12`,
+        `SELECT coalesce(r.country, '') AS country, count(*) AS requests
+         FROM request r WHERE r.at >= ? GROUP BY 1 ORDER BY 2 DESC`,
       )
         .all(since),
       attacks: this.#file
@@ -516,6 +531,9 @@ export default class Requests {
       guarded,
       attacksTotal: this.#file.query<{ count: number }, []>("SELECT count(*) AS count FROM origin WHERE kind = 'attack'").get()?.count ?? 0,
       closedTotal: new Set(closed.map(({ network }) => network)).size,
+      unknownRequests: this.#file.query<{ count: number }, [number]>(
+        'SELECT count(*) AS count FROM request WHERE at >= ? AND kind IS NULL',
+      ).get(since)?.count ?? 0,
     };
   }
 

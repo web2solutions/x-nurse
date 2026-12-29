@@ -9,6 +9,8 @@ import PanelSchema from './schema.ts';
 type Bindings = (string | number)[];
 type StoredRequest = Omit<RequestRow, 'from' | 'odd' | 'requestId' | 'pathSource'> & {
   source: string; odd: number; requestId: string | null; pathSource: RequestRow['pathSource'] | null;
+  countryVersion: number; snapshotCountry?: string | null;
+  kindVersion: number; snapshotKind?: OriginKind | null;
 };
 type EventRecord = Omit<OriginEvent, 'reasons'> & { reasons: string };
 type Snapshot = { v: 1; max: number; filter: string };
@@ -20,10 +22,15 @@ export default class RequestArchive {
 
   constructor(file: Database) {
     this.#file = file;
-    new PanelSchema(file).migrate('request-evidence', 1, () => {
+    new PanelSchema(file).migrate('request-evidence', 2, () => {
       const columns = file.query<{ name: string }, []>('PRAGMA table_info(request)').all();
       const additions = {
-        requestId: 'TEXT', kind: 'TEXT', country: 'TEXT', pathSource: 'TEXT',
+        requestId: 'TEXT',
+        kind: 'TEXT',
+        country: 'TEXT',
+        pathSource: 'TEXT',
+        countryVersion: 'INTEGER NOT NULL DEFAULT 0',
+        kindVersion: 'INTEGER NOT NULL DEFAULT 0',
       };
       Object.entries(additions).forEach(([name, type]) => {
         if (!columns.some((column) => column.name === name)) file.exec(`ALTER TABLE request ADD COLUMN ${name} ${type}`);
@@ -47,7 +54,7 @@ export default class RequestArchive {
   static #filter(ask: RequestAsk): string {
     return createHash('sha256').update(JSON.stringify([
       ask.host, ask.cause, ask.origin, ask.network, ask.text.trim(), ask.path ?? null,
-      ask.from, ask.to ?? Number.MAX_SAFE_INTEGER,
+      ask.from, ask.to ?? Number.MAX_SAFE_INTEGER, ask.country ?? null,
     ])).digest('hex');
   }
 
@@ -66,18 +73,23 @@ export default class RequestArchive {
       }
       return { value: { v: 1, max: parsed.max, filter }, token: ask.snapshot };
     }
-    const max = this.#file.query<{ id: number | null }, []>('SELECT max(id) AS id FROM request').get()?.id ?? 0;
+    const max = this.#file.query<{ id: number }, []>(
+      'SELECT max(last, coalesce((SELECT max(id) FROM request), 0)) AS id FROM request_clock WHERE singleton = 1',
+    ).get()?.id ?? 0;
     const value: Snapshot = { v: 1, max, filter };
     return { value, token: Buffer.from(JSON.stringify(value)).toString('base64url') };
   }
 
   static #row({
-    source, odd, requestId, pathSource, ...row
+    source, odd, requestId, pathSource, countryVersion, snapshotCountry,
+    kindVersion, snapshotKind, ...row
   }: StoredRequest): RequestRow {
     return {
       ...row,
       from: source,
       odd: odd === 1,
+      ...(snapshotCountry === undefined ? {} : { country: snapshotCountry }),
+      ...(snapshotKind === undefined ? {} : { kind: snapshotKind }),
       ...(requestId === null ? {} : { requestId }),
       ...(pathSource == null ? {} : { pathSource }),
     };
@@ -89,6 +101,15 @@ export default class RequestArchive {
     ).get();
     if (!row) throw new Error('The request sequence is unavailable.');
     return row.last;
+  }
+
+  /** Enrichment is a new observation; earlier investigation snapshots keep unknown location. */
+  enrichCountry(network: string, country: string): void {
+    this.#file.transaction(() => {
+      const revision = this.allocate();
+      this.#file.query('UPDATE request SET country = ?, countryVersion = ? WHERE network = ? AND country IS NULL')
+        .run(country, revision, network);
+    })();
   }
 
   request(id: number): RequestRow | null {
@@ -104,15 +125,18 @@ export default class RequestArchive {
     }
     const snapshot = this.#snapshot(ask);
     const rules = ['r.at >= ?', 'r.at < ?', 'r.id <= ?'];
-    const values: Bindings = [ask.from, to, snapshot.value.max];
+    const values: Bindings = [
+      snapshot.value.max, snapshot.value.max, ask.from, to, snapshot.value.max,
+    ];
     const add = (rule: string, ...bindings: Bindings) => {
       rules.push(rule);
       values.push(...bindings);
     };
     if (ask.host !== null) add('r.host = ?', ask.host);
     if (ask.network !== null) add('r.network = ?', ask.network);
-    if (ask.origin !== null) add('r.kind = ?', ask.origin);
+    if (ask.origin !== null) add('r.snapshotKind = ?', ask.origin);
     if (ask.path != null) add('r.path = ?', ask.path);
+    if (ask.country != null) add('r.snapshotCountry = ?', ask.country);
     if (ask.text.trim() !== '') {
       const text = `%${ask.text.trim().replace(/[\\%_]/gu, '\\$&')}%`;
       add(
@@ -123,7 +147,9 @@ export default class RequestArchive {
         ask.text.trim(),
       );
     }
-    const source = 'FROM request r WHERE';
+    const source = `FROM (SELECT request.*,
+      CASE WHEN countryVersion <= ? THEN country ELSE NULL END AS snapshotCountry,
+      CASE WHEN kindVersion <= ? THEN kind ELSE NULL END AS snapshotKind FROM request) r WHERE`;
     const causes = this.#file.query<{ cause: Cause; count: number }, Bindings>(
       `SELECT r.cause, count(*) AS count ${source} ${rules.join(' AND ')} GROUP BY r.cause ORDER BY count(*) DESC`,
     ).all(...values);
@@ -182,7 +208,12 @@ export default class RequestArchive {
   }
 
   classify(ids: readonly number[], kind: OriginKind): void {
-    const update = this.#file.query('UPDATE request SET kind = ? WHERE id = ?');
-    ids.forEach((id) => update.run(kind, id));
+    this.#file.transaction(() => {
+      const revision = this.allocate();
+      const update = this.#file.query(
+        'UPDATE request SET kind = ?, kindVersion = ? WHERE id = ? AND kind IS NULL AND kindVersion = 0',
+      );
+      ids.forEach((id) => update.run(kind, revision, id));
+    })();
   }
 }
