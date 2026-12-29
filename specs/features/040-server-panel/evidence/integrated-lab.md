@@ -123,3 +123,14 @@ must still reject real addresses in fixtures, documentation addresses in product
 addresses in SVG URLs/text/comments and key/email markers anywhere. Neither a
 blanket fixture/SVG exclusion nor address obfuscation is accepted. The next commit
 requires renewed independent review and all three provider gates on that exact SHA.
+
+The source-guard correction passed in the subsequent `b27e3a1d` run
+`52464929548`. That run instead failed an older CircleCI workflow expectation:
+`circleci-parity.test.ts` omitted the newly required `panel-e2e` job and its
+dependency in `e2e`. The expectation now includes both and also explicitly checks
+that the panel job receives no SSH write key. Promotion contexts, main-only
+filters and all existing gate requirements remain intact. The original mismatch
+failed locally before the correction; the complete tooling suite then passed
+404 tests with 10,499 assertions across 60 files. Fail-fast cancelled that run's
+remaining jobs, so its successful `zap-baseline` alone is not complete provider
+verification. A fresh exact-head run remains required.
