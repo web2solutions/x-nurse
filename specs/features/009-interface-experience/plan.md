@@ -303,3 +303,45 @@ the route of an arbitrary supplement selected with LIMIT 1. Confirm the
 divergent route in the real failed trace, set that fixture field only and retain
 its scientific-name, no-reconstitution, units and monograph assertions. Product
 runtime, controller/schema, actor and budgets remain unchanged.
+
+T-055 name-isolation follow-up: the owned fixture must also have its own visible
+name, without the shared BPC-157 substring. While both real rows coexist, prove
+the unchanged shared exact-name locator has cardinality one, then find the owned
+row by its id and require its actual unique name before checking the canonical
+guide facts. First reproduce cardinality two with the original owned name.
+Retain the complete guide, typed GET, all original acceptance assertions and
+budgets; the correction changes only fixture identity and prevents interference
+with other files that still open the shared record by its exact name.
+The row filter must retain both the identity href and that actual display name
+after expansion: the detail's separate open-sheet link carries the same href.
+Prove the summary row remains unique before and after opening its facts.
+
+T-056 — later food-read coverage failure (009/FR-029, AC-029.6): start from the
+exact JUnit testcase identity and the frozen provider order where needed.
+Reproduce and identify the failing selector/state transition before choosing a
+correction to the fixture or approved runtime behavior. Preserve real reads,
+existing rows while refreshing, the visible later-read bar, strict selectors,
+and all timeout/retry budgets. Validate the bounded mitigation with a controlled
+RED/GREEN and affected regressions; any product behavior change also needs its
+real screen/API/Postgres acceptance. Do not infer a cause from the sanitized
+helper stack or a passing isolated replay, and retain the new provider gate.
+
+T-056 controlled ordering mitigation: a real-API regression holds the second
+foods GET and then releases the older BI response; the old read currently
+removes the bar while the new read is still pending. Give each NutritionAdminPage
+read an owning generation/lifetime. After each awaited foods/BI result and in
+catch/finally, update state only while that read still owns the scope. Preserve
+the stored rows during refresh, every real call and the existing budgets. Prove
+this exact ordering in the controlled API unit and through the actual browser,
+API and Postgres. This reproduction establishes a stale-read ownership defect,
+not the historical provider's precise request ordering.
+
+T-056 accepted-write lifetime: scope the owning lifetime by operator email and
+keep current session/token, translation and usage-filter inputs in a ref. A load
+callback remains stable within that scope and reads the current inputs; refresh
+effects still react to their changes. A write accepted for the same operator
+must therefore refresh the current language/filter view even when its callback
+was captured earlier. Another operator or unmount invalidates the old scope.
+Extend real browser acceptance with a held POST, a language switch before its
+response and a verified current-view reload after success, alongside the held
+BI/foods ordering. Preserve policy, API calls, stored rows and all budgets.

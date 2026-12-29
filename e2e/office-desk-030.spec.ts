@@ -70,19 +70,21 @@ async function ownedDeskPeptide() {
   const guide = peptideGuideSchema.parse(record);
   const id = randomUUID();
   const slug = `desk-bpc-${id}`;
+  const name = `Guia da mesa ${id}`;
   const owner = await db();
   try {
     const inserted = await owner.query(
       `INSERT INTO products
        SELECT (jsonb_populate_record(NULL::products,
          to_jsonb(p) || jsonb_build_object(
-           'id', $1::text, 'slug', $2::text, 'name', 'BPC-157',
+           'id', $1::text, 'slug', $2::text, 'name', $4::text,
            'lifecycle', 'draft', 'guide', $3::jsonb
          ))).*
-         FROM products p WHERE p.slug = 'bpc-157' RETURNING id, guide`,
-      [id, slug, JSON.stringify(guide)],
+         FROM products p WHERE p.slug = 'bpc-157' RETURNING id, name, guide`,
+      [id, slug, JSON.stringify(guide), name],
     );
     expect(inserted.rows).toHaveLength(1);
+    expect(inserted.rows[0]?.name).toBe(name);
     expect(peptideGuideSchema.parse(inserted.rows[0]?.guide)).toEqual(guide);
   } finally {
     await owner.end();
@@ -90,6 +92,7 @@ async function ownedDeskPeptide() {
   return {
     id,
     slug,
+    name,
     guide,
     remove: async () => {
       const cleanup = await db();
@@ -219,12 +222,19 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
     await page.goto(`${backoffice}/farmacologia/peptideos`);
     const read = await productRead;
     expect(read?.slug).toBe(owned.slug);
+    expect(read?.name).toBe(owned.name);
     expect(read?.guide).toEqual(owned.guide);
     await page.getByLabel('Buscar neste catálogo').fill('BPC-157');
+    await expect(page.getByTestId('catalog-table').getByRole('link', {
+      name: 'BPC-157', exact: true,
+    })).toHaveCount(1);
+    await page.getByLabel('Buscar neste catálogo').fill(owned.name);
     const bpc = page.getByRole('row').filter({
-      has: page.locator(`a[href="/catalogo/${owned.id}"]`).filter({ hasText: /^BPC-157$/u }),
+      has: page.locator(`a[href="/catalogo/${owned.id}"]`).filter({ hasText: owned.name }),
     });
+    await expect(bpc.getByRole('link', { name: owned.name, exact: true })).toBeVisible();
     await bpc.getByRole('button', { name: 'Abrir linha' }).click();
+    await expect(bpc).toHaveCount(1);
     const detail = bpc.locator('xpath=following-sibling::tr[1]');
     const sequenceFact = detail.locator('dl > div').filter({
       has: page.locator('dt').filter({ hasText: /^Sequência$/u }),

@@ -313,3 +313,78 @@ scientific-name/no-reconstitution, units and monograph assertions. Focal lint
 and canonical typecheck pass. Runtime/controller/schema and the browser baseline
 identities are preserved. These local proofs do not replace the new exact-head
 provider gates and independent integration review.
+
+T-055 name-isolation regression: the new draft must not duplicate the shared
+record's visible name. Prove both rows coexist and the shared exact-name locator
+is unambiguous; then require the unique owned name on the id-bound row before
+the original sequence, preparation and syringe assertions. Capture the old
+cardinality-two RED and a complete-file GREEN, preserving contract/API/SQL
+checks, cleanup, actor, title and budget. The observed consumer in office-desk-021
+uses the shared exact-name locator; no historical overlap or writer is claimed.
+
+T-055 name-isolation proof: the unchanged owned name produces two exact BPC-157
+links while both real records coexist; the new cardinality-one expectation fails
+with received two through the existing 15000ms assertion budget. The unique
+Guia da mesa name contains the owned UUID and no shared BPC-157 substring. SQL
+RETURNING and the typed GET verify that name, the original shared search retains
+one exact link, and the owned row requires its real exact name on its stored-id
+link. The focal criterion passes 1/1 in 6.8s; the complete affected file passes
+10/10 in 1.1m against the owned database upgraded through the canonical runner
+to the current dev migrations. All original guide facts, actor, assertions,
+cleanup, titles and budgets remain. The deterministic interference finding is
+closed technically; no historical concurrent overlap or writer is attributed.
+
+T-055 expanded-row identity: also assert the summary row has cardinality one
+after opening the facts. The detail has a separate open-sheet link to the same
+id, so retain the actual owned name inside the href filter as well as the
+explicit exact-name assertion. Reproduce the id-only filter's cardinality two
+before this selector correction; keep every stored fact and budget unchanged.
+
+The expanded-row regression receives two rows with the id-only filter. Keeping
+the actual owned name inside that href filter restores cardinality one before
+and after expansion. The final complete office file passes 10/10 in 24.6s,
+including both cardinality protections, the typed name/guide read, all original
+stored facts and fixture cleanup. This final proof supersedes the earlier
+name-only 10/10 run; the overlapping runs are not added together. The distinct
+T-056 runtime mitigation and a new exact-head provider gate remain required.
+
+- [x] T-056 (009/FR-029, AC-029.6, XNU-522): diagnose the exact coverage failure
+  in office-desk-029's later-food-read criterion, reproduce its actual failing
+  selector/state boundary, and mitigate the demonstrated cause. Preserve the
+  initial stored rows, visible later-read bar, real API/Postgres boundary,
+  strict assertions, canonical timeout and retry budgets. Record controlled
+  RED/GREEN and the affected regression group; no cause is assigned before
+  reproduction, and a new exact-head provider gate remains required.
+
+T-056 controlled RED: with the second real foods GET held, releasing the older
+real BI response makes load-bar disappear while the newer read is pending.
+The isolated original case passes, so it does not explain the historical
+provider timing. Mitigate the demonstrated stale-read ownership defect with
+per-read scoped generation/lifetime guards after each foods/BI await and in
+catch/finally. Retain rows throughout refresh and all real calls/budgets. Require
+the controlled API-unit ordering and real screen/API/Postgres acceptance before
+marking this task technically complete; provider gates still apply afterward.
+
+T-056 accepted-write boundary: keep the lifetime scoped to operator email, with
+the current session/token, translator and usage filter read through a ref.
+Stable callbacks for that operator must reload the current view after an
+accepted write crosses an input change; old operator/unmounted callbacks remain
+invalid. Prove a held real POST plus language change and its successful current
+reload in browser/API/Postgres, in addition to the older-BI/newer-foods ordering.
+No policy, API behavior, stored facts or timeout/retry budget changes.
+
+T-056 final local proof: releasing the older real BI result while the new foods
+GET is held first fails the current-bar expectation (received null; controlled
+RED in 109.51ms). The generation/lifetime guard keeps that bar owned by the
+newer read, and the complete unit file passes 12/12 with 39 assertions in 3.96s.
+The dedicated real-browser case also fails the original bar assertion before
+the correction and then passes 1/1 in 6.9s. It creates its own food through the
+real UI/POST, checks its Postgres row, crosses language changes while that write
+is held, verifies the accepted-write refresh, releases the older BI response
+while the new foods GET remains held, and retains the row/bar until the current
+typed GET settles. Cleanup removes only the owned food. No fake response,
+policy change or budget increase is used. Focal lint and canonical typecheck
+pass in the frozen proof; the applied three files match its hashes exactly.
+Independent source/proof review confirms the mitigation without identifying
+the historical CI request ordering. The combined commit still requires its
+new exact-head provider gates and independent integration review.
