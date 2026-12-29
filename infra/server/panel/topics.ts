@@ -23,7 +23,10 @@ export type TopicSource = {
 };
 export type Sources = Record<string, TopicSource>;
 
-type Kept = { at: number; version: number; text: string; value: unknown; reading: boolean };
+type Kept = {
+  at: number; version: number; text: string; value: unknown; reading: boolean;
+  startedAt: number; overdue: boolean;
+};
 
 const followedMs = 5000;
 
@@ -63,6 +66,15 @@ export default class Topics<Name extends string> {
 
   /** Starts what is due. Each topic waits for its own former reading, and for no other topic. */
   tick(now: number): Promise<void>[] {
+    // Expire every pending source before any dependent can start, regardless of rule order.
+    this.#kept.forEach((kept, name) => {
+      const { everyMs, quietMs } = this.#rules[name];
+      if (kept.reading && !kept.overdue
+        && now - kept.startedAt > Math.max(everyMs, quietMs ?? 0)) {
+        Object.assign(kept, { overdue: true });
+        this.#source(name, kept.startedAt, false, [], 'A coleta não foi concluída no intervalo esperado.');
+      }
+    });
     return (Object.keys(this.#rules) as Name[]).flatMap((name) => {
       const { everyMs, quietMs } = this.#rules[name];
       const followed = now - (this.#followed.get(name) ?? -Infinity) < followedMs;
@@ -73,6 +85,8 @@ export default class Topics<Name extends string> {
         text: '',
         value: undefined,
         reading: false,
+        startedAt: -Infinity,
+        overdue: false,
       };
       this.#kept.set(name, kept);
       return pace === null || kept.reading || now - kept.at < pace
@@ -82,7 +96,10 @@ export default class Topics<Name extends string> {
   }
 
   async #read(name: Name, kept: Kept, now: number): Promise<void> {
-    Object.assign(kept, { reading: true, at: now });
+    // hurry() may change the scheduler's at while this read is pending.
+    Object.assign(kept, {
+      reading: true, at: now, startedAt: now, overdue: false,
+    });
     try {
       const rule = this.#rules[name];
       const dependencies = (rule.dependsOn ?? []).map((dependency) => (
@@ -91,6 +108,11 @@ export default class Topics<Name extends string> {
         throw new Error('A required measurement source is unavailable.');
       }
       const value = await rule.read();
+      const currentDependencies = (rule.dependsOn ?? []).map((dependency) => (
+        this.has(dependency) ? this.#sources.get(dependency) : undefined));
+      if (currentDependencies.some((source) => !source || source.state !== 'current')) {
+        throw new Error('A required measurement source is unavailable.');
+      }
       if (rule.available && !rule.available(value)) {
         throw new Error('The collector could not provide a valid measurement.');
       }
@@ -113,6 +135,7 @@ export default class Topics<Name extends string> {
     now: number,
     valid: boolean,
     dependencies: (TopicSource | undefined)[] = [],
+    error = 'Não foi possível atualizar esta fonte.',
   ): void {
     const former = this.#sources.get(name);
     const measuredAt = Math.min(now, ...dependencies.map((source) => source?.lastValidAt ?? now));
@@ -125,7 +148,7 @@ export default class Topics<Name extends string> {
       lastValidAt,
       attemptedAt: now,
       everyMs: Math.max(this.#rules[name].everyMs, ...intervals),
-      error: valid ? null : 'Não foi possível atualizar esta fonte.',
+      error: valid ? null : error,
     });
   }
 
