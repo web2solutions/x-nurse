@@ -145,3 +145,13 @@ laboratory and preserve the current service-action confirmations.
 
 Update Linear and ai-memory with reviewed SHA, proof and remaining acceptance.
 The release of the panel to production is not implied by its merge to dev.
+
+
+### Shared nginx quota recovery (040/AC-016.2, NFR-001, T-022)
+
+The real browser and a real-nginx regression reproduced an accepted Data burst
+consuming the shared page bucket and causing the next panel document or live
+connection to receive HTTP 429. Data, static panel assets and document/live traffic
+therefore use separate bounded quotas. Password/code/link/order entry retains its
+existing strict quota. The authenticated flag and Data handlers retain their access
+checks; no static-file bypass or production change is part of this correction.

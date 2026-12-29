@@ -57,10 +57,10 @@ export default class LogVisibilityProof {
     const ownFollowers = () => LogVisibilityProof.#followers(server)
       .filter(({ pid }) => !original.has(pid));
     const page = await current.context().newPage();
-    const prefix = `xnurse-visibility-${randomUUID()}`;
-    const before = `${prefix}-before`;
-    const hidden = [`${prefix}-hidden-1`, `${prefix}-hidden-2`];
-    const after = `${prefix}-after`;
+    const prefix = `xnurse visibility ${randomUUID()}`;
+    const before = `${prefix} before`;
+    const hidden = [`${prefix} hidden 1`, `${prefix} hidden 2`];
+    const after = `${prefix} after`;
     const sent: Message[] = [];
     const received: { id: string; text: string }[] = [];
     let stateFrames = 0;

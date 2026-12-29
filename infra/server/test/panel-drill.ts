@@ -277,6 +277,7 @@ try {
   expect(server('systemctl', 'show', 'xnurse-pg-view', '-p', 'PrivateNetwork').trim()).toBe('PrivateNetwork=yes');
   const stranger = await browser.newContext();
   expect((await stranger.request.get(`${url}/dados/`)).status()).toBe(404);
+  expect((await stranger.request.get(`${url}/flags/us.svg`)).status()).toBe(403);
   await stranger.close();
   pass('pg-view reads only what a visitor may read, and answers only behind the session');
 

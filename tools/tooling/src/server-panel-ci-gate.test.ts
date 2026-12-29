@@ -27,16 +27,18 @@ it('040/T-009,T-025 requires the real panel laboratory before the e2e gate', () 
   expect(JSON.stringify(panel)).not.toContain('secrets.');
 });
 
-it('040/T-025 creates success evidence only after both drills and labels external proof honestly', () => {
+it('040/T-025 creates success evidence only after all drills and labels external proof honestly', () => {
   const runner = readFileSync('infra/server/test/ci-panel.sh', 'utf8');
   expect(runner).toContain('set -euo pipefail');
   expect(runner).toContain('unset DRILL_KEEP');
   expect(runner).toContain('rm -f panel-reports/result.json');
   const paths = runner.indexOf('bash infra/server/test/request-path-drill.sh');
+  const limits = runner.indexOf('bash infra/server/test/panel-limits-drill.sh');
   const panel = runner.indexOf('bash infra/server/test/panel-drill.sh');
   const receipt = runner.indexOf('await Bun.write');
   expect(paths).toBeGreaterThan(0);
-  expect(panel).toBeGreaterThan(paths);
+  expect(limits).toBeGreaterThan(paths);
+  expect(panel).toBeGreaterThan(limits);
   expect(receipt).toBeGreaterThan(panel);
   expect(runner).toContain('externalProviderProof:false');
   expect(runner).toContain('productRuntimeProof:false');

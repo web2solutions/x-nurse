@@ -31,6 +31,7 @@ export default class InvestigationDrill {
       };
       await expect(anchors[key]).toBeVisible({ timeout: 90_000 });
       if (process.env.PANEL_SHOTS) {
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({ path: `${process.env.PANEL_SHOTS}/investigation-${key}.png`, fullPage: true });
       }
     }, Promise.resolve());
@@ -81,7 +82,7 @@ export default class InvestigationDrill {
     await page.evaluate(() => { window.location.hash = 'logs'; });
     await page.getByLabel('Procurar no log').fill('store.away');
     await page.getByRole('button', { name: 'Procurar', exact: true }).click();
-    const line = page.getByRole('log').getByRole('button').first();
+    const line = page.getByRole('log').getByTitle('Ver inteira, com o que veio antes e depois', { exact: true }).first();
     await expect(line).toBeVisible();
     await line.click();
     await expect(page).toHaveURL(/evidencia=log/u);

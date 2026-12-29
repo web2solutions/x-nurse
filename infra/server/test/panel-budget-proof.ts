@@ -12,11 +12,17 @@ export default class PanelBudgetProof {
     try {
       const pages = await Promise.all(contexts.map((context) => context.newPage()));
       const screens = ['geral', 'servidor', 'acessos', 'logs', 'postgresql'];
+      const firstScreens: number[] = [];
       await Promise.all(pages.map(async (page, index) => {
+        const opened = performance.now();
         await page.goto(`https://painel.x-coach.app/#${screens[index]}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        firstScreens[index] = performance.now() - opened;
+        expect(firstScreens[index], `First screen ${screens[index]} in milliseconds`).toBeLessThan(1000);
         await expect(page.locator('#stream')).toHaveText('Ao vivo', { timeout: 90_000 });
         expect(await page.evaluate(() => document.visibilityState)).toBe('visible');
       }));
+      process.stdout.write(`ok: five first screens ${firstScreens.map((value) => value.toFixed(1)).join(', ')}ms\n`);
       const access = pages[2];
       if (!access) throw new Error('The request detail page is unavailable.');
       await access.locator('table.requests tbody tr').first().getByRole('button').first()

@@ -8,6 +8,7 @@ rm -f panel-reports/result.json
 unset DRILL_KEEP
 unset PANEL_SHOTS
 bash infra/server/test/request-path-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/request-path.log
+bash infra/server/test/panel-limits-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/panel-limits.log
 bash infra/server/test/panel-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/panel.log
-bun -e 'const sha=Bun.spawnSync(["git","rev-parse","HEAD"]).stdout.toString().trim(); if(!/^[a-f0-9]{40}$/.test(sha)) throw Error("Missing tested SHA"); await Bun.write("panel-reports/result.json",JSON.stringify({sha,passed:["request-path","panel"],externalProviderProof:false,productRuntimeProof:false})+"\n")'
+bun -e 'const sha=Bun.spawnSync(["git","rev-parse","HEAD"]).stdout.toString().trim(); if(!/^[a-f0-9]{40}$/.test(sha)) throw Error("Missing tested SHA"); await Bun.write("panel-reports/result.json",JSON.stringify({sha,passed:["request-path","panel-limits","panel"],externalProviderProof:false,productRuntimeProof:false})+"\n")'
 test -s panel-reports/result.json
