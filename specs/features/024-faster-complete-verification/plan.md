@@ -329,3 +329,50 @@ before any later navigation; require the intended id/slug in URL, API and SQL.
 Then run the complete later-import/confirmed-choice case and the actual bounded
 concurrent prefix without removing any original assertion or title. Independent
 latest-head review and a new complete provider gate remain mandatory.
+
+### T-058: bounded operator-area failure context
+
+The c479 provider run failed the catalog-editor matrix at its shared heading
+assertion, without identifying the current area. The isolated local case and
+the complete four-role file pass against real API/Postgres; neither establishes
+the provider failure cause. Preserve the independent role matrix, every API and
+UI assertion, original exceptions and timeouts.
+
+On that heading assertion failing, collect one bounded browser snapshot and
+emit only source-controlled role/area indexes plus validated small integers:
+known heading/address indexes, visible heading count, locale and existing
+denied/error/operator-marker flags. Unknown text and addresses become -1; no
+heading text, account data, URL, error message or DOM is forwarded. Copy only
+validated primitives, and keep the snapshot inside a 500 ms diagnostic budget.
+Prove the absent diagnostic RED with a controlled unknown heading, then verify
+the added context suppresses that heading while preserving the failed case.
+Run the unchanged four-role file again. This adds evidence, not a claimed RBAC
+fix; current provider verification and independent review remain required.
+
+The real CI reporter suppresses worker stdout, confirmed by the controlled
+probe. Persist this closed snapshot as a mode-0600 debug artifact instead, under
+the existing sanitized diagnostics upload. Validate the actual file/case id
+with BrowserGate and bound the retry index; one file per attempt preserves
+retries. This folder is separate from the receipts consumed by fan-in.
+
+A later real local run also reproduced a distinct matrix expectation error:
+Receitas legitimately adds `estado` to its address (037/FR-003), while the test
+required an empty query. Match the exact origin and pathname while retaining
+the owned filter query, then keep the original heading, translation and API
+checks. This does not establish the cause of the provider heading failure.
+
+### T-059 — canonical bare counterparts of allowed calls (XNU-522, FR-013)
+
+Review of T-056 asks whether the pinned Bun runtime also drops the namespace
+from the already allowed fill, goto and newPage calls. Prove each actual shape
+with a bounded external Chromium fixture before changing the parser. Inspect
+only fixed prefix booleans and the sanitized enum; never publish the message,
+locator or DOM. An unproved form remains `other`.
+
+For each confirmed bare counterpart that is currently misclassified, first add
+a failing prefix regression and then admit only that specific known API name.
+Retain the anchored structural error prefix, closed enum, own-property/proxy
+guards, size/work bounds, private sentinel rejection and unchanged receipts,
+attempts, gates and timeouts. Unknown API names must still be rejected. This
+maintains the parser's declared allowed calls; it does not infer another cause
+of the product or browser acceptance failures.

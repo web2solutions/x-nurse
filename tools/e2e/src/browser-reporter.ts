@@ -96,11 +96,12 @@ export default class BrowserReporter implements Reporter {
     const prefix = message.slice(0, failureLimits.prefix);
     const name = /^(?:Error|TimeoutError): /u.exec(prefix);
     const tail = name ? prefix.slice(name[0].length) : prefix;
-    // The pinned Bun stack exposes this Playwright API as bare click rather than locator.click.
-    const call = name ? failureCall.exec(tail) ?? /^click: /u.exec(tail) : null;
+    // The pinned Bun stack also exposes these proved Playwright calls without their namespace.
+    const call = name ? failureCall.exec(tail) ?? /^(click|fill|goto|newPage): /u.exec(tail) : null;
     const body = call ? tail.slice(call[0].length) : tail;
-    if ((call?.[2] !== undefined || call?.[0] === 'click: ')
-      && body.startsWith('Error: strict mode violation: ')) {
+    const locatorCall = call?.[2] !== undefined
+      || call?.[0] === 'click: ' || call?.[0] === 'fill: ';
+    if (locatorCall && body.startsWith('Error: strict mode violation: ')) {
       return 'selector-ambiguity';
     }
     if (call && /^Target page, context or browser has been closed(?:\r?\n|$)/u.test(body)) {
