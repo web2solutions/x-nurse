@@ -273,3 +273,28 @@ adversarial rejection and actual Playwright ambiguity/timeout/closed-target
 emission, then apply the reporter change. This is diagnostic maintenance, not an
 RCA or acceptance waiver. A new PR to dev and independent exact-head review are
 required; the verified historical PR350 receipt remains unchanged.
+
+### T-057 — bind the provenance lookup to stored identity (XNU-522)
+
+Preserve FR-001 and FR-013 plus 003/FR-031, 003/AC-031.2 and 009/FR-019.
+CI 52442742579 records two `selector-ambiguity` failures at the shared catalog
+link click. This confirms insufficient selector cardinality; it does not prove
+which rendering transition exposed the duplicate candidates.
+
+The browser fixture resolves the intended product id from its unique slug in
+the owned Postgres database. Within the real catalog table, bind the row to that
+id's existing `/catalogo/<id>` link and then require the expected exact name on
+the same target. Keep the original search interaction and strict UI click. Do
+not add attributes or runtime behavior, select the first match, expand a timeout
+or change provenance assertions. A missing/non-unique stored slug is a fixture
+failure, not a fallback to another matching name.
+
+Before changing the global name lookup, create two owned real products sharing
+one name, display both under a broad search, and exercise the same lookup the
+original helper uses. The old lookup must return multiple links while the
+corrected lookup returns only the intended stored identity before search
+narrowing. Follow its actual UI click and materialize the typed product GET
+before any later navigation; require the intended id/slug in URL, API and SQL.
+Then run the complete later-import/confirmed-choice case and the actual bounded
+concurrent prefix without removing any original assertion or title. Independent
+latest-head review and a new complete provider gate remain mandatory.
