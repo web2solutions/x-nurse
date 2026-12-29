@@ -58,6 +58,7 @@ describe('040/AC-001.3 and AC-017.2 log suspension (XNU-537 T-018)', () => {
     });
     const access = new Access({
       store,
+      origin: 'https://painel.x-coach.app',
       hash: (text) => Bun.password.hash(text),
       verify: (text, hash) => Bun.password.verify(text, hash),
       now: Date.now,
@@ -74,6 +75,7 @@ describe('040/AC-001.3 and AC-017.2 log suspension (XNU-537 T-018)', () => {
       access,
       email: () => store.account()?.email ?? '',
       drawing: () => '',
+      notice: () => {},
       read: async () => ({ at: Date.now(), changed: {} }),
       ask: async () => ({ ok: false, message: 'Not used by the log acceptance.' }),
       tail: async (_source, stop, onLines, after = null) => {

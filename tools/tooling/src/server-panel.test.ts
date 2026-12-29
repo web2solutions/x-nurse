@@ -68,7 +68,10 @@ function door() {
       forgetInvite: () => { world.invite = null; },
       step: () => world.step,
       saveStep: (step) => { world.step = step; },
+      devices: () => [],
+      saveDevices: () => {},
     },
+    origin,
     hash: async (text) => `hash of ${text}`,
     verify: async (text, hash) => hash === `hash of ${text}`,
     now: () => world.now,
@@ -266,6 +269,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       access: around.access,
       email: () => around.world.account?.email ?? '',
       drawing: (text) => `<svg>${text.length}</svg>`,
+      notice: () => {},
       read: async () => ({ at: 1, changed: {} }),
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
       ask: async (ask) => ({ ok: true, value: ask.kind }),
@@ -629,7 +633,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(Number(burst)).toBe(300);
     expect(Number(together)).toBe(300);
     const assets = new RegExp(rule, 'u');
-    ['/painel.js', '/painel.css', '/painel-0a1b2c3d.js', '/criar.js', '/icone.svg', '/flags/br.svg']
+    ['/painel.js', '/painel.css', '/painel-0a1b2c3d.js', '/criar.js', '/porta.js', '/icone.svg', '/flags/br.svg']
       .forEach((name) => expect(assets.test(name), name).toBe(true));
     ['/', '/vivo', '/painel-0a1b2c3d.js.map', '/painel-../x.js', '/painel-0a1b.js']
       .forEach((name) => expect(assets.test(name), name).toBe(false));

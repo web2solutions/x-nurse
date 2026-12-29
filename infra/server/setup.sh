@@ -283,7 +283,7 @@ set_panel() {
   local name target=/usr/local/lib/xnurse/panel units=() programs=()
   local services=(xnurse-panel-outside xnurse-pg-view xnurse-panel-agent xnurse-panel)
   install_packages_of "$here/panel/client" /opt/xnurse/panel-page "the packages of the panel"
-  for name in panel agent outside load-generator client/painel client/criar; do
+  for name in panel agent outside load-generator client/painel client/criar client/porta; do
     build_panel "$name"
     programs+=("$target/${name##*/}.js")
   done

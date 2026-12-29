@@ -3,12 +3,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Server, ServerWebSocket } from 'bun';
 import Access, {
-  visitor, type Entry, type Pairing, type Refusal,
+  visitor, type Asked, type Entry, type Pairing, type Refusal,
 } from './access.ts';
 import { isAction } from './actions.ts';
 import {
   askOf, isSource, type Ask, type Told,
 } from './asks.ts';
+import type { DeviceEvent } from './device-notice.ts';
+import type { Device } from './devices.ts';
 import DataTool, { base as dataBase, type DataPorts } from './data-tool.ts';
 import Hub, { type Read } from './hub.ts';
 import type { LoadReply } from './load.ts';
@@ -42,6 +44,8 @@ export type PanelPorts = {
   load: (token: string, size?: unknown) => Promise<LoadReply>;
   /** `by` is the address of the visitor, for the record of the actions. */
   act: (name: string, settings?: unknown, by?: string) => Promise<Reply>;
+  /** Tells the owner by e-mail. It never holds the answer of the page (047/FR-007). */
+  notice: (event: DeviceEvent) => void;
   file: (name: string) => string;
   /** A file of one screen, or null when this version has none with that name. */
   part: (name: string) => string | null;
@@ -69,16 +73,29 @@ const refusals: Readonly<Record<Refusal, string>> = {
   email: 'Este e-mail não é válido.',
   short: 'A senha nova precisa de 14 caracteres, com pelo menos 6 diferentes.',
   different: 'As duas senhas novas não são iguais.',
+  late: 'O pedido passou do tempo. Tente de novo.',
+  full: 'Já são dez aparelhos. Remova um antes de cadastrar outro.',
+  known: 'Este aparelho já está cadastrado.',
   ended: 'Este link acabou ou já foi usado. Peça outro com "sudo xnurse-panel-link".',
 };
 const assets: Readonly<Record<string, string>> = {
   '/painel.css': 'text/css; charset=utf-8',
   '/painel.js': 'text/javascript; charset=utf-8',
   '/criar.js': 'text/javascript; charset=utf-8',
+  '/porta.js': 'text/javascript; charset=utf-8',
   '/icone.svg': 'image/svg+xml',
 };
 const safe = (text: string): string => text
   .replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+const day = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo',
+});
+const deviceRow = ({
+  id, name, added, used,
+}: Device): string => `<li><p><strong>${safe(name)}</strong><br><span class="subtle">Cadastrado em ${day.format(added)}. ${
+  used === null ? 'Ainda não entrou' : `Entrou em ${day.format(used)}`}.</span></p>
+<form method="post" action="/conta/aparelho/remover"><input type="hidden" name="id" value="${safe(id)}">
+<button type="submit" aria-label="Remover ${safe(name)}">Remover</button></form></li>`;
 
 /** The public side of the panel (035/FR-017). It has no rights here: it asks the agent. */
 export default class Panel {
@@ -242,6 +259,14 @@ export default class Panel {
         (text) => this.#page('entrar', text, 401),
       );
     }
+    if (pathname === '/entrar/pergunta') {
+      return this.#told(request, access.ask(address));
+    }
+    if (pathname === '/entrar/rosto') {
+      return this.#told(request, access.enterByDevice(address, {
+        id: field('id'), client: field('cliente'), data: field('dados'), signature: field('assinatura'),
+      }));
+    }
     if (pathname === '/sair') {
       access.leave(token);
       return Panel.#move(`${cookie}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`);
@@ -273,6 +298,9 @@ export default class Panel {
         code,
       }), (text) => this.#account(text, 400));
     }
+    if (pathname.startsWith('/conta/aparelho')) {
+      return this.#device(request, pathname, token!, field);
+    }
     if (pathname === '/conta/celular') {
       return this.#result(
         request,
@@ -281,6 +309,68 @@ export default class Panel {
       );
     }
     return Panel.#answer('', 404);
+  }
+
+  /** The devices of the owner, inside an open session (047/FR-002, FR-004). */
+  async #device(
+    request: Request,
+    pathname: string,
+    token: string,
+    field: (name: string) => string,
+  ): Promise<Response> {
+    const { access, notice, email } = this.#ports;
+    if (pathname === '/conta/aparelho/pergunta') {
+      const code = field('codigo').replace(/\s/gu, '');
+      return this.#told(
+        request,
+        await access.askDevice(Panel.#address(request), token, field('senha'), code),
+        { known: access.devices.map(({ id }) => id), email: email() },
+      );
+    }
+    if (pathname === '/conta/aparelho') {
+      const status = access.addDevice(token, {
+        id: field('id'), name: field('nome'), key: field('chave'), client: field('cliente'), data: field('dados'),
+      });
+      if (status !== 'added') {
+        return this.#told(request, { status });
+      }
+      const { name, added: at } = access.devices.at(-1)!;
+      this.#ports.log('device added');
+      notice({ kind: 'added', name, at });
+      return Panel.#json({ ok: true, message: '' });
+    }
+    if (pathname !== '/conta/aparelho/remover') {
+      return Panel.#answer('', 404);
+    }
+    const removed = access.removeDevice(field('id'));
+    if (removed) {
+      this.#ports.log('device removed');
+      notice({ kind: 'removed', name: removed.name, at: Date.now() });
+      // A page that the device opened ends now, and not at its next word.
+      this.#pages.forEach((_, socket) => {
+        if (!access.open(socket.data.token, false)) {
+          socket.close(4401);
+        }
+      });
+    }
+    return Panel.#answer('', 303, { location: '/conta' });
+  }
+
+  /** The same line of the log as a password, and an answer that the page of the door reads. */
+  #told(request: Request, told: Asked | Entry, more: Record<string, unknown> = {}): Response {
+    if (told.status === 'ask') {
+      return Panel.#json({
+        ok: true, message: '', question: told.question, ...more,
+      });
+    }
+    this.#ports.log(`${new URL(request.url).pathname} ${told.status} from ${request.headers.get('x-real-ip') ?? ''}`);
+    return told.status === 'open'
+      ? Panel.#json({ ok: true, message: '' }, 200, { 'set-cookie': Panel.#session(told.token) })
+      : Panel.#json({
+        ok: false,
+        message: told.status === 'refused' && new URL(request.url).pathname !== '/conta/aparelho/pergunta'
+          ? 'O painel não aceitou este aparelho. Use a senha.' : refusals[told.status],
+      }, 401);
   }
 
   #result(
@@ -293,7 +383,7 @@ export default class Panel {
     // fail2ban reads this line (files/fail2ban-panel.conf). What was typed is never in it.
     this.#ports.log(`${pathname} ${entry.status} from ${request.headers.get('x-real-ip') ?? ''}`);
     if (entry.status === 'open') {
-      return Panel.#move(`${cookie}=${entry.token}; Path=/; Secure; HttpOnly; SameSite=Strict`);
+      return Panel.#move(Panel.#session(entry.token));
     }
     if (entry.status !== 'pair') {
       return refuse(refusals[entry.status]);
@@ -304,7 +394,7 @@ export default class Panel {
     );
     return this.#page('celular', text, 200, {
       passo: entry.ticket, chave: entry.secret.replace(/(.{4})(?=.)/gu, '$1 '),
-    }, drawing);
+    }, { desenho: drawing });
   }
 
   async #message(socket: ServerWebSocket<Client>, text: string): Promise<void> {
@@ -410,7 +500,11 @@ export default class Panel {
   }
 
   #account(message: string, status = 200): Response {
-    return this.#page('conta', message, status, { email: this.#ports.email() });
+    const { access, email } = this.#ports;
+    const rows = access.devices.map(deviceRow).join('');
+    return this.#page('conta', message, status, { email: email() }, {
+      aparelhos: rows === '' ? '<p class="subtle">Nenhum aparelho cadastrado.</p>' : `<ul class="devices">${rows}</ul>`,
+    });
   }
 
   #page(
@@ -418,10 +512,11 @@ export default class Panel {
     message: string,
     status = 200,
     values: Record<string, string> = {},
-    drawing = '',
+    /** Parts that this program wrote, which go to the page as they are. */
+    parts: Record<string, string> = {},
   ): Response {
     const text = this.#ports.file(`${name}.html`).replace(/\{\{(\w+)\}\}/gu, (_, key: string) => (
-      key === 'desenho' ? drawing : safe({ mensagem: message, ...values }[key] ?? '')
+      parts[key] ?? safe({ mensagem: message, ...values }[key] ?? '')
     ));
     return Panel.#answer(text, status);
   }
@@ -430,6 +525,14 @@ export default class Panel {
     return new Response(body, {
       status, headers: { 'content-type': 'text/html; charset=utf-8', ...headers, ...extra },
     });
+  }
+
+  static #json(value: object, status = 200, extra: Record<string, string> = {}): Response {
+    return Panel.#answer(JSON.stringify(value), status, { 'content-type': 'application/json', ...extra });
+  }
+
+  static #session(token: string): string {
+    return `${cookie}=${token}; Path=/; Secure; HttpOnly; SameSite=Strict`;
   }
 
   static #move(value: string): Response {
@@ -463,10 +566,12 @@ if (import.meta.main) {
     }
     return answer.json();
   };
+  const origin = 'https://painel.x-coach.app';
   const panel = new Panel({
-    origin: 'https://painel.x-coach.app',
+    origin,
     access: new Access({
       store,
+      origin,
       hash: (password) => Bun.password.hash(password),
       verify: (password, hash) => Bun.password.verify(password, hash),
       now: Date.now,
@@ -508,6 +613,18 @@ if (import.meta.main) {
     data: (target, request) => fetch(`http://data${target}`, {
       ...request, unix: '/run/xnurse-pg-view/http.sock',
     }),
+    notice: (event) => {
+      // The mail program is on this server, so a failure is short. The third one is only written.
+      const tell = (tries: number): Promise<unknown> => agent('/device', 'POST', event).catch(async () => {
+        if (tries === 0) {
+          process.stderr.write('The notice of a device was not sent.\n');
+          return null;
+        }
+        await Bun.sleep(60_000);
+        return tell(tries - 1);
+      });
+      tell(2);
+    },
     act: (name, settings, by) => agent(`/actions/${name}`, 'POST', settings, by) as Promise<Reply>,
     ask: (ask) => agent('/ask', 'POST', ask) as Promise<Told>,
     load: (token, size) => agent('/load', 'POST', { token, size }) as Promise<LoadReply>,

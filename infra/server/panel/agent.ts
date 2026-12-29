@@ -28,6 +28,7 @@ import {
   jobsCommand, readJobs, readTimers, timersCommand,
 } from './job-timers.ts';
 import LinuxCpuSource from './cpu-source.ts';
+import DeviceNotice from './device-notice.ts';
 import ErrorJournal from './error-journal.ts';
 import Faults, { recordOf, type LogRecord } from './faults.ts';
 import Guard, {
@@ -1238,6 +1239,12 @@ if (import.meta.main) {
         const changed = agent.topics.changed(wanted ?? [], seen ?? {}, at);
         const sources = agent.topics.sources(wanted ?? [], seen ?? {});
         return Response.json({ at, changed, sources });
+      }
+      if (pathname === '/device') {
+        const event = DeviceNotice.read(body);
+        if (!event) return new Response(null, { status: 400 });
+        await sendMail(mailSettings(await readFile('/etc/xnurse/api.env', 'utf8')), DeviceNotice.words(event));
+        return Response.json({});
       }
       if (pathname === '/ask') {
         const ask = askOf(body);
