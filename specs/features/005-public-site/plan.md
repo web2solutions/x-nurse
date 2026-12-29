@@ -499,3 +499,19 @@ visibility checks. Apply the same identity guard to the preceding AC-029.1 keybo
 retaining both row Enter and Abrir Enter when opening is still required.
 Retain all existing budgets, titles, fixture facts and API/PG publication. Prove the original prefix RED, then the corrected prefix and full
 domain-guide file GREEN; do not change runtime or broaden timeouts.
+
+
+## T-067/T-068 — native front reset and repeated timeline occurrences (XNU-522)
+
+Approved 005/FR-029 and 039/AC-005.2 require native peptide submissions to apply
+the same selection rules as peptideHref. A form submission clears the prior
+front as well as focus and page, retaining unrelated filters and the native
+no-store marker. Prove a real no-script submission from a valid seventh front
+first, then change only that reset boundary.
+
+Timeline stations have occurrence identity, not unique published wording. Prove
+duplicate label/text keys with repeated real published timeline rows and browser
+console diagnostics. Add positional identity without removing content, changing
+timing, selection or source order. Verify repeated rows and transitions between
+readings in the real screen/API/PostgreSQL; preserve all existing budgets. Freeze
+both fixes for one next candidate and exact-head provider verification.

@@ -569,3 +569,75 @@ test('005/T-063 the active peptide page owns its reading through paging, resize 
     await expectFront(sorted[6]!, 'desktop');
   });
 });
+
+test('005/T-067 native filtering resets a previous valid peptide front', async ({ request, browser }) => {
+  await withPeptides(request, Array.from({ length: 8 }, () => ({})), async (products) => {
+    const sorted = [...products].sort((left, right) => left.name.localeCompare(right.name, 'pt'));
+    const category = await together(products);
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: wide });
+    try {
+      const native = await context.newPage();
+      const opened = await native.goto(`${site}/pt/peptides?sem_scripts=1&categoria=${category}&inicio=1&frente=${sorted[6]!.slug}&palco=efeitos`);
+      expect(opened?.status()).toBe(200);
+      await expect(board(native).locator('[data-front]')).toHaveAttribute('data-front', sorted[6]!.slug);
+      const field = native.getByRole('combobox', { name: 'Buscar peptídeo', exact: true });
+      await field.fill('');
+      const [response] = await Promise.all([
+        native.waitForNavigation(), field.press('Enter'),
+      ]);
+      expect(response?.status()).toBe(200);
+      expect(response?.headers()['cache-control']).toContain('no-store');
+      const selected = new URL(native.url()).searchParams;
+      expect(selected.get('categoria')).toBe(category);
+      expect(selected.get('sem_scripts')).toBe('1');
+      expect(selected.get('frente')).toBeNull();
+      expect(selected.get('inicio')).toBeNull();
+      expect(selected.get('item')).toBeNull();
+      await expect(board(native).locator('[data-front]')).toHaveAttribute('data-front', sorted[0]!.slug);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test('005/T-068 repeated timeline stations retain occurrence identity across readings', async ({ page, request }) => {
+  const duplicateKeys: string[] = [];
+  page.on('console', (event) => {
+    if (event.type() === 'error' && /same key|unique.*key/iu.test(event.text())) duplicateKeys.push('duplicate-key');
+  });
+  const timelines = [
+    '2-4 semanas: Resposta publicada.\n2-4 semanas: Resposta publicada.\n6-8 semanas: Outra resposta.',
+    '1-2 semanas: Segundo texto.\n1-2 semanas: Segundo texto.',
+  ];
+  await withPeptides(request, timelines.map((timeline) => ({ timeline })), async (products) => {
+    const category = await together(products);
+    await page.goto(`${site}/pt/peptides?categoria=${category}&frente=${products[0]!.slug}`);
+    const front = board(page).getByTestId('peptide-front');
+    await front.getByRole('tab', { name: 'Linha do tempo', exact: true }).click();
+    const rows = front.getByRole('list', { name: 'Prazos publicados', exact: true }).getByRole('listitem');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.locator('[data-timeline-label]')).toHaveText(['2-4 semanas', '2-4 semanas', '6-8 semanas']);
+    expect(duplicateKeys).toEqual([]);
+    await rows.nth(1).getByRole('button', { name: '2-4 semanas', exact: true }).click();
+    await expect(rows.nth(1).getByRole('button', { name: '2-4 semanas', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await named(page, products[1]!.name).click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.locator('[data-timeline-label]')).toHaveText(['1-2 semanas', '1-2 semanas']);
+    await expect(rows.getByRole('button', { pressed: true })).toHaveCount(0);
+    await named(page, products[0]!.name).click();
+    await expect(rows).toHaveCount(3);
+    await expect(rows.locator('[data-timeline-label]')).toHaveText(['2-4 semanas', '2-4 semanas', '6-8 semanas']);
+    expect(duplicateKeys).toEqual([]);
+    const client = await db();
+    try {
+      const stored = await client.query<{ slug: string; timeline: string }>(
+        "SELECT slug, guide #>> '{texts,expectationTimeline,pt}' AS timeline FROM products WHERE slug=ANY($1)",
+        [products.map((product) => product.slug)],
+      );
+      products.forEach((product, index) => {
+        const row = stored.rows.find((one) => one.slug === product.slug);
+        expect(row?.timeline).toBe(timelines[index]!);
+      });
+    } finally { await client.end(); }
+  });
+});

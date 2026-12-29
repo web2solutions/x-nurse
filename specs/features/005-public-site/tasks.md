@@ -375,3 +375,31 @@ titles, pointer/keyboard actions, nine-/three-residue assertions and budgets are
 preserved. Canonical types and the subsequent browser types passed; focal lint
 was clean. Historical provider scheduling remains unattributed; exact-head
 review and all three provider gates still determine integration.
+
+
+- [x] T-067 (005/FR-029; 039/AC-005.2; XNU-522): reproduce native submission
+  retaining a previous valid peptide front; reset it like the existing scripted
+  path while preserving unrelated filters, no-script selection and no-store.
+- [x] T-068 (005/FR-029; XNU-522): reproduce duplicate timeline keys from
+  repeated published label/text occurrences; preserve every row and its order
+  with positional identity, then verify reading transitions and selection.
+
+The preceding combined run9e9 was deliberately cancelled after both review
+findings required a later commit, reducing duplicate provider cost. Its unfinished
+jobs are not failures or verification; panel-e2e had not finished. Both fixes
+are batched before a single next push and full provider run.
+
+
+T-067/T-068 technical proof: both real production regressions failed before
+runtime changes. The no-script action returned HTTP200/no-store but retained
+the prior valid front. The repeated timeline changed from three to two rows
+and incorrectly returned four rows when revisiting the first reading. After
+only clearing native frente and adding positional timeline identity, the focal
+pair passed 2/2 in 4.1s and the complete peptide file passed 12/12 in 51.5s,
+including native first-render selection, viewport/history/focus, language, axe,
+full timeline ordering, selection reset and SQL source preservation. Native
+selection units passed 4/4 and canonical types passed. An independent bounded
+audit found no additional must-fix in adjacent reset helpers or repeatable-list
+keys; pagination/front/stage helpers retain their intentional selection state.
+Focal formatting is checked before committing. These local proofs do not verify
+a later provider head; both review threads close only after exact remote review.

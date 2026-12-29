@@ -243,7 +243,7 @@ function TimelineStage({
           };
           return (
             <li
-              key={`${station.label}-${station.text}`}
+              key={`${index}-${station.label}-${station.text}`}
               data-timeline-timing={row.kind}
               className={cn(
                 'relative grid items-center gap-2 border-l-2 py-0.5 pl-2',
