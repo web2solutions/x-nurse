@@ -205,6 +205,8 @@ expect "$(cat "$root/.bun-version")" "$(server /opt/xnurse/bun/current/bun --ver
 if server bash -c 'for file in api migrate backup; do sed -nE "s/^(JOB_SECRET|MIGRATION_DATABASE_URL|PGPASSWORD)=//p" "/etc/xnurse/$file.env"; done > /tmp/secrets
   journalctl | grep -qFf /tmp/secrets'; then fail "the journal holds a secret"; fi
 pass "the journal holds no secret"
+if server bash -c 'journalctl -u xnurse-site -o cat | grep -m 3 -E "EROFS|EACCES"'; then fail "the site writes where it may not"; fi
+pass "the site writes only where it may"
 rm -f /tmp/"$name".*
 history="$(server jq -r '"\(.kind) \(.code)"' /var/lib/xnurse/releases.jsonl | sort | uniq -c)"
 for each in "release 0" "release 1" "release 3" "return 0"; do expect "$each" "$history" "the panel knows of a result: $each"; done

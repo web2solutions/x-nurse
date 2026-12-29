@@ -22,6 +22,7 @@
 | A page made inside the call that forgets the tags showed the former content (AC-002.1) | Two calls, `{ tags }` and then `{ changed }`; `e2e/site-cache/static-pages.spec.ts` publishes and reads the page |
 | A site that was told to stop went on with its run over every page, so a return took 37 s and not 30 (035/NFR-002) | A stop leaves the run and ends only the pages that somebody waits for; the next start makes every page |
 | The comparison tray kept its choice in the storage of the tab, against 005/FR-024 | It lives on its page and on the entry of the history, which the Back button brings back; another page starts empty |
+| Next also wrote each cached read into the release, which is read-only for the site (035/FR-016): 21,170 errors in four hours hid any other one in the log | `isrFlushToDisk: false` keeps those reads in memory only; `apps/site/src/next-config.test.ts` and the release drill, which fails on such an error |
 
 ## Done when
 
