@@ -108,7 +108,6 @@ function Shape({ source, at, onPick }: {
               aria-label={`${exact(bar.at)}: ${count} linhas, ${bar.error} erros`}
               title={`${exact(bar.at)}: ${count} linhas, ${bar.error} erros`}
               className={cn('flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end rounded-t-sm hover:bg-muted', here && 'bg-primary/30')}
-
               onClick={() => onPick(
                 Math.round(bar.at + value.stepMs / 2),
                 Math.max(1000, Math.round(value.stepMs / 2)),
@@ -174,7 +173,7 @@ function Lines() {
                 <button type="button" aria-current={name === source ? 'true' : undefined} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left text-foreground hover:bg-muted/60 aria-[current]:bg-muted" onClick={() => { if (target) investigation.close(); setAsked(name); setAt(''); setSpan(''); setListed(false); }}>
                   <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1"><span className="block text-[13px] font-medium">{logSources[name].name}</span><span className="block truncate text-xs text-muted-foreground">{about[name]}</span></span>
-                  {count > 0 ? <span title="Erros na última hora" className="rounded-full bg-bad/15 px-2 py-0.5 text-xs text-bad tabular-nums"><span className="sr-only">Erros na última hora: </span>{whole(count)}</span> : null}
+                  {count > 0 ? <span title="Erros na última hora" className="rounded-full bg-bad/10 px-2 py-0.5 text-xs text-bad tabular-nums"><span className="sr-only">Erros na última hora: </span>{whole(count)}</span> : null}
                 </button>
               </li>
             );
@@ -190,9 +189,8 @@ function Lines() {
         </div>
         <Button asChild variant="outline" size="icon-sm"><a href={`/logs/exportar?${params}`} download aria-label="Baixar histórico completo" title="Baixar 30 dias, com esta busca"><Download aria-hidden="true" /></a></Button>
         <Help>
-          Senhas, chaves, e-mails e parâmetros de links já saem escondidos.
- A tela guarda as últimas 1.000 linhas;
- o arquivo tem os 30 dias retidos, com a busca e o nível escolhidos.
+          Senhas, chaves, e-mails e parâmetros de links já saem escondidos. A tela guarda as últimas 1.000
+          linhas. O arquivo tem os 30 dias retidos, com a busca e o nível escolhidos.
         </Help>
       </form>
       <Shape

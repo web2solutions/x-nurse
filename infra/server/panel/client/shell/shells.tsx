@@ -6,7 +6,7 @@ import { cn } from 'cn';
 import type { PanelScreen } from '../../evidence.ts';
 import type { TopicName } from '../../live.ts';
 import {
-  Button, Popover, PopoverContent, PopoverTrigger, Skeleton,
+  Button, Card, Popover, PopoverContent, PopoverTrigger, Skeleton,
 } from '../kit.ts';
 import { useNow, useSources } from '../live.ts';
 import { lasting } from '../words.ts';
@@ -52,7 +52,7 @@ export function Panel({
 }) {
   const stale = useStale(topics);
   return (
-    <section aria-label={label ?? title} className={cn('flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-card text-sm ring-1 ring-foreground/10', className)}>
+    <Card role="region" aria-label={label ?? title} className={cn('min-h-0 min-w-0 gap-0 py-0', className)}>
       <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2 pb-1">
         {icon ? <span aria-hidden="true" className="text-muted-foreground [&_svg]:size-4">{icon}</span> : null}
         <h2 className="text-sm font-medium">{title}</h2>
@@ -62,9 +62,9 @@ export function Panel({
         {tools ? <div className="ml-auto flex flex-wrap items-center gap-1.5">{tools}</div> : null}
       </header>
       <Stale value={stale}>
-        <div className={cn('min-h-0 flex-1 overflow-auto', flush ? '' : 'px-4 pt-1 pb-4', stale && 'opacity-60')}>{children}</div>
+        <div className={cn('min-h-0 flex-1 overflow-auto', flush ? '' : 'px-4 pt-1 pb-4', stale && 'opacity-85 grayscale')}>{children}</div>
       </Stale>
-    </section>
+    </Card>
   );
 }
 export const useIsStale = () => useContext(Stale) !== null;

@@ -50,7 +50,7 @@ export default function PlanTree({ steps }: { steps: readonly PlanStep[] }) {
                     }} onPointerMove={(event) => tip.show(event, <><strong>{step.words}</strong><br />{step.detail}<br />{many(step.rows, 'linha', 'linhas')} · {percent(step.sharePercent)} do custo</>)} onPointerLeave={tip.hide}>
                       <span aria-hidden="true" className={`absolute inset-y-0 left-0 ${heavy ? 'bg-warn/20' : 'bg-chart-1/15'}`} style={{ width: `${step.sharePercent}%` }} />
                       <span className="relative block truncate text-xs font-medium">{step.words}</span>
-                      <span className="relative block truncate text-[11px] text-muted-foreground">{percent(step.sharePercent)} · {step.detail || many(step.rows, 'linha', 'linhas')}</span>
+                      <span className="relative block truncate text-[11px] text-foreground/80">{percent(step.sharePercent)} · {step.detail || many(step.rows, 'linha', 'linhas')}</span>
                     </div>
                   );
                 })}

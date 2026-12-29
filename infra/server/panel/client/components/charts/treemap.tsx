@@ -34,7 +34,7 @@ export default function Treemap({
             <Tag
               key={data.key}
               {...(data.href ? { href: data.href } : { type: 'button' as const, onClick: data.onOpen })}
-              aria-label={`${data.name}: ${format(data.value)}`}
+              aria-label={wide > 54 && tall > 42 ? undefined : `${data.name}: ${format(data.value)}`}
               aria-pressed={data.href || data.on === undefined ? undefined : data.on}
               className={`absolute overflow-hidden rounded-md p-1.5 text-left text-foreground no-underline transition-all duration-300 hover:brightness-125 motion-reduce:transition-none ${data.on ? 'ring-2 ring-ring' : ''} ${data.href || data.onOpen ? 'cursor-pointer' : 'cursor-default'}`}
               style={{
@@ -48,7 +48,7 @@ export default function Treemap({
                 {data.note ? <><br />{data.note}</> : null}</>)}
               onPointerLeave={tip.hide}
             >
-              {wide > 54 && tall > 24 ? <span className="block truncate text-xs font-medium">{data.name}</span> : null}
+              {wide > 54 && tall > 24 ? <span className="block truncate text-xs font-medium">{data.name}</span> : null}{' '}
               {wide > 54 && tall > 42 ? <span className="block truncate text-xs opacity-80 tabular-nums">{format(data.value)}</span> : null}
             </Tag>
           );

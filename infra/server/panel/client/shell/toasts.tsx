@@ -143,7 +143,8 @@ function Left({ until }: { until: number }) {
 export function Toasts() {
   const list = useSyncExternalStore(store.subscribe, store.list);
   return (
-    <div id="notice" role="status" aria-label="Avisos" className="pointer-events-none fixed right-4 bottom-4 left-4 z-[70] grid justify-items-end gap-2 sm:left-auto">
+    // Above the bar of a screen, so that a notice never covers its buttons.
+    <div id="notice" role="status" aria-label="Avisos" className="pointer-events-none fixed right-4 bottom-28 left-4 z-[70] grid justify-items-end gap-2 sm:bottom-18 sm:left-auto">
       {list.map((toast) => (
         <div
           key={toast.id}

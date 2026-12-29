@@ -30,9 +30,9 @@ export default function Traffic({ nginx, inUse }: { nginx: NginxView; inUse: Ngi
   return (
     <Board className="lg:grid-rows-[auto_minmax(280px,1.1fr)_minmax(240px,1fr)]">
       <Kpis>
-        <Kpi range={range} icon={<Gauge />} label="Pedidos por minuto" href={hrefOf('acessos', { aba: 'pedidos' })} value={passing === null ? '—' : whole(passing / 5)} note="média de 5 min" spark={sparks['asked.all']} />
+        <Kpi range={range} icon={<Gauge />} label="Pedidos/min" href={hrefOf('acessos', { aba: 'pedidos' })} value={passing === null ? '—' : whole(passing / 5)} note="média de 5 min" spark={sparks['asked.all']} />
         <Kpi range={range} icon={<Cable />} label="Conexões abertas" href={hrefOf('nginx', { aba: 'limites', etapa: 'chegada' })} value={nginx.status ? whole(active) : '—'} note={`de ${whole(most)}`} spark={sparks['nginx.connections']} tone={active >= most * 0.7 ? 'warn' : 'calm'} />
-        <Kpi range={range} icon={<Timer />} label="95% respondem em" href={hrefOf('acessos')} value={late === null ? '—' : speed(late)} spark={sparks['asked.p95']} good="down" tone={late !== null && late > 3000 ? 'warn' : 'calm'} />
+        <Kpi range={range} icon={<Timer />} label="95% em até" href={hrefOf('acessos')} value={late === null ? '—' : speed(late)} spark={sparks['asked.p95']} good="down" tone={late !== null && late > 3000 ? 'warn' : 'calm'} />
         <Kpi range={range} icon={<CircleSlash />} label="Barrados em 15 min" href={hrefOf('nginx', { aba: 'limites', etapa: 'ritmo' })} value={whole(barred)} note="ritmo e tamanho" good="down" tone={barred > 0 ? 'warn' : 'calm'} />
         <Kpi range={range} icon={<Send />} label="Enviado em 15 min" href={hrefOf('nginx', { aba: 'enderecos' })} value={bytes(sum('bytes'))} />
       </Kpis>

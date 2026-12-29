@@ -101,7 +101,7 @@ export default function TrafficMap({ state }: { state: Partial<Live> }) {
       key: 'firewall', name: 'Firewall', x: 134, y: 96, tone: services ? guard : 'calm', lines: [origins ? many(origins.closedTotal, 'bloqueado', 'bloqueados') : 'Sem leitura'], href: '#firewall', path: shapes.shield,
     },
     {
-      key: 'nginx', name: 'nginx', x: 266, y: 88, height: 64, tone: toneOf('nginx'), lines: [total === null ? 'Sem leitura' : `${whole(total)} recebidos`, ...(passing ? [`${whole(passing.parts.nginx.requests)} recusou/desviou`] : [])], href: '#nginx', brand: 'nginx',
+      key: 'nginx', name: 'nginx', x: 266, y: 88, height: 64, tone: toneOf('nginx'), lines: [total === null ? 'Sem leitura' : `${whole(total)} recebidos`, ...(passing ? [`${whole(passing.parts.nginx.requests)} pararam aqui`] : [])], href: '#nginx', brand: 'nginx',
     },
     {
       ...file, key: 'pages', name: 'Páginas', y: 20, ...part('pages', 'nginx'), href: asked(nameOf('site')), path: shapes.pages,
@@ -181,12 +181,12 @@ export default function TrafficMap({ state }: { state: Partial<Live> }) {
         {nodes.map(({
           key, name, x, y, tone, lines, href, brand, path, warn, height = tall, width = wide, flat,
         }) => (
-          <a key={key} href={href} aria-label={`${name}: ${lines.join(', ')}. Abrir`} className="map-node">
+          <a key={key} href={href} className="map-node">
             <rect x={x} y={y} width={width} height={height} rx={10} fill="var(--muted)" stroke={tone === 'bad' ? 'var(--bad)' : 'var(--border)'} strokeWidth={tone === 'bad' ? 2 : 1} />
             <g transform={`translate(${x + 9} ${flat ? y + height / 2 - 7.5 : y + 8}) scale(0.63)`} fill={brand ? 'var(--foreground)' : 'none'} stroke={brand ? 'none' : 'var(--foreground)'} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d={brand ? brands[brand] : path} />
             </g>
-            <text x={x + 30} y={flat ? y + height / 2 + 4.5 : y + 20} fill="var(--foreground)" fontSize={12.5} fontWeight={600}>{name}</text>
+            <text x={x + 30} y={flat ? y + height / 2 + 4.5 : y + 20} fill="var(--foreground)" fontSize={12.5} fontWeight={600}>{name}</text>{' '}
             {lines.map((text, index) => <text key={text} x={flat ? x + width - 20 : x + 9} y={flat ? y + height / 2 + 4 : y + 38 + index * 16} textAnchor={flat ? 'end' : 'start'} fill={(tone === 'bad' && 'var(--bad)') || (warn && 'var(--warn)') || 'var(--muted-foreground)'} fontSize={10.5}>{text}</text>)}
             {tone === 'calm' ? null : <circle cx={x + width - 10} cy={flat ? y + height / 2 : y + 11} r={3.5} fill={tone === 'good' ? 'var(--good)' : 'var(--bad)'} />}
           </a>

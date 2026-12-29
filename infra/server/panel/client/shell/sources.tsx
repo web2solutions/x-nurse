@@ -49,10 +49,11 @@ export default function Freshness({ topics }: { topics: readonly TopicName[] }) 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={partial ? `${name}, com ${failed.length} sem leitura. Ver as fontes` : `${name}. Ver as fontes`}>
+        <Button variant="ghost" size="sm">
           <span aria-hidden="true" className={`size-2 rounded-full ${toneFill[partial ? 'warn' : tone]}`} />
           <span id="stream" role="status" className="max-sm:sr-only">{name}</span>
           {partial ? <span className="text-xs text-warn">{failed.length} sem leitura</span> : null}
+          <span className="sr-only">. Ver as fontes</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-[70vh] w-80 gap-0 overflow-auto p-0">

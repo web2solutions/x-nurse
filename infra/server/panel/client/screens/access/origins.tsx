@@ -36,7 +36,6 @@ export const originMenu: Column<OriginRow> = {
   cell: (row) => (
     <ActionMenu
       name={row.network}
-
       deeds={(isShut(row) && [open([row.network])])
   || (row.owner || row.closeTarget === null ? []
     : [block([row.closeTarget], 24)])}

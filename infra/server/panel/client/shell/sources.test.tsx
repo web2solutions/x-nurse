@@ -40,7 +40,7 @@ it('040/FR-017 reports a stale global source on every screen and recovers withou
   expect(stale.list).toContain('Parada');
   expect(stale.list).toContain('Última: ');
   expect(stale.list).toContain('Não foi possível atualizar esta fonte.');
-  expect(stale.button).toContain('com 1 sem leitura');
+  expect(stale.button).toContain('>1 sem leitura<');
   const recovered = report([], globalSources);
   expect(recovered.button).not.toContain('sem leitura');
   expect(recovered.list.match(/Atual</gu)).toHaveLength(3);
@@ -56,7 +56,7 @@ it('040/FR-017 reports each shared source once and keeps a local failure indepen
   expect(list).toContain('Recursos do servidor');
   expect(list.match(/Sem leitura/gu)).toHaveLength(1);
   expect(list).not.toContain('Última: ');
-  expect(button).toContain('com 1 sem leitura');
+  expect(button).toContain('>1 sem leitura<');
 });
 
 it('040/FR-017 distinguishes missing measurements and a lost connection from a healthy screen', () => {

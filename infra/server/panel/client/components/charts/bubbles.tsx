@@ -67,7 +67,7 @@ function Drawing({
         const [x, y] = places.get(bubble.key) ?? middle(bubble.group);
         const r = radius(bubble.value);
         return (
-          <g key={bubble.key} transform={`translate(${x} ${y})`} role="button" tabIndex={0} aria-label={`${bubble.name}: ${format(bubble.value)}`} className="cursor-pointer" onClick={bubble.onOpen} onKeyDown={({ key }) => { if (key === 'Enter') bubble.onOpen(); }} onPointerMove={(event) => tip.show(event, <><strong>{bubble.name}</strong><br />{format(bubble.value)}<br />{bubble.note}</>)} onPointerLeave={tip.hide}>
+          <g key={bubble.key} transform={`translate(${x} ${y})`} role="button" tabIndex={0} aria-label={r > 20 ? undefined : bubble.name} aria-description={`${bubble.name}: ${format(bubble.value)}`} className="cursor-pointer" onClick={bubble.onOpen} onKeyDown={({ key }) => { if (key === 'Enter') bubble.onOpen(); }} onPointerMove={(event) => tip.show(event, <><strong>{bubble.name}</strong><br />{format(bubble.value)}<br />{bubble.note}</>)} onPointerLeave={tip.hide}>
             <circle r={r} fill={bubble.color} fillOpacity={0.35} stroke={bubble.color} strokeWidth={1.4} className="transition-[r] duration-500 hover:[fill-opacity:0.6]" />
             {r > 20 ? <text textAnchor="middle" dy="0.32em" className="pointer-events-none fill-foreground text-[11px]">{bubble.name.slice(0, Math.floor(r / 3.4))}</text> : null}
           </g>

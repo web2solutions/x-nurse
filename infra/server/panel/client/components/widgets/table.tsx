@@ -26,6 +26,8 @@ export type Column<Row> = {
   /** Long words go to a second line. */
   wrap?: boolean;
   className?: string;
+  /** The button that opens the row is in this column. `false`: the column already has its own. */
+  opens?: boolean;
 };
 export type Facet<Row> = { key: string; name: string; of: (row: Row) => string; words?: (value: string) => string };
 
@@ -162,6 +164,9 @@ export function DataTable<Row>({
   const all = shown.length > 0 && shown.every((row) => chosen?.includes(keyOf(row)));
   const some = chosen && chosen.length > 0;
   const filtered = wanted !== '' || Object.values(picked).some((list) => list.length > 0);
+  // A row opens with a press anywhere, and with the keyboard by the button of this column.
+  const opener = onOpen && !columns.some(({ opens }) => opens === false)
+    ? (visible.find(({ opens }) => opens) ?? visible[0])?.key : null;
   const toggle = (keys: readonly string[], on: boolean) => onChoose?.(on
     ? [...new Set([...(chosen ?? []), ...keys])] : (chosen ?? []).filter((key) => !keys.includes(key)));
   return (
@@ -178,7 +183,6 @@ export function DataTable<Row>({
             <FacetMenu
               key={key}
               name={words}
-
               options={[...counts].sort((one, other) => other[1] - one[1])
                 .map(([value, count]) => ({ value, name: say?.(value) ?? value, count }))}
               chosen={picked[key] ?? []}
@@ -261,7 +265,9 @@ export function DataTable<Row>({
                   >
                     {onChoose ? <TableCell className="pl-4 align-middle"><Checkbox aria-label={`Escolher ${key}`} checked={chosen?.includes(key) ?? false} onCheckedChange={(on) => toggle([key], on === true)} /></TableCell> : null}
                     {visible.map((column) => (
-                      <TableCell key={column.key} className={cn('py-1.5 align-middle text-[13px] first:pl-4 last:pr-4', column.wrap ? 'whitespace-normal' : 'whitespace-nowrap', column.right && 'text-right', column.from && least[column.from], column.className)}>{column.cell(row)}</TableCell>
+                      <TableCell key={column.key} data-column={column.key} className={cn('py-1.5 align-middle text-[13px] first:pl-4 last:pr-4', column.wrap ? 'whitespace-normal' : 'whitespace-nowrap', column.right && 'text-right', column.from && least[column.from], column.className)}>
+                        {column.key === opener ? <button type="button" className="block max-w-full cursor-pointer text-left hover:underline" onClick={() => onOpen?.(row)}>{column.cell(row)}</button> : column.cell(row)}
+                      </TableCell>
                     ))}
                   </TableRow>
                 );

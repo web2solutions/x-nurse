@@ -60,7 +60,7 @@ export function Trace({ code }: { code: string }) {
                 <span aria-hidden="true" className="relative h-2 rounded-full bg-muted">
                   <i className={cn('absolute h-full rounded-full', (bad && 'bg-bad') || (step.ms === slowest && 'bg-warn') || 'bg-chart-1')} style={{ left: `${(step.startMs / total) * 100}%`, width: `${Math.max(1, (step.ms / total) * 100)}%` }} />
                 </span>
-                <span className={cn('text-xs tabular-nums sm:text-right', bad && 'text-bad')}>{speed(step.ms)}{bad ? `, ${step.code}` : ''}</span>
+                <span className={cn('text-xs tabular-nums sm:text-right', bad && 'text-bad')}>{speed(step.ms)}{bad ? <span className="block">falhou: {step.code}</span> : null}</span>
               </li>
             );
           })}
@@ -139,7 +139,6 @@ export function LineDetail({ line, source, onClose }: { line: LogLine; source: L
   );
 }
 
-const alike = (text: string) => text.replace(/[\da-f]{8,}|\d+/giu, '#');
 type Shown = { line: LogLine; read: Read; count: number };
 
 /**
@@ -197,12 +196,14 @@ export function LogLines({
     return all.slice(-shownLive).reduce<Shown[]>((former, line) => {
       const list = former;
       const last = list.at(-1);
-      // Equal lines in a row are one line with their number. The chosen one always stands alone.
-      if (last && line.id !== chosen && last.line.id !== chosen && last.line.level === line.level
-        && alike(last.line.text) === alike(line.text)) {
-        list[list.length - 1] = { line, read: last.read, count: last.count + 1 };
+      // Lines that read the same, one after the other, are one line with their number.
+      // The chosen one always stands alone.
+      const read = readLine(line);
+      if (last && line.id !== chosen && last.line.id !== chosen && last.read.level === read.level
+        && last.read.main === read.main && last.read.status === read.status) {
+        list[list.length - 1] = { line, read, count: last.count + 1 };
       } else {
-        list.push({ line, read: readLine(line), count: 1 });
+        list.push({ line, read, count: 1 });
       }
       return list;
     }, []);
@@ -276,6 +277,7 @@ export function LogLines({
             <button
               type="button"
               data-line={line.id}
+              data-old={index < old || undefined}
               aria-current={line.id === target && target !== null ? 'true' : undefined}
               disabled={!onChoose}
               onClick={() => onChoose?.(line)}

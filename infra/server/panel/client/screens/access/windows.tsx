@@ -8,25 +8,26 @@ import type {
 import { useInvestigation } from '../../components/UI/navigation.ts';
 import Country from '../../components/UI/country.tsx';
 import Summary from '../../components/UI/summary.tsx';
-import { Trace } from '../../components/widgets/log.tsx';
+import { Copied, Trace } from '../../components/widgets/log.tsx';
 import { DeedButton } from '../../components/widgets/menu.tsx';
 import { State, toneText } from '../../components/widgets/state.tsx';
 import { block, open, periods } from '../../deeds.ts';
 import {
   Button, NativeSelect, NativeSelectOption,
 } from '../../kit.ts';
-import { useAsk, useLive } from '../../live.ts';
+import { useAsk, useLive, useSources } from '../../live.ts';
 import { hrefOf } from '../../shell/route.ts';
 import { Nothing, Waiting } from '../../shell/shells.tsx';
 import {
   bytes, causes, countryOf, exact, kinds, moment, speed, whole,
 } from '../../words.ts';
 
-/** Grows when something happened in the server, so what a window shows is read again. */
+/** Grows when something happened, or when the rules lose or recover their reading. A window then asks again. */
 export function useHappened(): number {
-  const { events } = useLive('events');
+  const { events, origins } = useLive('events', 'origins');
+  const { origins: source } = useSources();
   const [seen, setSeen] = useState({ id: '', count: 0 });
-  const id = events?.[0]?.id ?? '';
+  const id = `${events?.[0]?.id ?? ''} ${source?.state ?? ''} ${origins?.closedTotal ?? 0}`;
   if (id !== seen.id) setSeen({ id, count: seen.count + 1 });
   return seen.count;
 }
@@ -152,7 +153,7 @@ function RequestBody({ row }: { row: RequestRow }) {
         <Button variant="outline" size="xs" className="ml-auto" onClick={() => investigation.open({ screen: 'acessos', kind: 'origin', network: row.network })}>Tudo desta origem</Button>
       </div>
       <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{row.agent || 'Não disse que programa usa.'}</p>
-      {row.code ? <Trace code={row.code} /> : <p className="text-[13px] text-muted-foreground">Não chegou à API, então não há passos. Os parâmetros do link não são guardados.</p>}
+      {row.code ? <section className="grid gap-2"><h3 className="flex flex-wrap items-center gap-2 text-sm font-medium">Passo a passo <code className="text-xs font-normal [overflow-wrap:anywhere]">{row.code}</code><Copied text={row.code} label="Copiar código" /></h3><Trace code={row.code} /></section> : <p className="text-[13px] text-muted-foreground">Não chegou à API, então não há passos. Os parâmetros do link não são guardados.</p>}
     </>
   );
 }

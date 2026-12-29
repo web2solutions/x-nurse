@@ -32,9 +32,9 @@ export default function Gantt({ spans, label }: { spans: readonly Span[]; label:
             {spans.map((span, index) => {
               const [left, right] = [x(span.from - start), x(span.to - start)];
               return (
-                <g key={span.key} transform={`translate(0 ${index * tall})`} role={span.onOpen ? 'button' : undefined} tabIndex={span.onOpen ? 0 : undefined} aria-label={span.onOpen ? `${span.name}: ${spent(span.to - span.from)}` : undefined} aria-pressed={span.onOpen ? span.on ?? false : undefined} className={span.onOpen ? 'cursor-pointer' : undefined} onClick={span.onOpen} onKeyDown={({ key }) => { if (key === 'Enter') span.onOpen?.(); }} onPointerMove={(event) => tip.show(event, <><strong>{span.name}</strong><br />{spent(span.to - span.from)}, começou em {spent(span.from - start)}</>)} onPointerLeave={tip.hide}>
+                <g key={span.key} transform={`translate(0 ${index * tall})`} role={span.onOpen ? 'button' : undefined} tabIndex={span.onOpen ? 0 : undefined} aria-description={span.onOpen ? span.name : undefined} aria-pressed={span.onOpen ? span.on ?? false : undefined} className={span.onOpen ? 'cursor-pointer' : undefined} onClick={span.onOpen} onKeyDown={({ key }) => { if (key === 'Enter') span.onOpen?.(); }} onPointerMove={(event) => tip.show(event, <><strong>{span.name}</strong><br />{spent(span.to - span.from)}, começou em {spent(span.from - start)}</>)} onPointerLeave={tip.hide}>
                   <rect width={width} height={tall - 2} rx={5} fill="var(--accent)" opacity={span.on ? 1 : 0} />
-                  <text x={4} y={tall / 2} dy="0.3em" className="fill-foreground text-xs">{span.name.length > names / 6.6 ? `${span.name.slice(0, Math.floor(names / 6.6))}…` : span.name}</text>
+                  <text x={4} y={tall / 2} dy="0.3em" className="fill-foreground text-xs">{span.name.length > names / 6.6 ? `${span.name.slice(0, Math.floor(names / 6.6))}…` : span.name}</text>{' '}
                   <rect x={left} y={6} width={Math.max(3, right - left)} height={tall - 14} rx={4} fill={colors[span.tone]} fillOpacity={0.75} className={span.running ? 'animate-pulse motion-reduce:animate-none' : undefined} />
                   <text x={right + 6} y={tall / 2} dy="0.3em" className="fill-muted-foreground text-[11px] tabular-nums">{spent(span.to - span.from)}</text>
                 </g>

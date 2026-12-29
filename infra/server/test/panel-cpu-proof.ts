@@ -7,22 +7,22 @@ const bun = '/opt/xnurse/bun/current/bun';
 
 /** 040/AC-018.1–2, AC-003.3: real page/protocol/agent/SQLite in the isolated panel drill. */
 export default async function proveCpus(page: Page, server: Server): Promise<void> {
-  await page.getByRole('navigation').getByRole('link', { name: 'Servidor', exact: true }).click();
-  const card = page.getByRole('region', { name: 'CPUs lógicas', exact: true });
+  await page.evaluate(() => { window.location.hash = 'servidor?aba=resumo'; });
+  const card = page.getByRole('region', { name: 'CPUs', exact: true });
   await expect(card).toBeVisible(patient);
   const count = Number(server(bun, '-e', 'console.log((await Bun.file("/proc/stat").text()).split("\\n").filter(x=>/^cpu\\d+\\s/.test(x)).length)').trim());
   expect(count).toBeGreaterThan(0);
   await expect(card.getByText(`${count} disponíveis`, { exact: true })).toBeVisible(patient);
-  await expect(card.getByText('Aguardando duas leituras válidas.', { exact: true })).toHaveCount(0, patient);
+  const cores = card.getByRole('link', { name: /Abrir o histórico/u });
+  await expect(cores).toHaveCount(count, patient);
   const before = JSON.parse(server(bun, '-e', `import{Database}from"bun:sqlite";const d=new Database(${JSON.stringify(database)});console.log(JSON.stringify(d.query("SELECT epoch FROM cpu_epoch WHERE endedAt IS NULL ORDER BY epoch").all()));`)) as { epoch: number }[];
   expect(before).toHaveLength(count);
-  await card.getByRole('button', { name: /Ver histórico de CPU lógica/u }).first().click();
+  await cores.first().click();
   const summary = page.getByRole('dialog').last();
-  await expect(summary).toContainText('Última leitura');
   await expect(summary).toContainText('Observada desde');
   const address = page.url();
   await page.reload();
-  await expect(page.getByRole('dialog').last()).toContainText('Última leitura', patient);
+  await expect(page.getByRole('dialog').last()).toContainText('Observada desde', patient);
   expect(page.url()).toBe(address);
   await page.keyboard.press('Escape');
 
@@ -32,9 +32,9 @@ export default async function proveCpus(page: Page, server: Server): Promise<voi
   };
   expect(fixture.keys).toHaveLength(count);
   await page.reload();
-  const use = page.getByRole('region', { name: 'Uso', exact: true });
-  await use.getByRole('button', { name: '6 h', exact: true }).click();
-  const chart = card.locator('figure').filter({ has: page.getByRole('heading', { name: 'Média e CPUs lógicas', exact: true }) });
+  await page.getByLabel('Período', { exact: true }).selectOption('360');
+  const chart = page.getByRole('region', { name: 'Média e cada CPU', exact: true });
+  await chart.getByRole('button', { name: 'Linhas', exact: true }).click();
   await chart.getByRole('button', { name: 'Tabela', exact: true }).click();
   await expect(chart.getByRole('table')).toBeVisible(patient);
   const instants = new Set<string>();
@@ -50,7 +50,7 @@ export default async function proveCpus(page: Page, server: Server): Promise<voi
     if (reading) await older.click();
   }
   expect(instants.size).toBeGreaterThanOrEqual(fixture.seeded);
-  expect([...instants].some((row) => row.includes('25,0%') && row.includes('Pico 75,0%'))).toBe(true);
+  expect([...instants].some((row) => /\b25%/u.test(row) && row.includes('Pico 75%'))).toBe(true);
   if (count >= 2) {
     expect([...instants].some((row) => row.includes('—'))).toBe(true);
   }

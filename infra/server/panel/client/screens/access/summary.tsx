@@ -125,7 +125,7 @@ export default function AccessSummary() {
             <ul aria-label="Pedidos por país" className="grid max-h-full min-h-0 content-start gap-0.5 overflow-auto text-[13px] max-md:max-h-52">
               {origins.countries.slice(0, 40).map(({ country, requests: count }) => {
                 const words = <><Country code={country || null} /><strong className="ml-auto tabular-nums">{whole(count)}</strong></>;
-                return <li key={country}>{country ? <a href={requests({ pais: country, tempo: 1440 })} aria-label={`${countryOf(country)}: ${whole(count)} pedidos`} className="flex min-h-8 items-center gap-2 rounded-md px-1.5 text-foreground no-underline hover:bg-accent">{words}</a> : <span className="flex min-h-8 items-center gap-2 px-1.5">{words}</span>}</li>;
+                return <li key={country}>{country ? <a href={requests({ pais: country, tempo: 1440 })} className="flex min-h-8 items-center gap-2 rounded-md px-1.5 text-foreground no-underline hover:bg-accent">{words}</a> : <span className="flex min-h-8 items-center gap-2 px-1.5">{words}</span>}</li>;
               })}
             </ul>
           </div>

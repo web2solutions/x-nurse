@@ -157,11 +157,17 @@ const rules = [
 export type Draft = { base: NginxSettings; next: NginxSettings };
 
 export default function Limits({
-  nginx, inUse, draft, setDraft,
+  nginx, inUse: read, draft, setDraft,
 }: { nginx: NginxView; inUse: NginxSettings; draft: Draft | null; setDraft: (draft: Draft | null) => void }) {
   const [step, setStep] = usePart('etapa', 'ritmo');
   const [rule, setRule] = useState<string>('site');
   const [former, setFormer] = useState<Draft | null>(null);
+  // What was applied here is in use before the next reading says so. Without it, the owner who goes on editing would
+  // read that somebody else changed the values.
+  const [written, setWritten] = useState<NginxSettings | null>(null);
+  const known = JSON.stringify(read);
+  useEffect(() => setWritten(null), [known]);
+  const inUse = written ?? read;
   const body = useRef<HTMLDivElement>(null);
   const base = draft?.base ?? inUse;
   const next = draft?.next ?? inUse;
@@ -214,6 +220,7 @@ export default function Limits({
               const reply = await perform(settingsDeed(base, next));
               if (reply?.ok) {
                 setFormer({ base, next });
+                setWritten(next);
                 setDraft(null);
               }
             }}

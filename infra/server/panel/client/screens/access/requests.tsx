@@ -75,7 +75,7 @@ const columns = (slowest: number, onOrigin: (network: string) => void): readonly
     key: 'result', name: 'Resultado', cell: (row) => <State tone={causes[row.cause].tone}>{`${row.status} ${causes[row.cause].name}`}</State>, value: (row) => `${row.status} ${causes[row.cause].name}`,
   },
   {
-    key: 'asked', name: 'Pedido', className: 'max-w-[34rem]', value: (row) => `${row.method} ${row.path}`, cell: (row) => <span className="block truncate" title={`${row.method} ${row.path}`}><span className="text-xs text-muted-foreground">{row.method}</span> {row.path}</span>,
+    key: 'asked', name: 'Pedido', opens: true, className: 'max-w-[34rem]', value: (row) => `${row.method} ${row.path}`, cell: (row) => <span className="block truncate" title={`${row.method} ${row.path}`}><span className="text-xs text-muted-foreground">{row.method}</span> {row.path}</span>,
   },
   {
     key: 'host', name: 'Endereço', from: 'xl', cell: (row) => <span className="text-muted-foreground">{row.host}</span>, value: (row) => row.host,
@@ -183,7 +183,6 @@ export default function AccessRequests() {
             first={page === 0 || busy}
             last={!found?.more || busy}
             onBack={() => setView({ ...mine, before: mine.before.slice(0, -1) })}
-
             onNext={() => setView({
               ...mine,
               snapshot: found!.snapshot,

@@ -63,6 +63,7 @@ export default function Jobs() {
     {
       key: 'name',
       name: 'Tarefa',
+      opens: false,
       value: ({ key }) => jobName(key),
       cell: ({ key }) => {
         const Icon = known[key]?.[2] ?? TimerReset;

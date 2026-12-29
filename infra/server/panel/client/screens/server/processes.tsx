@@ -104,6 +104,7 @@ export default function Processes() {
     {
       key: 'name',
       name: 'Processo',
+      opens: false,
       value: ({ row }) => row.name,
       className: 'max-w-sm',
       cell: ({ row, depth }) => (

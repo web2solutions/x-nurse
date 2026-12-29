@@ -52,8 +52,8 @@ export function Cores({ cpus, className }: { cpus: Live['host']['cpus']; classNa
       <ul aria-label="Uso de cada CPU" className={cn('grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5', className)}>
         {active.map((cpu) => (
           <li key={cpu.historyKey}>
-            <a href={EvidenceLocation.href({ screen: 'servidor', kind: 'cpu', id: cpu.historyKey })} aria-label={`${nameOf(cpu.id)}: ${percent(cpu.percent)}. Abrir o histórico`} className="grid gap-0.5 rounded-lg border bg-background/60 px-2 py-1 text-foreground no-underline hover:border-ring">
-              <span className="flex items-baseline justify-between text-[11px] text-muted-foreground">{cpu.id.replace(/^cpu/u, '')}<strong className="text-[13px] text-foreground tabular-nums">{percent(cpu.percent)}</strong></span>
+            <a href={EvidenceLocation.href({ screen: 'servidor', kind: 'cpu', id: cpu.historyKey })} className="grid gap-0.5 rounded-lg border bg-background/60 px-2 py-1 text-foreground no-underline hover:border-ring">
+              <span className="flex items-baseline justify-between text-[11px] text-muted-foreground"><span><span className="sr-only">CPU </span>{cpu.id.replace(/^cpu/u, '')}</span>{' '}<strong className="text-[13px] text-foreground tabular-nums">{percent(cpu.percent)}</strong><span className="sr-only">. Abrir o histórico</span></span>
               <Spark className="h-4" top={100} color={color(cpu.percent)} values={trail.flatMap(({ cpus: each }) => each[cpu.historyKey] ?? [])} />
             </a>
           </li>
@@ -65,10 +65,10 @@ export function Cores({ cpus, className }: { cpus: Live['host']['cpus']; classNa
     <ul aria-label="Uso de cada CPU" className={cn('grid gap-2', className)}>
       {active.map((cpu) => (
         <li key={cpu.historyKey}>
-          <a href={EvidenceLocation.href({ screen: 'servidor', kind: 'cpu', id: cpu.historyKey })} aria-label={`${nameOf(cpu.id)}: ${percent(cpu.percent)}. Abrir o histórico`} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-lg border bg-background/60 px-2.5 py-1.5 text-foreground no-underline hover:border-ring">
+          <a href={EvidenceLocation.href({ screen: 'servidor', kind: 'cpu', id: cpu.historyKey })} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-lg border bg-background/60 px-2.5 py-1.5 text-foreground no-underline hover:border-ring">
             <Chip value={cpu.percent} />
             <span className="min-w-0"><span className="text-xs text-muted-foreground">{nameOf(cpu.id)}</span><Spark className="h-6" top={100} color={color(cpu.percent)} values={trail.flatMap(({ cpus: each }) => each[cpu.historyKey] ?? [])} /></span>
-            <strong className="w-11 text-right text-lg tabular-nums">{percent(cpu.percent)}</strong>
+            <strong className="w-11 text-right text-lg tabular-nums">{percent(cpu.percent)}<span className="sr-only">. Abrir o histórico</span></strong>
           </a>
         </li>
       ))}
@@ -126,21 +126,21 @@ export default function Rack({ host, units }: { host: Live['host']; units: Parti
   return (
     <div className="grid content-start gap-2">
       <Cores cpus={host.cpus} />
-      <a href="#servidor?medida=memory&evidencia=host&aba=resumo" aria-label={`Memória: ${bytes(host.memory.usedBytes)} de ${bytes(host.memory.totalBytes)}. Abrir`} className={row}>
+      <a href="#servidor?medida=memory&evidencia=host&aba=resumo" className={row}>
         <MemoryStick aria-hidden="true" className="size-7 text-muted-foreground" />
         <span className="min-w-0"><span className="flex justify-between gap-2 text-xs text-muted-foreground"><span>Memória</span><span>{bytes(host.memory.usedBytes)} de {bytes(host.memory.totalBytes)}</span></span>
           <span className="mt-1 block"><Stack label="Memória" legend={false} parts={memoryParts(host, units)} total={host.memory.totalBytes} /></span></span>
         <strong className="w-11 text-right text-lg tabular-nums" style={{ color: memory >= 75 ? color(memory) : undefined }}>{percent(memory)}</strong>
       </a>
       {disk ? (
-        <a href="#servidor?medida=disk&evidencia=host&aba=resumo" aria-label={`Disco: ${bytes(disk.usedBytes)} de ${bytes(disk.totalBytes)}. Abrir`} className={row}>
+        <a href="#servidor?medida=disk&evidencia=host&aba=resumo" className={row}>
           <HardDrive aria-hidden="true" className="size-7 text-muted-foreground" />
           <span className="min-w-0"><span className="flex justify-between gap-2 text-xs text-muted-foreground"><span>Disco</span><span>{bytes(disk.usedBytes)} de {bytes(disk.totalBytes)}</span></span>
             <span className="mt-1 block h-4 overflow-hidden rounded-md bg-muted"><span className="block h-full rounded-md" style={{ width: `${full}%`, background: color(full) }} /></span></span>
           <strong className="w-11 text-right text-lg tabular-nums" style={{ color: full >= 75 ? color(full) : undefined }}>{percent(full)}</strong>
         </a>
       ) : null}
-      <a href="#servidor?medida=network&evidencia=host&aba=resumo" aria-label="Rede: abrir" className="grid grid-cols-2 gap-3 rounded-lg border bg-background/60 px-2.5 py-2 text-foreground no-underline hover:border-ring">
+      <a href="#servidor?medida=network&evidencia=host&aba=resumo" className="grid grid-cols-2 gap-3 rounded-lg border bg-background/60 px-2.5 py-2 text-foreground no-underline hover:border-ring">
         {([['Recebe', 'in', ArrowDownToLine, 'var(--chart-2)'], ['Envia', 'out', ArrowUpFromLine, 'var(--chart-1)']] as const).map(([name, key, Icon, stroke]) => (
           <span key={key} className="min-w-0">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon aria-hidden="true" className="size-3.5" />{name}<strong className="ml-auto text-foreground tabular-nums">{host.network ? `${bytes(key === 'in' ? host.network.inPerSecond : host.network.outPerSecond)}/s` : '—'}</strong></span>

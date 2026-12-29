@@ -72,8 +72,8 @@ export default function Header({
       <h1 ref={title} tabIndex={-1} className="truncate">{name}</h1>
       {part ? <span className="truncate text-sm text-muted-foreground max-md:hidden"><span aria-hidden="true" className="mr-2">/</span>{part}</span> : null}
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <Button variant="outline" size="sm" aria-label="Buscar ou agir" className="text-muted-foreground md:w-56 md:justify-start" onClick={onSearch}>
-          <Search aria-hidden="true" /><span className="max-md:hidden">Buscar ou agir</span><kbd className="ml-auto text-xs max-md:hidden">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+        <Button variant="outline" size="sm" className="text-muted-foreground md:w-56 md:justify-start" onClick={onSearch}>
+          <Search aria-hidden="true" /><span className="max-md:sr-only">Buscar ou agir</span><kbd aria-hidden="true" className="ml-auto text-xs max-md:hidden">{mac ? '⌘K' : 'Ctrl K'}</kbd>
         </Button>
         <span className="w-24"><NativeSelect size="sm" aria-label="Período" value={range} onChange={({ target }) => setRange(target.value as RangeValue)}>
           {ranges.map(({ value, name: text }) => <NativeSelectOption key={value} value={value}>

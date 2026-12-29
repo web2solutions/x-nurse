@@ -58,7 +58,7 @@ export function Kpi({
   children?: ReactNode;
 }) {
   return (
-    <a href={href} aria-label={`${label}: abrir`} className="group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-3 text-foreground no-underline ring-1 ring-foreground/10 transition-shadow hover:ring-ring">
+    <a href={href} className="group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-3 text-foreground no-underline ring-1 ring-foreground/10 transition-shadow hover:ring-ring">
       <span className="flex items-center gap-2 text-xs text-muted-foreground">
         <span aria-hidden="true" className={cn('grid size-6 place-items-center rounded-md bg-muted [&_svg]:size-3.5', tone !== 'calm' && toneText[tone])}>{icon}</span>
         {label}
