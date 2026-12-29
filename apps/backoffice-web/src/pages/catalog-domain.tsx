@@ -107,7 +107,7 @@ function productInput(product: Product, form: HTMLFormElement): ProductInput {
     slug: product.slug,
     name: text('name') || product.name,
     type: product.type,
-    categoryId: text('categoryId') || product.categoryId || '',
+    categoryId: text('categoryId'),
     facts: {
       ...product.facts,
       halfLife: data.has('halfLife') ? nullable('halfLife') : product.facts.halfLife,
@@ -152,6 +152,8 @@ function ProductDetail({
   const [prepDirty, setPrepDirty] = useState(false);
   const [syringe, setSyringe] = useState<SyringeFields>(syringeOf(product));
   const [syringeDirty, setSyringeDirty] = useState(false);
+  const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
+  const [categoryRejected, setCategoryRejected] = useState(false);
   const category = categories.find((item) => item.id === product.categoryId);
   const categoryChoices = categoriesForDomain(
     categories,
@@ -159,15 +161,44 @@ function ProductDetail({
     product.categoryId,
     allProducts,
   );
+  const selectedCategoryId = categoryDraft?.id ?? product.categoryId ?? '';
+  const categoryPending = categoryDraft !== null && categoryDraft.id !== product.categoryId
+    && (allProducts === null || !categoryChoices.some((item) => item.id === categoryDraft.id));
+  const visibleCategoryChoices = categoryDraft
+    && !categoryChoices.some((item) => item.id === categoryDraft.id)
+    ? [...categoryChoices, categoryDraft] : categoryChoices;
+  const categoryNow = useRef({ id: selectedCategoryId, ready: !categoryPending });
+  useLayoutEffect(() => {
+    categoryNow.current = { id: selectedCategoryId, ready: !categoryPending };
+  }, [selectedCategoryId, categoryPending]);
+  useEffect(() => {
+    setCategoryDraft((current) => (current?.id === product.categoryId ? null : current));
+  }, [product.categoryId]);
+  useEffect(() => {
+    if (!categoryPending) setCategoryRejected(false);
+  }, [categoryPending, selectedCategoryId]);
+  const categoryProblem = categoryPending || categoryRejected;
+  const categoryMessage = t('Revise a categoria antes de salvar.', 'Review the category before saving.');
   const cycle = cycleLabel(product.profile.cycleMinWeeks, product.profile.cycleMaxWeeks, t);
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!session) return;
+    const input = productInput(product, form);
+    const categoryReady = () => categoryNow.current.ready
+      && categoryNow.current.id === input.categoryId && input.categoryId !== '';
+    if (!categoryReady()) {
+      setCategoryRejected(true);
+      return;
+    }
+    setCategoryRejected(false);
     if (!await confirmWrite(t('Salvar produto?', 'Save product?'), product.name)) return;
+    if (!categoryReady()) {
+      setCategoryRejected(true);
+      return;
+    }
     setError(null);
     try {
-      const input = productInput(product, form);
       if (product.type === 'peptide' && prepDirty) {
         input.reconstitution = reconstitutionPayload(prepRows);
       }
@@ -276,10 +307,24 @@ function ProductDetail({
         <form onSubmit={(event) => { void save(event); }} className="grid gap-3 sm:grid-cols-2">
           <p className="text-sm font-medium sm:col-span-2">{t('Identidade', 'Identity')}</p>
           <Field label={t('Nome', 'Name')}>{(id) => <Input id={id} name="name" required maxLength={160} defaultValue={product.name} />}</Field>
-          <Field label={t('Categoria', 'Category')}>{(id) => (
-            <Select id={id} name="categoryId" required defaultValue={product.categoryId ?? ''}>
+          <Field
+            label={t('Categoria', 'Category')}
+            error={categoryProblem ? categoryMessage : undefined}
+          >{(id) => (
+            <Select
+              id={id}
+              name="categoryId"
+              required
+              value={selectedCategoryId}
+              onChange={(event) => {
+                const chosen = visibleCategoryChoices.find(
+                  (item) => item.id === event.target.value,
+                );
+                if (chosen) setCategoryDraft(chosen.id === product.categoryId ? null : chosen);
+              }}
+            >
               <option value="" disabled>{t('Escolha', 'Choose')}</option>
-              {categoryChoices.map((item) => (
+              {visibleCategoryChoices.map((item) => (
                 <option key={item.id} value={item.id}>{t(item.namePt, item.nameEn)}</option>
               ))}
             </Select>
@@ -336,7 +381,7 @@ function ProductDetail({
             </>
           ) : null}
           <div className="sm:col-span-2">
-            <Button type="submit">{t('Salvar', 'Save')}</Button>
+            <Button type="submit" disabled={categoryPending}>{t('Salvar', 'Save')}</Button>
           </div>
           {error ? <p role="alert" className="sm:col-span-2 text-sm text-danger">{error}</p> : null}
         </form>

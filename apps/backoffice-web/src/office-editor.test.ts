@@ -1272,6 +1272,43 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('009/T-053 real session activity keeps the sheet category draft and metadata lifetime', async () => {
+    const unused = await client.adminCreateCategory(api.operatorToken, {
+      slug: 'sheet-activity-category', namePt: 'Categoria de atividade', nameEn: 'Activity category', color: null,
+    });
+    const original = globalThis.fetch;
+    let usageReads = 0;
+    const deliver = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const address = input instanceof Request ? input.url : String(input);
+      const url = new URL(address, window.location.href);
+      if (url.pathname === '/v1/admin/catalog/products' && !url.searchParams.has('type')) usageReads += 1;
+      return original(input, init);
+    };
+    globalThis.fetch = Object.assign(deliver, { preconnect: original.preconnect });
+    try {
+      await visit(`/catalogo/${firstProduct}`, createElement(ProductEditorPage), async (host) => {
+        await waitFor(host, `select[name="categoryId"] option[value="${unused.id}"]`);
+        const category = host.querySelector('select[name="categoryId"]');
+        if (!(category instanceof HTMLSelectElement)) throw new Error('Missing sheet category');
+        await act(async () => {
+          category.value = unused.id;
+          category.dispatchEvent(new window.Event('change', { bubbles: true }));
+        });
+        const before = usageReads;
+        await act(async () => {
+          await FrontEndCoverage.pause(10);
+          await client.adminMe(api.operatorToken);
+          await FrontEndCoverage.pause(20);
+        });
+        expect(before).toBeGreaterThan(0);
+        expect(usageReads).toBe(before);
+        expect(category.value).toBe(unused.id);
+      });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   test('009/FR-019 and FR-030 save an explicit false refrigeration value', async () => {
     const saved = await client.adminProduct(api.operatorToken, firstProduct);
     await client.adminUpdateProduct(api.operatorToken, firstProduct, {

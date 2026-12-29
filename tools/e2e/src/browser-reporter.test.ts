@@ -262,6 +262,7 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
   expect(child.status, child.stderr).toBe(0);
   expect(child.stdout.match(/AC-015\.4 failed stage read/g)).toHaveLength(1);
   expect(child.stdout).toContain('e2e/nutrition-privacy.spec.ts:3');
+  expect(child.stdout).toMatch(/Browser failure location: e2e\/nutrition-privacy\.spec\.ts [a-f0-9-]+ line=[1-9][0-9]* column=[1-9][0-9]*/u);
   expect(child.stdout + child.stderr).not.toContain(sentinel);
   const safe = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
   expect(safe).not.toContain(sentinel);
@@ -305,4 +306,90 @@ test('024/T-011 XNU-363 reports fixed catalog stages and durations only', () => 
     { ...ready, category: 'hook' },
     { ...ready, title: '007/desktop-capture', error: { message: 'private' } },
   ])).toEqual(['mobile-ready=120ms', 'desktop-capture=120ms']);
+});
+
+test('024/FR-013 browser failures expose only validated current-test source positions', () => {
+  const { root, item } = fixture();
+  const reporter = new BrowserReporter();
+  reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [item] });
+  const secret = 'private-diagnostic-payload';
+  const location = { file: item.location.file, line: 17, column: 9 };
+  const hostile = Object.defineProperty({}, 'location', { get() { throw new Error(secret); } });
+  let lineReads = 0;
+  const changing = Object.defineProperty({ file: item.location.file, column: 9 }, 'line', {
+    get() {
+      lineReads += 1;
+      return lineReads <= 5 ? 17 : secret;
+    },
+  });
+  const errors = [
+    { location: changing },
+    {
+      location, message: secret, stack: secret, snippet: secret, cause: secret,
+    },
+    { location: { ...location, file: 'e2e/customer.spec.ts' } },
+    { location: { ...location, file: path.join(root, `e2e/${secret}.spec.ts`) } },
+    { location: { ...location, file: `${root}/e2e/sub/../customer.spec.ts` } },
+    { location: { ...location, file: '../../outside.spec.ts' } },
+    ...[0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER, secret]
+      .map((line) => ({ location: { ...location, line } })),
+    ...[undefined, 0, -1, 1.5, secret].map((column) => ({ location: { ...location, column } })),
+    { location: null }, { location: secret }, {}, null, hostile,
+  ];
+  const savedWrite = process.stdout.write;
+  let output = '';
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    output += String(chunk);
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    reporter.onTestEnd(item, { status: 'failed', duration: 10, errors });
+    reporter.onTestEnd(item, { status: 'passed', duration: 11, errors });
+  } finally {
+    process.stdout.write = savedWrite;
+  }
+  expect(output).toBe(
+    `Browser failure location: e2e/customer.spec.ts ${item.id} line=17 column=9\n`
+      + `e2e/customer.spec.ts:0 ${item.id} failed 10ms\n`
+      + `e2e/customer.spec.ts:0 ${item.id} passed 11ms\n`,
+  );
+  expect(output).not.toContain(secret);
+  expect(lineReads).toBe(1);
+});
+
+test('024/FR-013 bounds locations without changing attempts', async () => {
+  const { root, item } = fixture();
+  const reporter = new BrowserReporter();
+  reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [item] });
+  const errors = [1, 2, 3, 4, 5].map((line) => ({
+    location: { file: item.location.file, line, column: 1 },
+  }));
+  const savedWrite = process.stdout.write;
+  let output = '';
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    output += String(chunk);
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    reporter.onTestEnd(item, { status: 'timedOut', duration: 30, errors });
+  } finally {
+    process.stdout.write = savedWrite;
+  }
+  expect(output.match(/Browser failure location:/gu)).toHaveLength(3);
+  expect(output).toContain(`e2e/customer.spec.ts:0 ${item.id} timedOut 30ms`);
+  expect(output).not.toContain('line=4');
+  const savedCI = process.env.CI;
+  try {
+    delete process.env.CI;
+    reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, {
+      allTests: () => [{ ...item, results: [{ status: 'timedOut', duration: 30, errors }] }],
+    });
+    await reporter.onEnd({ status: 'timedout', duration: 30, startTime: new Date() });
+    const raw = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
+    expect(JSON.parse(raw).cases[0].attempts).toEqual([{ status: 'timedOut', duration: 30 }]);
+    expect(raw).not.toContain('location');
+  } finally {
+    if (savedCI === undefined) delete process.env.CI;
+    else process.env.CI = savedCI;
+  }
 });
