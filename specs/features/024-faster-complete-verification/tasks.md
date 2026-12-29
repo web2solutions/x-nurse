@@ -183,3 +183,27 @@ test also verifies actual Playwright serialization and private-payload rejection
 without requiring a Chromium installation in coverage jobs. These are diagnostic
 proofs, not a root-cause claim about case 299. Independent exact-head review,
 publication and the complete new provider gate remain required.
+
+- [ ] T-057 (FR-001, FR-013; 003/FR-031, 003/AC-031.2, 009/FR-019;
+  XNU-522): first prove the shared global-name browser lookup is ambiguous with
+  two real visible homonyms. Bind that same lookup to the stored id resolved by
+  unique slug and its real row link, then require the expected exact name.
+  Prove the selected URL and materialized typed GET agree with the intended
+  Postgres record. Retain the search, strict click, every original provenance
+  assertion/title and existing timeouts. Run the complete reimport case and
+  bounded concurrent prefix; obtain new exact-head review and provider CI.
+  Do not claim which transition exposed the observed ambiguity.
+
+T-057 local proof: the unchanged shared global-name lookup fails deterministically
+with expected cardinality 1 and actual cardinality 2 while both owned products
+are visibly listed under the broad name search. The corrected shared lookup
+passes that real-screen/API/Postgres case plus the complete original reimport
+case (2/2, 5.3s). The selected id/slug agrees across the actual clicked link,
+destination URL, materialized HTTP 200 product contract and SQL; the sibling row
+is unchanged. The fresh-database concurrent prefix then passes all 17 original
+cases with three workers (22.8s), retaining every previous assertion and title.
+Focal lint and browser-test strict types pass. These overlapping runs are not
+summed as distinct cases. The historical reimport identity remains
+`c668ddc1cb173731b318-5e89be34b8bea3758a5c` despite shifted source lines.
+Publication, latest-head independent review and the complete new provider gate
+remain required; the precise rendering interleaving is not asserted.
