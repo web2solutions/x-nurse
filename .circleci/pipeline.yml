@@ -665,9 +665,11 @@ jobs:
             bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
       - run:
           name: Run required panel and request-path laboratories
+          no_output_timeout: 35m
           command: |-
+            set -euo pipefail
             . ./tools/toolchain/environment.sh
-            bash infra/server/test/ci-panel.sh
+            timeout --signal=TERM --kill-after=10s 35m bash infra/server/test/ci-panel.sh
             test -s panel-reports/result.json
       - store_artifacts:
           path: panel-reports

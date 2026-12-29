@@ -79,6 +79,17 @@ without truncating the final result. A SHA-bound `panel-reports/result.json` is
 written only after every laboratory succeeds. The final `e2e` gate depends on this
 job; a missing, skipped, failed or pending job does not count as green.
 
+The redactor intentionally buffers a complete stage before publishing sanitized
+output. The panel stage includes the mandatory ten-minute quiet-page observation,
+so CircleCI's default ten-minute silence limit is insufficient. Its actual run
+step now explicitly allows 35 minutes without output. Both providers run the
+laboratories under the same 35-minute command timeout, sending TERM and then KILL
+after ten additional seconds; `set -euo pipefail` preserves timeout/failure status
+before receipt verification. Actions also retains its 35-minute total job budget.
+No raw-output heartbeat or shorter quiet-page proof substitutes for this limit.
+A regression parses both actual workflows and checks the run-step limits and
+command parity; it failed on the missing CircleCI limit before correction.
+
 The original ten-minute quiet-page/no-extra-HTTP proof remains mandatory in the
 fresh complete run. Individual supplementary receipts are not substituted for that
 run or for the product's real-PostgreSQL CI suite.

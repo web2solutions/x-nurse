@@ -10,8 +10,17 @@ type Workflow = {
   jobs: Record<string, {
     if?: string;
     needs?: string[];
+    'timeout-minutes'?: number;
     steps: Array<{ run?: string; if?: string; env?: Record<string, string> }>;
   }>;
+};
+
+type CircleWorkflow = {
+  jobs: Record<string, { steps: Array<{ run?: {
+    name: string;
+    command: string;
+    no_output_timeout?: string;
+  } }> }>;
 };
 
 it('040/T-009,T-025 requires the real panel laboratory before the e2e gate', () => {
@@ -42,6 +51,20 @@ it('040/T-025 creates success evidence only after all drills and labels external
   expect(receipt).toBeGreaterThan(panel);
   expect(runner).toContain('externalProviderProof:false');
   expect(runner).toContain('productRuntimeProof:false');
+});
+
+it('040/T-025 bounds the quiet redacted laboratory without the CircleCI ten-minute default', () => {
+  const circle = YAML.parse(readFileSync('.circleci/pipeline.yml', 'utf8')) as CircleWorkflow;
+  const actions = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8')) as Workflow;
+  const name = 'Run required panel and request-path laboratories';
+  const run = circle.jobs['panel-e2e']?.steps.find((step) => step.run?.name === name)?.run;
+  const command = actions.jobs['panel-e2e']?.steps.find((step) => step.run?.includes('bash infra/server/test/ci-panel.sh'))?.run;
+  expect(run).toBeDefined();
+  expect(run?.no_output_timeout).toBe('35m');
+  expect(run?.command).toContain('set -euo pipefail');
+  expect(run?.command).toContain('timeout --signal=TERM --kill-after=10s 35m bash infra/server/test/ci-panel.sh');
+  expect(command?.trim()).toBe(run?.command.trim());
+  expect(actions.jobs['panel-e2e']?.['timeout-minutes']).toBe(35);
 });
 
 it('040/AC-020.1 T-025 keeps mapped laboratory requests in Chromium transport', () => {

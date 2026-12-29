@@ -677,8 +677,9 @@ jobs:
           bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
       - name: Run required panel and request-path laboratories
         run: |
+          set -euo pipefail
           . ./tools/toolchain/environment.sh
-          bash infra/server/test/ci-panel.sh
+          timeout --signal=TERM --kill-after=10s 35m bash infra/server/test/ci-panel.sh
           test -s panel-reports/result.json
       - name: Keep sanitized panel evidence
         if: ${{ !cancelled() }}
