@@ -279,6 +279,12 @@ try {
   expect((await stranger.request.get(`${url}/dados/`)).status()).toBe(404);
   expect((await stranger.request.get(`${url}/flags/us.svg`)).status()).toBe(403);
   await stranger.close();
+  const { default: DataAccessibilityProof } = await import('./data-accessibility-proof.ts');
+  await data.getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(data.getByText('Food, 51', { exact: true })).toBeVisible(patient);
+  await data.getByRole('button', { name: 'Previous page', exact: true }).click();
+  await expect(data.getByText('Food, 1', { exact: true })).toBeVisible(patient);
+  await DataAccessibilityProof.run(page);
   pass('pg-view reads only what a visitor may read, and answers only behind the session');
 
   const visit = (name: string, path = '/') => server(
@@ -580,9 +586,12 @@ try {
     for (const name of names) {
       /* eslint-disable no-await-in-loop */
       await view(name);
+      if (name === 'Dados') {
+        await expect(page.frameLocator('iframe[title="pg-view"]').getByText('public.lab_foods', { exact: true })).toBeVisible(patient);
+      }
       await page.waitForTimeout(500);
       expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), name).toBe(true);
-      const { violations } = await new AxeBuilder({ page }).exclude('iframe').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       expect(violations.map(({ id, nodes }) => `${name}: ${id} ${nodes[0]!.html.slice(0, 120)}`)).toEqual([]);
       if (width === 390) {
         await shot(page, `${name.toLowerCase().replace('visão ', '')}-390`);

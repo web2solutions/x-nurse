@@ -155,3 +155,16 @@ connection to receive HTTP 429. Data, static panel assets and document/live traf
 therefore use separate bounded quotas. Password/code/link/order entry retains its
 existing strict quota. The authenticated flag and Data handlers retain their access
 checks; no static-file bypass or production change is part of this correction.
+
+
+### Complete Data-frame accessibility (040/NFR-002, T-021)
+
+The final audit includes the original opaque iframe rather than excluding it.
+The existing sandbox adapter adds only missing names for its filter-column and
+pagination controls, plus keyboard focus and names for overflowing data panes.
+Existing labels, roles, disabled states and vendor code are preserved. Coalesced
+mutation/resize handling keeps those semantics after vendor updates. The sandbox,
+CSP, authenticated session and PostgreSQL read-only restrictions are unchanged.
+Unit jobs verify bundled HTML and security invariants without requiring Chromium;
+the required real panel laboratory checks DOM mutation, isolation, actual paging
+and complete-frame accessibility after temporary fixtures are removed.
