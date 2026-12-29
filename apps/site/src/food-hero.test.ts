@@ -5,6 +5,7 @@ import {
   act, createElement, useSyncExternalStore, type ReactNode,
 } from 'react';
 import type { FoodPage } from '@x-nurse/contracts';
+import ListSelection from './lib/list-selection';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import { SiteLocaleProvider } from './components/site-locale-provider';
 import type { FoodOption, FoodQuery } from './lib/food-list';
@@ -22,10 +23,10 @@ const move = (href: string) => {
 };
 
 mock.module('./lib/address', () => ({
-  useAddress: () => Object.fromEntries(new URLSearchParams(useSyncExternalStore(
+  useAddress: () => ListSelection.query(useSyncExternalStore(
     (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     () => address,
-  ).split('?')[1] ?? '')),
+  ).split('?')[1] ?? ''),
   openPage: (href: string) => { pushed.push(href); window.history.pushState(null, '', href); },
   selects: () => false,
 }));
@@ -126,7 +127,10 @@ describe('the opening of the food list (023/FR-002)', () => {
     address = '/pt/foods';
   });
 
-  const board = async (searched: PlateFood | null = null) => {
+  const board = async (searched: PlateFood | null = null, current?: string, prefetched = true) => {
+    const selected = new URL(address, 'http://site.test');
+    if (!selected.searchParams.has('categoria')) selected.searchParams.set('categoria', query.categoria);
+    window.location.href = current ?? selected.href;
     const { FoodBoard } = await import('./components/guides/food-board');
     const { foodMeasure } = await import('./lib/food-reading');
     return mount(createElement(FoodBoard, {
@@ -136,9 +140,22 @@ describe('the opening of the food list (023/FR-002)', () => {
       cut: 'cut',
       query,
       searched,
-      micronutrients: { 'food-1': { vitaminC: 45 } },
+      micronutrients: prefetched ? { 'food-1': { vitaminC: 45 } } : {},
     }));
   };
+
+  test('005/T-071 a stale food collection does not start an amounts read', async () => {
+    await [
+      'q=another-collection',
+      'categoria=Carnes&alimento=food-2',
+      'categoria=Carnes&inicio=11',
+    ].reduce(async (chain, search) => {
+      await chain;
+      await board(null, `http://site.test/pt/foods?${search}`, false);
+      expect(asked, search).toEqual([]);
+      await open.pop()!();
+    }, Promise.resolve());
+  });
 
   test('AC-002.5, AC-002.7 pages the list, focuses a food, and gives the list back', async () => {
     pages.set('food-3', pageOf(9));

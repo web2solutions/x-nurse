@@ -3,6 +3,7 @@
 import {
   createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode,
 } from 'react';
+import ListSelection from './list-selection';
 
 /**
  * The address of the page, read in the browser (039/FR-005). A page is one file for every visitor,
@@ -39,9 +40,7 @@ export function useAddress(initial?: Record<string, string>): Record<string, str
     () => window.location.search,
     () => new URLSearchParams(first).toString(),
   );
-  return useMemo(() => Object.fromEntries(
-    [...new URLSearchParams(search)].reverse(),
-  ), [search]);
+  return useMemo(() => ListSelection.query(search), [search]);
 }
 
 /** What follows the path: the same page in the other language keeps it (032/FR-004). */

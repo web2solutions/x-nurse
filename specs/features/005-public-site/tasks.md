@@ -398,8 +398,22 @@ only clearing native frente and adding positional timeline identity, the focal
 pair passed 2/2 in 4.1s and the complete peptide file passed 12/12 in 51.5s,
 including native first-render selection, viewport/history/focus, language, axe,
 full timeline ordering, selection reset and SQL source preservation. Native
-selection units passed 4/4 and canonical types passed. An independent bounded
-audit found no additional must-fix in adjacent reset helpers or repeatable-list
-keys; pagination/front/stage helpers retain their intentional selection state.
+selection units passed 4/4 and canonical types passed. The independent bounded
+audit found no additional must-fix within its then-limited inspection of adjacent
+reset helpers or repeatable-list keys. That historical conclusion is superseded
+by the complete T-069–T-071 address-parity review below, which includes food
+expansion and collection/address readiness. Pagination/front/stage helpers retain
+their intentional selection state.
 Focal formatting is checked before committing. These local proofs do not verify
 a later provider head; both review threads close only after exact remote review.
+
+
+- [x] T-069 (023/FR-002, 039/FR-005): prove native new-filter expansion divergence with real owned foods; reset mostrar while preserving filters/no-store and same-result expansion.
+- [x] T-070 (005/FR-029, AC-029.11): unify first-value address projection and prove complete semantic collection readiness, including valid explicit order presence, without mixing harm or presentation parameters. Prove duplicates/empty-first/encoding/unknown keys and real front/request ownership; complete relevant browsers, units, lint/types and two reviews.
+
+- [x] T-071 (023/AC-002.5/.8, 039/FR-005): prevent an unfiltered first-paint food read before its actual address collection/selection is ready. Preserve the original exact three-request browser assertion, focused units and full relevant browser proof.
+
+
+T-069/T-070/T-071 technical evidence: the old runtime failed the real native mostrar reset and duplicate first-value reading cases. A separate controlled post-hydration URL-notification gap (resize before popstate) emitted two previous-product reads for each of explicit nome, meia-vida, objetivo=forca and faixa=longos. Natural explicit-name loading passed before the fix; no natural openPage interleaving is attributed. The first complete relevant run was 31/32: the unchanged food AC-002.5 exact-three-request assertion exposed an unrelated unfiltered first-paint read. T-071's focused stale-collection unit reproduced it without prefetched amounts. Final source gates the family's collection and own address selectors, preserving that browser assertion.
+
+Final canonical unit run: 29/29, 202 assertions, four files, 654 ms. Final real production food/peptide browser run: 32/32 in 59.5 s with two workers, including first-value frente/item/inicio, Back/Forward, native POST/GET/no-store, same-result expansion, selected-front ownership, language, keyboard, accessibility and the exact food read array. Canonical types, focal lint and production Site build exit 0. These are local technical receipts, not provider verification or global owner acceptance. The previous b7 automatic provider run was deliberately canceled because a new candidate was necessary; the next automatic run is held for completed Bugbot review before full dispatch on the same SHA.

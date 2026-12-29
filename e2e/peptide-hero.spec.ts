@@ -641,3 +641,127 @@ test('005/T-068 repeated timeline stations retain occurrence identity across rea
     } finally { await client.end(); }
   });
 });
+
+test('005/T-070 repeated address values keep the first collection and its published reading', async ({ page, request }) => {
+  await withPeptides(request, [{ benefits: 'Leitura própria da primeira seleção.' }], async ([one]) => {
+    const category = await together([one!]);
+    const reads: string[] = [];
+    page.on('request', (sent) => {
+      const slug = /\/(?:peptides|peptideos)\/texto\/([\w-]+)\.json$/u.exec(sent.url())?.[1];
+      if (slug && sent.resourceType() === 'fetch') reads.push(slug);
+    });
+    await page.setViewportSize(wide);
+    const opened = await page.goto(`${site}/pt/peptides?categoria=${category}&categoria=missing&q=&q=missing&ordem=nome`);
+    expect(opened?.status()).toBe(200);
+    await expect(places(page).getByRole('listitem')).toHaveCount(1);
+    await expect(board(page).locator('[data-front]')).toHaveAttribute('data-front', one!.slug);
+    await expect(board(page).locator('[data-view="efeitos"] p[aria-live="polite"]'))
+      .toHaveText('Leitura própria da primeira seleção.');
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.every((slug) => slug === one!.slug)).toBe(true);
+    const repeated = `${site}/pt/peptides?categoria=${category}&frente=${one!.slug}&frente=missing&inicio=1&inicio=11`;
+    await page.goto(repeated);
+    await expect(board(page).locator('[data-front]')).toHaveAttribute('data-front', one!.slug);
+    await expect(places(page).getByRole('listitem')).toHaveCount(1);
+    await board(page).getByRole('button', { name: 'Abrir', exact: true }).click();
+    await expect(root(page)).toHaveAttribute('data-focused', 'true');
+    await page.goBack();
+    await expect(root(page)).toHaveAttribute('data-focused', 'false');
+    await expect(board(page).locator('[data-front]')).toHaveAttribute('data-front', one!.slug);
+    await page.goForward();
+    await expect(root(page)).toHaveAttribute('data-focused', 'true');
+    await page.goto(`${repeated}&item=${one!.slug}&item=missing`);
+    await expect(root(page)).toHaveAttribute('data-focused', 'true');
+    await expect(board(page).getByTestId('item-panel')).toBeVisible();
+    expect(reads.every((slug) => slug === one!.slug)).toBe(true);
+    const client = await db();
+    try {
+      const stored = await client.query<{ benefits: string }>("SELECT guide #>> '{texts,benefits,pt}' AS benefits FROM products WHERE slug=$1", [one!.slug]);
+      expect(stored.rows[0]?.benefits).toBe('Leitura própria da primeira seleção.');
+    } finally { await client.end(); }
+  });
+});
+
+test('005/T-070 an explicit name order reads the published front rather than the initial purpose front', async ({ page, request }) => {
+  await withPeptides(request, [{ benefits: 'Leitura própria ordenada por nome.' }], async ([one]) => {
+    const client = await db();
+    const name = `000000 ${one!.slug}`;
+    try { await client.query('UPDATE products SET name=$2 WHERE slug=$1', [one!.slug, name]); } finally { await client.end(); }
+    const reads: string[] = [];
+    page.on('request', (sent) => {
+      const slug = /\/(?:peptides|peptideos)\/texto\/([\w-]+)\.json$/u.exec(sent.url())?.[1];
+      if (slug && sent.resourceType() === 'fetch') reads.push(slug);
+    });
+    await page.setViewportSize(wide);
+    const opened = await page.goto(`${site}/pt/peptides?ordem=nome`);
+    expect(opened?.status()).toBe(200);
+    await expect(places(page).getByRole('listitem').first()).toContainText(name);
+    await expect(board(page).locator('[data-front]')).toHaveAttribute('data-front', one!.slug);
+    await expect(board(page).locator('[data-view="efeitos"] p[aria-live="polite"]'))
+      .toHaveText('Leitura própria ordenada por nome.');
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.every((slug) => slug === one!.slug)).toBe(true);
+  });
+});
+
+test('005/T-070 collection readiness waits for order, explicit order, objective and band address updates', async ({ browser, request }) => {
+  await withPeptides(request, [{
+    facts: { regulatoryStatus: 'research only', halfLife: '1 hour' },
+    sequence: Array.from({ length: 31 }, () => 'Gly').join('-'),
+    benefits: 'Leitura da seleção atualizada.',
+  }, {
+    facts: { regulatoryStatus: 'FDA-approved', halfLife: '24 hours' },
+    sequence: 'Gly-His-Lys',
+    benefits: 'Leitura da seleção anterior.',
+  }], async (products) => {
+    const category = await together(products);
+    const client = await db();
+    try {
+      await client.query('UPDATE products SET name=$2 WHERE slug=$1', [products[0]!.slug, `A ${products[0]!.slug}`]);
+      await client.query('UPDATE products SET name=$2 WHERE slug=$1', [products[1]!.slug, `Z ${products[1]!.slug}`]);
+      await client.query(`INSERT INTO product_import_profiles (product_id, strength_score)
+        SELECT id, 9 FROM products WHERE slug=$1
+        ON CONFLICT (product_id) DO UPDATE SET strength_score=9`, [products[0]!.slug]);
+    } finally { await client.end(); }
+    await ['ordem=nome', 'ordem=meia-vida', 'objetivo=forca', 'faixa=longos'].reduce(async (chain, change) => {
+      await chain;
+      const context = await browser.newContext({ viewport: wide });
+      try {
+        // Exercise an address-notification gap after real hydration. A viewport update
+        // renders the board before popstate delivers the new collection to its parent.
+        const page = await context.newPage();
+        const reads: string[] = [];
+        page.on('request', (sent) => {
+          const slug = /\/(?:peptides|peptideos)\/texto\/([\w-]+)\.json$/u.exec(sent.url())?.[1];
+          if (slug && sent.resourceType() === 'fetch') reads.push(slug);
+        });
+        const opened = await page.goto(`${site}/pt/peptides?categoria=${category}&item=${products[0]!.slug}`);
+        expect(opened?.status()).toBe(200);
+        await expect(root(page)).toHaveAttribute('data-focused', 'true');
+        await expect(board(page).getByTestId('item-panel')).toBeVisible();
+        reads.length = 0;
+        await page.evaluate((next) => {
+          const address = new URL(window.location.href);
+          const [key, value] = next.split('=');
+          address.searchParams.set(key!, value!);
+          address.searchParams.delete('item');
+          window.history.replaceState(null, '', address);
+        }, change);
+        await page.setViewportSize(phone);
+        await page.evaluate(() => new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }));
+        await test.info().attach(`collection-readiness-${change}`, {
+          body: JSON.stringify({ change, expected: products[0]!.slug, observed: reads }),
+          contentType: 'application/json',
+        });
+        expect.soft(reads.every((slug) => slug === products[0]!.slug), change).toBe(true);
+        await page.evaluate(() => window.dispatchEvent(new PopStateEvent('popstate')));
+        await expect(board(page, 'phone').locator('[data-front]')).toHaveAttribute('data-front', products[0]!.slug);
+        await expect(board(page, 'phone').locator('[data-view="efeitos"] p[aria-live="polite"]'))
+          .toHaveText('Leitura da seleção atualizada.');
+        expect.soft(reads.every((slug) => slug === products[0]!.slug), change).toBe(true);
+      } finally { await context.close(); }
+    }, Promise.resolve());
+  });
+});

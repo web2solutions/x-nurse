@@ -10,9 +10,10 @@ import type { Prop } from '@x-nurse/ui/scene-layout';
 import { openPage, useAddress } from '../../lib/address';
 import Link from '../page-link';
 import SiteLocale from '../../lib/site-locale';
+import ListSelection from '../../lib/list-selection';
 import { useSiteLocale, useSiteNumber, useSiteSay } from '../site-locale-provider';
 import {
-  chosenFood, listStart, pageHref, plateHref, type FoodQuery,
+  chosenFood, listStart, pageHref, plateHref, readFoodQuery, type FoodQuery,
 } from '../../lib/food-list';
 import type { Micronutrients } from '../../lib/daily-reference';
 import type { FoodMeasure } from '../../lib/food-reading';
@@ -288,7 +289,15 @@ export function FoodBoard({
     }
   }, [alone]);
   const food = chosen ?? find(plated.id) ?? foods[0];
-  const { amounts, failed, retry } = useAmounts(food?.id, micronutrients);
+  // The static first paint has the whole bank. Read only after the real collection and
+  // this board's address selectors have caught up with the browser (005/T-071, 039/FR-005).
+  const current = typeof window === 'undefined' ? null : ListSelection.query(window.location.search);
+  const actual = current ? readFoodQuery(current) : query;
+  const collection = ['q', 'categoria', 'dieta', 'glicemia', 'ordem'] as const;
+  const ready = collection.every((key) => query[key] === actual[key])
+    && (!current || (chosenFood(params) === chosenFood(current)
+      && listStart(params) === listStart(current)));
+  const { amounts, failed, retry } = useAmounts(ready ? food?.id : undefined, micronutrients);
   const plate = useMemo(() => (food?.macros ? labelled(plateProp(
     food.macros,
     color,

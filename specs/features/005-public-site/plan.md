@@ -515,3 +515,17 @@ console diagnostics. Add positional identity without removing content, changing
 timing, selection or source order. Verify repeated rows and transitions between
 readings in the real screen/API/PostgreSQL; preserve all existing budgets. Freeze
 both fixes for one next candidate and exact-head provider verification.
+
+
+### T-069/T-070: canonical address parity (FR-029, AC-029.7/.9/.11; 023/FR-002; 039/FR-005)
+
+Use one first-value projection for browser address parsing and the hydration guard. Preserve the strict scalar no-script marker and first array value used by server selection. Prove duplicate, empty-first, encoding, and unknown-key behavior. A new native search/filter selection resets item/alimento/inicio/frente/mostrar, matching domain link builders; same-result food navigation preserves mostrar, and peptide page/front/stage links preserve their intended front. Keep unrelated filters and the native no-store response.
+
+The peptide reading guard compares only collection semantics: q, categoria, via, status, evidencia, sequencia, objetivo, faixa, ordem, and whether a valid explicit order was requested. It must not compare harm-only uso/tipo or presentation/stage state. Prove order-only and explicit ordem=nome, objective/band, and address-owned item/frente/inicio hydration through real screen/API/Postgres before extending the guard. Preserve no off-front reading and native SSR selection.
+
+Implementation follows controlled REDs for native expansion and conflicting duplicate values, then the complete relevant food/peptide browser files, focused units, lint/types and two independent reviews. Provider verification remains separate.
+
+
+### T-071: food reading ownership during address hydration (023/AC-002.5/.8, 039/FR-005)
+
+The complete food/peptide browser run exposed a real additional request before the expected three own food reads in food-hero AC-002.5. The food board started useAmounts from the unfiltered first paint before the browser address selected the real collection. Preserve the original exact request assertion. Gate that read against the food family's normalized q/categoria/dieta/glicemia/ordem (vista remains presentation) and the board's own address selectors before asking for amounts. Use the same first-value projection, retain same-result focus/history/expansion and unknown-address fallback behavior. Prove the stale-collection boundary in a focused unit and the original real full browser file; no runtime mock, timeout or request filtering.

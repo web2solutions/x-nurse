@@ -624,3 +624,40 @@ test('023/FR-002 focus names stay complete and an empty result safely replaces f
     expect(errors).toEqual([]);
   });
 });
+
+test('005/T-069 a new native food filter resets expansion and preserves the selection', async ({ browser }) => {
+  const tag = newTag();
+  const ids = await seed(Array.from({ length: 25 }, (_, index) => ({
+    namePt: `Corte ${index} ${tag}`,
+    category: 'Carnes',
+    diets: ['atkins'],
+    nutrients: {
+      calories: 100, protein: 10, carbohydrate: 5, fat: 4,
+    },
+  })));
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const native = await context.newPage();
+    const opened = await native.goto(`${site}/pt/foods?sem_scripts=1&q=${tag}&dieta=atkins&mostrar=48`);
+    expect(opened?.status()).toBe(200);
+    await expect(cards(native)).toHaveCount(25);
+    const form = native.getByRole('form', { name: 'Grupo, dieta e ordem' });
+    await form.locator('select[name="categoria"]').selectOption('Carnes');
+    const [response] = await Promise.all([
+      native.waitForNavigation(), form.getByRole('button', { name: 'Aplicar' }).click(),
+    ]);
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()['cache-control']).toContain('no-store');
+    const selected = new URL(native.url()).searchParams;
+    expect(selected.get('q')).toBe(tag);
+    expect(selected.get('dieta')).toBe('atkins');
+    expect(selected.get('categoria')).toBe('Carnes');
+    expect(selected.get('sem_scripts')).toBe('1');
+    expect(selected.get('mostrar')).toBeNull();
+    await expect(cards(native)).toHaveCount(24);
+  } finally {
+    await context.close();
+    const client = await db();
+    try { await client.query('DELETE FROM foods WHERE id=ANY($1)', [ids]); } finally { await client.end(); }
+  }
+});

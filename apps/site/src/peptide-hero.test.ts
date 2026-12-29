@@ -4,6 +4,7 @@ import {
 import {
   act, createElement, useSyncExternalStore, type ReactNode,
 } from 'react';
+import ListSelection from './lib/list-selection';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import { SiteLocaleProvider } from './components/site-locale-provider';
 import { readQuery } from './lib/catalog-query';
@@ -22,10 +23,10 @@ const move = (href: string) => {
 };
 
 mock.module('./lib/address', () => ({
-  useAddress: () => Object.fromEntries(new URLSearchParams(useSyncExternalStore(
+  useAddress: () => ListSelection.query(useSyncExternalStore(
     (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     () => address,
-  ).split('?')[1] ?? '')),
+  ).split('?')[1] ?? ''),
   openPage: (href: string) => { pushed.push(href); window.history.pushState(null, '', href); },
   selects: () => false,
 }));
@@ -159,6 +160,17 @@ describe('the opening of the peptide list (005/FR-029)', () => {
       phone: host.querySelector('[data-board="phone"]')!,
     };
   };
+
+  test('005/T-070 defers a stale collection reading until semantic address fields agree', async () => {
+    await ['ordem=nome', 'ordem=meia-vida', 'objetivo=forca', 'faixa=longos'].reduce(async (chain, selection) => {
+      await chain;
+      address = `/pt/peptides?${selection}`;
+      const { host } = await board();
+      expect(asked, selection).toEqual([]);
+      await open.pop()!();
+      expect(host.isConnected).toBe(false);
+    }, Promise.resolve());
+  });
 
   test('AC-029.9 pages the list, focuses a peptide, asks its text once, and gives the list back', async () => {
     pages.set('p-1', pageOf('', '', {

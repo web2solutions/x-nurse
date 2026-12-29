@@ -6,9 +6,11 @@ import {
 import { openPage, useAddress } from '../../lib/address';
 import { readQuery, type CatalogQuery } from '../../lib/catalog-query';
 import SiteLocale from '../../lib/site-locale';
+import ListSelection from '../../lib/list-selection';
 import { useSiteLocale } from '../site-locale-provider';
 import {
-  peptideFrontHref, peptideHref, peptidePageHref, peptideStage, peptideStageHref, peptideStart,
+  askedOrder, peptideFrontHref, peptideHref, peptidePageHref, peptideStage, peptideStageHref,
+  peptideStart,
   type PeptideRow, type PeptideStage,
 } from '../../lib/peptide-list';
 import { PeptideDesktopHero } from './peptide-desktop-hero';
@@ -77,9 +79,13 @@ export function PeptideBoard({
     : addressed;
   // The static first paint is unfiltered. Do not read that temporary front before hydration
   // selects the address's actual collection (005/AC-029.11, 039/FR-005).
-  const actual = typeof window === 'undefined' ? query : readQuery(Object.fromEntries(new URLSearchParams(window.location.search)), '/peptideos');
-  const ready = (['q', 'categoria', 'via', 'status', 'evidencia', 'sequencia'] as const)
-    .every((key) => query[key] === actual[key]);
+  const current = typeof window === 'undefined' ? null : ListSelection.query(window.location.search);
+  const actual = current ? readQuery(current, '/peptideos') : query;
+  const collection = [
+    'q', 'categoria', 'via', 'status', 'evidencia', 'sequencia', 'objetivo', 'faixa', 'ordem',
+  ] as const;
+  const ready = collection.every((key) => query[key] === actual[key])
+    && asked === (current ? askedOrder(current.ordem) : asked);
   const prop = useMemo(() => (row ? packOf(row) : null), [row]);
   if (!row) return null;
   const palco = peptideStage(params.palco ?? query.palco, row.grade);

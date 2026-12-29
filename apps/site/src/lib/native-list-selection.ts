@@ -20,6 +20,7 @@ export async function applyNativeSelection(form: FormData): Promise<never> {
   query.delete('item');
   query.delete('inicio');
   query.delete('frente');
+  query.delete('mostrar');
   query.set('sem_scripts', '1');
   redirect(`${path}?${query}`);
 }
