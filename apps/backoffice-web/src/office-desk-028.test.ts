@@ -179,6 +179,189 @@ describe('009/FR-028 one-fact provenance panel', () => {
     }
   });
 
+  (['eligible', 'ineligible', 'confirmation'] as const).forEach((outcome) => {
+    test(`009/T-053 retains a category draft through failed and ${outcome} metadata recovery`, async () => {
+      const source = await client.adminProduct(api.operatorToken, '00000000-0000-4000-8000-000000000802');
+      if (!source.categoryId) throw new Error('Missing stored category');
+      const unused = await client.adminCreateCategory(api.operatorToken, {
+        slug: `category-draft-${outcome}`, namePt: `Categoria ${outcome}`, nameEn: `Category ${outcome}`, color: null,
+      });
+      const newer = outcome === 'eligible' ? await client.adminCreateCategory(api.operatorToken, {
+        slug: 'category-newer-eligible', namePt: 'Categoria posterior', nameEn: 'Later category', color: null,
+      }) : null;
+      const product = await client.adminCreateProduct(api.operatorToken, {
+        name: `Category draft ${outcome}`,
+        slug: `category-draft-${outcome}`,
+        type: 'peptide',
+        categoryId: source.categoryId,
+        facts: source.facts,
+        texts: {},
+      });
+      const original = globalThis.fetch;
+      let failBi = true;
+      let failUsage = false;
+      let usageWaiting = false;
+      let writes = 0;
+      let releaseUsage = () => {};
+      const usageGate = new Promise<void>((resolve) => { releaseUsage = resolve; });
+      let holdWrite = false;
+      let writeWaiting = false;
+      let releaseWrite = () => {};
+      const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
+      const deliver = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const response = await original(input, init);
+        const address = input instanceof Request ? input.url : String(input);
+        const url = new URL(address, window.location.href);
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+        if (method === 'PUT' && url.pathname === `/v1/admin/catalog/products/${product.id}`) {
+          writes += 1;
+          if (holdWrite) { writeWaiting = true; await writeGate; }
+        }
+        if (failBi && url.pathname === '/v1/admin/bi/pharmacology') {
+          throw new TypeError('Expected BI transport failure');
+        }
+        if (failUsage && method === 'GET' && url.pathname === '/v1/admin/catalog/products' && !url.searchParams.has('type')) {
+          if (outcome === 'confirmation') { usageWaiting = true; await usageGate; }
+          throw new TypeError('Expected category usage transport failure');
+        }
+        return response;
+      };
+      globalThis.fetch = Object.assign(deliver, { preconnect: original.preconnect });
+      try {
+        await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host) => {
+          await waitText(host, /Tentar de novo/u);
+          await search(host, product.name);
+          const expand = rowOf(host, product.name).querySelector('button[aria-expanded]');
+          if (!(expand instanceof HTMLButtonElement)) throw new Error('Missing row expansion');
+          await act(async () => expand.click());
+          const edit = [...host.querySelectorAll('button')].find((button) => button.textContent === 'Edição');
+          if (!edit) throw new Error('Missing row edit tab');
+          await act(async () => edit.click());
+          const category = host.querySelector('select[name="categoryId"]');
+          const name = host.querySelector('input[name="name"]');
+          const form = host.querySelector('form');
+          const table = host.querySelector('[data-testid="catalog-table"]');
+          if (!(category instanceof HTMLSelectElement)
+            || !(name instanceof HTMLInputElement) || !form) {
+            throw new Error('Missing category form');
+          }
+          await act(async () => {
+            category.value = unused.id;
+            category.dispatchEvent(new window.Event('change', { bubbles: true }));
+            FrontEndCoverage.writeField(name, `${product.name} unsaved`);
+          });
+          expect(category.value).toBe(unused.id);
+          failBi = false;
+          failUsage = true;
+          const retry = [...host.querySelectorAll('button')].find((button) => button.textContent === 'Tentar de novo');
+          if (!retry) throw new Error('Missing desk retry');
+          await act(async () => retry.click());
+          if (outcome === 'confirmation') {
+            for (let attempt = 0; attempt < 100 && !usageWaiting; attempt += 1) {
+              // eslint-disable-next-line no-await-in-loop
+              await act(async () => FrontEndCoverage.pause(10));
+            }
+            expect(usageWaiting).toBe(true);
+            await act(async () => { form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); });
+            await waitFor(document.body, '[role="dialog"]');
+            await act(async () => releaseUsage());
+          }
+          await waitFor(host, '[data-testid="catalog-category-error"] button:not(:disabled)');
+          expect(category.value).toBe(unused.id);
+          expect(host.querySelector('form')).toBe(form);
+          expect(host.querySelector('[data-testid="catalog-table"]')).toBe(table);
+          expect(name.value).toBe(`${product.name} unsaved`);
+          const save = form.querySelector('button[type="submit"]');
+          if (!(save instanceof HTMLButtonElement)) throw new Error('Missing row save');
+          expect(save.disabled).toBe(true);
+          if (outcome === 'confirmation') {
+            const confirm = [...document.querySelectorAll('[role="dialog"] button')]
+              .find((button) => button.textContent?.trim() === 'Confirmar');
+            if (!(confirm instanceof HTMLButtonElement)) throw new Error('Missing write confirmation');
+            await act(async () => confirm.click());
+          } else {
+            await act(async () => { form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); });
+          }
+          expect(document.querySelector('[role="dialog"]')).toBeNull();
+          expect(writes).toBe(0);
+          if (outcome === 'ineligible') {
+            await client.adminCreateProduct(api.operatorToken, {
+              name: 'Other-domain category owner',
+              slug: 'other-domain-category-owner',
+              type: 'steroid',
+              categoryId: unused.id,
+              facts: source.facts,
+              texts: {},
+            });
+          }
+          failUsage = false;
+          const recover = host.querySelector('[data-testid="catalog-category-error"] button');
+          if (!(recover instanceof HTMLButtonElement)) throw new Error('Missing category retry');
+          await act(async () => recover.click());
+          for (let attempt = 0; attempt < 500 && host.querySelector('[data-testid="catalog-category-error"]'); attempt += 1) {
+            // eslint-disable-next-line no-await-in-loop
+            await act(async () => FrontEndCoverage.pause(20));
+          }
+          expect(host.querySelector('[data-testid="catalog-category-error"]')).toBeNull();
+          expect(category.value).toBe(unused.id);
+          expect(save.disabled).toBe(outcome === 'ineligible');
+          expect(category.getAttribute('aria-invalid') === 'true').toBe(outcome === 'ineligible');
+          if (outcome === 'ineligible') {
+            await act(async () => {
+              category.value = source.categoryId ?? '';
+              category.dispatchEvent(new window.Event('change', { bubbles: true }));
+            });
+            expect(save.disabled).toBe(false);
+          }
+          const stored = await client.adminProduct(api.operatorToken, product.id);
+          expect(stored.categoryId).toBe(source.categoryId);
+          expect(stored.name).toBe(product.name);
+          if (newer) {
+            const submit = async () => {
+              await act(async () => { form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); });
+              await waitFor(document.body, '[role="dialog"]');
+              const confirm = [...document.querySelectorAll('[role="dialog"] button')]
+                .find((button) => button.textContent?.trim() === 'Confirmar');
+              if (!(confirm instanceof HTMLButtonElement)) throw new Error('Missing write confirmation');
+              await act(async () => confirm.click());
+            };
+            holdWrite = true;
+            await submit();
+            for (let attempt = 0; attempt < 100 && !writeWaiting; attempt += 1) {
+              // eslint-disable-next-line no-await-in-loop
+              await act(async () => FrontEndCoverage.pause(10));
+            }
+            expect(writeWaiting).toBe(true);
+            await act(async () => {
+              category.value = newer.id;
+              category.dispatchEvent(new window.Event('change', { bubbles: true }));
+              FrontEndCoverage.writeField(name, `${product.name} latest`);
+            });
+            holdWrite = false;
+            await act(async () => releaseWrite());
+            await waitText(host, new RegExp(`${product.name} unsaved`, 'u'));
+            expect(category.value).toBe(newer.id);
+            expect(name.value).toBe(`${product.name} latest`);
+            const firstSave = await client.adminProduct(api.operatorToken, product.id);
+            expect(firstSave.categoryId).toBe(unused.id);
+            expect(firstSave.name).toBe(`${product.name} unsaved`);
+            await submit();
+            await waitText(host, new RegExp(`${product.name} latest`, 'u'));
+            const latest = await client.adminProduct(api.operatorToken, product.id);
+            expect(latest.categoryId).toBe(newer.id);
+            expect(latest.name).toBe(`${product.name} latest`);
+            expect(category.value).toBe(newer.id);
+            expect(writes).toBe(2);
+          }
+        });
+      } finally {
+        releaseUsage();
+        releaseWrite();
+        globalThis.fetch = original;
+      }
+    });
+  });
+
   test('009/AC-028.1 opens the missing glycemic fact outside the scrolling table', async () => {
     const foods = await client.adminNutritionFoods(api.operatorToken);
     const food = foods.find((item) => item.namePt === 'Abacate')

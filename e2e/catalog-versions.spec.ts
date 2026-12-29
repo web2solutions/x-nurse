@@ -298,6 +298,9 @@ test('003/FR-006, 009/FR-019 domain-preset creates retain preparation and cycle 
       await page.getByRole('button', { name: 'Salvar rascunho' }).click();
       await confirmOfficeWrite(page);
       await expect(page).toHaveURL(/\/catalogo\/[0-9a-f-]+$/u);
+      // T-054: only the loaded record shows its name as the heading.
+      await expect(page.getByRole('heading', { name: `Preset ${type} ${suffix}`, exact: true })).toBeVisible();
+      await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(`Preset ${type} ${suffix}`);
       const stored = await client.query<{
         guide: { reconstitution?: { ml: string }[]; syringe?: { units: string } } | null;
         cycle_min_weeks: number | null; cycle_max_weeks: number | null;
@@ -307,10 +310,17 @@ test('003/FR-006, 009/FR-019 domain-preset creates retain preparation and cycle 
       if (type === 'peptide') {
         expect(stored.rows[0]?.guide?.reconstitution).toMatchObject([{ ml: '2' }]);
         expect(stored.rows[0]?.guide?.syringe).toMatchObject({ units: '10' });
-        const reloaded = page.waitForResponse((answer) => answer.request().method() === 'GET'
-          && /\/v1\/admin\/catalog\/products\/[^/?]+$/u.test(new URL(answer.url()).pathname));
+        // Observe a new request, never an older response still settling across navigation.
+        const reloaded = page.waitForRequest((sent) => sent.method() === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+$/u.test(new URL(sent.url()).pathname))
+          .then(async (sent) => {
+            const answer = await sent.response();
+            if (!answer) throw new Error('The reloaded product request did not receive a response.');
+            expect(answer.status()).toBe(200);
+            return productSchema.parse(await answer.json());
+          });
         await page.reload();
-        const read = productSchema.parse(await (await reloaded).json());
+        const read = await reloaded;
         const guide = peptideGuideSchema.parse(read.guide);
         expect(guide.reconstitution).toMatchObject([{ ml: '2' }]);
         expect(guide.syringe).toMatchObject({ units: '10' });

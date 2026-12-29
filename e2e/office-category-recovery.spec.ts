@@ -132,3 +132,122 @@ test('009/FR-029 category choices recover without losing the edited row', async 
     await client.end();
   }
 });
+
+// 009/T-053: a failed refresh cannot replace an unsaved category with the stored one.
+test('009/FR-019 FR-029 a failed usage refresh preserves the draft category until verified', async ({ page, request }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const current = randomUUID();
+  const unused = randomUUID();
+  const foreign = randomUUID();
+  const product = randomUUID();
+  const other = randomUUID();
+  const name = `Category draft ${suffix}`;
+  const renamed = `${name} revised`;
+  const client = await db();
+  let releaseUsage = () => {};
+  let writes = 0;
+  try {
+    await client.query(
+      `INSERT INTO product_categories (id, slug, name_pt, name_en) VALUES
+       ($1, $2, $3, $3), ($4, $5, $6, $6), ($7, $8, $9, $9)`,
+      [current, `draft-current-${suffix}`, `Current ${suffix}`,
+        unused, `draft-unused-${suffix}`, `Unused ${suffix}`,
+        foreign, `draft-foreign-${suffix}`, `Foreign ${suffix}`],
+    );
+    await client.query(
+      `INSERT INTO products (id, slug, name, type, category_id) VALUES
+       ($1, $2, $3, 'peptide', $4), ($5, $6, $7, 'steroid', $8)`,
+      [product, `category-draft-${suffix}`, name, current,
+        other, `category-other-${suffix}`, `Other ${suffix}`, foreign],
+    );
+    const signed = await request.post(`${origins.api}/v1/admin/auth/sign-in`, {
+      data: { email: createOperator('affiliate finance'), password: operatorPassword },
+    });
+    expect(signed.status()).toBe(200);
+    const finance = adminSessionSchema.parse(await signed.json());
+    let failBi = true;
+    let failUsage = false;
+    let waitingUsage = false;
+    const usageGate = new Promise<void>((resolve) => { releaseUsage = resolve; });
+    await page.route(/\/v1\/admin\/bi\/pharmacology(?:\?|$)/u, async (route) => {
+      await route.continue(failBi
+        ? { headers: { ...route.request().headers(), authorization: `Bearer ${finance.token}` } }
+        : {});
+    });
+    await page.route(/\/v1\/admin\/catalog\/products(?:\?|$)/u, async (route) => {
+      const url = new URL(route.request().url());
+      if (!failUsage || route.request().method() !== 'GET' || url.searchParams.has('type')) {
+        await route.continue();
+        return;
+      }
+      const actual = await route.fetch({
+        headers: { ...route.request().headers(), authorization: `Bearer ${finance.token}` },
+      });
+      expect(actual.status()).toBe(403);
+      waitingUsage = true;
+      await usageGate;
+      await route.fulfill({ response: actual });
+    });
+    page.on('request', (outgoing) => {
+      if (outgoing.method() === 'PUT'
+        && new URL(outgoing.url()).pathname === `/v1/admin/catalog/products/${product}`) writes += 1;
+    });
+    await page.goto(`${origins.backoffice}/entrar`);
+    await page.getByLabel('E-mail').fill(createOperator('catalog editor'));
+    await page.getByLabel('Senha').fill(operatorPassword);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page).toHaveURL(/\/painel$/u);
+    const initialBi = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === '/v1/admin/bi/pharmacology' && response.status() === 403
+    ));
+    await page.goto(`${origins.backoffice}/farmacologia/peptideos`);
+    expect((await initialBi).status()).toBe(403);
+    await page.getByLabel('Buscar neste catálogo').fill(name);
+    const table = page.getByTestId('catalog-table');
+    await table.evaluate((node) => { node.setAttribute('data-draft-identity', 'retained'); });
+    await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Abrir linha' }).click();
+    await page.getByRole('tab', { name: 'Edição', exact: true }).click();
+    const category = page.getByLabel('Categoria', { exact: true });
+    const editedName = page.getByLabel('Nome', { exact: true });
+    await editedName.fill(renamed);
+    await category.selectOption(unused);
+    await expect(category).toHaveValue(unused);
+    await expect(category.getByRole('option', { name: `Foreign ${suffix}`, exact: true })).toHaveCount(0);
+    failBi = false;
+    failUsage = true;
+    const refusedUsage = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === '/v1/admin/catalog/products'
+        && !url.searchParams.has('type') && response.status() === 403;
+    });
+    await page.getByRole('button', { name: 'Tentar de novo', exact: true }).click();
+    await expect.poll(() => waitingUsage).toBe(true);
+    releaseUsage();
+    expect((await refusedUsage).status()).toBe(403);
+    const warning = page.getByTestId('catalog-category-error');
+    await expect(warning).toBeVisible();
+    await expect(category).toHaveValue(unused);
+    await expect(editedName).toHaveValue(renamed);
+    await expect(table).toHaveAttribute('data-draft-identity', 'retained');
+    await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeDisabled();
+    expect(writes).toBe(0);
+    expect((await client.query<{ name: string; category_id: string }>('SELECT name, category_id FROM products WHERE id = $1', [product])).rows[0]).toEqual({ name, category_id: current });
+    failUsage = false;
+    await warning.getByRole('button', { name: 'Recarregar categorias', exact: true }).click();
+    await expect(warning).toHaveCount(0);
+    await expect(category).toHaveValue(unused);
+    await expect(editedName).toHaveValue(renamed);
+    await expect(category.getByRole('option', { name: `Foreign ${suffix}`, exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await confirmOfficeWrite(page);
+    await expect.poll(async () => (await client.query<{ name: string; category_id: string }>('SELECT name, category_id FROM products WHERE id = $1', [product])).rows[0]).toEqual({ name: renamed, category_id: unused });
+    expect(writes).toBe(1);
+    await expect(table.getByRole('link', { name: renamed, exact: true })).toBeVisible();
+  } finally {
+    releaseUsage();
+    await client.query('DELETE FROM products WHERE id = ANY($1::uuid[])', [[product, other]]);
+    await client.query('DELETE FROM product_categories WHERE id = ANY($1::uuid[])', [[current, unused, foreign]]);
+    await client.end();
+  }
+});
