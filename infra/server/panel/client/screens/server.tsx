@@ -4,12 +4,15 @@ import { useInvestigation } from '../components/UI/navigation.ts';
 import type { ProcessDetail, ProcessRow } from '../../processes.ts';
 import type { ServiceKey, UnitView } from '../../services.ts';
 import { RangePicker, TimeChart, useRange } from '../chart.tsx';
-import { useAsk, useLive, useNow } from '../live.ts';
+import {
+  useAsk, useLive, useNow, useSources,
+} from '../live.ts';
 import {
   ActionButton,
   Card,
   Chip,
   Empty,
+  Loading,
   Number,
   Numbers,
   type ActionWords,
@@ -256,7 +259,7 @@ function ProcessWindow({
         </div>
         <details>
           <summary>Conexões ({value?.connections.length ?? 0})</summary>
-          <div className="scroll">
+          <div className="scroll" role="region" aria-label="Conexões do processo" tabIndex={0}>
             <table>
               <thead>
                 <tr>
@@ -413,6 +416,7 @@ export default function Server() {
     host, units, table, processes,
   } = useLive('host', 'units', 'table', 'processes');
   const [range, setRange] = useRange();
+  const sources = useSources();
   const investigation = useInvestigation();
   const processTarget = investigation.target?.kind === 'process' ? investigation.target : null;
   const serviceKey = investigation.target?.kind === 'service' ? investigation.target.service : null;
@@ -433,7 +437,7 @@ export default function Server() {
   return (
     <>
       <Card title="Serviços" wide>
-        <div className="scroll">
+        <div className="scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
           <table id="services">
             <thead>
               <tr>
@@ -574,8 +578,9 @@ export default function Server() {
           ? 'Esta ocorrência não registrou o início do processo. Selecione um processo atual na tabela para conferir a identidade.'
           : 'Este processo terminou, a lista está sem leitura ou o número já pertence a outro processo. O painel preserva a identidade original.'}</Empty>
       </Summary> : null}
-      {serviceKey && !service ? <Summary title="Serviço indisponível" onClose={investigation.close}>
-        <Empty>Este serviço não está na leitura atual. Confira o estado da fonte.</Empty>
+      {serviceKey && !service ? <Summary title={serviceNames[serviceKey] ?? 'Serviço'} onClose={investigation.close}>
+        {!units && !sources.units ? <Loading />
+          : <Empty>Este serviço não está na leitura atual. Confira o estado da fonte.</Empty>}
       </Summary> : null}
       {measure ? <Summary title={{
         cpu: 'Processador', memory: 'Memória', disk: 'Disco', network: 'Rede',

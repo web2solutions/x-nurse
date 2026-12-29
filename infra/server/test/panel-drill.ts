@@ -561,7 +561,7 @@ try {
   await expect(outage).toHaveCount(0, patient);
   await expect.poll(() => letters().sort(), { timeout: 60_000 }).toEqual(['O site público está fora do ar', 'O site público voltou']);
   pass('every screen says that the site is down, and the owner receives one message, and one when it is back');
-  await InvestigationDrill.run(page);
+  await InvestigationDrill.run(page, server);
   pass('all ten screens and request summary/full investigation preserve their addresses');
   const { default: LogVisibilityProof } = await import('./log-visibility-proof.ts');
   await LogVisibilityProof.run(page, server);

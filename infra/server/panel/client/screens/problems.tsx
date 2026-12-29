@@ -80,7 +80,8 @@ export default function Problems() {
       <Empty>Os problemas atuais estão sem leitura. O histórico retido continua disponível abaixo.</Empty>
     </Card><History /></>;
   }
-  const active = problems.tickets.filter(({ state }) => state !== 'solved' && state !== 'muted');
+  const active = problems.tickets.filter(({ state, present, observation }) => state !== 'solved' && state !== 'muted'
+    && !(state === 'seen' && !present && observation?.state === 'current'));
   return (
     <>
       <Card
@@ -127,7 +128,7 @@ export default function Problems() {
         ) : null}
       </Card>
       <Card
-        title={active.length === 0 ? 'Nenhum problema agora' : `${active.length} em aberto`}
+        title={active.length === 0 ? 'Nenhum problema agora' : `${active.length} em acompanhamento`}
         wide
       >
         {active.length === 0 ? (
@@ -140,6 +141,8 @@ export default function Problems() {
                   <Chip tone={states[ticket.state][1]}>{states[ticket.state][0]}</Chip>
                   {ticket.observation?.state === 'unavailable'
                     ? <Chip tone="warn">Medição pausada: fonte sem leitura</Chip> : null}
+                  {!ticket.present && ticket.observation?.state === 'current'
+                    ? <Chip tone="calm">Não observado agora</Chip> : null}
                   {ticket.identifier && ticket.url ? (
                     <a href={ticket.url} target="_blank" rel="noopener">
                       {ticket.identifier}

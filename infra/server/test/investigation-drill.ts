@@ -1,9 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-/** Read-only additions to the real panel laboratory, after its traffic/query fixtures exist. */
+type Server = (...command: string[]) => string;
+
+/** Investigation journeys in the isolated panel laboratory, including a transient cache outage. */
 export default class InvestigationDrill {
-  static async run(page: Page): Promise<void> {
+  static async run(page: Page, server: Server): Promise<void> {
     const original = page.viewportSize();
     const screens = [
       ['geral', 'Visão geral'], ['problemas', 'Problemas'], ['acessos', 'Acessos'],
@@ -124,5 +126,37 @@ export default class InvestigationDrill {
     await expect(page.getByText('Histórico retido', { exact: true })).toBeVisible();
     await expect(page.getByText('Última ocorrência retida de cada causa', { exact: false }))
       .toBeVisible();
+    const observed = page.locator('.problems > li').filter({
+      has: page.getByRole('heading', { level: 3, name: 'O Redis está fora do ar.', exact: true }),
+    });
+    server('/usr/bin/systemctl', 'stop', 'redis-server.service');
+    try {
+      await expect(observed).toHaveCount(1, { timeout: 30_000 });
+      const links = page.locator('.problems a.more[href^="#servidor?"]');
+      await expect.poll(() => links.count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+      const hrefs = await links.evaluateAll((nodes) => nodes.slice(0, 2)
+        .map((node) => node.getAttribute('href') ?? ''));
+      expect(new Set(hrefs).size).toBe(2);
+      const titles: string[] = [];
+      // Each real problem link opens its own service, including two on the same screen.
+      // eslint-disable-next-line no-restricted-syntax
+      for (const href of hrefs) {
+        /* eslint-disable no-await-in-loop */
+        await page.locator(`.problems a.more[href="${href}"]`).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await expect(page.getByRole('dialog').getByText('Unidade', { exact: true })).toBeVisible();
+        await expect(page).toHaveURL(new URL(href, page.url()).href);
+        titles.push(await page.getByRole('dialog').locator('h2').innerText());
+        await page.goBack();
+        await expect(page.getByRole('heading', { level: 1, name: 'Problemas', exact: true })).toBeVisible();
+        /* eslint-enable no-await-in-loop */
+      }
+      expect(new Set(titles).size).toBe(2);
+    } finally {
+      server('/usr/bin/systemctl', 'start', 'redis-server.service');
+    }
+    await expect(observed).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByRole('region', { name: 'Histórico retido', exact: true })
+      .getByRole('link', { name: 'O Redis está fora do ar.', exact: true })).toBeVisible();
   }
 }
