@@ -212,3 +212,10 @@ and a later completion can recover normally. This uses the existing collection
 cadence; it neither kills a collector nor introduces a new process timeout.
 A real pending Topics read, its dependent source, and resumed completion prove
 this boundary before the integrated laboratory is rerun.
+
+The panel's JSX source-state regression belongs to the client TypeScript project.
+The general coverage inventory only discovers `apps`, `packages` and `tools`;
+therefore `ci-panel.sh` explicitly runs this regression before the privileged
+laboratories. Both providers call that same runner, and its success receipt also
+requires the source-state step. The existing coverage inventory is not broadened
+or weakened.

@@ -41,18 +41,21 @@ it('040/T-025 creates success evidence only after all drills and labels external
   expect(runner).toContain('set -euo pipefail');
   expect(runner).toContain('unset DRILL_KEEP');
   expect(runner).toContain('rm -f panel-reports/result.json');
+  const sourceState = runner.indexOf('bun test ./infra/server/panel/client/components/UI/source-state.test.tsx');
   const paths = runner.indexOf('bash infra/server/test/request-path-drill.sh');
   const privacy = runner.indexOf('bash infra/server/test/delegation-path-drill.sh');
   const limits = runner.indexOf('bash infra/server/test/panel-limits-drill.sh');
   const panel = runner.indexOf('bash infra/server/test/panel-drill.sh');
   const receipt = runner.indexOf('await Bun.write');
-  expect(paths).toBeGreaterThan(0);
+  expect(sourceState).toBeGreaterThan(0);
+  expect(paths).toBeGreaterThan(sourceState);
   expect(privacy).toBeGreaterThan(paths);
   expect(limits).toBeGreaterThan(privacy);
   expect(panel).toBeGreaterThan(limits);
   expect(receipt).toBeGreaterThan(panel);
   expect(runner).toContain('externalProviderProof:false');
   expect(runner).toContain('productRuntimeProof:false');
+  expect(runner).toContain('passed:["source-state","request-path"');
 });
 
 it('040/T-025 bounds the quiet redacted laboratory without the CircleCI ten-minute default', () => {
