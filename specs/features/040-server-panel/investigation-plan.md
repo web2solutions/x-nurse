@@ -202,3 +202,13 @@ healthy recovery. Every screen reports the freshness of the global uptime,
 service and problem sources alongside its own sources, without duplicate entries.
 The Server screen also reports its process-instance source. Existing program/cache
 memory and former/current log marks stay intact and remain in the complete drill.
+
+
+A collector that is still pending beyond one of its existing complete scheduling
+intervals (`max(everyMs, quietMs ?? 0)`) is no longer reported as current. The
+scheduler publishes the delayed state once, preserving the retained value and
+last valid measurement. It records the actual collection start as the attempt,
+and a later completion can recover normally. This uses the existing collection
+cadence; it neither kills a collector nor introduces a new process timeout.
+A real pending Topics read, its dependent source, and resumed completion prove
+this boundary before the integrated laboratory is rerun.
