@@ -74,7 +74,7 @@ test cookie or disclosed credential was used.
 ## Reproducible mandatory gate
 
 Both providers call `infra/server/test/ci-panel.sh`. It runs the real request-path,
-quota-isolation and complete panel laboratories with `pipefail`. Output is redacted
+Data-delegation privacy, quota-isolation and complete panel laboratories with `pipefail`. Output is redacted
 without truncating the final result. A SHA-bound `panel-reports/result.json` is
 written only after every laboratory succeeds. The final `e2e` gate depends on this
 job; a missing, skipped, failed or pending job does not count as green.

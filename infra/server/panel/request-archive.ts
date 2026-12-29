@@ -174,7 +174,7 @@ export default class RequestArchive {
     const causes = groups.map(({ cause, count }) => ({ cause, count }));
     const selected = groups.filter(({ cause }) => {
       if (ask.cause === null) return true;
-      if (ask.cause === 'errors') return cause != null && cause !== 'fine';
+      if (ask.cause === 'errors') return cause !== null && cause !== 'fine';
       return cause === ask.cause;
     });
     const starts = selected.flatMap((group) => (group.from === null ? [] : [group.from]));

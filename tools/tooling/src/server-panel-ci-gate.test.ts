@@ -42,11 +42,13 @@ it('040/T-025 creates success evidence only after all drills and labels external
   expect(runner).toContain('unset DRILL_KEEP');
   expect(runner).toContain('rm -f panel-reports/result.json');
   const paths = runner.indexOf('bash infra/server/test/request-path-drill.sh');
+  const privacy = runner.indexOf('bash infra/server/test/delegation-path-drill.sh');
   const limits = runner.indexOf('bash infra/server/test/panel-limits-drill.sh');
   const panel = runner.indexOf('bash infra/server/test/panel-drill.sh');
   const receipt = runner.indexOf('await Bun.write');
   expect(paths).toBeGreaterThan(0);
-  expect(limits).toBeGreaterThan(paths);
+  expect(privacy).toBeGreaterThan(paths);
+  expect(limits).toBeGreaterThan(privacy);
   expect(panel).toBeGreaterThan(limits);
   expect(receipt).toBeGreaterThan(panel);
   expect(runner).toContain('externalProviderProof:false');
