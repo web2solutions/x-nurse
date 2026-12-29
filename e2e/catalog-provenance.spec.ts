@@ -64,6 +64,7 @@ async function openProduct(page: Page, slug: string, name: string, tab?: string)
   await expect(search).toBeVisible();
   await search.fill(slug);
   const link = await new CatalogProductLookup(page).link(slug, name);
+  await expect(link).toHaveCount(1);
   await link.click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);
   if (tab) {

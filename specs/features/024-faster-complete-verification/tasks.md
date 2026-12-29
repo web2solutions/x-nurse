@@ -179,6 +179,20 @@ summed as distinct cases. The historical reimport identity remains
 Publication, latest-head independent review and the complete new provider gate
 remain required; the precise rendering interleaving is not asserted.
 
+T-057 dev PR367 integration: preserve its explicit cardinality-one wait before
+click while retaining the real slug/id lookup and row/exact-name target. Keep
+the complete original reimport and duplicate-name cases, strictness, titles and
+budgets; run that real pair after resolving the overlapping helper. Preserve
+both published histories and require a fresh exact-head review/provider gate.
+
+The combined helper retains the slug/id-bound row and exact-name lookup and
+awaits cardinality one immediately before its strict click. The real original
+reimport case and the unchanged homonym regression pass together, 2/2 in 5.2s.
+The one overlapping conflict is resolved with both intents preserved; no other
+canonical runtime/fixture source, title, budget or stored-fact assertion changes.
+The new integration commit still requires its exact-head review and provider
+gates; previous-head results do not verify the advanced dev base.
+
 - [x] T-058 (FR-013; 003/FR-003, 003/FR-023; 037/FR-003): add bounded, closed operator-area
   heading-failure context without logging private text or changing the role
   matrix, API/UI assertions, timeouts or exception propagation. Verify a
