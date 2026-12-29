@@ -219,3 +219,24 @@ therefore `ci-panel.sh` explicitly runs this regression before the privileged
 laboratories. Both providers call that same runner, and its success receipt also
 requires the source-state step. The existing coverage inventory is not broadened
 or weakened.
+
+
+## Source-address guard and local flag geometry
+
+Keep `035/NFR-004` enforced over every server file, including tests and flag
+assets. The existing broad IPv4 text pattern mistakes minified path coordinates
+for addresses and rejects reserved addresses in the two isolated privileged
+fixtures. The correction recognises only the official [RFC5737 documentation
+prefixes](https://www.rfc-editor.org/rfc/rfc5737.html) in those two exact fixture
+paths. A real address there, or a documentation address in production, still
+fails. It never excludes a directory or asset class.
+
+For SVG address inspection, the existing SAX dependency identifies geometry in
+its proper XML element and namespace. Only valid numeric `path` data and
+`polygon`/`polyline` points may be treated as geometry according to the
+[SVG grammar](https://www.w3.org/TR/SVG/paths.html#PathDataBNF). Invalid markup,
+invalid commands or arc flags, non-geometric attributes, URLs, text and comments
+remain inspected. Key and email checks always inspect the complete original
+file. Regression cases must prove these negative boundaries, and diagnostics
+identify only the file and category rather than echoing matched data. No runtime,
+asset, dependency, address-obfuscation or production change is part of this fix.
