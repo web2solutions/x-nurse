@@ -140,6 +140,8 @@ describe('009/FR-028 one-fact provenance panel', () => {
   test('009/T-045 reports and retries category usage without unmounting the catalog', async () => {
     const original = globalThis.fetch;
     let failUsage = true;
+    let releaseBi = () => {};
+    const biGate = new Promise<void>((resolve) => { releaseBi = resolve; });
     const deliver = async (input: RequestInfo | URL, init?: RequestInit) => {
       const response = await original(input, init);
       const address = input instanceof Request ? input.url : String(input);
@@ -147,6 +149,7 @@ describe('009/FR-028 one-fact provenance panel', () => {
       if (failUsage && url.pathname === '/v1/admin/catalog/products' && !url.searchParams.has('type')) {
         throw new TypeError('Expected category usage transport failure');
       }
+      if (url.pathname === '/v1/admin/bi/pharmacology') await biGate;
       return response;
     };
     globalThis.fetch = Object.assign(deliver, { preconnect: original.preconnect });
@@ -157,6 +160,10 @@ describe('009/FR-028 one-fact provenance panel', () => {
         const table = host.querySelector('[data-testid="catalog-table"]');
         const retry = host.querySelector('[data-testid="catalog-category-error"] button');
         if (!(retry instanceof HTMLButtonElement)) throw new Error('Missing category retry');
+        expect(retry.disabled).toBe(true);
+        releaseBi();
+        await waitFor(host, '[data-testid="catalog-category-error"] button:not(:disabled)');
+        expect(retry.disabled).toBe(false);
         failUsage = false;
         await act(async () => { retry.click(); });
         for (let attempt = 0; attempt < 500 && host.querySelector('[data-testid="catalog-category-error"]'); attempt += 1) {
@@ -167,6 +174,7 @@ describe('009/FR-028 one-fact provenance panel', () => {
         expect(host.querySelector('[data-testid="catalog-table"]')).toBe(table);
       });
     } finally {
+      releaseBi();
       globalThis.fetch = original;
     }
   });
