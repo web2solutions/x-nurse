@@ -7,6 +7,10 @@ export default {
   // a port without it, and every page answers 500. The address stays as it came (032/FR-004,
   // 035/FR-001).
   skipProxyUrlNormalize: true,
+  // Next keeps a cached read in memory and then writes it below `.next/cache` too. On the server a
+  // release is read-only, so each of those writes failed and filled the log (035/FR-016). The
+  // public pages are files of their own (039/FR-001) and do not need that directory.
+  experimental: { isrFlushToDisk: false },
   async redirects() {
     return [
       { source: '/entrar', destination: '/app/entrar', permanent: false },
