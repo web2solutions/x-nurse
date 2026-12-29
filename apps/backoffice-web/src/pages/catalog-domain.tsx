@@ -452,6 +452,9 @@ export function CatalogDomainPage() {
   const [text, setText] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [failureSnapshot, setFailureSnapshot] = useState<CatalogSnapshot<unknown> | null>(null);
+  const [categoryUsageFailureSnapshot, setCategoryUsageFailureSnapshot] = useState<
+  CatalogSnapshot<unknown> | null
+  >(null);
   function owned<T>(snapshot: CatalogSnapshot<T> | null): CatalogSnapshot<T> | null {
     return snapshot?.domain === domain?.type && snapshot?.operator === operatorEmail
       ? snapshot : null;
@@ -459,6 +462,7 @@ export function CatalogDomainPage() {
   const products = owned(productSnapshot)?.value ?? null;
   const stockIds = owned(stockSnapshot)?.value ?? null;
   const reading = owned(readingSnapshot)?.value ?? true;
+  const categoryUsageFailure = owned(categoryUsageFailureSnapshot);
   const failure = owned(failureSnapshot);
   const error = failure ? catalogFailure(failure.value, t) : null;
 
@@ -493,9 +497,11 @@ export function CatalogDomainPage() {
         const all = await api.adminProducts(owner.token);
         if (!current()) return;
         setAllProducts(all);
-      } catch {
+        setCategoryUsageFailureSnapshot(null);
+      } catch (categoryFailure) {
         if (!current()) return;
         setAllProducts(null);
+        setCategoryUsageFailureSnapshot(snapshot(categoryFailure));
       }
       const bi = selected.type === 'supply'
         ? await api.adminBiHarm(owner.token)
@@ -890,6 +896,16 @@ export function CatalogDomainPage() {
           <p role="alert" className="text-sm text-danger">{error}</p>
           <Button type="button" variant="outline" onClick={() => { void load(); }}>
             {t('Tentar de novo', 'Try again')}
+          </Button>
+        </div>
+      ) : null}
+      {writer && categoryUsageFailure ? (
+        <div data-testid="catalog-category-error" className="space-y-2">
+          <p role="alert" className="text-sm text-danger">
+            {t('Não foi possível carregar outras categorias.', 'Other categories could not be loaded.')}
+          </p>
+          <Button type="button" variant="outline" disabled={reading} onClick={() => { void load(); }}>
+            {t('Recarregar categorias', 'Reload categories')}
           </Button>
         </div>
       ) : null}

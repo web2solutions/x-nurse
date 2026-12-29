@@ -109,3 +109,16 @@ PostgreSQL. Keep the full suite, coverage threshold and production runtime.
 XNU-363 maintains T-011 (024/FR-012, AC-012.1). Test the catalog timing
 allowlist against untrusted titles and malformed durations in
 `browser-reporter.test.ts`. Preserve each case, attempt and final result.
+
+### Sanitized Bun failure identities (XNU-522)
+
+- [x] Maintain T-012 (FR-013, AC-013.1): first reproduce loss of testcase
+  identity after a failed suite, then test a strictly sanitized JUnit receipt,
+  malicious payloads and paths, real Bun failure output, both common-wrapper
+  provider paths and preservation of the original exit status. Add only the
+  allowlisted receipt to the existing coverage log. Keep every gate, timeout,
+  runner and private-data boundary.
+
+Reviewed receipt regressions (XNU-522, 024/FR-013): clear the fixed Bun report before discovery and either provider runner; accept testcase XML only through the suite hierarchy, never system-out/error payloads; include the Bun classname in the private identity hash to distinguish equal leaf names. Three regressions failed before these corrections. The corrected receipt suite passes 7 tests and 52 assertions, including real Bun output, both provider paths, stale reports, helper failure and unchanged exit statuses. Install the Actions EXIT trap after required partition validation to preserve Bash parameter-error failures; verify the existing partition tests.
+
+XNU-522 final verification: the local helper/wrapper suite passes all 7 new cases, including stale report exclusion, XML ancestry, classname identities and status preservation. Existing coverage/provider parity suites pass with the new browser file registered in the git inventory. The 56-file frontend comparison also passes in the CI JUnit reporter mode (523 cases, 3275 assertions, 215.97s). This does not turn the superseded failed CI run green: the next exact-head provider run remains the complete gate.

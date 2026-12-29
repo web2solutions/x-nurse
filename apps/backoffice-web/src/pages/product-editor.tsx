@@ -275,6 +275,8 @@ function ProductEditor() {
   const { language, t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
   const [product, setProduct] = useState<Product | null>(null);
+  const [productReading, setProductReading] = useState(!creating);
+  const [initialReadAttempt, setInitialReadAttempt] = useState(0);
   const [citations, setCitations] = useState<
   Awaited<ReturnType<typeof api.adminProductCitations>> | null
   >(null);
@@ -287,6 +289,8 @@ function ProductEditor() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[] | null>(null);
   const [categoryUsageFailure, setCategoryUsageFailure] = useState<unknown>(null);
+  const [categoryUsageReading, setCategoryUsageReading] = useState(false);
+  const [categoryUsageAttempt, setCategoryUsageAttempt] = useState(0);
   const [sheetReadFailures, setSheetReadFailures] = useState<SheetReadFailure[]>([]);
   const [chosenType, setChosenType] = useState<ProductType | ''>('');
   const [prepRows, setPrepRows] = useState<PrepRow[]>(prepRowsOf(null));
@@ -395,8 +399,10 @@ function ProductEditor() {
     });
     if (!creating) {
       if (!dirtyRef.current) {
+        setProductReading(true);
         void api.adminProduct(session.token, id).then((saved) => {
           if (generation !== reloadGeneration.current) return;
+          setProductReading(false);
           clearReadFailure('product');
           if (dirtyRef.current) return;
           setProduct(saved);
@@ -406,6 +412,7 @@ function ProductEditor() {
           if (generation !== reloadGeneration.current) {
             return;
           }
+          setProductReading(false);
           showReadFailure('product', failure);
         });
       }
@@ -470,26 +477,29 @@ function ProductEditor() {
       live = false;
       reloadGeneration.current += 1;
     };
-  }, [session, id, creating]);
+  }, [session, id, creating, initialReadAttempt]);
 
   useEffect(() => {
     if (!session) return undefined;
     let live = true;
+    setCategoryUsageReading(true);
     void api.adminProducts(session.token).then((rows) => {
       if (live) {
         setAllProducts(rows);
         setCategoryUsageFailure(null);
+        setCategoryUsageReading(false);
       }
     }, (failure: unknown) => {
       if (live) {
         setAllProducts(null);
         setCategoryUsageFailure(failure);
+        setCategoryUsageReading(false);
       }
     });
     return () => {
       live = false;
     };
-  }, [session, id]);
+  }, [session, id, categoryUsageAttempt]);
 
   // The saved draft replaces the working copy after load and after each save.
   useEffect(() => {
@@ -803,14 +813,30 @@ function ProductEditor() {
   if (!creating && !product) {
     const productFailure = sheetReadFailures.find((entry) => entry.source === 'product');
     const failure = productFailure ? catalogFailure(productFailure.failure, t) : message?.text;
-    return failure
-      ? <p role="alert" className="text-sm text-muted">{failure}</p>
-      : <PanelSkeleton label={t('Carregando a ficha', 'Loading the sheet')} />;
+    if (productReading || !failure) {
+      return <PanelSkeleton label={t('Carregando a ficha', 'Loading the sheet')} />;
+    }
+    return (
+      <div className="space-y-3">
+        <p role="alert" className="text-sm text-danger">{failure}</p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setProductReading(true);
+            setInitialReadAttempt((current) => current + 1);
+          }}
+        >
+          {t('Tentar de novo', 'Try again')}
+        </Button>
+      </div>
+    );
   }
   const status = product
     ? [badgeVariant[product.lifecycle], productStatusLabel(product.lifecycle, t)] as const
     : null;
   const writer = canWriteCatalog(session?.roles ?? []);
+  const evidenceTab = writer ? 'proveniencia' : 'guia';
   const readOnlyStatus = status ? <Badge variant={status[0]} data-testid="product-status">{status[1]}</Badge> : null;
   const sheetType = product?.type ?? (chosenType || presetType || null);
   const isMonograph = product ? monograph(product) : false;
@@ -973,10 +999,24 @@ function ProductEditor() {
           {catalogFailure(failure, t)}
         </p>
       ))}
+      {categoryUsageReading ? <LoadBar label={t('Carregando categorias', 'Loading categories')} /> : null}
       {categoryUsageFailure !== null ? (
-        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-          {catalogFailure(categoryUsageFailure, t)}
-        </p>
+        <div data-testid="sheet-category-error" className="space-y-2">
+          <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+            {catalogFailure(categoryUsageFailure, t)}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={categoryUsageReading || busy}
+            onClick={() => {
+              setCategoryUsageReading(true);
+              setCategoryUsageAttempt((current) => current + 1);
+            }}
+          >
+            {t('Recarregar categorias', 'Reload categories')}
+          </Button>
+        </div>
       ) : null}
       {reloadFailed && product && session ? (
         <Button
@@ -1532,7 +1572,7 @@ function ProductEditor() {
         </Card>
       )}
       {creating ? null : (
-        <Card hidden={sheetTab !== 'proveniencia'}>
+        <Card hidden={sheetTab !== evidenceTab}>
           <CardHeader><CardTitle>{t('Citações', 'Citations')}</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             {citations === null && citationsReading ? (
@@ -1559,7 +1599,7 @@ function ProductEditor() {
         </Card>
       )}
       {creating ? null : (
-        <Card hidden={sheetTab !== 'proveniencia'}>
+        <Card hidden={sheetTab !== evidenceTab}>
           <CardHeader><CardTitle>{t('Histórico de publicações', 'Publication history')}</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             {history === null && historyReading ? (

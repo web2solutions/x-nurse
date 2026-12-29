@@ -122,7 +122,23 @@ test('AC-006.2 publishing a product with shelf-life text and no days is refused'
   await openProduct(page, product.slug, product.name);
   await page.getByRole('button', { name: `Publicar ${product.name}` }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
-  await expect(page.getByRole('alert')).toContainText('Validade lacrado (dias)');
+  // 003/AC-006.2: both the refusal and inline invalid field remain accessible alerts.
+  await expect(page.getByRole('alert').filter({ hasText: 'Não publicado. Faltam:' }))
+    .toContainText('Validade lacrado (dias)');
+  await expect(page.getByLabel('Validade lacrado (dias)', { exact: true }))
+    .toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('alert').filter({ hasText: /^Revise este campo\.$/u }))
+    .toBeVisible();
+  const stored = await db();
+  try {
+    const refused = await stored.query(
+      'SELECT lifecycle, published_at FROM products WHERE id = $1',
+      [row.id],
+    );
+    expect(refused.rows).toEqual([{ lifecycle: 'draft', published_at: null }]);
+  } finally {
+    await stored.end();
+  }
 });
 
 test('AC-031.3 a catalog editor cannot open a member account search from the provenance screen', async ({ page, request }) => {
@@ -600,7 +616,8 @@ test('AC-031.1 confirming an overlong stored summary is refused on the product s
   const overlong = page.getByTestId('provenance-value').filter({ hasText: 'imported-guide' });
   await overlong.getByRole('button', { name: 'Usar este valor' }).click();
   await page.getByRole('button', { name: 'Confirmar o valor' }).click();
-  await expect(page.getByRole('alert')).toContainText('Revise os campos destacados.');
+  await expect(page.getByRole('alert').filter({ hasText: 'Revise os campos destacados.' }))
+    .toHaveText('Revise os campos destacados.');
   await page.getByRole('tab', { name: 'Textos', exact: true }).click();
   await expect(page.getByLabel('Resumo (PT)')).toHaveValue('Resumo.');
 });

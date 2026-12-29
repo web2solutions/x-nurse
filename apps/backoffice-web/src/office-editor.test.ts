@@ -509,6 +509,83 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('009/FR-029 T-043 retries an initial product refusal without leaving the sheet', async () => {
+    const send = globalThis.fetch;
+    let refused = true;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const deliver = async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).endsWith(`/v1/admin/catalog/products/${firstProduct}`)
+        || (init?.method ?? 'GET') !== 'GET') return send(input, init);
+      if (refused) {
+        const headers = new Headers(init?.headers);
+        headers.set('authorization', 'Bearer expired');
+        return send(input, { ...init, headers });
+      }
+      await gate;
+      return send(input, init);
+    };
+    try {
+      globalThis.fetch = Object.assign(deliver, { preconnect: send.preconnect });
+      await visit(`/catalogo/${firstProduct}`, createElement(ProductEditorPage), async (host) => {
+        await waitText(host, /Sua sessão terminou/u);
+        expect(host.querySelector('input[name="name"]')).toBeNull();
+        refused = false;
+        await press(host, 'Tentar de novo');
+        await waitFor(host, '[data-testid="panel-skeleton"]');
+        expect(host.querySelector('[role="alert"]')).toBeNull();
+        await act(async () => { release(); });
+        await waitFor(host, 'input[name="name"]');
+        expect(field(host, 'input[name="name"]').value).toBe('BPC-157');
+        expect(host.querySelector('[role="alert"]')).toBeNull();
+      });
+    } finally {
+      release();
+      globalThis.fetch = send;
+    }
+  });
+
+  test('009/FR-029 T-045 retries sheet metadata without replacing the draft', async () => {
+    const send = globalThis.fetch;
+    let refused = true;
+    const deliver = (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!refused || !String(input).endsWith('/v1/admin/catalog/products')) return send(input, init);
+      const headers = new Headers(init?.headers);
+      headers.set('authorization', 'Bearer expired');
+      return send(input, { ...init, headers });
+    };
+    try {
+      globalThis.fetch = Object.assign(deliver, { preconnect: send.preconnect });
+      await visit(`/catalogo/${firstProduct}`, createElement(ProductEditorPage), async (host) => {
+        await waitFor(host, '[data-testid="sheet-category-error"]');
+        await enter(host, 'input[name="name"]', 'Metadata draft retained');
+        refused = false;
+        await press(host, 'Recarregar categorias');
+        await untilRemoved(host, '[data-testid="sheet-category-error"]');
+        expect(field(host, 'input[name="name"]').value).toBe('Metadata draft retained');
+        expect((await client.adminProduct(api.operatorToken, firstProduct)).name).toBe('BPC-157');
+      });
+    } finally {
+      globalThis.fetch = send;
+    }
+  });
+
+  test('003/FR-009 T-044 the support layout keeps citations and history in the guide', async () => {
+    await visit(`/catalogo/${firstProduct}`, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'input[name="name"]');
+      await press(host, 'Guia');
+      const titles = [...host.querySelectorAll('h3')];
+      const citations = titles.find((node) => node.textContent === 'Citações');
+      const history = titles.find((node) => node.textContent === 'Histórico de publicações');
+      if (!citations || !history) throw new Error('Missing stored read cards');
+      expect(citations.closest('[hidden]')).toBeNull();
+      expect(history.closest('[hidden]')).toBeNull();
+      expect([...host.querySelectorAll('[role="tab"]')].some((node) => node.textContent === 'Proveniência')).toBe(false);
+      expect(host.querySelector('[data-testid="product-provenance"]')).toBeNull();
+      expect(host.querySelector('[aria-label^="Restaurar versão"]')).toBeNull();
+    }, { role: 'support' });
+  });
+
   test('003/FR-023 T-040 a language switch keeps a pending row save refresh alive', async () => {
     const source = await client.adminProduct(api.operatorToken, firstProduct);
     const name = 'Locale pending row';
