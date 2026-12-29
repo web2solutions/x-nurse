@@ -259,3 +259,20 @@ Select the refusal by its actual message, verify the field's invalid state and
 inline alert, and read PostgreSQL to confirm the product remains an unpublished
 draft. Apply the same message scoping to the overlong-summary refusal in that
 file. Preserve every existing case title, runtime alert, timeout and gate.
+
+### Sanitized Bun failure identities (XNU-522, T-012)
+
+Preserve 024/FR-013 and the original suite exit status. On a failed Bun coverage
+suite, read only the already-generated JUnit and emit its failing testcase
+identities through the common wrapper. Use the existing test inventory and exact
+real paths to allow repository files, a SHA-256 case identity, a fixed failure
+status and positive numeric testcase locations. Never output testcase names,
+messages, stacks, stdout, stderr, DOM or arbitrary XML content. Parse XML with
+explicitly pinned saxes 6.0.0, already present transitively in the lockfile.
+Malformed, missing or unsafe reports produce no arbitrary diagnostic output and
+cannot change the original failure into success. Keep the CircleCI runner as the
+only CircleCI runner. Permit only the exact sanitized receipt format through the
+existing coverage log filter. Test malicious XML, paths, locations, real Bun
+JUnit, both wrapper providers and a diagnostic-helper failure before rollout.
+
+Reviewed receipt regressions (XNU-522, 024/FR-013): clear the fixed Bun report before discovery and either provider runner; accept testcase XML only through the suite hierarchy, never system-out/error payloads; include the Bun classname in the private identity hash to distinguish equal leaf names. Three regressions failed before these corrections. The corrected receipt suite passes 7 tests and 52 assertions, including real Bun output, both provider paths, stale reports, helper failure and unchanged exit statuses. Install the Actions EXIT trap after required partition validation to preserve Bash parameter-error failures; verify the existing partition tests.

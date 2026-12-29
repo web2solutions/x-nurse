@@ -137,6 +137,40 @@ describe('009/FR-028 one-fact provenance panel', () => {
     });
   });
 
+  test('009/T-045 reports and retries category usage without unmounting the catalog', async () => {
+    const original = globalThis.fetch;
+    let failUsage = true;
+    const deliver = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await original(input, init);
+      const address = input instanceof Request ? input.url : String(input);
+      const url = new URL(address, window.location.href);
+      if (failUsage && url.pathname === '/v1/admin/catalog/products' && !url.searchParams.has('type')) {
+        throw new TypeError('Expected category usage transport failure');
+      }
+      return response;
+    };
+    globalThis.fetch = Object.assign(deliver, { preconnect: original.preconnect });
+    try {
+      await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host) => {
+        await waitFor(host, '[data-testid="catalog-category-error"]');
+        await waitFor(host, '[data-testid="catalog-table"]');
+        const table = host.querySelector('[data-testid="catalog-table"]');
+        const retry = host.querySelector('[data-testid="catalog-category-error"] button');
+        if (!(retry instanceof HTMLButtonElement)) throw new Error('Missing category retry');
+        failUsage = false;
+        await act(async () => { retry.click(); });
+        for (let attempt = 0; attempt < 500 && host.querySelector('[data-testid="catalog-category-error"]'); attempt += 1) {
+          // eslint-disable-next-line no-await-in-loop
+          await act(async () => FrontEndCoverage.pause(20));
+        }
+        expect(host.querySelector('[data-testid="catalog-category-error"]')).toBeNull();
+        expect(host.querySelector('[data-testid="catalog-table"]')).toBe(table);
+      });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   test('009/AC-028.1 opens the missing glycemic fact outside the scrolling table', async () => {
     const foods = await client.adminNutritionFoods(api.operatorToken);
     const food = foods.find((item) => item.namePt === 'Abacate')
