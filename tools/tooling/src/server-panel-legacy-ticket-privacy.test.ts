@@ -135,6 +135,35 @@ describe('040/AC-015.1 NFR-004 legacy ticket capability repair', () => {
     } finally { file.close(); }
   });
 
+  it.each(['observation', 'aggregate'])(
+    'rejects a %s-only collision without attaching another clock or cause',
+    (source) => {
+      const { file, tickets } = setup();
+      try {
+        const safe = JSON.parse(DelegationPath.identity(JSON.stringify(problem(first)))) as Problem;
+        tickets.see([safe], at);
+        if (source === 'observation') {
+          file.query('INSERT INTO ticket_observation VALUES (?,1,?,1,?,NULL)')
+            .run(key(first), at, at - 600_000);
+        } else {
+          tickets.see([{
+            key: 'rest:2027-01-01',
+            text: 'Several causes',
+            fix: 'Inspect',
+            screen: 'problemas',
+            aggregate: { complete: true, members: [key(first)] },
+            issue: {
+              title: '', evidence: [], where: '', check: '',
+            },
+          }], at);
+        }
+        const before = dump(file);
+        expect(() => repair(file)).toThrow('collision');
+        expect(dump(file)).toBe(before);
+      } finally { file.close(); }
+    },
+  );
+
   it('preserves a key-only legacy family without fabricating an evidence target', () => {
     const { file, tickets } = setup();
     try {
@@ -227,6 +256,26 @@ describe('040/AC-015.1 NFR-004 legacy ticket capability repair', () => {
     try {
       expect(() => LegacyTicketPrivacy.apply(file)).toThrow('transaction');
       expect(() => repair(file)).not.toThrow();
+    } finally { file.close(); }
+  });
+
+  it('rejects obsolete raw-key history cursors and preserves fresh equal-time pagination', () => {
+    const { file, tickets } = setup();
+    try {
+      const problems = Array.from({ length: 60 }, (_, index) => (
+        problem(index.toString(16).padStart(48, '0'))));
+      tickets.observe({ at, observed: ['requests'], problems });
+      const old = tickets.history(at - 1, at + 1, null).next;
+      if (old === null) throw new Error('The retained history needs a second page.');
+      repair(file);
+      expect(() => tickets.history(at - 1, at + 1, old)).toThrow('Volte à primeira página');
+      const firstPage = tickets.history(at - 1, at + 1, null);
+      expect(firstPage.more).toBe(true);
+      const secondPage = tickets.history(at - 1, at + 1, firstPage.next);
+      const keys = [...firstPage.rows, ...secondPage.rows].map((row) => row.key);
+      expect(keys).toHaveLength(60);
+      expect(new Set(keys).size).toBe(60);
+      expect(secondPage.more).toBe(false);
     } finally { file.close(); }
   });
 });

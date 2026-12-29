@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
 import type { Problem, ProblemSample } from './problems.ts';
-import { publicText } from './safe-text.ts';
+import { DelegationPath, publicText } from './safe-text.ts';
 import EvidenceLocation, { type EvidenceTarget } from './evidence.ts';
 import PanelSchema from './schema.ts';
 import ProblemFamilyResolver from './problem-family.ts';
@@ -543,6 +543,10 @@ export default class Tickets {
       if (!Array.isArray(parsed) || parsed.length !== 2 || !Number.isSafeInteger(parsed[0])
         || parsed[0] < 0 || typeof parsed[1] !== 'string' || parsed[1].length > 2000) {
         throw new Error('Cursor de histórico inválido.');
+      }
+      if (DelegationPath.identity(parsed[1]) !== parsed[1]) {
+        // Rekeying changes equal-time ordering. Guessing a replacement cursor can omit history.
+        throw new Error('O histórico foi atualizado para proteger dados. Volte à primeira página da consulta.');
       }
       cursor = { at: parsed[0] as number, key: parsed[1] };
     }
