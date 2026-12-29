@@ -352,9 +352,8 @@ copy_page() {
 # its own place: a server may refuse to run a file of /tmp.
 build_panel_styles() {
   copy_page
-  (cd "$work/page/infra/server/panel/client" && /opt/xnurse/bun/current/bun --bun \
-    /opt/xnurse/panel-page/node_modules/@tailwindcss/cli/dist/index.mjs --minify \
-    --input painel.css --output "$work/panel/painel.css") > "$work/bundle.log" 2>&1 \
+  /opt/xnurse/bun/current/bun "$work/page/infra/server/panel/client/styles.ts" "$work/panel/painel.css" \
+    /opt/xnurse/panel-page > "$work/bundle.log" 2>&1 \
     || { cat "$work/bundle.log" >&2; fail "the styles of the panel were not built"; }
   put "$work/panel/painel.css" /usr/local/lib/xnurse/panel/painel.css
 }

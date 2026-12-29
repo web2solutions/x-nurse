@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@tailwindcss/cli": "4.3.5",
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "d3-array": "3.2.4",

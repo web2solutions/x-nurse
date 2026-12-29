@@ -30,6 +30,8 @@ surfaces.
 4. The panel is the first consumer. Its controls, cards, tables, notices, dialogs, and frame come from the kit. Its charts
    stay in D3, because FR-003 asks for zoom, marks, and a complete table.
 5. The setup compiles the styles with Tailwind, from the lockfile of the panel. No generated file is versioned.
+   `client/styles.ts` uses the library of Tailwind and not its command line, which brings a package with an installation
+   script: the trusted packages of the repository stay as they are.
 6. The policy of the panel does not accept `unsafe-inline`, and the panel uses no component in a way that adds a style
    while the page is open: its dialogs are not modal for the kit and keep the focus rules of T-030, and its sidebar does
    not collapse. A page that needs such a component gives its style a nonce, made anew for each answer.
