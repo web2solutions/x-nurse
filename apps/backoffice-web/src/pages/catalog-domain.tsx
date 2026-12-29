@@ -865,6 +865,15 @@ export function CatalogDomainPage() {
     return <p role="alert">{t('Este catálogo não existe.', 'This catalog does not exist.')}</p>;
   }
 
+  const withDeskSearch = (href: string) => {
+    const queryStart = href.indexOf('?');
+    const destination = queryStart < 0 ? href : href.slice(0, queryStart);
+    const query = new URLSearchParams(queryStart < 0 ? '' : href.slice(queryStart + 1));
+    if (text) query.set('busca', text);
+    else query.delete('busca');
+    const search = query.toString();
+    return search ? `${destination}?${search}` : destination;
+  };
   const aba = params.get('aba');
   const deskTab = writer && (aba === 'proveniencia' || aba === 'importacoes') ? aba : 'lista';
 
@@ -882,13 +891,15 @@ export function CatalogDomainPage() {
       />
       <p className="text-sm text-muted">{t(domain.purpose[0], domain.purpose[1])}</p>
       {products ? (
-        <DeskCounts items={deskCounts(domain, products, t)} />
+        <DeskCounts items={deskCounts(domain, products, t).map((item) => ({
+          ...item, href: withDeskSearch(item.href),
+        }))} />
       ) : null}
       {lacuna || leitura || uso ? (
         <p className="text-sm">
           {t('Lista filtrada pelo painel do domínio.', 'List filtered by the domain dashboard.')}
           {' '}
-          <Link to={domain.path} className="text-primary-text hover:underline">{t('Limpar filtro', 'Clear filter')}</Link>
+          <Link to={withDeskSearch(domain.path)} className="text-primary-text hover:underline">{t('Limpar filtro', 'Clear filter')}</Link>
         </p>
       ) : null}
       {error ? (
