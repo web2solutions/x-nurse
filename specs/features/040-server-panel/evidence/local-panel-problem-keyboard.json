@@ -1,0 +1,63 @@
+{
+  "requirements": ["040/T-019", "040/T-030", "040/FR-022", "040/NFR-001", "040/NFR-002"],
+  "baseSha": "5830d56dc44fcdd61279616ac043afd4a48b6033",
+  "sourceSha256": {
+    "infra/server/panel/client/parts.tsx": "3c629438225f037c4d907efcff141d7f158f9de93418eb7fcd2434d2c5fb944c",
+    "infra/server/test/investigation-drill.ts": "f1ab483a3cd363dc1b688365c54d2afc89c63e4eb6ee4524470663d60fd676b5",
+    "infra/server/test/problem-destinations-proof.ts": "7e1a4d603d0ca5351abc9b596fbda92825a372258d4fc693c20e9189950ad8d2",
+    "infra/server/test/panel-drill.ts": "4a3af0bbcee7f0892264eb816a720565282731d823f2241ab6c050cd1a681ac7",
+    "infra/server/panel/request-archive.ts": "e7a7e2267a2f1f8fb01caca8fa3e68981b157f7d13571ad2f083ba0012d9888c"
+  },
+  "laboratory": "Fresh disposable local Ubuntu 24.04 Docker laboratory xnurse-drill-70475; Bun 1.4.5; real panel/agent/SQLite/nginx/PostgreSQL/systemd",
+  "panelStagePassed": true,
+  "allFiveStagesRerun": false,
+  "externalProviderProof": false,
+  "productionProductRuntimeProof": false,
+  "osColdClaim": false,
+  "panelLogSha256": "842da13ae06909663f752beee73506eed004a0091df6201b75b29594d8a37ded",
+  "problemJourneys": {
+    "realQueryIdRoleDatabaseAndSqlMarker": true,
+    "realRequestCodeTotalAndExclusiveInterval": true,
+    "realFailedJobSourceSearchAndInstant": true,
+    "summaryFullHistoryRefreshAndReturn": true,
+    "jobFaultWasExpectedHttp405Fixture": true,
+    "privateJobConfigAndOwnedUnitCleanup": true
+  },
+  "keyboardProof": {
+    "naturalFailureCauseEstablished": false,
+    "naturalFocalPrefixesPassed": true,
+    "separateRegisteredLostFocusControlRedBeforeRuntimeChange": true,
+    "redOutcome": "registered-method-red",
+    "redReceiptSha256": "bebe8598d38d279db36723e4a31de0b7e01a59cb4c7e8d7d008ce9ffb7cb3bc0",
+    "redMethodModuleSha256": "44ea8dc6e5185a0884d67a23fdb50458fe20403e441e6411f4715261002907d0",
+    "redActiveAndTargetTag": "H1",
+    "redTargetInsideTop": false,
+    "redTargetWasBody": false,
+    "redDocumentBubbleObserved": true,
+    "redDialogCountAfter5000Ms": 1,
+    "candidateFocalOutcome": "candidate-methods-green",
+    "candidateFocalReceiptSha256": "79a15b4fb66bc0b720f16efb3e219cef61943c80e03e6ebb453249c0a76850cd",
+    "lostFocusEscapeAndTabPassed": true,
+    "realStackTwoOneZeroAndParentAddressFocusPassed": true,
+    "normalOwnerRecoveryUsed": true,
+    "candidateAssetSha256": "0920e2ffc53caf00ccc38c31f903a3866f554fcdf478863f3bd8dedbbc8e7e93",
+    "originalAssetRestoredSha256": "6f7174f5f022933f5ce0fb1a138c4bea206ffe934f0b3e3c22cf51dae915b5f8",
+    "focalCleanupPassed": true,
+    "naturalMobileAssertionUnchangedAndPassedInCompleteRun": true
+  },
+  "observed": {
+    "retainedRequests": 1000001,
+    "firstPageMs": 250.34212499996647,
+    "domAfterHashMs": 200.60000000149012,
+    "frameAfterHashMs": 207.10000000149012,
+    "firstRequestRoundtripMs": 191.65999999677297,
+    "firstPageRows": 100,
+    "equalTimeRowsPagedExactlyOnce": 250,
+    "fiveFirstScreensMs": [97.9, 93.6, 103.5, 91.7, 99.3],
+    "fullAgentCpuPercent": 2.182,
+    "cpuWindowSeconds": 60,
+    "quietWindowMinutes": 10,
+    "loadRequestsWithoutRefusal": 1389580
+  },
+  "boundaries": "The four standalone laboratory stages were not rerun locally. Product endpoints and external mutation providers are labelled fixtures. This does not replace final exact-head independent review, complete same-provider checks/e2e/zap-baseline including panel-e2e, real product Postgres acceptance or an authorized production rollout."
+}

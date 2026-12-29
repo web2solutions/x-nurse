@@ -151,3 +151,87 @@ entire non-null retained time extent, use the existing primary-key range for the
 aggregate. Obtain extent with two bounded seeks on the existing time index. Keep
 the normal planner for narrow/equality-filtered queries and for the ordered row
 and cursor reads. No new index, cache, migration or substring-search shortcut.
+
+
+## T-019 — producer-backed Problems destinations (XNU-535, XNU-539)
+
+Complete the current Linear acceptance for each Problems destination family under
+FR-012–013 and FR-022/AC-022.1–3. Retain the existing two-service journey. Add
+browser journeys that begin with actual Problems links for a PostgreSQL query,
+a failed HTTP request interval, and a failed scheduled job's log source.
+
+Use the real slow `lab_people` statement before the existing statistics reset;
+identify it by its own SQL marker and PostgreSQL query ID. Reuse actual
+`/v1/broken` traffic, add a third real failure to meet the existing producer
+threshold, and verify its host, path, cause and exclusive
+interval. Run an isolated, uniquely named instance of the installed job template:
+prepare the normal private `jobs.curl` from the existing laboratory `JOB_SECRET`
+when absent, with the installed script's owner/group permissions. The laboratory
+API rejects its POST, systemd retains the failed unit, and the
+real agent produces the Problems destination. Verify the service result and log
+source/search/time context, then reset only this owned failed unit in `finally`.
+Remove the private job config only when this proof created it. Cleanup must retain
+the original proof error alongside any cleanup error and tolerate a never-loaded
+owned unit without replacing the original failure.
+Do not insert Problems, tickets or destination snapshots or replace link clicks
+with direct destination navigation.
+
+A dedicated test helper and minimal drill integration verify identity and context
+through side summary, full investigation, browser return and refresh wherever
+that destination supports them. The requests destination first opens its actual
+filtered collection, then a real row's summary and full detail while retaining
+the collection's filters and interval. Existing expired-evidence, two-service,
+focus, mobile, retention and performance proofs stay intact. Assertions must reject
+a wrong ID, source, search or interval directly. This closes an acceptance-proof
+gap, so no runtime failure or artificial test-runner control is required.
+
+Only test and traceability files change. The coordinator runs the reviewed complete
+fresh laboratory and exact-head provider gates; local source checks do not count
+as that evidence. Keep the ten-minute quiet-page observation, complete-action <1,000 ms and
+complete five-page agent cgroup <3% unchanged. Do not mark T-019 complete before
+the real drill and independent review verify the producer-backed journeys.
+
+## T-030 — diagnose mobile investigation Escape ownership (XNU-539, XNU-522)
+
+The complete local T-019 run at base `5830d56d` passed all three added Problems
+journeys, then failed the existing mobile investigation Escape assertion:
+`investigation-drill.ts` expected zero dialogs after Escape and observed one.
+This is a concrete failed acceptance observation, not yet an established cause.
+
+Reproduce the desktop/history/refresh/close/mobile sequence in the owned isolated
+panel using the normal owner recovery and authentication screens. Observe only
+bounded focus/event metadata, dialog count and whether evidence remains selected;
+do not capture credentials, private URLs or arbitrary page text. Distinguish a
+focus-transfer/listener defect, competing focus restoration and an unmet real
+interactive precondition before changing runtime or the test. Do not add retries,
+increase timeouts or insert a delay to obtain a green result.
+
+If runtime ownership is wrong, add a failing focused regression before the
+smallest correction under FR-022 and NFR-002. Preserve Escape, Tab trapping,
+summary/full, history, close focus, nested-dialog ownership and lost-focus
+handling. If the test is wrong, prove its missing contractual precondition and
+retain the original keyboard acceptance. Independent review and the complete
+fresh panel/provider gates remain required.
+
+The natural focal sequence, including all ten screens, passed; it does not
+establish the cause of the earlier natural failure. A separate real-browser
+control confirmed internal modal focus, moved focus to the outside `h1`, and
+sent a real Escape key. Capture and document-bubble observations showed that the
+key arrived with one top dialog still selected; it remained open after the
+unchanged five-second assertion. The new registered `lostFocus` regression also
+failed on that boundary before runtime changed.
+
+The correction widens only the existing document fallback from a body-only
+target to a `Node` outside the current dialog box, while retaining the top-dialog
+guard. Inside event handling, propagation, focus return, effects, timeouts and
+the original natural mobile assertion are unchanged. The registered regressions
+then passed against a normally built candidate browser bundle: outside-focus
+Escape, outside-focus Tab trapping and a real service Summary with a nested
+log-detail Summary closing from two to one to zero while preserving the parent
+address and clicked trigger identity. The owned laboratory asset was restored
+with matching hashes and no cleanup error. The subsequent complete fresh panel
+laboratory 70475 passed all old and new journeys, the unchanged 250.3 ms
+million-row first-page action, 2.182% complete service CPU over 60 seconds and
+the ten-minute quiet-page proof. Its source-bound receipt is
+`evidence/local-panel-problem-keyboard.json`. Final exact-head provider
+verification remains required.

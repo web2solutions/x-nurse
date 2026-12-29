@@ -214,10 +214,11 @@ export function Dialog({
   const key = useRef(onKey);
   key.current = onKey;
   useEffect(() => {
-    // A button that leaves the window takes the focus with it, and the keys then reach only the page.
+    // Keyboard ownership stays with the top dialog when focus moves outside its box.
     const onLost = (event: KeyboardEvent) => {
       const top = [...document.querySelectorAll('.dialog')].at(-1);
-      if (event.target === document.body && top === box.current) {
+      const outside = event.target instanceof Node && !box.current?.contains(event.target);
+      if (outside && top === box.current) {
         key.current(event);
       }
     };

@@ -5,6 +5,64 @@ type Server = (...command: string[]) => string;
 
 /** Investigation journeys in the isolated panel laboratory, including a transient cache outage. */
 export default class InvestigationDrill {
+  /** 040/T-030: controlled focus loss is separate from the unmodified natural Escape journey. */
+  static async lostFocus(page: Page): Promise<void> {
+    const request = page.locator('table.requests tbody tr').first().getByRole('button').first();
+    const dialog = page.getByRole('dialog');
+    const heading = page.locator('#conteudo h1');
+    await request.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await heading.focus();
+    await expect(heading).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(request).toBeFocused();
+
+    await request.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await heading.focus();
+    await expect(heading).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(request).toBeFocused();
+  }
+
+  /** 040/T-030: a real log-detail Summary is stacked over its service Summary. */
+  static async stackedFocus(page: Page): Promise<void> {
+    await page.evaluate(() => { window.location.hash = 'servidor'; });
+    await expect(page.getByRole('heading', { level: 1, name: 'Servidor', exact: true })).toBeVisible();
+    const open = page.getByRole('region', { name: 'Serviços', exact: true })
+      .getByRole('button', { name: 'API', exact: true });
+    await open.click();
+    const dialogs = page.getByRole('dialog');
+    await expect(dialogs).toHaveCount(1);
+    await expect(dialogs.getByRole('heading', { level: 2, name: 'API', exact: true })).toBeVisible();
+    const serviceAddress = page.url();
+    const line = dialogs.getByTitle('Ver inteira, com o que veio antes e depois', { exact: true }).first();
+    await expect(line).toBeVisible({ timeout: 90_000 });
+    // Retain the clicked DOM identity if later log lines change their display order.
+    const trigger = await line.elementHandle();
+    if (!trigger) throw new Error('The real service log must expose its detail trigger.');
+    await trigger.click();
+    await expect(dialogs).toHaveCount(2);
+    await expect(dialogs.last().locator(':focus')).toHaveCount(1);
+    await page.locator('#conteudo h1').focus();
+    await expect(page.locator('#conteudo h1')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialogs).toHaveCount(1);
+    await expect(page).toHaveURL(serviceAddress);
+    await expect(dialogs.getByRole('heading', { level: 2, name: 'API', exact: true })).toBeVisible();
+    await expect.poll(() => trigger.evaluate((node) => node === document.activeElement)).toBe(true);
+    await trigger.dispose();
+    await page.keyboard.press('Escape');
+    await expect(dialogs).toHaveCount(0);
+    await expect(open).toBeFocused();
+  }
+
   static async run(page: Page, server: Server): Promise<void> {
     const original = page.viewportSize();
     const screens = [
@@ -79,7 +137,9 @@ export default class InvestigationDrill {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('table.requests tbody tr').first().getByRole('button').first()).toBeFocused();
+    await InvestigationDrill.lostFocus(page);
     if (original) await page.setViewportSize(original);
+    await InvestigationDrill.stackedFocus(page);
 
     await page.evaluate(() => { window.location.hash = 'logs'; });
     await page.getByLabel('Procurar no log').fill('store.away');

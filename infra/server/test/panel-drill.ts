@@ -10,6 +10,7 @@ import proveCpus from './panel-cpu-proof.ts';
 import RequestInvestigationProof from './request-investigation-proof.ts';
 import PanelBudgetProof from './panel-budget-proof.ts';
 import ProcessSearchProof from './process-search-proof.ts';
+import ProblemDestinationsProof from './problem-destinations-proof.ts';
 
 // 035/AC-017.1 to AC-017.5 and spec 040: what a person does in the panel. panel-drill.sh starts it.
 const env = (name: string): string => process.env[name] ?? '';
@@ -228,8 +229,9 @@ try {
   await expect(page.getByRole('heading', { name: 'PostgreSQL 16' })).toBeVisible(patient);
   const slow = card('Consultas lentas');
   // As the role of the product: the panel must find it, and must not show the value.
+  const queryMarker = `panel_problem_${crypto.randomUUID().replaceAll('-', '')}`;
   server('bash', '-c', `cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_STOP=1 -c "
-    SET ROLE lab_product; SELECT pg_sleep(1.2), 'ana@example.test' AS mail FROM lab_people"`);
+    SET ROLE lab_product; /* ${queryMarker} */ SELECT pg_sleep(1.2), 'ana@example.test' AS mail FROM lab_people"`);
   await slow.getByRole('button').filter({ hasText: 'lab_people' }).click(patient);
   await expect(dialog).toContainText('O caminho que o PostgreSQL escolheu', patient);
   await expect(dialog).toContainText('Como corrigir');
@@ -237,7 +239,10 @@ try {
   await expect(dialog.locator('pre')).toContainText('FROM lab_people');
   await expect(dialog).not.toContainText('ana@example.test');
   await shot(page, 'slow');
+  const problemQueryId = new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('id');
+  if (!problemQueryId) throw new Error('The slow statement must expose its PostgreSQL query ID.');
   await press('Fechar', dialog);
+  await ProblemDestinationsProof.query(page, server, problemQueryId, queryMarker);
   await act(slow.getByRole('button', { name: 'Medir de novo' }), 'A medição das consultas começou de novo.');
   await expect(slow).toContainText('Nenhuma', patient);
   pass('a slow statement is found, explained by its plan without its value, and measured again');
@@ -446,6 +451,8 @@ try {
   await press('Fechar', dialog);
   pass('the code of an answer finds its request and its steps');
   pass('an error opens its request, step by step, with the one that failed');
+  await ProblemDestinationsProof.requests(page, server, requestCode);
+  pass('Problems opens its actual failed request interval and preserves the selected request');
 
   await view('Logs');
   const log = page.getByRole('log');
@@ -577,6 +584,8 @@ try {
   await expect(outage).toHaveCount(0, patient);
   await expect.poll(() => letters().sort(), { timeout: 60_000 }).toEqual(['O site público está fora do ar', 'O site público voltou']);
   pass('every screen says that the site is down, and the owner receives one message, and one when it is back');
+  await ProblemDestinationsProof.job(page, server);
+  pass('Problems opens the actual failed job source with its search and time context');
   await InvestigationDrill.run(page, server);
   pass('all ten screens and request summary/full investigation preserve their addresses');
   const { default: LogVisibilityProof } = await import('./log-visibility-proof.ts');

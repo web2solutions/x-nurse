@@ -190,3 +190,56 @@ delegation-path and panel-limits standalone stages were not rerun in this local
 pass. The mandatory complete provider workflow still must verify the final
 combined SHA; this local panel result does not replace it or prove production
 product endpoints/external mutations.
+
+## T-019 and T-030 — complete Problems journeys and keyboard ownership
+
+The final acceptance audit found one remaining XNU-535 proof gap: the task
+requires each applicable Problems destination, while the existing real drill
+clicked two service problems and opened query/request/log evidence elsewhere.
+The added helper starts at actual produced Problems for a slow query, failed HTTP
+interval and failed systemd job. It verifies each query ID/role/database/SQL marker,
+request code/total/host/path/cause/[from,to), and job source/search/instant through
+summary, full view, browser history, refresh and return. No Problem/Ticket row is
+fabricated and a direct hash does not replace clicking the produced link.
+
+Local fixture-precondition failures were retained and corrected before accepting
+the result: PostgreSQL statement statistics are read in their installed
+`postgres` database while constrained to the actual `xnurse` database; a third
+real HTTP 500 meets the existing three-failure producer threshold; the installed
+job template receives its normal private credential from the laboratory's existing
+`JOB_SECRET`. Only a newly created config and owned unit are cleaned, and primary
+and cleanup errors are preserved together. The job's HTTP 405/service failure in
+the log is deliberate fault injection, not a failed test or a production outage.
+
+After the three new journeys passed, an existing mobile Escape assertion failed.
+Natural focal sequences, including the ten-screen prefix, passed; the original
+natural failure's cause remains unattributed. A separate real-browser control,
+then the exact registered regression, demonstrated a concrete boundary: with
+focus moved from inside the top dialog to the outside `h1`, Escape reached the
+document but left the dialog open after the unchanged 5000 ms assertion.
+
+The correction widens only the existing document fallback from body-only to a
+`Node` outside the current dialog box, retaining the top-dialog guard. Inside
+handlers, propagation, focus restoration, effects, timeouts and the original
+natural mobile assertions stay intact. Registered candidate methods passed
+outside-focus Escape and Tab trapping, then an actual service Summary with its
+nested LogReader/Around Summary closed from two to one to zero, preserving the
+parent address and clicked trigger identity. The candidate browser asset was
+built normally in the owned retained lab; the original asset was restored with
+matching hashes and no cleanup error. This focal proof is distinguished from
+the original unattributed natural observation.
+
+The subsequent complete fresh panel laboratory `xnurse-drill-70475` exited 0.
+Its [source-bound receipt](local-panel-problem-keyboard.json) includes every added
+journey, natural/controlled keyboard and stack checks, all ten screens, unchanged
+250.3 ms first-page action for 1000001 retained requests, exact-once pagination of
+250 equal-time rows, 2.182% complete agent-cgroup CPU over 60 seconds and the
+ten-minute quiet-page proof. Existing service/firewall/backup/privacy/download,
+Data permissions, accessibility and recovery checks also passed. Full canonical
+lint/types and the shared native UI check (3 tests, 15 assertions) passed.
+
+The four standalone laboratory stages were not rerun locally. Final exact-head
+independent review and the complete same-provider checks/e2e/zap-baseline gates,
+including mandatory panel-e2e, still must verify the published combined commit.
+Neither the local lab's labelled product/external fixtures nor the temporary
+generated-asset probe establish production product endpoints or a rollout.
