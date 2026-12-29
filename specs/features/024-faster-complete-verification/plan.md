@@ -330,6 +330,14 @@ Then run the complete later-import/confirmed-choice case and the actual bounded
 concurrent prefix without removing any original assertion or title. Independent
 latest-head review and a new complete provider gate remain mandatory.
 
+T-057 integration with dev PR367: retain the explicit cardinality-one wait
+before the shared helper clicks, together with the real slug-to-id lookup and
+id-bound row/exact-name target. Resolve the overlapping helper change by keeping
+both invariants, without restoring a global name-only target, adding first(),
+altering the homonym regression or changing budgets. Run the two affected real
+browser cases, preserve both published histories through the merge-preserving
+rebase, and require exact-head review and new provider verification.
+
 ### T-058: bounded operator-area failure context
 
 The c479 provider run failed the catalog-editor matrix at its shared heading
