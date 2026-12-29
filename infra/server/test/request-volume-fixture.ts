@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { appendFileSync } from 'node:fs';
+import addLateRequest from './late-request.ts';
 
 // Deliberately large test records, restricted to the disposable panel laboratory.
 const [, , filename, permission, mode] = process.argv;
@@ -35,11 +36,7 @@ try {
       "SELECT at FROM request WHERE path = '/pagination-proof/1' ORDER BY id DESC LIMIT 1",
     ).get();
     if (!latest?.at) throw new Error('Create the pagination fixture before adding a late arrival.');
-    file.query(`INSERT INTO request (at, network, address, host, method, path, status, bytes,
-      ms, serviceMs, agent, source, odd, code, cause, country, kind)
-      VALUES (?, '203.0.113.8', '203.0.113.8', 'x-coach.app', 'GET',
-      '/pagination-proof/late', 200, 1, 1, NULL, 'lab', '', 0, '', 'fine', 'BR', 'person')`)
-      .run(latest.at);
+    addLateRequest(file, latest.at);
     process.stdout.write(JSON.stringify({ late: true }));
   } else {
     const at = now - 60_000;
