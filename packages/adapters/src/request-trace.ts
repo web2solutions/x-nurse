@@ -19,6 +19,7 @@ const mostSteps = 200;
 const mostEachMinute = 50;
 const longestShape = 300;
 const slowMs = 1000;
+const inside = /^(?:localhost|127\.0\.0\.1|\[::1\])$/u;
 /** The server asks these by itself, again and again: its checks of health, and its jobs. */
 const routine = /^(?:GET \/v1\/health|POST \/v1\/jobs\/[\w-]+)$/u;
 const round = (ms: number) => Math.round(ms * 10) / 10;
@@ -45,7 +46,14 @@ export default class RequestTrace {
 
   readonly #options: RequestTraceOptions;
 
-  readonly #storm = new Map<string, { minute: number; count: number }>();
+  /** The errors of this minute. The lines of a storm that were not written are counted. */
+  readonly #storm = new Map<string, { count: number; hidden: number; last: LogError | null }>();
+
+  /** The end of this minute, while it has an error. */
+  #minute: ReturnType<typeof setTimeout> | null = null;
+
+  /** The errors that their step already kept. The same one goes on to who asked. */
+  readonly #kept = new WeakSet<object>();
 
   constructor(options: RequestTraceOptions) {
     this.#options = options;
@@ -56,14 +64,17 @@ export default class RequestTrace {
     return this.#storage.getStore()?.request ?? null;
   }
 
+  /** Follows the start of the process, so that its lines have a code of their own (FR-010). */
+  start<Result>(work: () => Promise<Result>): Promise<Result> {
+    return this.#storage.run(RequestTrace.#open({ method: 'START', route: 'start', correlation: null }), work);
+  }
+
   /** Follows one request. `route` is its pattern, never its address. */
   async run(
     asked: { method: string; route: string; correlation: string },
     work: () => Promise<Response>,
   ): Promise<Response> {
-    const open: Open = {
-      ...asked, request: randomUUID().replaceAll('-', ''), started: performance.now(), steps: [], more: 0,
-    };
+    const open = RequestTrace.#open(asked);
     let status = 0;
     try {
       const answer = await this.#storage.run(open, work);
@@ -107,26 +118,45 @@ export default class RequestTrace {
 
   /** Keeps an unexpected error. A storm of one error is not written whole (038, section 10). */
   fail(error: unknown, origin: LogError['origin'] = 'request'): void {
-    const cause = BackendError.describe(error);
-    const key = `${cause.name}|${cause.code}|${cause.place}`;
-    const minute = Math.floor(performance.now() / 60_000);
-    const former = this.#storm.get(key);
-    const count = former?.minute === minute ? former.count + 1 : 1;
-    const hidden = former && former.minute !== minute
-      ? Math.max(0, former.count - mostEachMinute) : 0;
-    this.#storm.set(key, { minute, count });
-    if (count > mostEachMinute) {
+    if (this.#kept.has(Object(error) as object)) {
       return;
     }
-    this.#write({
+    const cause = BackendError.describe(error);
+    const line: LogError = {
       ...this.#base(this.#storage.getStore()),
       kind: 'error',
       ...cause,
       status: BackendError.statusOf(error),
       causes: BackendError.causesOf(error),
-      meta: { ...BackendError.metaOf(error), ...(hidden > 0 ? { hidden } : {}) },
+      meta: BackendError.metaOf(error),
       origin,
+    };
+    const key = `${cause.name}|${cause.code}|${cause.place}`;
+    const storm = this.#storm.get(key) ?? { count: 0, hidden: 0, last: null };
+    this.#storm.set(key, storm);
+    this.#minute ??= RequestTrace.#later(() => this.flush());
+    storm.count += 1;
+    if (storm.count > mostEachMinute) {
+      storm.hidden += 1;
+      storm.last = line;
+    } else {
+      this.#write(line);
+    }
+  }
+
+  /**
+   * Ends the minute: one line stands for the others of each storm. `hidden` is how many it stands
+   * for beside itself, so the count of the panel is exact (AC-004.1).
+   */
+  flush(): void {
+    clearTimeout(this.#minute ?? undefined);
+    this.#minute = null;
+    this.#storm.forEach(({ hidden, last }) => {
+      if (last) {
+        this.#write({ ...last, meta: { ...last.meta, hidden: hidden - 1 } });
+      }
     });
+    this.#storm.clear();
   }
 
   log(text: string): void {
@@ -144,25 +174,58 @@ export default class RequestTrace {
     return database;
   }
 
-  /** Every call to another service becomes a step, by its host only: a path can carry a value. */
+  /**
+   * Every call to another service becomes a step, by its host only: a path can carry a value. One
+   * that does not answer is also kept as an error, because who asked often goes on without it. A
+   * call inside this server is not: the site has its own watch and its own queue (002/FR-024).
+   */
   fetch<Call extends (url: string, init: RequestInit) => Promise<Response>>(call: Call): Call {
-    return ((url: string, init: RequestInit) => this.step(
-      'call',
-      `${init?.method ?? 'GET'} ${URL.canParse(url) ? new URL(url).host : 'unknown'}`,
-      () => call(url, init),
-    )) as Call;
+    return ((url: string, init: RequestInit) => {
+      const { host, hostname } = URL.canParse(url) ? new URL(url) : { host: 'unknown', hostname: 'unknown' };
+      const name = `${init?.method ?? 'GET'} ${host}`;
+      const work = () => call(url, init);
+      return inside.test(hostname) ? this.step('call', name, work) : this.#watched('call', name, work);
+    }) as Call;
   }
 
-  /** Every message that this service sends becomes a step, by the name of the message. */
-  mailer<Mailer extends object>(mailer: Mailer): Mailer {
-    return new Proxy(mailer, {
+  /**
+   * Every use of this service becomes a step, by the name of its method. A failure is also kept as
+   * an error, because who uses it often goes on without it (FR-009).
+   */
+  service<Service extends object>(what: 'call' | 'mail', service: Service): Service {
+    return new Proxy(service, {
       get: (target, name) => {
         const value: unknown = Reflect.get(target, name, target);
         return typeof value === 'function' ? (...args: unknown[]) => (
-          this.step('mail', String(name), async () => (
+          this.#watched(what, String(name), async () => (
             Reflect.apply(value, target, args) as unknown))) : value;
       },
     });
+  }
+
+  async #watched<Result>(what: 'call' | 'mail', name: string, work: () => Promise<Result>): Promise<Result> {
+    try {
+      return await this.step(what, name, work);
+    } catch (error) {
+      this.fail(error, this.code === null ? 'work' : 'request');
+      if (error instanceof Error) {
+        this.#kept.add(error);
+      }
+      throw error;
+    }
+  }
+
+  static #open(asked: { method: string; route: string; correlation: string | null }): Open {
+    return {
+      ...asked, request: randomUUID().replaceAll('-', ''), started: performance.now(), steps: [], more: 0,
+    };
+  }
+
+  /** The timer never keeps a process alive. */
+  static #later(work: () => void): ReturnType<typeof setTimeout> {
+    const timer = setTimeout(work, 60_000);
+    timer.unref();
+    return timer;
   }
 
   /** 038/AC-012.3: a routine request that went well says nothing new, and would hide the others. */
@@ -187,7 +250,7 @@ export default class RequestTrace {
     try {
       this.#options.write(JSON.stringify(line));
     } catch {
-      // The log itself failed. Saying so would fail again, and the answer matters more.
+      // Expected: the log itself failed. Saying so would fail again, and the answer matters more.
     }
   }
 }

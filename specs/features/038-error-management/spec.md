@@ -1,9 +1,9 @@
 # Spec 038: Errors, logs, and traces of the backend
 
-- **Status:** Implementing (approved by the owner on 2026-12-27)
+- **Status:** Done (approved by the owner on 2026-12-27)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-29
 - **Related:** 002-platform-backend (FR-001, FR-032, NFR-006), 035-own-server (FR-011, FR-017), decision 0063
 
 ## 1. Problem
@@ -71,7 +71,7 @@ without a kind, and about seventy places catch one, some without a trace. The pr
 ### Acceptance criteria
 
 - **AC-001.1** — Given the runtime code of the backend, when the architecture test runs, then no place throws an error without a kind.
-- **AC-002.1** — Given each kind of error, when a route throws it, then the answer has the status of the kind, the stable code, and the correlation code, and neither the message nor the place in the code.
+- **AC-002.1** — Given each kind of error, when a route throws it, then the answer has the status of the kind, the stable code (`internal` for a defect, whose own code stays in the log), and the correlation code, and neither the message nor the place in the code.
 - **AC-002.2** — Given the contract tests of today, when they run, then every answer is the same but for the correlation code.
 - **AC-003.1** — Given a route, a job, and a work without a request that fail, when each fails, then each is in the store with its origin.
 - **AC-003.2** — Given a wrong password or an invalid field, when it is refused, then the store has nothing new.
@@ -145,3 +145,4 @@ None. Each default above is a decision that the owner can reverse.
 | 2026-12-27 | Created at the owner's request (XNU-494) | Claude Code for Eduardo Almeida |
 | 2026-12-27 | FR-010 to FR-015: the owner asked for serialized errors and logs, classes that give all their data, a code for each request, and its complete trace by asynchronous storage | Claude Code for Eduardo Almeida |
 | 2026-12-28 | FR-012, AC-012.3: 361 of the 373 lines that the API wrote in one hour were checks and jobs that went well. The owner asked for less log | Claude Code for Eduardo Almeida |
+| 2026-12-29 | AC-002.1: a defect answers `internal`, as AC-002.2 already asked. T-005 to T-008 are built (XNU-546). No requirement changed | Claude Code for Eduardo Almeida |

@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { failureCodes } from './api';
+import { FailureNotice } from './failure-notice';
 import { KeptAddress } from './kept-address';
 import { CustomerShell } from './shell';
 import {
@@ -69,6 +71,7 @@ export function App() {
     <SessionProvider>
       <LocaleProvider>
       <LocaleView>
+      <FailureNotice codes={failureCodes} />
       <Routes>
       <Route path="/entrar" element={<SignInPage />} />
       <Route path="/criar-conta" element={<SignUpPage />} />

@@ -876,6 +876,7 @@ export default class DoseSchedule {
       Intl.DateTimeFormat('en-US', { timeZone: candidate });
       return candidate;
     } catch {
+      // Expected: this time zone has no known name.
       return fallback;
     }
   }

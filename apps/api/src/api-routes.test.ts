@@ -188,7 +188,11 @@ describe('api composition root', () => {
       });
       expect(probe.status).toBe(200);
       expect(await probe.json()).toEqual({ email: 'ana@example.com', csrfToken: session.csrfToken });
-      expect((await fetch(`${base}/v1/app/auth/session`)).status).toBe(401);
+      // Nobody signed in is an answer: a 401 is an error in each visitor's browser (005/FR-033).
+      const visitor = await fetch(`${base}/v1/app/auth/session`);
+      expect([visitor.status, await visitor.json()]).toEqual([200, { email: null }]);
+      const stranger = await fetch(`${base}/v1/app/auth/session`, { headers: { cookie: '__Host-xn_renew=none; __Host-xn_csrf=x' } });
+      expect([stranger.status, await stranger.json()]).toEqual([200, { email: null }]);
 
       const renewCookie = cookie.split(';')[0]!;
       // XNU-42: the renewal cookie without the CSRF header is refused before any session work.

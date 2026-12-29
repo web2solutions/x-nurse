@@ -104,6 +104,7 @@ export default class Application {
         }
       } catch (error) {
         // `stop` rejects with the same failure of the check, so only this one is thrown.
+        // Expected: that failure is thrown below, and `serve.ts` keeps it.
         await this.stop().catch(() => {});
         throw error;
       }
@@ -130,6 +131,7 @@ export default class Application {
       } finally {
         this.#shared.close();
         await this.#database.close();
+        this.trace?.flush();
       }
     }
   }

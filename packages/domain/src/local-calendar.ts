@@ -43,6 +43,7 @@ export default class LocalCalendar {
       return timeZone.length > 0
         && new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone.length > 0;
     } catch {
+      // Expected: this is no name of a time zone.
       return false;
     }
   }

@@ -53,6 +53,7 @@ export default class DevicePush {
     try {
       return await this.#sender.send(device, message);
     } catch {
+      // Expected: the run counts it as failed. The watch of the sender keeps the error.
       return 'failed';
     }
   }

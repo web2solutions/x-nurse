@@ -46,6 +46,7 @@ export default class SitePagesDesk<State> {
     try {
       return { status: 'ok', state: await this.#generator.state() };
     } catch {
+      // Expected: the operator reads that the site does not answer.
       return { status: 'conflict', code: 'site_unavailable' };
     }
   }
@@ -59,12 +60,14 @@ export default class SitePagesDesk<State> {
     try {
       await this.#clearCache();
     } catch {
-      // The cache may answer the site again a moment later, with what it kept: no old page is made.
+      // Expected: the cache may answer the site again a moment later, with what it kept: no old
+      // page is made.
       return { status: 'conflict', code: 'cache_unavailable' };
     }
     try {
       return await this.#generator.generate(target);
     } catch {
+      // Expected: the operator reads that the site does not answer.
       return { status: 'conflict', code: 'site_unavailable' };
     }
   }
@@ -76,6 +79,7 @@ export default class SitePagesDesk<State> {
       await this.#clearCache();
       return { status: 'ok' };
     } catch {
+      // Expected: the operator reads that the cache does not answer.
       return { status: 'conflict', code: 'cache_unavailable' };
     }
   }

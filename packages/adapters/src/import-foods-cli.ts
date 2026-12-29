@@ -53,6 +53,7 @@ export default class ImportFoodsCli {
       };
       return { code: 0, out: `${JSON.stringify(summary)}\n` };
     } catch (error) {
+      // Expected: the command says it and ends with a code.
       const message = error instanceof Error ? error.message : 'unknown failure';
       return { code: 2, out: `import:foods: ${message}; nothing written.\n` };
     } finally {

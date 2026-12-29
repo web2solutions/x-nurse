@@ -1,5 +1,6 @@
 import Food, { type NutrientKey } from './food';
 import FoodImporter from './food-importer';
+import BackendError from './backend-error';
 
 /** An operator estimate, stored apart from the snapshot and the working value (008/FR-012). */
 export type NutrientEstimateRecord = {
@@ -60,7 +61,7 @@ export default class NutrientEstimate {
   /** Accepting copies the estimate to the working value; the snapshot is untouched. */
   static accept(food: Food, estimate: NutrientEstimateRecord): Food {
     if (estimate.state !== 'pending') {
-      throw new Error('only a pending estimate can be accepted (008/FR-012)');
+      throw new BackendError('internal', 'estimate.not_pending', 'only a pending estimate can be accepted (008/FR-012)');
     }
     return food.withWorkingValue(estimate.nutrient, estimate.value);
   }

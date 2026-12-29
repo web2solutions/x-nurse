@@ -75,6 +75,7 @@ export type {
   LanguageRequest,
   ResetPasswordRequest,
   SessionProbe,
+  SessionProbeAnswer,
   SessionResponse,
   SignInRequest,
   GoogleSignInRequest,

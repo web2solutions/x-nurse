@@ -33,7 +33,9 @@ production failure.
   probe, because a page on another origin cannot read a cookie of the API host. The
   client keeps the marker in memory and sends `x-csrf-token` on the cookie routes.
 - `GET /v1/app/auth/session` reads the renewal cookie, does not rotate it, and answers
-  the account e-mail and the CSRF marker, or 401. The site never calls renewal, so it
+  the account e-mail and the CSRF marker, or `{ "email": null }` when nobody is signed
+  in. It answered 401 until 2026-12-29: the browser wrote that as an error on every page of
+  every visitor. The client still reads "nobody" as a failure, so its callers did not change. The site never calls renewal, so it
   cannot trip reuse detection (002/FR-026).
 - The site still sets no cookie of its own and writes nothing to browser storage.
 

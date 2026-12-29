@@ -13,7 +13,7 @@ import {
   googleSignInRequestSchema,
   signInRequestSchema,
   signUpRequestSchema,
-  type SessionProbe,
+  type SessionProbeAnswer,
   type SessionResponse,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
@@ -215,15 +215,16 @@ export default class AuthController {
     return result.status === 'signed_in' ? AuthController.#session(result) : AuthController.#ended();
   }
 
-  /** Reads the renewal cookie without rotating it, so the public site can show the session. */
+  /**
+   * Reads the renewal cookie without rotating it, so the public site can show the session. A
+   * visitor without one is no refusal: the browser would write it as an error on every page.
+   */
   async session(request: ApiRequest): Promise<ApiResponse> {
     const token = AuthController.#cookie(request);
     const profile = token ? await this.#sessions.peek(token) : null;
     const csrfToken = AuthController.#csrf(request);
-    if (!profile || !csrfToken) {
-      return fail(401, 'unauthorized');
-    }
-    const body: SessionProbe = { email: profile.email, csrfToken };
+    const body: SessionProbeAnswer = profile && csrfToken
+      ? { email: profile.email, csrfToken } : { email: null };
     return { status: 200, body };
   }
 

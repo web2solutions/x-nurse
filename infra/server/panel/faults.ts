@@ -18,6 +18,8 @@ export type ErrorRecord = LogRecord & {
   place: string;
   message: string;
   causes: { name: string; code: string; place: string; message: string }[];
+  /** `hidden` is how many equal errors this line stands for, beside itself. */
+  meta?: { hidden?: number };
   origin: string;
 };
 export type TraceStep = {
@@ -102,8 +104,8 @@ export default class Faults {
       const incident = (open && before.incidentAt) || at;
       this.#file
         .query(
-          `INSERT INTO fault VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, 1, ?8, ?8, ?9)
-        ON CONFLICT (key) DO UPDATE SET lastAt = max(lastAt, ?7), count = count + 1, route = ?6,
+          `INSERT INTO fault VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?10, ?8, ?8, ?9)
+        ON CONFLICT (key) DO UPDATE SET lastAt = max(lastAt, ?7), count = count + ?10, route = ?6,
           message = ?5, lastVersion = ?8, incidentAt = ?9`,
         )
         .run(
@@ -116,6 +118,7 @@ export default class Faults {
           at,
           record.version,
           incident,
+          1 + (record.meta?.hidden ?? 0),
         );
       this.#file
         .query(

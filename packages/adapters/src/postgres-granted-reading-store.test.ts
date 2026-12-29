@@ -238,6 +238,10 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     });
     expect((measured as { measurements: { localDay: string }[] }).measurements)
       .toEqual(expect.arrayContaining([expect.objectContaining({ localDay: '2026-12-26' })]));
+    // A failure of the database is no closed grant: it goes on, so that it is kept (038/AC-009.1).
+    await expect(reading.saveCheckIn(professional, person, {
+      localDay: 'not a day', hunger: 1, energy: 1, digestion: 1, sleepHours: 6, note: '',
+    }, vault.seal('{}'))).rejects.toThrow('invalid input syntax');
     const closed = { ...person, memberId: memberB };
     const entry = DiaryEntry.restore({
       memberId: memberB,

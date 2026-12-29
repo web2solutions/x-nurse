@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { QueryInterface, Sequelize } from 'sequelize';
 import { SequelizeStorage, Umzug } from 'umzug';
+import { BackendError } from '@x-nurse/domain';
 
 /** The migrations this package owns, applied in name order. */
 export const migrationsDirectory = new URL('../migrations/', import.meta.url);
@@ -10,7 +11,7 @@ export type SequelizePool = { readonly max: number };
 
 export function createSequelize(databaseUrl: string, pool?: SequelizePool): Sequelize {
   if (pool !== undefined && (!Number.isInteger(pool.max) || pool.max < 1)) {
-    throw new Error('The database pool max must be a positive integer.');
+    throw new BackendError('internal', 'config.invalid', 'The database pool max must be a positive integer.');
   }
   return new Sequelize(databaseUrl, {
     dialect: 'postgres',

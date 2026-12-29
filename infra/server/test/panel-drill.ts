@@ -241,9 +241,22 @@ try {
 
   await view('Dados');
   const data = page.frameLocator('iframe[title="pg-view"]');
-  await expect(data.getByText('lab_foods')).toBeVisible(patient);
+  await expect(data.getByText('lab_foods', { exact: true })).toBeVisible(patient);
+  // The role has few connections: each opening left the next one without a database (AC-008.3).
+  // eslint-disable-next-line no-restricted-syntax
+  for (const former of ['PostgreSQL', 'nginx', 'Servidor']) {
+    // eslint-disable-next-line no-await-in-loop
+    await view(former);
+    // eslint-disable-next-line no-await-in-loop
+    await view('Dados');
+    // eslint-disable-next-line no-await-in-loop
+    await expect(data.getByText('lab_foods', { exact: true })).toBeVisible(patient);
+  }
+  // A pg-view that starts again forgets its session, and the page goes on.
+  server('systemctl', 'restart', 'xnurse-pg-view');
+  server('bash', '-c', 'until curl -s -o /dev/null --unix-socket /run/xnurse-pg-view/http.sock http://a/dados/; do sleep 0.2; done');
   await expect(data.getByText('lab_profiles')).toHaveCount(0);
-  await data.getByText('lab_foods').click();
+  await data.getByText('lab_foods', { exact: true }).click();
   await expect(data.getByText('Food, 1', { exact: true })).toBeVisible(patient);
   await shot(page, 'data');
   const frame = new URL((await page.locator('iframe[title="pg-view"]').getAttribute('src'))!, url).href;
@@ -500,9 +513,13 @@ try {
 
   // 040/FR-016: the notice comes after twenty seconds here, and the lab keeps the mail.
   const queue = 'find /var/spool/postfix/{incoming,active,deferred} -type f -exec postcat {} \\; 2>/dev/null';
-  const letters = () => server('bash', '-c', `${queue} || true`)
+  const mail = () => server('bash', '-c', `${queue} || true`)
     .split('\n').flatMap((line) => /^Subject: =\?UTF-8\?B\?(.+)\?=$/u.exec(line)?.[1] ?? [])
     .map((words) => Buffer.from(words, 'base64').toString());
+  // 038/FR-007: the error of the API opened one incident, and its message waited for the mail.
+  await expect.poll(mail, { timeout: 60_000 }).toEqual(['Erro na API: store.away em GET /v1/broken']);
+  pass('an incident of the API sends one message to the owner');
+  const letters = () => mail().filter((title) => !title.startsWith('Erro na API'));
   expect(letters()).toEqual([]);
   const outage = page.locator('.outage');
   await expect(outage).toHaveCount(0);

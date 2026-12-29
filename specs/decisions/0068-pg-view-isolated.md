@@ -28,6 +28,15 @@ without a container program, with these limits:
 - Its languages are English and Spanish, because the program has no other.
 - A new version arrives only when somebody changes the checksums in `infra/server/pg-view.sh`.
 
+## Addition of 2026-12-29
+
+- The panel keeps one session in pg-view for every opening. A session there keeps up to five connections and the role had
+  six, so the second opening had no database. The role now has twelve, which is room for a restart.
+- The panel takes out of the list the tables that the role does not read whole. pg-view listed them, and showed the rows
+  of the former table under their name.
+- A visitor role reads `calendar_tokens` and `protocol_links`, because a link is opened without an account. The panel
+  refuses both in the Data screen.
+
 ## Alternatives considered
 
 | Option | Why not chosen |

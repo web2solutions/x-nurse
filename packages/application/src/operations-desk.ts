@@ -75,13 +75,18 @@ export default class OperationsDesk {
 
   readonly #gate: OperatorGate;
 
+  readonly #report: ((error: unknown) => void) | undefined;
+
   constructor(ports: {
     store: OperationsStore;
     jobs: readonly RunnableJob[];
     ids: { next(): string };
     clock: { now(): Date };
     saveAudit: (row: AuditRow) => Promise<void>;
+    /** Keeps the error of a job, which the operator reads only as a failed run (038/FR-003). */
+    report?: (error: unknown) => void;
   }) {
+    this.#report = ports.report;
     this.#store = ports.store;
     this.#jobs = ports.jobs;
     this.#ids = ports.ids;
@@ -121,6 +126,7 @@ export default class OperationsDesk {
         error: null,
       });
     } catch (error) {
+      this.#report?.(error);
       await this.#store.finish(id, {
         at: this.#clock.now(),
         status: 'failed',

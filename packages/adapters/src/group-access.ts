@@ -1,4 +1,5 @@
 import { Sequelize, type Transaction } from 'sequelize';
+import { BackendError } from '@x-nurse/domain';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -8,7 +9,7 @@ export type GroupLookup<T> =
 
 function assertUuid(value: string, label: string): void {
   if (!uuidPattern.test(value)) {
-    throw new Error(`${label} must be a UUID`);
+    throw new BackendError('internal', 'group.invalid_id', `${label} must be a UUID`);
   }
 }
 

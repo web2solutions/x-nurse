@@ -1,3 +1,5 @@
+import { BackendError } from '@x-nurse/domain';
+
 export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
@@ -34,11 +36,12 @@ export default class PhotoReaderClient {
       }),
     });
     if (!answer.ok) {
-      throw new Error(`photo reader answered ${answer.status}`);
+      throw new BackendError('dependency', 'photo_reader.refused', `photo reader answered ${answer.status}`);
     }
+    // Expected: a body that is not JSON is refused below.
     const body: unknown = await answer.json().catch(() => null);
     if (typeof body !== 'object' || body === null) {
-      throw new Error('photo reader answered a malformed body');
+      throw new BackendError('dependency', 'photo_reader.malformed', 'photo reader answered a malformed body');
     }
     return body as Record<string, unknown>;
   }

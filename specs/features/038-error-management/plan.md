@@ -3,16 +3,16 @@
 - **Spec:** [spec.md](spec.md)
 - **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-29
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
 | I. Spec first | Pass | The owner approved the spec with the plan of 040 |
-| II. Spec is source of truth | Pass | What is not built is open in `tasks.md`, and the spec stays `Approved` |
+| II. Spec is source of truth | Pass | Each criterion has its proof in `tasks.md` |
 | III. Testable requirements | Pass | `tasks.md` names the proof of each criterion |
-| IV. Traceability | Pass | XNU-500, and XNU-494 before it |
+| IV. Traceability | Pass | XNU-500 and XNU-546, and XNU-494 before them |
 | V. Explicit uncertainty | Pass | Section 7 |
 | VI. Health data is sensitive | Pass | Statements by shape, routes by pattern, words of other libraries hidden |
 | VII. Simplicity | Pass | No new process and no new service: lines in the journal, read by the agent of the panel |
@@ -40,9 +40,9 @@ It is on in production. Elsewhere `API_TRACE_FILE` turns it on.
 | FR-003 | `RequestTrace.fail`, and the handlers of the process in `serve.ts` | Unit; panel drill |
 | FR-004, FR-006 | `infra/server/panel/faults.ts` | Unit |
 | FR-005 | Lines in the journal, outside the database | Unit |
-| FR-007 | The issues of 040/FR-012 tell of a problem today; the message is open | Open, T-007 |
-| FR-008, FR-015 | Screens Logs and Acessos of the panel | Panel drill |
-| FR-009 | Architecture test | Open, T-006 |
+| FR-007 | `infra/server/panel/incident-notice.ts`: nine messages at once, and the tenth waits ten minutes and stands for the others | Unit |
+| FR-008, FR-015 | Screens Logs and Acessos of the panel; `FailureNotice` shows the code to the customer | Panel drill; `e2e/failure-code.spec.ts` |
+| FR-009 | `ErrorScanner` of the architecture test; a comment that begins with `Expected:` gives the reason. The services outside the server are wrapped, so their failures are kept even when the product goes on | Architecture test; unit |
 | FR-010 to FR-012 | `packages/adapters/src/request-trace.ts` | Unit |
 | FR-013 | `packages/domain/src/log-line.ts` | Unit |
 
@@ -54,7 +54,11 @@ its SQLite file (040, section 4). There is no migration in PostgreSQL.
 ## 5. Interfaces and contracts
 
 Every answer carries `x-request-code`, and an allowed origin may read it. An answer keeps its body:
-`{ code, fields }`.
+`{ code, fields }`. An answer that comes from an error also carries the headers of the allowed origin: without
+them the browser hid every `500`, and the customer read a failure of the network.
+
+`GET /v1/app/auth/session` answers `200 { "email": null }` to a visitor. A `401` was an error in the browser of
+each visitor of the site.
 
 ## 6. Security and privacy
 
@@ -68,7 +72,8 @@ customer visits a process that starts.
 | --- | --- |
 | A storm of one error fills the disk | Fifty lines in a minute for each error, then a count |
 | A request with thousands of queries | The first two hundred steps, then a count |
-| An error without a kind looks the same as a defect | It is kept as `internal`, with its place in the code, until T-005 gives it a kind |
+| An error without a kind looks the same as a defect | The architecture test refuses one in the runtime code of the backend |
+| Following a request costs time | Measured on 2026-12-29 with six queries for each request on PostgreSQL, 376 rounds of 100 requests with and without it: 5.33 ms and 5.15 ms, 3.4% more |
 
 ## 8. Decisions
 

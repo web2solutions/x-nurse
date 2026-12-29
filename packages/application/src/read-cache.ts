@@ -1,3 +1,5 @@
+import { BackendError } from '@x-nurse/domain';
+
 /**
  * The cache of the public reads (039/FR-006 to FR-008, decision 0067).
  *
@@ -90,6 +92,7 @@ export default class ReadCache {
       // take longer than a read, and that says nothing about the store, so the reads go on. It has
       // the time of a clearing, and no more.
       if (keep) {
+        // Expected: the next visitor asks the database. The panel watches Redis (040/FR-005).
         ReadCache.#limited(this.#store.set(key, text, seconds), this.#clearWaitMs).catch(() => {});
       }
       return text;
@@ -115,6 +118,7 @@ export default class ReadCache {
         return { key, text: await this.#store.get(key) };
       });
     } catch {
+      // Expected: the database answers. The panel watches Redis itself (040/FR-005).
       return null;
     }
   }
@@ -132,7 +136,7 @@ export default class ReadCache {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([work, new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error(`the cache did not answer in ${ms} ms`)), ms);
+        timer = setTimeout(() => reject(new BackendError('dependency', 'cache.slow', `the cache did not answer in ${ms} ms`)), ms);
       })]);
     } finally {
       clearTimeout(timer);

@@ -995,21 +995,24 @@ describe('plans, logs, and the data tool (040/FR-006, FR-008, FR-015)', () => {
     });
     const base = await tool.begin('token');
     const get = (address: string, init: RequestInit = {}) => tool.fetch(new Request(`https://painel.x-coach.app${address}`, init));
-    const page = await get(base);
+    // The first page of pg-view asks for a database: the frame begins after it.
+    const first = await get(base);
+    expect([first.status, first.headers.get('location')]).toEqual([302, `${base}dashboard`]);
+    const page = await get(`${base}dashboard`);
     expect(page.headers.get('set-cookie')).toBeNull();
     expect(page.headers.get('content-security-policy')).toStartWith(
       'sandbox allow-scripts allow-forms allow-downloads;',
     );
     expect(await page.text()).toContain(`src="${base}_nuxt/a.js"`);
     expect(sent.at(-1)).toMatchObject({
-      target: '/dados/',
+      target: '/dados/dashboard',
       cookie: expect.stringContaining('session=kept'),
     });
-    expect((await get(base, { method: 'POST', body: 'x'.repeat(60_001) })).status).toBe(413);
+    expect((await get(`${base}api/query`, { method: 'POST', body: 'x'.repeat(60_001) })).status).toBe(413);
     expect((await get('/dados/')).status).toBe(404);
     const second = await tool.begin('token');
     expect((await get(base)).status).toBe(404);
-    expect((await get(second)).status).toBe(200);
+    expect((await get(`${second}dashboard`)).status).toBe(200);
     open = false;
     expect((await get(second)).status).toBe(404);
   });

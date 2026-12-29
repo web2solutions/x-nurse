@@ -82,6 +82,8 @@ exists. A problem that it finds stays on a screen until somebody looks.
 - **AC-007.1** — Given a profile, when it is chosen, then the values before and after are shown, and nothing changes before the confirmation.
 - **AC-008.1** — Given the Data screen, when a closed table is read or a value is written, then PostgreSQL refuses it.
 - **AC-008.2** — Given no session of the panel, when the address of the data tool is opened, then nothing of it answers.
+- **AC-008.3** — Given a Data screen that was opened many times, or a pg-view that started again, when it is opened, then its tables and their rows appear.
+- **AC-008.4** — Given the list of tables, then each one in it opens, the first one is already open, and no table with the link of a customer is there.
 - **AC-009.1** — Given 49 errors in a table, when the number is opened, then the 49 requests are listed and grouped by their cause.
 - **AC-010.1** — Given an address that asks for `/.env` and `/wp-login.php`, then it is an attack, with these names as the reason.
 - **AC-010.2** — Given a visitor who opens fifty pages of the product, or a search robot whose name and address agree, then it is not an attack.

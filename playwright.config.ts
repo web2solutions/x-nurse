@@ -173,7 +173,8 @@ export default defineConfig({
       },
     },
     {
-      ...tooling.api(env),
+      // 038/AC-015.1: the suite reads the steps of a request by the code that the screen shows.
+      ...tooling.api({ ...env, API_TRACE_FILE: origins.traceFile }),
       url: `${origins.api}/v1/health`,
       reuseExistingServer: false,
       timeout: 60_000,

@@ -114,7 +114,7 @@ export default class OperatorSignIn {
     try {
       await this.#ports.mailer?.sendSecondFactorNotice(operator.email, 'enrolled');
     } catch {
-      // The enrollment stands; a lost notice is not a sign-in failure (002/FR-028).
+      // Expected: the enrollment stands; a lost notice is not a sign-in failure (002/FR-028).
     }
     return this.#open({ ...operator, totpSecretSealed: secretSealed }, input.origin, 'operator_sign_in');
   }
@@ -151,7 +151,7 @@ export default class OperatorSignIn {
         try {
           await mailer?.sendSecondFactorNotice(operator.email, 'removed');
         } catch {
-          // The audited change has committed. A transport failure cannot undo revocation.
+          // Expected: the audited change has committed. A transport failure cannot undo revocation.
         }
         return true;
       }

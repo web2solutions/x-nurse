@@ -1,3 +1,5 @@
+import BackendError from './backend-error';
+
 /**
  * Shared food catalog row (008/FR-001, T-002). A nutrient outside the FR-001
  * allowlist is refused: the import stores each named nutrient and no invented one.
@@ -197,7 +199,7 @@ export default class Food {
 
   constructor(props: FoodProps) {
     if (!foodCategories.includes(props.category)) {
-      throw new Error(`unknown food category: ${String(props.category)}`);
+      throw new BackendError('internal', 'food.category', `unknown food category: ${String(props.category)}`);
     }
     Food.assertServingUnit(props.servingUnit);
     Food.assertServingUnit(props.snapshotServingUnit);
@@ -229,14 +231,14 @@ export default class Food {
   static assertNutrients(values: Readonly<Record<string, unknown>>): void {
     Object.keys(values).forEach((key) => {
       if (!(nutrientKeys as readonly string[]).includes(key)) {
-        throw new Error(`nutrient not in the FR-001 allowlist: ${key}`);
+        throw new BackendError('internal', 'food.nutrient', `nutrient not in the FR-001 allowlist: ${key}`);
       }
     });
   }
 
   static assertServingUnit(unit: ServingUnit | null): void {
     if (unit !== null && !(servingUnits as readonly string[]).includes(unit)) {
-      throw new Error(`unknown serving unit: ${String(unit)}`);
+      throw new BackendError('internal', 'food.serving_unit', `unknown serving unit: ${String(unit)}`);
     }
   }
 

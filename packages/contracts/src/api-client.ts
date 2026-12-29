@@ -612,9 +612,12 @@ export default class ApiClient {
     ));
   }
 
-  /** Reads the session without rotating the renewal credential (005/FR-033). */
+  /** Reads the session without rotating the renewal credential (005/FR-033). None is a failure. */
   async session(): Promise<SessionProbe> {
     const probe = sessionProbeSchema.parse(await this.#get(appAuthPaths.session));
+    if (probe.email === null) {
+      throw new ApiFailure(401, 'unauthorized', []);
+    }
     this.#csrfToken = probe.csrfToken;
     return probe;
   }

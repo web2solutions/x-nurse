@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { MealReaderPort, SeenFood } from '@x-nurse/application';
+import { BackendError } from '@x-nurse/domain';
 import type { HttpFetch } from './photo-reader-client';
 import SeenFoods from './seen-foods';
 
@@ -51,7 +52,7 @@ export default class ClaudeMealReader implements MealReaderPort {
       }],
     });
     if (answer.stop_reason !== 'end_turn') {
-      throw new Error(`meal reader stopped with ${answer.stop_reason}`);
+      throw new BackendError('dependency', 'meal_reader.stopped', `meal reader stopped with ${answer.stop_reason}`);
     }
     return SeenFoods.parse(answer.content
       .map((block) => (block.type === 'text' ? block.text : '')).join(''));

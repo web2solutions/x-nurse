@@ -1,4 +1,5 @@
 import { groupPaths, sharingPaths } from '@x-nurse/contracts';
+import { BackendError } from '@x-nurse/application';
 
 export type ApiRequest = {
   method: string;
@@ -55,7 +56,7 @@ export default class Router {
       this.#routes.push(route);
     }
     if (route.methods.has(method.toUpperCase())) {
-      throw new Error(`The route ${method} ${path} is already registered.`);
+      throw new BackendError('internal', 'route.twice', `The route ${method} ${path} is already registered.`);
     }
     route.methods.set(method.toUpperCase(), handler);
     return this;
@@ -168,6 +169,7 @@ export default class Router {
     try {
       return decodeURIComponent(part);
     } catch {
+      // Expected: the caller sent a path that is not encoded well.
       return null;
     }
   }

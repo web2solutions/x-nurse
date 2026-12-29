@@ -84,7 +84,7 @@ DO $do$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${viewer}') THEN
     CREATE ROLE "${viewer}" LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
   END IF;
-  ALTER ROLE "${viewer}" CONNECTION LIMIT 6;
+  ALTER ROLE "${viewer}" CONNECTION LIMIT 12;
   ALTER ROLE "${viewer}" SET default_transaction_read_only = on;
   ALTER ROLE "${viewer}" SET statement_timeout = '10s';
   ALTER ROLE "${viewer}" SET lock_timeout = '1s';
