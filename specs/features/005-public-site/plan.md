@@ -452,3 +452,10 @@ tests before these component changes, then prove the real public browser flows.
 SARM and supplement lists. Keep the stored evidence grade and canonical query
 values unchanged. Prove the visible label and selected query in the real browser
 against published API/PostgreSQL fixtures.
+
+T-063 also preserves the explicit addressed front in the server render before the
+active viewport is known. The native no-script desktop and phone layouts must
+each retain their existing pageOf selection. Published reads remain disabled
+until viewport/query readiness; a real no-script regression verifies a front
+that belongs to the desktop page but not the phone page before that fallback is
+changed.

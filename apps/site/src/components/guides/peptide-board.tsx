@@ -69,9 +69,12 @@ export function PeptideBoard({
       current.scrollIntoView({ block: 'start' });
     }
   }, [alone]);
-  const row = chosen ?? (rows.length
-    ? pageOf(rows, start, pageSize ?? 5, params.frente ?? '').row
-    : undefined);
+  // Before hydration, each CSS layout retains the addressed front within its own page.
+  // No reading starts until the viewport resolves which of those layouts is active.
+  const addressed = chosen ?? rows.find(({ id }) => id === params.frente) ?? rows[start];
+  const row = !chosen && pageSize !== null && rows.length
+    ? pageOf(rows, start, pageSize, params.frente ?? '').row
+    : addressed;
   // The static first paint is unfiltered. Do not read that temporary front before hydration
   // selects the address's actual collection (005/AC-029.11, 039/FR-005).
   const actual = typeof window === 'undefined' ? query : readQuery(Object.fromEntries(new URLSearchParams(window.location.search)), '/peptideos');

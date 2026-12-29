@@ -325,3 +325,15 @@ The final complete affected production files (food opening, peptide opening and
 language) passed all 35 cases with two workers in 2.6 minutes, retaining their
 existing accessibility, no-script, published-fact, retry and history assertions.
 Focal lint finished without errors or warnings.
+
+T-063 native-first-render addendum: the new real no-script acceptance reproduced
+HTTP 200 with the first desktop item instead of the explicit seventh front when
+viewport readiness defaulted to five rows. Before viewport resolution, the board
+now retains the addressed row and lets each existing CSS layout apply pageOf;
+reading stays disabled. The same native address selects the seventh desktop
+front and first phone front without any reading fetch. After rebuilding, the
+complete peptide file passed 10/10 in 44.3 seconds, retaining all later paging,
+resize, history and filter assertions; both unit files passed 21/21 with 182
+assertions, and focal lint was clean. Other food and language source remains
+identical to the preceding complete 35-case proof. Provider verification remains
+a separate merge gate.

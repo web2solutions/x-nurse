@@ -483,13 +483,29 @@ test('005/AC-029.9 long focus names remain complete before an empty peptide resu
 });
 
 // 005/T-063: page/address identity owns the published reading, including repeated sentences.
-test('005/T-063 the active peptide page owns its reading through paging, resize and history', async ({ page, request }) => {
+test('005/T-063 the active peptide page owns its reading through paging, resize and history', async ({ page, request, browser }) => {
   const inputs = Array.from({ length: 12 }, (_, index) => ({
     benefits: `Sinal publicado ${index}.\nSinal publicado ${index}.\nOutro sinal ${index}.`,
   }));
   await withPeptides(request, inputs, async (products) => {
     const sorted = [...products].sort((left, right) => left.name.localeCompare(right.name, 'pt'));
     const category = await together(products);
+    const nativeContext = await browser.newContext({ javaScriptEnabled: false, viewport: wide });
+    try {
+      const native = await nativeContext.newPage();
+      const nativeReads: string[] = [];
+      native.on('request', (sent) => {
+        if (sent.resourceType() === 'fetch' && sent.url().includes('/texto/')) nativeReads.push(sent.url());
+      });
+      const openedNative = await native.goto(`${site}/pt/peptides?sem_scripts=1&categoria=${category}&inicio=1&frente=${sorted[6]!.slug}`);
+      expect(openedNative?.status()).toBe(200);
+      await expect(board(native).locator('[data-front]')).toHaveAttribute('data-front', sorted[6]!.slug);
+      await native.setViewportSize(phone);
+      await expect(board(native, 'phone').locator('[data-front]')).toHaveAttribute('data-front', sorted[0]!.slug);
+      expect(nativeReads).toEqual([]);
+    } finally {
+      await nativeContext.close();
+    }
     const effect = (one: Peptide) => `Sinal publicado ${products.indexOf(one)}.`;
     const reading = (version: 'desktop' | 'phone') => board(page, version).getByTestId('peptide-front');
     const expectFront = async (one: Peptide, version: 'desktop' | 'phone') => {
