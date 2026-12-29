@@ -9,6 +9,7 @@ import InvestigationDrill from './investigation-drill.ts';
 import proveCpus from './panel-cpu-proof.ts';
 import RequestInvestigationProof from './request-investigation-proof.ts';
 import PanelBudgetProof from './panel-budget-proof.ts';
+import ProcessSearchProof from './process-search-proof.ts';
 
 // 035/AC-017.1 to AC-017.5 and spec 040: what a person does in the panel. panel-drill.sh starts it.
 const env = (name: string): string => process.env[name] ?? '';
@@ -221,6 +222,7 @@ try {
   await press('Fechar', dialog);
   await shot(page, 'server');
   pass('every process opens, without its environment and without a secret of its command');
+  await ProcessSearchProof.run(page, server);
 
   await view('PostgreSQL');
   await expect(page.getByRole('heading', { name: 'PostgreSQL 16' })).toBeVisible(patient);
