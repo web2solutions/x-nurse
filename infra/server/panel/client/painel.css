@@ -83,6 +83,8 @@ body.still { overflow: hidden; }
 .more { display: inline-flex; align-items: center; justify-self: start; min-height: 32px; font-weight: 600; }
 .count { color: var(--warn); }
 .empty { padding: 20px; color: var(--muted-foreground); text-align: center; }
+/* 040/NFR-002: a control that becomes active is legible at once, and does not fade in from its inactive state. */
+[data-slot='button'] { transition-property: color, background-color, border-color, box-shadow, translate; }
 .hint { padding: 10px 12px; border-left: 3px solid var(--primary); border-radius: 0 8px 8px 0; background: var(--muted); font-size: 14px; }
 .cause { display: grid; gap: 6px; padding: 14px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; background: var(--muted); }
 
