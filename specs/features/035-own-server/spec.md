@@ -164,6 +164,10 @@ mail records, and its present policy sends unsigned mail to quarantine.
   instance shows it.
 - **AC-016.4** — Given the refactored backend, when the present API tests and browser suites run,
   then they pass without a change to what they expect.
+- **AC-016.5** — Given a site that a command stopped, when a version is released or returned to, then the API
+  changes without a lost request, the public pages of that version are there, and the site stays stopped until
+  somebody starts it. A release tries the new site before the change; a return uses the pages that the former
+  version already had. A site that failed by itself is started.
 - **AC-017.1** — Given `painel.x-coach.app`, when a person opens it, then nothing is shown before the
   e-mail, the password, and the code of the phone of the owner. The owner creates the password on the
   screen, by a link that the server makes, that is used once, and that ends in one hour. Later the
@@ -307,3 +311,4 @@ mail service, and 4 GB of memory.
 | 2026-12-27 | AC-017.6 to AC-017.10: the owner asked for an overview of every app and service with the public addresses, a screen of the releases, and PostgreSQL and nginx in the panel | Claude Code for Eduardo Almeida |
 | 2026-12-27 | AC-017.11 to AC-017.15: the owner asked the panel to explore the database, to make a copy of it, and to find slow queries, and screens, forms, and fields that explain themselves; what the first minutes of the public names showed | Claude Code for Eduardo Almeida |
 | 2026-12-27 | AC-017.16 to AC-017.19: the owner asked for an area of stress tests, started by a job of the CI only for it, without a block by the server or by GitHub | Claude Code for Eduardo Almeida |
+| 2026-12-28 | AC-016.5: a release started a site that the owner had stopped in the panel, and skipped the trial. The owner asked for the release to keep that choice | Claude Code for Eduardo Almeida |

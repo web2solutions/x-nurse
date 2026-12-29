@@ -3,7 +3,7 @@
 - **Status:** Implementing (approved by the owner on 2026-12-27)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-28
 - **Related:** 035-own-server (FR-017), 038-error-management, 039-static-site-and-read-cache, decisions 0062, 0064, 0068, 0069
 
 ## 1. Problem
@@ -65,6 +65,7 @@ exists. A problem that it finds stays on a screen until somebody looks.
 | FR-013 | When the issue is completed, the panel measures again. It records the result, or opens the issue again. | Must |
 | FR-014 | The CI runs of the server are shown in a centred window of the panel, and can be started from it. The stress test can also start without the CI. | Must |
 | FR-015 | The log of each service can be read live and searched, with the lines around a result, and saved. | Must |
+| FR-016 | The owner learns that the public site is down without looking for it: on every screen of the panel, and by e-mail. | Must |
 
 ### Acceptance criteria
 
@@ -76,6 +77,7 @@ exists. A problem that it finds stays on a screen until somebody looks.
 - **AC-003.2** — Given a reader that does not see the chart, then the same numbers are in a table.
 - **AC-004.1** — Given a service that was down for six minutes, when the owner looks, then its day, its last failure, and its percentages show it. The count begins when the panel is installed, and the panel says so.
 - **AC-005.1** — Given any process, when it is opened, then its environment is not shown, and a secret in its command is hidden.
+- **AC-005.2** — Given a service, when its memory is shown, then what its program uses and the files that Linux keeps for it are two numbers, and the panel says what each one is.
 - **AC-006.1** — Given a slow statement whose columns already have an index, then the panel does not ask for that index.
 - **AC-007.1** — Given a profile, when it is chosen, then the values before and after are shown, and nothing changes before the confirmation.
 - **AC-008.1** — Given the Data screen, when a closed table is read or a value is written, then PostgreSQL refuses it.
@@ -90,6 +92,10 @@ exists. A problem that it finds stays on a screen until somebody looks.
 - **AC-013.1** — Given a completed issue whose problem goes on, then the issue is open again, with the new measures.
 - **AC-014.1** — Given a workflow that is not on `main` yet, then the panel says so, and offers the test without the CI.
 - **AC-015.1** — Given a line with a password, a token, an e-mail, or the query of an address, then none of them is shown or saved.
+- **AC-015.2** — Given the log of the API or of the site, when it has lines of a former version, then a mark separates them from the ones of the version in use, and the owner sees when the version in use wrote nothing.
+- **AC-016.1** — Given a public site that does not answer, when any screen of the panel is open, then it says so, since when, and whether a command stopped it.
+- **AC-016.2** — Given a public site that is down for five minutes, then the owner receives one e-mail, and another one when it answers again. A shorter stop sends none.
+- **AC-016.3** — Given that the e-mail was not taken, then it is tried again until it is, once for each stop.
 
 ## 7. Non-functional requirements
 
@@ -135,3 +141,6 @@ None. The Data screen reads only, and tables of accounts, health, and secrets st
 | --- | --- | --- |
 | 2026-12-27 | Created and approved with the plan of the owner (XNU-500) | Claude Code for Eduardo Almeida |
 | 2026-12-27 | FR-009 to FR-011: the owner asked for the origin of requests and for malicious access joined to the firewall | Claude Code for Eduardo Almeida |
+| 2026-12-28 | FR-016: the site was stopped for 76 minutes, and only an issue in Linear said so. The owner asked for a notice | Claude Code for Eduardo Almeida |
+| 2026-12-28 | AC-015.2: errors of a former version looked like errors of now | Claude Code for Eduardo Almeida |
+| 2026-12-28 | AC-005.2: the panel showed 655 MB for a site whose program uses 337 MB. The owner asked for two numbers | Claude Code for Eduardo Almeida |

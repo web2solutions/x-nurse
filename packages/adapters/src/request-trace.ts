@@ -18,6 +18,9 @@ export type RequestTraceOptions = {
 const mostSteps = 200;
 const mostEachMinute = 50;
 const longestShape = 300;
+const slowMs = 1000;
+/** The server asks these by itself, again and again: its checks of health, and its jobs. */
+const routine = /^(?:GET \/v1\/health|POST \/v1\/jobs\/[\w-]+)$/u;
 const round = (ms: number) => Math.round(ms * 10) / 10;
 
 /**
@@ -68,9 +71,12 @@ export default class RequestTrace {
       answer.headers.set(RequestTrace.header, open.request);
       return answer;
     } finally {
-      this.#write({
-        ...this.#base(open), kind: 'trace', method: open.method, status, ms: round(performance.now() - open.started), steps: open.steps, more: open.more,
-      });
+      const ms = round(performance.now() - open.started);
+      if (!RequestTrace.#isQuiet(open, status, ms)) {
+        this.#write({
+          ...this.#base(open), kind: 'trace', method: open.method, status, ms, steps: open.steps, more: open.more,
+        });
+      }
     }
   }
 
@@ -157,6 +163,12 @@ export default class RequestTrace {
             Reflect.apply(value, target, args) as unknown))) : value;
       },
     });
+  }
+
+  /** 038/AC-012.3: a routine request that went well says nothing new, and would hide the others. */
+  static #isQuiet({ route, steps }: Open, status: number, ms: number): boolean {
+    return routine.test(route ?? '') && status >= 200 && status < 300 && ms < slowMs
+      && steps.every(({ code }) => code === null);
   }
 
   #base(open: Open | undefined): LogBase {

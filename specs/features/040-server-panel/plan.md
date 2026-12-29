@@ -98,6 +98,11 @@ its fields are checked in the panel and again in the agent.
 
 [0068](../../decisions/0068-pg-view-isolated.md), [0069](../../decisions/0069-panel-live-and-with-history.md).
 
+**Notice of a site that is down (FR-016).** The agent already measures whether the site answers. `site-notice.ts`
+keeps the start of each stop in the history file, and after five minutes gives one message to the mail program of
+the server, by its local address. The sender and the owner are the ones of the settings of the API, so there is no
+new address or key. The agent still does not reach the internet (decision 0069).
+
 ## 9. Rollout
 
 `setup.sh` puts it on the server, without a release. The former panel comes back with the former `setup.sh`. The keys of

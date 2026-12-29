@@ -2,7 +2,9 @@ import {
   Component, StrictMode, useEffect, useRef, useState, type ReactNode,
 } from 'react';
 import { createRoot } from 'react-dom/client';
-import { live, useConnection, useLive } from './live.ts';
+import {
+  live, useConnection, useLive, useNow,
+} from './live.ts';
 import { NoticeBar } from './parts.tsx';
 import Access from './screens/access.tsx';
 import Data from './screens/data.tsx';
@@ -14,6 +16,7 @@ import Overview from './screens/overview.tsx';
 import Postgres from './screens/postgres.tsx';
 import Problems from './screens/problems.tsx';
 import Server from './screens/server.tsx';
+import { lasting, moment } from './words.ts';
 
 const screens = {
   geral: { name: 'Visão geral', Screen: Overview },
@@ -56,6 +59,33 @@ class Safe extends Component<{ children: ReactNode }, { failed: boolean }> {
       this.props.children
     );
   }
+}
+
+/** 040/AC-016.1: visitors do not reach the site, whatever screen is open. */
+function Outage() {
+  const { uptime, units } = useLive('uptime', 'units');
+  const now = useNow();
+  const site = uptime?.site;
+  const down = site?.up === false;
+  const stopped = units?.find(({ key }) => key === 'site')?.state === 'inactive';
+  // The time that passes stays out of the alert, or a screen reader would hear it every second.
+  return (
+    <div className={down ? 'outage' : 'no-outage'}>
+      <p role="alert">
+        {down
+          ? `O site público está fora do ar desde ${moment(site.from)}. ${stopped ? 'Um comando o parou.' : 'Ele não responde.'}`
+          : null}
+      </p>
+      {down ? (
+        <>
+          <span className="subtle">Há {lasting(now - site.from)}</span>
+          <a className="button" href="#servidor">
+            Abrir Servidor
+          </a>
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 function App() {
@@ -124,6 +154,7 @@ function App() {
         <h1 ref={title} tabIndex={-1}>
           {name}
         </h1>
+        <Outage />
         <NoticeBar />
         <Safe key={screen}>
           <Screen />
