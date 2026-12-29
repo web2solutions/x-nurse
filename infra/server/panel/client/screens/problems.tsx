@@ -1,4 +1,5 @@
 import type { TicketState } from '../../tickets.ts';
+import EvidenceLocation from '../../evidence.ts';
 import { useLive, useNow } from '../live.ts';
 import {
   Card, Chip, Empty, Loading,
@@ -104,9 +105,20 @@ export default function Problems() {
                     ))}
                   </ol>
                 ) : null}
-                <a className="more" href={`#${ticket.screen}`}>
-                  Ver onde acontece
-                </a>
+                {ticket.target ? (
+                  <a className="more" href={EvidenceLocation.href(ticket.target)}>
+                    Ver onde acontece
+                  </a>
+                ) : (
+                  <div className="stack">
+                    <p className="subtle">
+                      Esta ocorrência é anterior ao registro dos detalhes. Seu contexto não foi guardado.
+                    </p>
+                    <a className="more" href={`#${encodeURIComponent(ticket.screen)}`}>
+                      Abrir a área relacionada
+                    </a>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -127,7 +139,11 @@ export default function Problems() {
               <tbody>
                 {past.map((ticket) => (
                   <tr key={ticket.key}>
-                    <td>{ticket.text}</td>
+                    <td>
+                      {ticket.target ? (
+                        <a href={EvidenceLocation.href(ticket.target)}>{ticket.text}</a>
+                      ) : ticket.text}
+                    </td>
                     <td>
                       {ticket.url ? (
                         <a href={ticket.url} target="_blank" rel="noopener">

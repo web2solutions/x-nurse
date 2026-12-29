@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { askOf } from '../../../infra/server/panel/asks.ts';
+import { askOf, type Ask } from '../../../infra/server/panel/asks.ts';
 
 describe('investigation boundary (040/FR-016, AC-009.2, AC-016.3)', () => {
   it('retains an exact path, bounded interval, country and opaque snapshot', () => {
@@ -54,7 +54,7 @@ describe('investigation boundary (040/FR-016, AC-009.2, AC-016.3)', () => {
   });
 
   it('accepts read-only detail queries and checks every identifier', () => {
-    const accepted = [
+    const accepted: Ask[] = [
       { kind: 'request', id: 12 },
       { kind: 'origin-events', network: '203.0.113.1', before: null },
       { kind: 'origin-list', mode: 'attacks', before: null },

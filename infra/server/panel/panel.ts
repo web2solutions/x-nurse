@@ -14,6 +14,7 @@ import Hub, { type Read } from './hub.ts';
 import type { LoadReply } from './load.ts';
 import { LogCursor } from './logs.ts';
 import FileStore from './store.ts';
+import countryCodes from './country-codes.ts';
 
 type Client = { token: string; address: string; real: string };
 type Reply = { ok: boolean; message: string };
@@ -143,6 +144,14 @@ export default class Panel {
     const type = assets[pathname];
     if (type) {
       return Panel.#answer(this.#ports.file(pathname.slice(1)), 200, { 'content-type': type });
+    }
+    if (pathname.startsWith('/flags/')) {
+      const code = /^\/flags\/([a-z]{2})\.svg$/u.exec(pathname)?.[1];
+      if (!code || !countryCodes.some((known) => known === code)) return Panel.#answer('', 404);
+      if (!this.#ports.access.open(token, false)) return Panel.#answer('', 403);
+      return Panel.#answer(this.#ports.file(`flags/${code}.svg`), 200, {
+        'content-type': 'image/svg+xml', 'cache-control': 'private, max-age=86400',
+      });
     }
     if (pathname === '/criar') {
       return this.#page('criar', '');

@@ -58,6 +58,19 @@ export default class Load {
     return { now: this.#now, history: this.#history };
   }
 
+  /** 040/FR-021: an evidence link is not restricted to the recent overview. */
+  find(at: number): LoadRun | null {
+    if (this.#now?.at === at) return this.#now;
+    try {
+      return readLines<LoadRun>(readFileSync(this.#ports.file, 'utf8'))
+        .find((run) => run.at === at && Array.isArray(run.steps)
+          && typeof run.job === 'string' && Number.isFinite(run.visitors)
+          && Number.isFinite(run.seconds)) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /** With a size it starts a test. Without one it tells the state of the test of the same job. */
   async tell(token: string, value: unknown): Promise<LoadReply> {
     const order = await this.#check(token);

@@ -1,26 +1,20 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-// The isolated panel client is built independently, not installed as a workspace package.
-// eslint-disable-next-line import/no-relative-packages
-import Country from '../../../infra/server/panel/client/components/UI/country.tsx';
+import CountryPresentation from '../../../infra/server/panel/country-presentation.ts';
 import countryCodes from '../../../infra/server/panel/country-codes.ts';
 
 describe('local country presentation (040/FR-020, AC-020.1)', () => {
   it('uses a local flag and a textual country name', () => {
-    const html = renderToStaticMarkup(createElement(Country, { code: 'BR' }));
-    expect(html).toContain('src="/flags/br.svg"');
-    expect(html).toContain('Brasil');
-    expect(html).toContain('alt=""');
-    expect(html).not.toContain('https://');
+    expect(CountryPresentation.of('BR')).toEqual({
+      code: 'br', name: 'Brasil', flag: '/flags/br.svg',
+    });
   });
 
   it('does not request an image for unknown or malformed countries', () => {
     [null, '', 'ZZ', '../../br', 'https://tracker.example.test'].forEach((code) => {
-      const html = renderToStaticMarkup(createElement(Country, { code }));
-      expect(html).toContain('País desconhecido');
-      expect(html).not.toContain('<img');
+      expect(CountryPresentation.of(code)).toEqual({
+        code: null, name: 'País desconhecido', flag: null,
+      });
     });
   });
 

@@ -10,6 +10,7 @@ export default function Summary({
   children: ReactNode;
   onClose: () => void;
   context?: ReactNode;
+  wide?: boolean;
 }) {
   const investigation = useInvestigation();
   return (

@@ -295,6 +295,20 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     };
   };
 
+  it('040/AC-020.1 serves only local allowlisted flags through the owner session', async () => {
+    const { call, signIn } = setup();
+    expect((await call('/flags/br.svg'))?.status).toBe(403);
+    const entry = await signIn();
+    const cookie = entry?.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const flag = await call('/flags/br.svg', { headers: { cookie } });
+    expect(flag?.status).toBe(200);
+    expect(flag?.headers.get('content-type')).toBe('image/svg+xml');
+    expect(await flag?.text()).toStartWith('flags/br.svg');
+    expect((await call('/flags/zz.svg', { headers: { cookie } }))?.status).toBe(404);
+    expect((await call('/flags/br.svg/extra', { headers: { cookie } }))?.status).toBe(404);
+    expect((await call('/flags/%2e%2e/panel.ts', { headers: { cookie } }))?.status).toBe(404);
+  });
+
   it('035/AC-017.17: takes an order of the CI without a session, and only with an identity', async () => {
     const { call, orders, logs } = setup();
     const send = (method: string, token?: string, body?: string) => call('/carga', {

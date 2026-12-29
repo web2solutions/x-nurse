@@ -10,6 +10,7 @@ export type EvidenceTarget =
   | { screen: 'acessos'; kind: 'request'; id: number }
   | { screen: 'acessos'; kind: 'origin'; network: string }
   | { screen: 'acessos'; kind: 'firewall' }
+  | { screen: 'acessos'; kind: 'origin-list'; list: 'attacks' | 'closed' }
   | { screen: 'servidor'; kind: 'service'; service: ServiceKey }
   | { screen: 'servidor'; kind: 'process'; pid: number; startedAt: number | null }
   | { screen: 'servidor'; kind: 'cpu'; id: string }
@@ -29,7 +30,7 @@ export type EvidenceMode = 'summary' | 'full';
 export default class EvidenceLocation {
   static readonly #causes: readonly (Cause | 'errors')[] = ['errors', 'fine', 'probe', 'gave-up', 'broken-link', 'not-found', 'limited', 'refused', 'entry', 'too-large', 'late', 'failed'];
 
-  static readonly #detailKeys = ['evidencia', 'visao', 'id', 'alvo', 'servico', 'pid', 'inicio', 'consulta', 'fonte', 'busca', 'instante', 'commit', 'execucao', 'medida'];
+  static readonly #detailKeys = ['evidencia', 'visao', 'id', 'alvo', 'servico', 'pid', 'inicio', 'consulta', 'fonte', 'busca', 'instante', 'commit', 'execucao', 'medida', 'lista'];
 
   static #record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -96,6 +97,9 @@ export default class EvidenceLocation {
           ? { screen, kind, network: value.network } : null;
       case 'firewall':
         return screen === 'acessos' ? { screen, kind } : null;
+      case 'origin-list':
+        return screen === 'acessos' && (value.list === 'attacks' || value.list === 'closed')
+          ? { screen, kind, list: value.list } : null;
       case 'service':
         return screen === 'servidor' && typeof value.service === 'string' && Object.hasOwn(units, value.service)
           ? { screen, kind, service: value.service as ServiceKey } : null;
@@ -162,6 +166,7 @@ export default class EvidenceLocation {
         break;
       case 'request': case 'query': case 'ci-run': case 'cpu': params.set('id', String(target.id)); break;
       case 'origin': params.set('alvo', target.network); break;
+      case 'origin-list': params.set('lista', target.list); break;
       case 'service': params.set('servico', target.service); break;
       case 'process':
         params.set('pid', String(target.pid));
@@ -214,6 +219,7 @@ export default class EvidenceLocation {
       to: number('ate'),
       id: kind === 'request' ? number('id') : params.get('id'),
       network: params.get('alvo'),
+      list: params.get('lista'),
       service: params.get('servico'),
       pid: number('pid'),
       startedAt: number('inicio'),

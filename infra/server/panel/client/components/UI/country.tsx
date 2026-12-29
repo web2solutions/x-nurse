@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
-import countryCodes from '../../../country-codes.ts';
-import { countryOf } from '../../words.ts';
+import CountryPresentation from '../../../country-presentation.ts';
 
 /** A local decorative flag is always accompanied by its accessible country name. */
 export default function Country({ code }: { code: string | null }) {
   const [missing, setMissing] = useState(false);
-  const lower = code?.toLowerCase() ?? '';
-  const known = countryCodes.some((country) => country === lower);
-  useEffect(() => setMissing(false), [lower]);
+  const country = CountryPresentation.of(code);
+  useEffect(() => setMissing(false), [country.code]);
   return (
     <span className="country">
-      {known && !missing ? (
+      {country.flag !== null && !missing ? (
         <img
-          src={`/flags/${lower}.svg`}
+          src={country.flag}
           alt=""
           aria-hidden="true"
           width="24"
@@ -21,7 +19,7 @@ export default function Country({ code }: { code: string | null }) {
           onError={() => setMissing(true)}
         />
       ) : <span className="country-unknown" aria-hidden="true">◌</span>}
-      <span>{known ? countryOf(lower.toUpperCase()) : 'País desconhecido'}</span>
+      <span>{country.name}</span>
     </span>
   );
 }
