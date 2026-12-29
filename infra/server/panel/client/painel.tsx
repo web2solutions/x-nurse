@@ -1,73 +1,116 @@
 import {
-  Component, StrictMode, useEffect, useRef, useState, type ReactNode,
+  Component, lazy, StrictMode, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode,
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Database, FileText, Gauge, Globe, LayoutDashboard, Rocket, Server as ServerIcon, Table2, TriangleAlert, Users,
+  Database, FileText, Gauge, Globe, LayoutDashboard, Rocket, Server as ServerIcon, ShieldCheck, Table2,
+  TriangleAlert, Users, type LucideIcon,
 } from 'lucide-react';
-import {
-  live, useConnection, useLive, useNow,
-} from './live.ts';
+import type { PanelScreen } from '../evidence.ts';
 import type { TopicName } from '../live.ts';
-import SourceState from './components/UI/source-state.tsx';
-import {
-  Alert, Button, Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider,
-} from './kit.ts';
-import { Chip, NoticeBar } from './parts.tsx';
-import Access from './screens/access.tsx';
-import Data from './screens/data.tsx';
-import Deploy from './screens/deploy.tsx';
-import Load from './screens/load.tsx';
-import Logs from './screens/logs.tsx';
-import Nginx from './screens/nginx.tsx';
-import Overview from './screens/overview.tsx';
-import Postgres from './screens/postgres.tsx';
-import Problems from './screens/problems.tsx';
-import Server from './screens/server.tsx';
+import { live, useLive, useNow } from './live.ts';
+import { isActive } from './components/widgets/cause.tsx';
+import { DeedButton } from './components/widgets/menu.tsx';
+import { deedsOf } from './deeds.ts';
+import { Dialog, useKept } from './parts.tsx';
+import Command from './shell/command.tsx';
+import Header from './shell/header.tsx';
+import { paramsOf, useHash } from './shell/route.ts';
+import { Waiting } from './shell/shells.tsx';
+import Side, { type Group } from './shell/side.tsx';
+import { Toasts } from './shell/toasts.tsx';
 import { lasting, moment } from './words.ts';
 
-const screens = {
-  geral: { name: 'Visão geral', Icon: LayoutDashboard, Screen: Overview },
-  problemas: { name: 'Problemas', Icon: TriangleAlert, Screen: Problems },
-  acessos: { name: 'Acessos', Icon: Users, Screen: Access },
-  logs: { name: 'Logs', Icon: FileText, Screen: Logs },
-  servidor: { name: 'Servidor', Icon: ServerIcon, Screen: Server },
-  postgresql: { name: 'PostgreSQL', Icon: Database, Screen: Postgres },
-  dados: { name: 'Dados', Icon: Table2, Screen: Data },
-  nginx: { name: 'nginx', Icon: Globe, Screen: Nginx },
-  deploy: { name: 'Deploy', Icon: Rocket, Screen: Deploy },
-  carga: { name: 'Carga e CI', Icon: Gauge, Screen: Load },
-} as const;
-type ScreenKey = keyof typeof screens;
-const groups: readonly { name: string; keys: readonly ScreenKey[] }[] = [
+/**
+ * 040/AC-023.5: each screen is a file of its own, which the browser asks for when the screen opens. After a new
+ * version of the panel an open page may ask for a file that is gone, so it loads the page again, once.
+ */
+const screen = (load: () => Promise<{ default: ComponentType }>) => lazy(() => load().then((found) => {
+  sessionStorage.removeItem('panel.again');
+  return found;
+}, (error: unknown) => {
+  if (sessionStorage.getItem('panel.again') !== null) throw error;
+  sessionStorage.setItem('panel.again', '1');
+  window.location.reload();
+  return new Promise<never>(() => {});
+}));
+
+type Entry = {
+  name: string;
+  Icon: LucideIcon;
+  Screen: ComponentType;
+  topics: readonly TopicName[];
+  tabs: Readonly<Record<string, string>>;
+};
+const screens: Readonly<Record<PanelScreen, Entry>> = {
+  geral: {
+    name: 'Visão geral', Icon: LayoutDashboard, Screen: screen(() => import('./screens/overview.tsx')), tabs: {}, topics: ['host', 'nginx', 'release', 'services', 'database', 'cache', 'origins', 'events'],
+  },
+  problemas: {
+    name: 'Problemas', Icon: TriangleAlert, Screen: screen(() => import('./screens/problems.tsx')), tabs: { abertos: 'Abertos', historico: 'Histórico' }, topics: ['problems'],
+  },
+  acessos: {
+    name: 'Acessos', Icon: Users, Screen: screen(() => import('./screens/access/index.tsx')), tabs: { resumo: 'Resumo', pedidos: 'Pedidos', origens: 'Origens' }, topics: ['origins', 'nginx'],
+  },
+  logs: {
+    name: 'Logs', Icon: FileText, Screen: screen(() => import('./screens/logs.tsx')), tabs: { linhas: 'Linhas', erros: 'Erros da API', pedido: 'Achar pedido' }, topics: ['faults'],
+  },
+  servidor: {
+    name: 'Servidor',
+    Icon: ServerIcon,
+    Screen: screen(() => import('./screens/server/index.tsx')),
+    tabs: {
+      resumo: 'Resumo', servicos: 'Serviços', processos: 'Processos', tarefas: 'Tarefas',
+    },
+    topics: ['host', 'table', 'processes', 'jobs'],
+  },
+  firewall: {
+    name: 'Firewall', Icon: ShieldCheck, Screen: screen(() => import('./screens/firewall.tsx')), tabs: { bloqueados: 'Bloqueados', suspeitos: 'Suspeitos', historico: 'Histórico' }, topics: ['origins', 'events'],
+  },
+  postgresql: {
+    name: 'PostgreSQL',
+    Icon: Database,
+    Screen: screen(() => import('./screens/postgres/index.tsx')),
+    tabs: {
+      resumo: 'Resumo', consultas: 'Consultas', tabelas: 'Tabelas', copias: 'Cópias',
+    },
+    topics: ['database', 'backup', 'backups'],
+  },
+  dados: {
+    name: 'Dados', Icon: Table2, Screen: screen(() => import('./screens/data.tsx')), tabs: {}, topics: [],
+  },
+  nginx: {
+    name: 'nginx',
+    Icon: Globe,
+    Screen: screen(() => import('./screens/nginx/index.tsx')),
+    tabs: {
+      trafego: 'Tráfego', enderecos: 'Endereços', limites: 'Limites', arquivos: 'Arquivos',
+    },
+    topics: ['nginx'],
+  },
+  deploy: {
+    name: 'Deploy', Icon: Rocket, Screen: screen(() => import('./screens/deploy/index.tsx')), tabs: { agora: 'Ao vivo', mudancas: 'O que entra', versoes: 'Versões' }, topics: ['release'],
+  },
+  carga: {
+    name: 'Carga e CI', Icon: Gauge, Screen: screen(() => import('./screens/load/index.tsx')), tabs: { capacidade: 'Capacidade', novo: 'Novo teste', ci: 'CI' }, topics: ['load', 'ci'],
+  },
+};
+const groups: readonly { name: string; keys: readonly PanelScreen[] }[] = [
   { name: 'Acompanhar', keys: ['geral', 'problemas', 'acessos', 'logs'] },
-  { name: 'Servidor', keys: ['servidor', 'postgresql', 'dados', 'nginx'] },
+  { name: 'Servidor', keys: ['servidor', 'firewall', 'postgresql', 'dados', 'nginx'] },
   { name: 'Publicação', keys: ['deploy', 'carga'] },
 ];
-const sourceTopics: Record<ScreenKey, readonly TopicName[]> = {
-  geral: ['host', 'nginx', 'uptime', 'release', 'services', 'database', 'backup', 'jobs', 'pages',
-    'cache', 'processes', 'mailWaiting'],
-  problemas: ['problems'],
-  acessos: ['origins'],
-  logs: ['faults'],
-  servidor: ['host', 'units', 'table', 'processes'],
-  postgresql: ['database', 'backup', 'backups'],
-  dados: [],
-  nginx: ['nginx'],
-  deploy: ['release'],
-  carga: ['load', 'ci'],
+const screenOf = (hash: string): PanelScreen => {
+  const name = hash.slice(1).split('?')[0]!;
+  return Object.hasOwn(screens, name) ? name as PanelScreen : 'geral';
 };
-const screenOf = (): ScreenKey => {
-  const name = window.location.hash.slice(1).split('?')[0]!;
-  return name in screens ? (name as ScreenKey) : 'geral';
-};
-const words = {
-  live: ['Ao vivo', 'good'],
-  waiting: ['Conectando', 'warn'],
-  lost: ['Sem conexão, tentando de novo', 'bad'],
-  unavailable: ['O servidor não responde', 'bad'],
-} as const;
+const places = (Object.keys(screens) as PanelScreen[]).flatMap((key) => {
+  const { name, Icon, tabs } = screens[key];
+  const icon = <Icon />;
+  return [{ screen: key, name, icon }, ...Object.entries(tabs).map(([tab, words]) => ({
+    screen: key, name: `${name}, ${words}`, icon, tab,
+  }))];
+});
 
 /** An error of one screen leaves the others working. */
 class Safe extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -78,13 +121,9 @@ class Safe extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 
   override render() {
-    return this.state.failed ? (
-      <p className="empty" role="alert">
-        Esta tela falhou. Abra outra, ou carregue a página de novo.
-      </p>
-    ) : (
-      this.props.children
-    );
+    return this.state.failed
+      ? <p className="empty" role="alert">Esta tela falhou. Abra outra, ou carregue a página de novo.</p>
+      : this.props.children;
   }
 }
 
@@ -97,131 +136,84 @@ function Outage() {
   const stopped = units?.find(({ key }) => key === 'site')?.state === 'inactive';
   // The time that passes stays out of the alert, or a screen reader would hear it every second.
   return (
-    <Alert role={undefined} className={down ? 'outage' : 'no-outage'}>
-      <p role="alert">
-        {down
-          ? `O site público está fora do ar desde ${moment(site.from)}. ${stopped ? 'Um comando o parou.' : 'Ele não responde.'}`
-          : null}
+    <div className={down ? 'flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-bad bg-bad/15 px-4 py-2 text-sm' : 'sr-only'}>
+      <p role="alert" className="font-semibold">
+        {down ? `O site público está fora do ar desde ${moment(site.from)}. ${stopped ? 'Um comando o parou.' : 'Ele não responde.'}` : null}
       </p>
       {down ? (
         <>
-          <span className="subtle">Há {lasting(now - site.from)}</span>
-          <Button asChild size="sm"><a href="#servidor">Abrir Servidor</a></Button>
+          <span className="text-muted-foreground">Há {lasting(now - site.from)}</span>
+          <span className="ml-auto"><DeedButton variant="default" deed={deedsOf('site', !stopped)[0]!} /></span>
         </>
       ) : null}
-    </Alert>
+    </div>
   );
 }
 
 function App() {
-  const [screen, setScreen] = useState(screenOf);
-  const connection = useConnection();
-  const { problems } = useLive('problems');
+  const hash = useHash();
+  const asked = screenOf(hash);
+  const { problems, units } = useLive('problems', 'units');
+  const [narrow, setNarrow] = useKept('narrow', false);
+  const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
-  const nav = useRef<HTMLElement>(null);
-  const previousScreen = useRef(screen);
-  const positions = useRef(new Map<ScreenKey, number>());
-  useEffect(() => {
-    const change = () => {
-      const next = screenOf();
-      if (next !== previousScreen.current) {
-        positions.current.set(previousScreen.current, window.scrollY);
-        previousScreen.current = next;
-      }
-      setScreen(next);
-    };
-    window.addEventListener('hashchange', change);
-    return () => window.removeEventListener('hashchange', change);
-  }, []);
   const first = useRef(true);
   useEffect(() => {
-    document.title = `${screens[screen].name} · Painel X-Nurse`;
-    nav.current
-      ?.querySelector('[aria-current]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearch(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    document.title = `${screens[asked].name} · Painel X-Nurse`;
+    setMenu(false);
     // The first screen does not take the focus: the reader begins at the top.
     if (!first.current) {
       title.current?.focus({ preventScroll: true });
-      window.scrollTo(0, positions.current.get(screen) ?? 0);
+      window.scrollTo(0, 0);
     }
     first.current = false;
-  }, [screen]);
-  const { name, Screen } = screens[screen];
-  const waiting = problems?.tickets.filter(({ present, state }) => present && state !== 'muted').length ?? 0;
+  }, [asked]);
+  const {
+    name, Screen, tabs, topics,
+  } = screens[asked];
+  const waiting = problems?.tickets.filter(isActive).length ?? 0;
+  const down = units?.some(({ state }) => state === 'failed' || state === 'inactive') ?? false;
+  const list: Group[] = groups.map((group) => ({
+    name: group.name,
+    items: group.keys.map((key) => ({
+      key, name: screens[key].name, Icon: screens[key].Icon, ...(key === 'problemas' ? { count: waiting } : {}), ...(key === 'servidor' ? { down } : {}),
+    })),
+  }));
+  const tab = paramsOf(hash).get('aba') ?? Object.keys(tabs)[0] ?? '';
   return (
-    <SidebarProvider className="shell">
-      <a
-        className="skip"
-        href="#conteudo"
-        onClick={(event) => {
-          event.preventDefault();
-          title.current?.focus();
-        }}
-      >
-        Ir para o conteúdo
-      </a>
-      <Sidebar collapsible="none" className="side">
-        <SidebarHeader className="brand">
-          <img src="/icone.svg" alt="" width="28" height="28" />
-          <strong>X-Nurse <span>servidor</span></strong>
-        </SidebarHeader>
-        <SidebarContent className="screens">
-          <nav ref={nav} aria-label="Telas">
-            {groups.map((group) => (
-              <SidebarGroup key={group.name}>
-                <SidebarGroupLabel>{group.name}</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu aria-label={group.name}>
-                    {group.keys.map((key) => {
-                      const { Icon } = screens[key];
-                      return (
-                        <SidebarMenuItem key={key}>
-                          <SidebarMenuButton asChild isActive={key === screen}>
-                            <a href={`#${key}`} aria-current={key === screen ? 'page' : undefined}>
-                              <Icon aria-hidden="true" />
-                              {screens[key].name}
-                              {key === 'problemas' && waiting > 0 ? <strong className="badge">{waiting}</strong> : null}
-                            </a>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
-          </nav>
-        </SidebarContent>
-        <SidebarFooter className="account">
-          <a href="/conta">Minha conta</a>
-          <form method="post" action="/sair">
-            <Button type="submit" variant="outline" size="sm">Sair</Button>
-          </form>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset id="conteudo" className={screen === 'dados' ? 'full' : undefined}>
-        <div className="bar">
-          <h1 ref={title} tabIndex={-1}>
-            {name}
-          </h1>
-          <span id="stream" role="status">
-            <Chip tone={words[connection][1]}>{words[connection][0]}</Chip>
-          </span>
-        </div>
+    <div className="flex min-h-dvh lg:h-dvh lg:overflow-hidden">
+      <a className="skip" href="#conteudo" onClick={(event) => { event.preventDefault(); title.current?.focus(); }}>Ir para o conteúdo</a>
+      <aside className={`shrink-0 border-r bg-sidebar max-lg:hidden ${narrow ? 'w-14' : 'w-56'}`}><Side groups={list} screen={asked} narrow={narrow} /></aside>
+      <main id="conteudo" className="flex min-w-0 flex-1 flex-col text-sm lg:overflow-hidden">
+        <Header
+          name={name}
+          part={tabs[tab]}
+          title={title}
+          topics={topics}
+          onMenu={() => setMenu(true)}
+          onSide={() => setNarrow(!narrow)}
+          onSearch={() => setSearch(true)}
+        />
         <Outage />
-        <NoticeBar />
-        <SourceState topics={sourceTopics[screen]} />
-        <Safe key={screen}>
-          <Screen />
-        </Safe>
-      </SidebarInset>
-    </SidebarProvider>
+        <Safe key={asked}><Suspense fallback={<div className="p-4"><Waiting rows={8} /></div>}><Screen /></Suspense></Safe>
+      </main>
+      {menu ? <Dialog title="Telas" presentation="menu" onClose={() => setMenu(false)}><Side groups={list} screen={asked} /></Dialog> : null}
+      {search ? <Command places={places} onClose={() => setSearch(false)} /> : null}
+      <Toasts />
+    </div>
   );
 }
 
 live.start();
-createRoot(document.getElementById('painel')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+createRoot(document.getElementById('painel')!).render(<StrictMode><App /></StrictMode>);

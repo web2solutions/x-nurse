@@ -1,479 +1,292 @@
 import {
-  Fragment, useEffect, useMemo, useRef, useState,
+  useEffect, useState, type FormEvent,
 } from 'react';
-import type { ErrorRecord, LogRecord, TraceRecord } from '../../faults.ts';
-import Summary from '../components/UI/summary.tsx';
-import { useInvestigation } from '../components/UI/navigation.ts';
+import {
+  Bell, Clock, Database, Download, Fingerprint, Globe, Mail, MonitorCog, Radio, Rocket, Search, ServerCog,
+  ShieldCheck, Table2, Zap, type LucideIcon,
+} from 'lucide-react';
+import { cn } from 'cn';
+import type { FaultView } from '../../faults.ts';
 import { logSources, type LogSource } from '../../log-sources.ts';
-import type { LogLevel, LogLine, LogView } from '../../logs.ts';
+import type {
+  LogLevel, LogLine, LogShape, LogView,
+} from '../../logs.ts';
+import { ranges, useRange } from '../chart.tsx';
+import { useInvestigation } from '../components/UI/navigation.ts';
+import Summary from '../components/UI/summary.tsx';
+import {
+  Copied, LineDetail, LogLines, Trace,
+} from '../components/widgets/log.tsx';
+import { State } from '../components/widgets/state.tsx';
+import { DataTable, type Column } from '../components/widgets/table.tsx';
+import { Button, Input } from '../kit.ts';
 import {
   live, useAsk, useLive, useNow,
 } from '../live.ts';
+import { usePart, useTab, type Tab } from '../shell/route.ts';
 import {
-  Card, Chip, Empty, Loading, Tabs,
-} from '../parts.tsx';
+  Bar, Help, Nothing, Sheet, Split, Waiting,
+} from '../shell/shells.tsx';
 import {
-  exact, lasting, many, moment, short, speed,
+  exact, lasting, moment, short, whole,
 } from '../words.ts';
-import {
-  Button, Input, NativeSelect, NativeSelectOption, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '../kit.ts';
-import { TextButton } from '../components/UI/controls.tsx';
 
-const words = {
-  query: 'Consulta',
-  call: 'Chamada',
-  mail: 'E-mail',
-  case: 'Regra',
-} as const;
-const shownLive = 1000;
+const icons: Readonly<Record<LogSource, LucideIcon>> = {
+  api: Zap,
+  site: Globe,
+  release: Rocket,
+  jobs: Clock,
+  database: Database,
+  nginx: ServerCog,
+  cache: Radio,
+  mail: Mail,
+  guard: ShieldCheck,
+  panel: MonitorCog,
+  data: Table2,
+  system: Bell,
+};
+const about: Readonly<Record<LogSource, string>> = {
+  api: 'Conta, dados e regras', site: 'Páginas públicas', release: 'Passos de cada versão', jobs: 'Lembretes, limpezas, cópia', database: 'Avisos do banco', nginx: 'Erros da porta de entrada', cache: 'Redis', mail: 'Fila de saída', guard: 'Bloqueios do fail2ban', panel: 'Este painel', data: 'Tela Dados', system: 'Entradas por SSH e atualizações',
+};
+const names = Object.keys(logSources) as LogSource[];
+const hour = 3_600_000;
 
-/** 038/FR-015: the steps of one request, with the slowest and the one that failed. */
-export function Trace({ code }: { code: string }) {
-  const { value, problem, busy } = useAsk<LogRecord[]>({ kind: 'trace', code });
-  const trace = value?.find((each): each is TraceRecord => each.kind === 'trace');
-  const errors = value?.filter((each): each is ErrorRecord => each.kind === 'error') ?? [];
-  const slowest = trace?.steps.reduce((most, step) => Math.max(most, step.ms), 0) ?? 0;
+/** How many errors each log had in the last hour. Asked one at a time, while this screen is open. */
+function useErrors(): Partial<Record<LogSource, number>> {
+  const [counts, setCounts] = useState<Partial<Record<LogSource, number>>>({});
+  useEffect(() => {
+    let open = true;
+    const read = async () => {
+      const to = Date.now();
+      // One source at a time: the server reads a whole hour of each log.
+      await names.reduce(async (former, source) => {
+        await former;
+        if (!open) return;
+        const told = await live.ask({
+          kind: 'log-shape', source, from: to - hour, to,
+        });
+        if (open && told.ok) {
+          const errors = (told.value as LogShape).bars.reduce((sum, { error }) => sum + error, 0);
+          setCounts((before) => ({ ...before, [source]: errors }));
+        }
+      }, Promise.resolve());
+    };
+    read();
+    const timer = setInterval(read, 120_000);
+    return () => {
+      open = false;
+      clearInterval(timer);
+    };
+  }, []);
+  return counts;
+}
+
+/** Where the lines are in time. A bar opens its moment. */
+function Shape({ source, at, onPick }: {
+  source: LogSource;
+  at: number | null;
+  onPick: (at: number, span: number) => void
+}) {
+  const [range] = useRange();
+  const now = useNow();
+  const length = Math.min(Number(range) * 60_000, 24 * hour);
+  const end = at !== null && at < now - length ? at + length / 2 : Math.floor(now / 60_000) * 60_000 + 60_000;
+  const { value } = useAsk<LogShape>({
+    kind: 'log-shape', source, from: end - length, to: end,
+  });
+  const most = Math.max(1, ...(value?.bars ?? []).map((bar) => bar.error + bar.warning + bar.info));
   return (
-    <section aria-label="Passo a passo" className="stack">
-      <h3>
-        Passo a passo <code>{code}</code>
-      </h3>
-      {busy && !value ? <Loading /> : null}
-      {problem ? <p className="subtle">{problem}</p> : null}
-      {errors.map((error) => (
-        <div key={`${error.at}${error.place}`} className="error">
-          <strong>
-            {error.name} <code>{error.code}</code>
-          </strong>
-          <p>{error.message}</p>
-          <p className="subtle breakable">{error.place}</p>
-          {error.causes.map((cause) => (
-            <p key={`${cause.name}${cause.place}`} className="subtle breakable">
-              Causa: {cause.name} {cause.code}. {cause.message} {cause.place}
-            </p>
-          ))}
-        </div>
-      ))}
-      {trace ? (
-        <>
-          <p>
-            {trace.route}: {trace.status} em {speed(trace.ms)}, versão{' '}
-            {short(trace.version)}
-          </p>
-          {trace.steps.length === 0 ? (
-            <p className="subtle">Respondeu sem consultar nada.</p>
-          ) : (
-            <ol className="steps">
-              {trace.steps.map((step, index) => (
-                <li
-                  key={`${step.startMs}${index}`}
-                  data-tone={(step.code && 'bad') || (step.ms === slowest && 'warn') || 'calm'}
-                >
-                  <span>{words[step.what]}</span>
-                  <span className="breakable">{step.name}</span>
-                  <span className="track">
-                    <i
-                      style={{
-                        left: `${(step.startMs / Math.max(1, trace.ms)) * 100}%`,
-                        width: `${Math.max(0.5, (step.ms / Math.max(1, trace.ms)) * 100)}%`,
-                      }}
-                    />
-                  </span>
-                  <strong>
-                    {speed(step.ms)}
-                    {step.code ? `, falhou: ${step.code}` : ''}
-                  </strong>
-                </li>
-              ))}
-            </ol>
-          )}
-          {trace.more > 0 ? <p className="subtle">E mais {trace.more} passos.</p> : null}
-        </>
-      ) : null}
-    </section>
+    <div className="shrink-0 px-4 pb-1">
+      <div role="group" aria-label="Linhas no tempo" className="flex h-12 items-end gap-px">
+        {value?.bars.map((bar) => {
+          const count = bar.error + bar.warning + bar.info;
+          const here = at !== null && at >= bar.at && at < bar.at + value.stepMs;
+          return (
+            <button
+              key={bar.at}
+              type="button"
+              aria-label={`${exact(bar.at)}: ${count} linhas, ${bar.error} erros`}
+              title={`${exact(bar.at)}: ${count} linhas, ${bar.error} erros`}
+              className={cn('flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end rounded-t-sm hover:bg-muted', here && 'bg-primary/30')}
+              onClick={() => onPick(
+                Math.round(bar.at + value.stepMs / 2),
+                Math.max(1000, Math.round(value.stepMs / 2)),
+              )}
+            >
+              {([['error', 'bg-bad'], ['warning', 'bg-warn'], ['info', 'bg-chart-1/60']] as const).map(([level, color]) => (
+                bar[level] > 0 ? <span key={level} className={cn('block w-full', color)} style={{ height: `${Math.max(4, (Math.log1p(bar[level]) / Math.log1p(most)) * 100)}%` }} /> : null))}
+            </button>
+          );
+        })}
+      </div>
+      <p className="flex justify-between pt-1 text-[11px] text-muted-foreground"><span>{moment(end - length)}</span><span>{ranges.find(({ value: each }) => each === range)?.name === undefined || Number(range) > 1440 ? 'até 24 h' : ''}</span><span>{moment(end)}</span></p>
+    </div>
   );
 }
 
-function Around({
-  line,
-  source,
-  onClose,
-}: {
-  line: LogLine;
-  source: LogSource;
-  onClose: () => void;
-}) {
-  const { value, busy } = useAsk<LogView>({
-    kind: 'log',
-    source,
-    find: '',
-    level: 'all',
-    before: null,
-    around: line.at,
+const levels = [{ value: 'all', name: 'Tudo' }, { value: 'warning', name: 'Avisos' }, { value: 'error', name: 'Erros' }] as const;
+
+function Lines() {
+  const investigation = useInvestigation();
+  const target = investigation.target?.kind === 'log' ? investigation.target : null;
+  const [asked, setAsked] = usePart('de');
+  const [text, setText] = usePart('texto');
+  const [level, setLevel] = usePart('nivel', 'all');
+  const [at, setAt] = usePart('em');
+  const [span, setSpan] = usePart('trecho');
+  const [typed, setTyped] = useState(text);
+  const [listed, setListed] = useState(false);
+  const errors = useErrors();
+  const source = target?.source ?? names.find((name) => name === asked) ?? 'api';
+  const written = at === '' ? null : Number(at);
+  const place = target ? target.at : written;
+  // The words of an address help to find its line, and hide none of the ones around it.
+  const find = target ? target.find : text;
+  const { value } = useAsk<LogView>(target?.at != null ? {
+    kind: 'log', source, find: '', level: 'all', before: null, around: target.at,
+  } : null);
+  const [picked, setPicked] = useState<LogLine | null>(null);
+  const line = target ? (picked && picked.id === target.line && picked)
+    || value?.lines.find(({ id }) => id === target.line)
+    || value?.lines.find((each) => each.at === target.at && each.text.includes(target.find)) || null : null;
+  useEffect(() => setTyped(text), [text]);
+  const leave = () => {
+    investigation.close();
+    setAt('');
+    setSpan('');
+  };
+  const params = new URLSearchParams({
+    source, find: target ? '' : text, level: target ? 'all' : level, ...(place === null ? {} : { from: String(Math.max(0, place - (Number(span) || 30_000))), to: String(place + (Number(span) || 30_000)) }),
   });
-  const code = /"request":"([\w-]{8,64})"/u.exec(line.text)?.[1];
   return (
-    <Summary
-      wide
-      title={`${logSources[source].name}, ${line.at ? exact(line.at) : 'sem hora'}`}
-      onClose={onClose}
+    <Split
+      label="Logs"
+      open={!listed}
+      onBack={() => setListed(true)}
+      list={(
+        <ul className="min-h-0 flex-1 overflow-auto p-2">
+          {names.map((name) => {
+            const Icon = icons[name];
+            const count = errors[name] ?? 0;
+            return (
+              <li key={name}>
+                <button type="button" aria-current={name === source ? 'true' : undefined} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left text-foreground hover:bg-muted/60 aria-[current]:bg-muted" onClick={() => { if (target) investigation.close(); setAsked(name); setAt(''); setSpan(''); setListed(false); }}>
+                  <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1"><span className="block text-[13px] font-medium">{logSources[name].name}</span><span className="block truncate text-xs text-muted-foreground">{about[name]}</span></span>
+                  {count > 0 ? <span title="Erros na última hora" className="rounded-full bg-bad/10 px-2 py-0.5 text-xs text-bad tabular-nums"><span className="sr-only">Erros na última hora: </span>{whole(count)}</span> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     >
-      <div className="stack">
-        <pre className="whole">{line.text}</pre>
-        {code ? <Trace code={code} /> : null}
-        <h3>Trinta segundos antes e depois</h3>
-        {busy ? <Loading /> : null}
-        <div className="log">
-          {value?.lines.map((each) => (
-            <p key={each.id} data-tone={each.level} data-now={each.id === line.id || undefined}>
-              <time>{each.at ? exact(each.at) : ''}</time>
-              <span>{each.text}</span>
-            </p>
-          ))}
+      <form role="search" className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2" onSubmit={(event: FormEvent) => { event.preventDefault(); if (target) investigation.close(); setAt(''); setText(typed); }}>
+        <span className="relative min-w-44 flex-1"><Search aria-hidden="true" className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" /><Input type="search" aria-label="Procurar no log" placeholder={`Procurar em ${logSources[source].name}`} className="h-8 pl-8 text-[13px]" value={typed} onChange={({ target: field }) => { setTyped(field.value); if (field.value === '') setText(''); }} /></span>
+        <Button type="submit" variant="outline" size="sm">Procurar</Button>
+        <div role="group" aria-label="Mostrar" className="flex rounded-lg bg-muted p-0.5">
+          {levels.map(({ value: each, name }) => <Button key={each} size="xs" variant={level === each ? 'outline' : 'ghost'} aria-pressed={level === each} onClick={() => setLevel(each)}>{name}</Button>)}
         </div>
-      </div>
-    </Summary>
+        <Button asChild variant="outline" size="icon-sm"><a href={`/logs/exportar?${params}`} download aria-label="Baixar histórico completo" title="Baixar 30 dias, com esta busca"><Download aria-hidden="true" /></a></Button>
+        <Help>
+          Senhas, chaves, e-mails e parâmetros de links já saem escondidos. A tela guarda as últimas 1.000
+          linhas. O arquivo tem os 30 dias retidos, com a busca e o nível escolhidos.
+        </Help>
+      </form>
+      <Shape
+        source={source}
+        at={place}
+        onPick={(next, wide) => { if (target) investigation.close(); setAt(String(next)); setSpan(String(wide)); }}
+      />
+      <LogLines
+        source={source}
+        find={target ? '' : find}
+        level={target ? 'all' : level as LogLevel}
+        moment={place}
+        span={span === '' ? undefined : Number(span)}
+        chosen={target?.line ?? line?.id ?? null}
+        tools={place === null ? null : <Button size="xs" onClick={leave}><Radio aria-hidden="true" />Voltar ao vivo</Button>}
+        onChoose={(next) => {
+          setPicked(next);
+          investigation.open({
+            screen: 'logs', kind: 'log', source, find: '', at: next.at, line: next.id,
+          });
+        }}
+      />
+      {target && line ? <div className="flex min-h-0 flex-col lg:h-[42%] lg:shrink-0"><LineDetail line={line} source={source} onClose={leave} /></div> : null}
+      {target && target.at === null ? <p className="border-t p-4 text-[13px] text-muted-foreground">Este aviso não guardou a hora da linha. Acima estão as mais novas.</p> : null}
+    </Split>
   );
 }
 
 function Faults() {
   const { faults } = useLive('faults');
   const now = useNow();
-  const [code, setCode] = useState('');
   const investigation = useInvestigation();
-  const open = investigation.target?.kind === 'trace' ? investigation.target.code : null;
-  const setOpen = (requestCode: string | null) => {
-    if (requestCode === null) investigation.close();
-    else investigation.open({ screen: 'logs', kind: 'trace', code: requestCode });
-  };
+  const columns: Column<FaultView>[] = [
+    {
+      key: 'name', name: 'Erro', value: ({ name }) => name, className: 'max-w-md', cell: (fault) => <span className="grid"><span className="flex items-center gap-2 font-medium">{fault.name}{fault.incidentAt ? <State tone="bad">Incidente</State> : null}</span><span className="truncate text-xs text-muted-foreground">{fault.message}</span></span>,
+    },
+    {
+      key: 'route', name: 'Rota', value: ({ route }) => route, cell: ({ route }) => <code className="text-xs">{route}</code>, from: 'md',
+    },
+    {
+      key: 'count', name: 'Vezes', value: ({ count }) => count, right: true, cell: ({ count }) => <span className="tabular-nums">{whole(count)}</span>,
+    },
+    {
+      key: 'last', name: 'Última', value: ({ lastAt }) => lastAt, cell: ({ lastAt }) => <span title={exact(lastAt)}>há {lasting(now - lastAt)}</span>,
+    },
+    {
+      key: 'first', name: 'Surgiu', value: ({ firstAt }) => firstAt, cell: (fault) => <span title={exact(fault.firstAt)}>{moment(fault.firstAt)}<span className="block text-xs text-muted-foreground">versão {short(fault.firstVersion)}</span></span>, from: 'lg',
+    },
+    {
+      key: 'place', name: 'No código', value: ({ place }) => place, cell: ({ place }) => <span className="flex items-center gap-2"><code className="text-xs [overflow-wrap:anywhere]">{place}</code><Copied text={place} /></span>, from: 'xl',
+    },
+    { key: 'request', name: 'Pedido', cell: (fault) => (fault.requests[0] ? <Button size="xs" variant="outline" onClick={() => investigation.open({ screen: 'logs', kind: 'trace', code: fault.requests[0]! })}>Passos</Button> : '—') },
+  ];
+  if (!faults) return <div className="p-4"><Waiting rows={6} /></div>;
   return (
-    <Card
-      title="Erros da API"
-      wide
-      chip={
-        faults ? (
-          <Chip tone={faults.some(({ incidentAt }) => incidentAt !== null) ? 'bad' : 'good'}>
-            {faults.some(({ incidentAt }) => incidentAt !== null)
-              ? 'Incidente aberto'
-              : 'Nenhum incidente'}
-          </Chip>
-        ) : null
-      }
-    >
-      <form
-        className="filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (code.trim()) {
-            setOpen(code.trim());
-          }
-        }}
-      >
-        <label>
-          Código que o cliente viu na tela
-          <Input value={code} onChange={({ target }) => setCode(target.value)} />
-        </label>
-        <Button type="submit">Abrir pedido</Button>
-      </form>
-      {!faults ? <Loading /> : null}
-      {faults?.length === 0 ? (
-        <Empty>
-          Nenhum erro guardado. Eles passam a chegar com a primeira versão que os escreve.
-        </Empty>
-      ) : null}
-      {faults && faults.length > 0 ? (
-        <div className="scroll">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Erro</TableHead>
-                <TableHead>Rota</TableHead>
-                <TableHead>Vezes</TableHead>
-                <TableHead>Última</TableHead>
-                <TableHead>Versões</TableHead>
-                <TableHead>Pedido</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {faults.map((fault) => (
-                <TableRow key={fault.key}>
-                  <TableCell>
-                    <strong>{fault.name}</strong>{' '}
-                    {fault.incidentAt ? <Chip tone="bad">Incidente</Chip> : null}
-                    <span className="subtle breakable">
-                      {fault.message} {fault.place}
-                    </span>
-                  </TableCell>
-                  <TableCell>{fault.route}</TableCell>
-                  <TableCell>{fault.count}</TableCell>
-                  <TableCell>há {lasting(now - fault.lastAt)}</TableCell>
-                  <TableCell>
-                    {short(fault.firstVersion)}
-                    {fault.lastVersion === fault.firstVersion
-                      ? ''
-                      : ` a ${short(fault.lastVersion)}`}
-                  </TableCell>
-                  <TableCell>
-                    {fault.requests[0] ? (
-                      <TextButton
-                        type="button"
-                        onClick={() => setOpen(fault.requests[0]!)}
-                      >
-                        Ver passo a passo
-                      </TextButton>
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      ) : null}
-      {open ? (
-        <Summary wide title="Pedido" onClose={() => setOpen(null)}>
-          <Trace code={open} />
-        </Summary>
-      ) : null}
-    </Card>
+    <Sheet>
+      <DataTable name="erros-api" label="Erros da API" rows={faults} columns={columns} keyOf={({ key }) => key} find={(fault) => `${fault.name} ${fault.message} ${fault.route} ${fault.code}`} search="Procurar erro ou rota" order={{ key: 'last', down: true }} facets={[{ key: 'state', name: 'Situação', of: ({ incidentAt }) => (incidentAt ? 'Incidente' : 'Sem incidente') }]} empty={<Nothing title="Nenhum erro guardado">A API ainda não falhou desde que os erros são contados.</Nothing>} />
+    </Sheet>
   );
 }
 
-export function LogReader({
-  first, only = false, initialFind = '', initialAt = null, stream = true,
-}: { first: LogSource; only?: boolean; initialFind?: string;
-  initialAt?: number | null; stream?: boolean }) {
+function Request() {
   const investigation = useInvestigation();
-  const [source, setSource] = useState<LogSource>(first);
-  const [level, setLevel] = useState<LogLevel>('all');
-  const [text, setText] = useState(initialFind);
-  const [find, setFind] = useState(initialFind);
-  const [gap, setGap] = useState<string | null>(null);
-  const [revision, setRevision] = useState(0);
-  const [before, setBefore] = useState<string | null>(null);
-  const [older, setOlder] = useState<LogLine[]>([]);
-  const [fresh, setFresh] = useState<LogLine[]>([]);
-  const [following, setFollowing] = useState(true);
-  const [chosen, setChosen] = useState<LogLine | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const { release, processes } = useLive('release', 'processes');
-  const exportParams = new URLSearchParams({ source, find, level });
-  if (initialAt !== null) {
-    exportParams.set('from', String(Math.max(0, initialAt - 30_000)));
-    exportParams.set('to', String(initialAt + 30_000));
-  }
-  const { value, busy, problem } = useAsk<LogView>({
-    kind: 'log',
-    source,
-    find,
-    level,
-    before,
-    around: initialAt,
-  }, revision);
-  const clear = () => {
-    setBefore(null);
-    setOlder([]);
-    setFresh([]);
-  };
-  useEffect(() => {
-    if (!stream) return undefined;
-    return live.tail(
-      source,
-      (lines) => setFresh((former) => [...former, ...lines].slice(-shownLive)),
-      setGap,
-    );
-  }, [source, revision, stream]);
-  const wanted = (line: LogLine) => (level === 'all' || line.level === 'error' || line.level === level)
-    && line.text.toLowerCase().includes(find.trim().toLowerCase());
-  const lines = useMemo(() => {
-    const seen = new Set<string>();
-    return [...(value?.lines ?? []), ...older, ...fresh.filter(wanted)].filter(
-      ({ id }) => !seen.has(id) && Boolean(seen.add(id)),
-    );
-  }, [value, older, fresh, level, find]);
-  // 040/AC-015.2: what a former version wrote is no problem of now.
-  const starts = (processes ?? []).filter((each) => each.service === source && each.startedAt)
-    .map(({ startedAt }) => startedAt!);
-  const isProduct = source === 'api' || source === 'site';
-  const began = isProduct && starts.length > 0 ? Math.min(...starts) : null;
-  const isOld = (line: LogLine) => began !== null && line.at !== null && line.at < began;
-  const old = lines.filter(isOld).length;
-  const mark = began !== null && old > 0 ? (
-    <p className="mark">
-      {old === lines.length
-        ? `O programa em uso começou em ${moment(began)} (versão ${short(release?.current)}) e não escreveu nada. Acima, só o que veio antes dele.`
-        : `Acima, o que veio antes. Abaixo, o programa em uso, desde ${moment(began)} (versão ${short(release?.current)}).`}
-    </p>
-  ) : null;
-  useEffect(() => {
-    if (following && box.current) {
-      box.current.scrollTop = box.current.scrollHeight;
-    }
-  }, [lines, following, old]);
-  const save = () => {
-    const file = URL.createObjectURL(
-      new Blob(
-        [
-          lines
-            .map(
-              (line) => `${line.at ? new Date(line.at).toISOString() : ''} ${line.level} ${line.from} ${line.text}`,
-            )
-            .join('\n'),
-        ],
-        { type: 'text/plain' },
-      ),
-    );
-    Object.assign(document.createElement('a'), { href: file, download: `${source}.log` }).click();
-    URL.revokeObjectURL(file);
-  };
+  const open = investigation.target?.kind === 'trace' ? investigation.target.code : null;
+  const [code, setCode] = useState(open ?? '');
+  const right = /^[\w-]{8,64}$/u.test(code.trim());
   return (
-    <>
-      {only ? null : (
-        <Tabs
-          label="De quem"
-          value={source}
-          onChange={(next) => {
-            setSource(next);
-            setGap(null);
-            clear();
-          }}
-          options={(Object.keys(logSources) as LogSource[]).map((key) => ({
-            value: key,
-            name: logSources[key].name,
-          }))}
-        />
-      )}
-      <form
-        className="filters"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setFind(text);
-          clear();
-        }}
-      >
-        <label>
-          Procurar no log
-          <Input type="search" value={text} onChange={({ target }) => setText(target.value)} />
-        </label>
-        <label>
-          Mostrar
-          <NativeSelect
-            value={level}
-            onChange={({ target }) => {
-              setLevel(target.value as LogLevel);
-              clear();
-            }}
-          >
-            <NativeSelectOption value="all">Tudo</NativeSelectOption>
-            <NativeSelectOption value="warning">Avisos e erros</NativeSelectOption>
-            <NativeSelectOption value="error">Só erros</NativeSelectOption>
-          </NativeSelect>
-        </label>
-        <Button type="submit">Procurar</Button>
-        {stream ? <Button variant="outline"
-          type="button"
-          aria-pressed={following}
-          onClick={() => setFollowing(!following)}
-        >
-          {following ? 'Pausar' : 'Seguir ao vivo'}
-        </Button> : null}
-        <Button variant="outline" type="button" disabled={lines.length === 0} onClick={save}>
-          Baixar linhas exibidas
-        </Button>
-        <Button asChild variant="outline"><a href={`/logs/exportar?${exportParams}`} download>Baixar histórico completo</a></Button>
+    <div className="grid content-start gap-4 overflow-auto p-4">
+      <form className="flex max-w-2xl flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); if (right) investigation.open({ screen: 'logs', kind: 'trace', code: code.trim() }); }}>
+        <Input aria-label="Código que o cliente viu na tela" placeholder="Código que o cliente viu na tela" className="max-w-md flex-1 font-mono" value={code} onChange={({ target }) => setCode(target.value)} />
+        <Button type="submit" disabled={!right}>Abrir pedido</Button>
       </form>
-      {problem ? <Empty>{problem}</Empty> : null}
-      {gap ? <div className="hint" role="status">
-<p>{gap}</p>
-<Button type="button" onClick={() => { clear(); setGap(null); setRevision(revision + 1); }}>Reler o histórico disponível</Button>
-</div> : null}
-      <div
-        ref={box}
-        className="log"
-        role="log"
-        aria-label={`Log de ${logSources[source].name}`}
-        aria-busy={busy}
-        tabIndex={0}
-        onWheel={() => {
-          if (following) {
-            setFollowing(false);
-          }
-        }}
-      >
-        {value?.more ? (
-          <Button variant="outline" size="sm"
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setFollowing(false);
-              setOlder([...(value.lines ?? []), ...older]);
-              setBefore(value.lines[0]?.id ?? null);
-            }}
-          >
-            Linhas mais antigas
-          </Button>
-        ) : null}
-        {lines.length === 0 && !busy ? (
-          <Empty>{find || level !== 'all' ? 'Nenhuma linha assim.' : 'Este log está vazio.'}</Empty>
-        ) : null}
-        {lines.map((line, index) => (
-          <Fragment key={line.id}>
-            {index === old ? mark : null}
-            <p data-tone={line.level} data-old={isOld(line) || undefined}>
-              <time>{line.at ? exact(line.at) : ''}</time>
-              <button
-                type="button"
-                title="Ver inteira, com o que veio antes e depois"
-                onClick={() => {
-                  if (only) setChosen(line);
-                  else {
-                    investigation.open({
-                      screen: 'logs', kind: 'log', source, find, at: line.at,
-                    });
-                  }
-                }}
-              >
-                {line.text}
-              </button>
-            </p>
-          </Fragment>
-        ))}
-        {old === lines.length ? mark : null}
-      </div>
-      <p className="subtle">
-        {many(lines.length, 'linha', 'linhas')}
-        {lines[0]?.at ? `, desde ${moment(lines[0].at)}` : ''}. Senhas, chaves, e-mails e parâmetros
-        de links já saem escondidos. A leitura ao vivo mantém as últimas 1.000 linhas;
-        use Linhas mais antigas para consultar mais. O histórico completo inclui os registros
-        retidos dos últimos 30 dias, com a busca e o nível escolhidos.
-      </p>
-      {chosen ? <Around line={chosen} source={source} onClose={() => setChosen(null)} /> : null}
-    </>
+      {open ? <div className="max-w-5xl rounded-xl bg-card p-4 ring-1 ring-foreground/10"><h2 className="mb-3 text-sm font-medium">Passo a passo <code>{open}</code></h2><Trace key={open} code={open} /></div>
+        : <Nothing icon={<Fingerprint />} title="Um código abre o pedido inteiro">Ele aparece na tela de erro do site e do aplicativo. Mostra cada consulta, o tempo dela e o que falhou, por 30 dias.</Nothing>}
+    </div>
   );
 }
 
 export default function Logs() {
+  const { faults } = useLive('faults');
+  const tab = useTab(['linhas', 'erros', 'pedido'] as const);
   const investigation = useInvestigation();
-  const target = investigation.target?.kind === 'log' ? investigation.target : null;
-  const wanted = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('de');
+  const tabs: Tab<'linhas' | 'erros' | 'pedido'>[] = [
+    { key: 'linhas', name: 'Linhas' },
+    {
+      key: 'erros', name: 'Erros da API', count: faults?.length, tone: faults?.some(({ incidentAt }) => incidentAt) ? 'bad' : undefined,
+    },
+    { key: 'pedido', name: 'Achar pedido' },
+  ];
   return (
     <>
-      <Card title="Ao vivo" wide>
-        <LogReader
-          key={wanted}
-          first={wanted !== null && wanted in logSources ? (wanted as LogSource) : 'api'}
-        />
-      </Card>
-      <Faults />
-      {target ? <Summary title={`Log de ${logSources[target.source].name}`} onClose={investigation.close}>
-        <p className="hint">{target.at === null ? 'Esta linha não tem horário registrado.'
-          : `Contexto perto de ${exact(target.at)}`}</p>
-        <LogReader key={`${target.source}:${target.find}:${target.at}`}
-          first={target.source} only initialFind={target.find} initialAt={target.at} stream={false} />
-      </Summary> : null}
+      <Bar screen="logs" tabs={tabs} tab={tab} />
+      {tab === 'linhas' ? <Lines /> : null}
+      {tab === 'erros' ? <Faults /> : null}
+      {tab === 'pedido' ? <Request /> : null}
+      {investigation.target?.kind === 'trace' && tab !== 'pedido' ? <Summary title="Pedido" onClose={investigation.close}><Trace code={investigation.target.code} /></Summary> : null}
     </>
   );
 }

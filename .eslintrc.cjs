@@ -85,7 +85,7 @@ module.exports = {
     },
     {
       // The page of the panel has a lockfile of its own, and shares the types of its server (decision 0069).
-      files: ['infra/server/panel/client/**', 'tools/tooling/src/server-panel.test.ts'],
+      files: ['infra/server/panel/client/**', 'tools/tooling/src/server-panel*.test.ts'],
       rules: { 'import/no-relative-packages': 'off' },
     },
     {

@@ -37,7 +37,7 @@ export default class ProcessSearchProof {
     let pid = 0;
     let previousSearch = '';
     try {
-      await page.evaluate(() => { window.location.hash = 'servidor'; });
+      await page.evaluate(() => { window.location.hash = 'servidor?aba=processos'; });
       const search = page.getByLabel('Procurar processo', { exact: true });
       await expect(search).toBeVisible();
       previousSearch = await search.inputValue();
@@ -70,7 +70,7 @@ export default class ProcessSearchProof {
       expect(after?.command.includes(secret)).toBe(false);
       expect(after?.command.includes('[hidden]')).toBe(true);
       await search.fill(marker);
-      const row = page.locator('#processes tbody tr').filter({ hasText: String(pid) });
+      const row = page.getByRole('region', { name: 'Processos', exact: true }).locator('tbody tr').filter({ hasText: String(pid) });
       await expect(row).toHaveCount(1, patient);
       await row.getByRole('button', { name: 'sleep', exact: true }).click();
       const dialog = page.getByRole('dialog');

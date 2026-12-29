@@ -110,7 +110,7 @@ Only `Approved` (or later) specs may be implemented.
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
 | 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Done (XNU-500, XNU-546) | Eduardo Almeida |
 | 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
-| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539) | Eduardo Almeida |
+| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539; finished product, FR-024 to FR-031, XNU-551) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -200,6 +200,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0078 | Repair retained Data delegation paths without losing evidence identity | Accepted (spec 040) |
 | 0080 | A shared kit of original template components, used first by the server panel | Accepted (spec 040, XNU-547) |
 | 0081 | A branch tests what it changes, and `dev` tests everything before production | Accepted (specs 010, 026, 040, XNU-548) |
+| 0082 | The panel acts at once, draws with D3, and loads each screen alone | Accepted (specs 035, 040, XNU-551) |
 
 ## Security
 

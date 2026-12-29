@@ -118,6 +118,7 @@ use() {
 go_back() {
   local start=$SECONDS
   switching=""
+  stage back
   if [ -n "$former_before" ]; then point "$former_before" "$former"; else rm -f "$former"; fi
   if [ -z "$previous" ]; then
     systemctl stop xnurse-api xnurse-site
@@ -140,7 +141,14 @@ go_back() {
 running_file=/run/xnurse-release.json
 announce() { # announce COMMIT
   target_commit="$1"
-  printf '{"commit":"%s","at":%s000,"pid":%s}\n' "$1" "$started" "$$" > "$running_file"
+  stage "${2:-package}"
+}
+# stage NAME: a part of the way that takes time begins, and the one before it ended (040/FR-031).
+stages=""
+stage() {
+  stages="${stages:+$stages,}{\"key\":\"$1\",\"at\":$(date +%s%3N)}"
+  printf '{"commit":"%s","at":%s000,"pid":%s,"stages":[%s]}\n' "$target_commit" "$started" "$$" "$stages" > "$running_file.new"
+  mv "$running_file.new" "$running_file"
 }
 record() { # record CODE
   local history=/var/lib/xnurse/releases.jsonl
@@ -148,9 +156,9 @@ record() { # record CODE
   # One that waits for its hour did nothing.
   [ -n "$target_commit" ] && [ "$1" -ne 76 ] || return 0
   { tail -n 99 "$history" 2>/dev/null
-    jq -cn --arg commit "$target_commit" --arg kind "$kind" --arg text "$said" --argjson code "$1" \
+    jq -cn --arg commit "$target_commit" --arg kind "$kind" --arg text "$said" --argjson code "$1" --argjson stages "[$stages]" \
       --argjson at "$(date +%s)000" --argjson seconds "$(($(date +%s) - started))" \
-      '{at: $at, kind: $kind, commit: $commit, code: $code, seconds: $seconds, text: $text}'
+      '{at: $at, kind: $kind, commit: $commit, code: $code, seconds: $seconds, text: $text, stages: $stages}'
   } > "$history.new" && mv "$history.new" "$history"
 }
 
@@ -174,6 +182,7 @@ switch_to() {
   previous="$(readlink -e "$current" || true)"
   former_before="$(readlink -e "$former" || true)"
   switching=yes
+  stage swap
   if [ -n "$previous" ]; then point "$previous" "$former"; fi
   use "$1" "$2" || fail "the new version does not work"
   switching=""
@@ -320,12 +329,15 @@ cmd_release() {
   require_hour "$release"
   keep_stopped
   "$lib/bun.sh" "$release" > /dev/null || fail "its Bun was not installed"
+  stage backup
   back_up
+  stage migrate
   migrate
   say "the database is ready"
   prepare_pages "$release" || fail "the directory of the pages was not made"
   # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
   if running && same_bun "$release"; then
+    stage trial
     instances try "$release" || fail "the trial failed, and nothing in use changed"
     tried=yes
   fi
@@ -342,7 +354,7 @@ cmd_release() {
 cmd_return() {
   local target left
   target="$(readlink -e "$former")" || fail "there is no former version"
-  announce "$(basename "$target")"
+  announce "$(basename "$target")" prepare
   require_hour "$target"
   keep_stopped
   # The version that the administrator leaves does not come back by itself (update.sh).

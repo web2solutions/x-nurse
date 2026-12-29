@@ -16,7 +16,7 @@ import Access, {
   codes, visitor, type Account, type Invite,
 } from '../../../infra/server/panel/access.ts';
 import {
-  actionNames, commands, guardedActions, isAction,
+  actionNames, commands, delayedActions, isAction,
 } from '../../../infra/server/panel/actions.ts';
 import { translate } from '../../../infra/server/panel/client/release-words.ts';
 import { appsOf, servicesOf } from '../../../infra/server/panel/client/states.ts';
@@ -99,16 +99,13 @@ describe('entry of the panel (035/AC-017.1, AC-017.2)', () => {
     expect(access.open('another', true)).toBe(false);
   });
 
-  it('accepts each code once, also for an action', async () => {
-    const {
-      world, access, code, enter,
-    } = door();
-    await enter();
+  it('accepts each code once', async () => {
+    const { world, enter } = door();
+    expect((await enter()).status).toBe('open');
     expect((await enter()).status).toBe('refused');
-    expect(await access.confirm('b', await code())).toBe(false);
     world.now += 30_000;
-    expect(await access.confirm('b', await code())).toBe(true);
-    expect(await access.confirm('b', await code())).toBe(false);
+    expect((await enter()).status).toBe('open');
+    expect((await enter()).status).toBe('refused');
   });
 
   it('does not open without an account', async () => {
@@ -280,6 +277,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
         return token === 'right' ? { status: size === undefined ? 200 : 202, message: '', load: null }
           : { status: 403, message: 'refused', load: null };
       },
+      part: (name) => (name === 'painel-0a1b2c3d.js' ? 'export {};' : null),
       file: (name) => `${name} {{mensagem}}|{{link}}{{email}}{{passo}}{{desenho}}`,
       log: (text) => { logs.push(text); },
     });
@@ -367,6 +365,11 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     const { call, signIn } = setup();
     expect(await (await call('/'))!.text()).toStartWith('entrar.html');
     expect((await call('/painel.html'))!.status).toBe(404);
+    // 040/AC-023.5: a file of one screen, by the exact form of its name.
+    const part = (await call('/painel-0a1b2c3d.js'))!;
+    expect([part.status, part.headers.get('cache-control')]).toEqual([200, 'public, max-age=31536000, immutable']);
+    expect((await call('/painel-ffffffff.js'))!.status).toBe(404);
+    expect((await call('/painel-../../x.js'))!.status).toBe(404);
     const entry = await signIn();
     expect(entry!.status).toBe(303);
     const cookie = entry!.headers.get('set-cookie')!;
@@ -442,10 +445,9 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     expect((await call('/', { method: 'PUT' }))!.status).toBe(405);
   });
 
-  it('runs a named action, asks a new code to stop, and closes an ended session', async () => {
+  it('040/FR-027 — runs a named action without a new code, refuses any other name, and closes an ended session', async () => {
     const {
-      logs,
-      world, code, enter, panel, asked,
+      logs, world, enter, panel, asked,
     } = setup();
     const entry = await enter();
     const sent: string[] = [];
@@ -460,13 +462,12 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     await send({ type: 'action', action: 'reboot; rm' });
     await panel.websocket.message(socket, 'null');
     expect(asked).toEqual(['reload-api']);
-    await send({ type: 'action', action: 'stop-api', code: '000000' });
-    expect(asked).toEqual(['reload-api']);
     world.now += minute;
-    await send({ type: 'action', action: 'stop-api', code: await code() });
+    await send({ type: 'action', action: 'stop-api' });
     expect(asked).toEqual(['reload-api', 'stop-api']);
     const results = sent.map((text) => (JSON.parse(text) as { ok: boolean }).ok);
-    expect(results).toEqual([true, false, true]);
+    // A name that is not in the list gets no answer at all.
+    expect(results).toEqual([true, true]);
     panel.websocket.open(socket);
     await send({
       type: 'ask',
@@ -501,7 +502,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
 describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
   it('knows a closed list, and never restarts by PM2', () => {
     expect(['stop-api', 'stop-site', 'return'].every((name) => (
-      (guardedActions as readonly string[]).includes(name)))).toBe(true);
+      (delayedActions as readonly string[]).includes(name)))).toBe(true);
     expect(isAction('restart')).toBe(false);
     expect(isAction(undefined)).toBe(false);
     Object.values(commands).flat().forEach(([program]) => expect(program).toStartWith('/'));
@@ -883,7 +884,13 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(cacheView('')).toBeNull();
     expect(cacheView('# Server\r\nredis_version:7.0.15\r\nused_memory:1000\r\nmaxmemory:4000\r\n'
       + 'keyspace_hits:3\r\nkeyspace_misses:1\r\nevicted_keys:2\r\ndb0:keys=7,expires=7,avg_ttl=1\r\n')).toEqual({
-      usedBytes: 1000, mostBytes: 4000, entries: 7, hitPercent: 75, dropped: 2,
+      usedBytes: 1000,
+      mostBytes: 4000,
+      entries: 7,
+      hitPercent: 75,
+      dropped: 2,
+      lookups: 4,
+      lookupsPerSecond: null,
     });
     expect(cacheView('redis_version:7.0.15\r\n')).toMatchObject({ entries: 0, hitPercent: null });
     expect(pagesView('not json')).toBeNull();

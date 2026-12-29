@@ -163,21 +163,6 @@ export default class Access {
     return this.#begin(next);
   }
 
-  /** A new code for an action that leaves visitors without a service. */
-  async confirm(address: string, code: string): Promise<boolean> {
-    const account = this.#ports.store.account();
-    if (account === null || this.locked(address)) {
-      return false;
-    }
-    const step = await this.#fresh(account.secret, code);
-    if (step === null || step <= this.#ports.store.step()) {
-      this.#failed(address);
-      return false;
-    }
-    this.#ports.store.saveStep(step);
-    return true;
-  }
-
   /** Whether the session is open. What the person does keeps it open, and not the page alone. */
   open(token: string | null, active: boolean): boolean {
     const name = token === null ? '' : digest(token);

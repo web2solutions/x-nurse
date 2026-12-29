@@ -21,10 +21,25 @@ export type LogAsk = {
   before: string | null;
   /** The lines around this time, with no filter. */
   around: number | null;
+  /** How far before and after it, in milliseconds. Without it, half a minute. */
+  span?: number;
+  /** Of the scheduled jobs, only this one. */
+  job?: string;
 };
 export type LogView = { lines: LogLine[]; more: boolean };
 
+/** How many lines of each level a log wrote, in steps of time (040/FR-029). */
+export type LogShape = {
+  from: number;
+  to: number;
+  stepMs: number;
+  bars: { at: number; error: number; warning: number; info: number }[];
+  cut: boolean
+};
+
 export const pageLines = 200;
+const shapeBars = 60;
+const shapeLines = 20_000;
 const most = 3_000_000;
 const aroundMs = 30_000;
 
@@ -83,11 +98,13 @@ const fileLine = (text: string, id: string): LogLine => ({
 const wanted = ({ find, level }: Pick<LogAsk, 'find' | 'level'>) => (line: LogLine): boolean => (level === 'all' || line.level === 'error' || line.level === level)
     && line.text.toLowerCase().includes(find.trim().toLowerCase());
 
-function journal(source: LogSource): string[] {
-  const { units = [], identifiers = [] } = logSources[source] as {
+function journal(source: LogSource, job?: string): string[] {
+  const { units: every = [], identifiers = [] } = logSources[source] as {
     units?: readonly string[];
     identifiers?: readonly string[];
   };
+  const units = source === 'jobs' && job !== undefined
+    ? [job === 'backup' ? 'xnurse-backup.service' : `xnurse-job@${job}.service`] : every;
   return [
     '/usr/bin/journalctl',
     '--quiet',
@@ -113,7 +130,11 @@ export default class Logs {
   async read(ask: LogAsk): Promise<LogView> {
     const lines = 'file' in logSources[ask.source] ? await this.#file(ask) : await this.#journal(ask);
     if (ask.around !== null) {
-      return { lines: lines.slice(-pageLines * 2), more: false };
+      if (lines.length <= pageLines * 2) return { lines, more: false };
+      // The lines nearest to the moment stay: a busy log has thousands in half a minute.
+      const middle = Math.max(0, lines.findIndex(({ at }) => at !== null && at >= ask.around!));
+      const start = Math.min(Math.max(0, middle - pageLines), lines.length - pageLines * 2);
+      return { lines: lines.slice(start, start + pageLines * 2), more: true };
     }
     const found = lines.filter(wanted(ask));
     return {
@@ -122,13 +143,47 @@ export default class Logs {
     };
   }
 
+  /** Counts, so that a page shows where the errors are before it reads any line. */
+  async shape(source: LogSource, from: number, to: number): Promise<LogShape> {
+    const stepMs = Math.max(1000, Math.ceil((to - from) / shapeBars));
+    const bars = Array.from({ length: Math.ceil((to - from) / stepMs) }, (_, index) => ({
+      at: from + index * stepMs, error: 0, warning: 0, info: 0,
+    }));
+    let count = 0;
+    const take = (at: number | null, level: LogLine['level']) => {
+      const bar = at === null ? undefined : bars[Math.floor((at - from) / stepMs)];
+      if (bar) bar[level] += 1;
+    };
+    if ('file' in logSources[source]) {
+      const lines = await this.#file({
+        source, find: '', level: 'all', before: null, around: null,
+      });
+      lines.forEach(({ at, level }) => take(at, level));
+      count = lines.length;
+    } else {
+      const { text } = await this.#run([
+        ...journal(source), '--reverse', `--lines=${shapeLines}`,
+        `--since=@${Math.floor(from / 1000)}`, `--until=@${Math.ceil(to / 1000)}`,
+      ], most * 4);
+      const entries = readLines<Entry>(text);
+      entries.forEach((entry) => {
+        const { at, level } = journalLine(entry, 400);
+        take(at, level);
+      });
+      count = entries.length;
+    }
+    return {
+      from, to, stepMs, bars, cut: count >= shapeLines,
+    };
+  }
+
   async #journal({
-    source, find, level, before, around,
+    source, find, level, before, around, span = aroundMs, job,
   }: LogAsk): Promise<LogLine[]> {
     const looks = find.trim() !== '' || level !== 'all';
     const { text } = await this.#run(
       [
-        ...journal(source),
+        ...journal(source, job),
         ...(around === null
           ? [
             '--reverse',
@@ -136,8 +191,8 @@ export default class Logs {
             ...(before !== null && LogCursor.valid(before) ? [`--cursor=${before}`] : []),
           ]
           : [
-            `--since=@${Math.floor((around - aroundMs) / 1000)}`,
-            `--until=@${Math.ceil((around + aroundMs) / 1000)}`,
+            `--since=@${Math.floor((around - span) / 1000)}`,
+            `--until=@${Math.ceil((around + span) / 1000)}`,
           ]),
       ],
       most,
@@ -147,7 +202,9 @@ export default class Logs {
   }
 
   /** The end of a file, with the number of each line from the end of the former page. */
-  async #file({ source, before, around }: LogAsk): Promise<LogLine[]> {
+  async #file({
+    source, before, around, span = aroundMs,
+  }: LogAsk): Promise<LogLine[]> {
     const { file } = logSources[source] as { file: string };
     const { text } = await this.#run(['/usr/bin/tail', '-c', String(most), file], most);
     const all = text.split('\n').filter(Boolean);
@@ -159,7 +216,7 @@ export default class Logs {
       return { ...made, at: last, id: `${last ?? 0}-${Bun.hash(line).toString(36)}` };
     });
     if (around !== null) {
-      return lines.filter(({ at }) => at !== null && Math.abs(at - around) <= aroundMs);
+      return lines.filter(({ at }) => at !== null && Math.abs(at - around) <= span);
     }
     const end = before === null ? -1 : lines.findIndex(({ id }) => id === before);
     return end < 0 ? lines : lines.slice(0, end);

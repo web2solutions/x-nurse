@@ -2,7 +2,7 @@ import type { Live } from '../live.ts';
 import type { EvidenceTarget } from '../evidence.ts';
 import type { SiteKey } from '../nginx-settings.ts';
 import {
-  bytes, decimal, lasting, many, percent, short, speed, whole, type Tone,
+  bytes, lasting, many, percent, short, speed, whole, type Tone,
 } from './words.ts';
 
 type State = readonly [string, Tone];
@@ -211,9 +211,9 @@ export function servicesOf(
         nginx.status
           ? many(nginx.status.active, 'conexão aberta', 'conexões abertas')
           : 'Sem resposta',
-        nginx.requestsPerSecond === null
-          ? 'Medindo o ritmo'
-          : `${decimal(nginx.requestsPerSecond)} pedidos por segundo`,
+        nginx.passing
+          ? `${whole(Object.values(nginx.passing.parts).reduce((sum, { requests }) => sum + requests, 0) / nginx.passing.minutes)} pedidos por minuto`
+          : 'Medindo o ritmo',
       ] : ['Sem leitura do nginx'],
     },
     {
@@ -256,7 +256,7 @@ export function servicesOf(
       name: 'Proteção',
       what: 'Firewall e fail2ban',
       screen: 'acessos',
-      target: { screen: 'acessos', kind: 'firewall' },
+      target: { screen: 'firewall', kind: 'firewall' },
       state: up('guard'),
       lines: ['Fecha quem ataca, por mais tempo a cada volta'],
     },
@@ -312,7 +312,7 @@ export function servicesOf(
       key: 'jobs',
       name: 'Tarefas agendadas',
       what: 'Lembretes, limpezas, renovação',
-      screen: 'logs',
+      screen: 'servidor',
       state: jobsState(),
       lines: jobs ? [`${jobs.active} ligadas`, ...jobs.failed] : ['Sem leitura das tarefas'],
     },

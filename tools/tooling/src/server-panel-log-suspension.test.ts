@@ -100,6 +100,7 @@ describe('040/AC-001.3 and AC-017.2 log suspension (XNU-537 T-018)', () => {
       data: async () => new Response('', { status: 404 }),
       load: async () => ({ status: 403, message: 'Not used.', load: null }),
       act: async () => ({ ok: false, message: 'Not used.' }),
+      part: () => null,
       file: () => '',
       log: () => {},
     });

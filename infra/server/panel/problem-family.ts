@@ -23,7 +23,7 @@ export default class ProblemFamilyResolver {
     if (/^release:(?:[a-f\d]{7,64})?$/iu.test(key)) return 'release';
     if (/^error:[^|]+\|[^|]*\|[^\r\n]*$/u.test(key)) return 'incidents';
     if (key.startsWith('page:') && EvidenceLocation.read({
-      screen: 'geral', kind: 'page', path: key.slice(5),
+      screen: 'problemas', kind: 'page', path: key.slice(5),
     })) return 'pages';
     if (key.startsWith('certificate:') && EvidenceLocation.read({
       screen: 'nginx', kind: 'host', host: key.slice(12),

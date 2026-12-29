@@ -16,6 +16,8 @@ export function cacheView(info: string): CacheView | null {
     entries: Number(/^db0:keys=(\d+)/mu.exec(info)?.[1] ?? 0),
     hitPercent: hits + misses === 0 ? null : (hits / (hits + misses)) * 100,
     dropped: numberOf(info, 'evicted_keys'),
+    lookups: hits + misses,
+    lookupsPerSecond: null,
   };
 }
 

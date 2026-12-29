@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { expect, it, spyOn } from 'bun:test';
+import ActionJournal from '../../../infra/server/panel/action-journal.ts';
 import Agent, { type AgentPorts } from '../../../infra/server/panel/agent.ts';
 import Cpus from '../../../infra/server/panel/cpus.ts';
 import Faults from '../../../infra/server/panel/faults.ts';
@@ -32,6 +33,8 @@ const world = () => {
     requests: new Requests(file, {
       hosts: [], country: forbidden, names: forbidden, close: forbidden, closedHours, own: [],
     }),
+    // The table of the origins is the one of the requests, so the record comes after them.
+    journal: new ActionJournal(file),
     cpus: new Cpus(file, history, { read: forbidden }),
     faults: new Faults(file),
     tickets: new Tickets(file, {

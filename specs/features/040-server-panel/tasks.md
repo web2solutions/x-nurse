@@ -86,3 +86,20 @@ T-034 closed on 2026-12-29 with the complete panel laboratory of CI/CD on `dev` 
 screens and every journey passed in one run, with five first screens of 545 to 642 ms (limit 1000 ms) and the agent at
 2.626% of one CPU (limit 3%). The size of the page is 203 KB with gzip. The new panel has been in use on the server since
 the same day, from `main` at `4b9fb5f8`.
+
+## The panel as a finished product (XNU-551)
+
+FR-024 to FR-031 were approved on 2026-12-29.
+
+| ID | Task | Covers | Linear | Proof | Done |
+| --- | --- | --- | --- | --- | --- |
+| T-035 | Frame, layouts, addresses, search, and notices | FR-024, FR-026 | XNU-551 | Panel drill at 1440 × 900 and 390 px | [x] |
+| T-036 | Actions without a code, with undo, cancel, and record | FR-027 | XNU-551 | `server-panel-product.test.ts`; panel drill with the real nftables and PM2 | [x] |
+| T-037 | New measures of the agent | FR-025, FR-029 | XNU-551 | `server-panel-product.test.ts`, `server-panel-passing.test.ts` | [x] |
+| T-038 | Visão geral, Servidor, and Problemas | FR-024 to FR-026 | XNU-551 | Panel drill | [x] |
+| T-039 | Acessos, Firewall, and Logs | FR-026, FR-027, FR-029 | XNU-551 | Panel drill | [x] |
+| T-040 | nginx, PostgreSQL, and Dados | FR-025, FR-028 | XNU-551 | Panel drill | [x] |
+| T-041 | Deploy with live jobs, parts of the release, and versions | FR-031 | XNU-551 | `server-panel-deploy.test.ts`; panel drill; release drill | [ ] |
+| T-042 | Carga e CI | FR-025, FR-028 | XNU-551 | Panel drill | [x] |
+| T-043 | Laboratory with hot reload | FR-030 | XNU-551 | Setup drill: no file of `dev/` on the server | [ ] |
+| T-044 | Size, accessibility, and the complete laboratory of `dev` | NFR-001, NFR-002, AC-023.5 | XNU-551 | `server-panel-kit.test.ts`; panel drill | [ ] |
