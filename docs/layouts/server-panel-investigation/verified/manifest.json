@@ -1,0 +1,115 @@
+{
+  "sourceSha": "14ebb22b85bbdf5aa2e1a4a25dc21c762597422f",
+  "observedAt": "2026-12-29T06:21:14.130886+00:00",
+  "environment": "Owned isolated panel laboratory; labelled product/provider fixtures",
+  "checks": [
+    "actual-browser-render",
+    "initial-valid-global-uptime",
+    "no-visible-delegation-capability",
+    "complete-frame-WCAG-2.1-AA",
+    "no-page-horizontal-overflow"
+  ],
+  "pixelEditing": false,
+  "images": [
+    {
+      "file": "acessos-1440.png",
+      "sha256": "c02bac343cd16257998cd109d5274e170b4150b9dcf0dcb000a5ee34e42ca8c6",
+      "bytes": 1549895
+    },
+    {
+      "file": "acessos-390.png",
+      "sha256": "ebc39269b1badc0671d3b0c5f4959d6ccd628d36bf844057822733669e40d285",
+      "bytes": 946622
+    },
+    {
+      "file": "carga-1440.png",
+      "sha256": "6dbb8e4d41de1517cacf53521c9b44859dadca8f1481854447fac1754cefec31",
+      "bytes": 92818
+    },
+    {
+      "file": "carga-390.png",
+      "sha256": "809e9df18c03a897f32fbf71a890b3622aaa69279a82c8ca4b84427022709142",
+      "bytes": 75909
+    },
+    {
+      "file": "dados-1440.png",
+      "sha256": "0c9d411ea2d8bf40833555aa519229f1d1909d21dbd8c7eae2128d920f8a1877",
+      "bytes": 105897
+    },
+    {
+      "file": "dados-390.png",
+      "sha256": "f1c3930a428bb8143b4c59c3374a296b58da78216739a882d758ea7b11a76378",
+      "bytes": 60678
+    },
+    {
+      "file": "deploy-1440.png",
+      "sha256": "be168c7f929575bcbee472528a4ff6e9a989907c3dc412ce529c76bffac4710a",
+      "bytes": 149496
+    },
+    {
+      "file": "deploy-390.png",
+      "sha256": "440e241e99712e186bf0340c4e76a5816a456d8083a2f570ebefd5f63de40cec",
+      "bytes": 136816
+    },
+    {
+      "file": "geral-1440.png",
+      "sha256": "5c88d7f8d6ea71e4e91691ad52cd0f88ec7e97854fcfd0d8d59257c9916948b0",
+      "bytes": 418025
+    },
+    {
+      "file": "geral-390.png",
+      "sha256": "0ad8c5dd43c88b20aa8654e5a4c71e1780b8dea82a8f5d848c86386d9a50b35f",
+      "bytes": 503089
+    },
+    {
+      "file": "logs-1440.png",
+      "sha256": "e4c92a8abd5a079a9baf052c5703d87e24721a564e5e10ace47a9c73b91d5644",
+      "bytes": 252168
+    },
+    {
+      "file": "logs-390.png",
+      "sha256": "6d8e789c7f6605b4c124cde7b3c244f2fa0551d8c0d283ad944a1dc06ad4faf4",
+      "bytes": 147324
+    },
+    {
+      "file": "nginx-1440.png",
+      "sha256": "0333767af4b5e8ccbc9369ea55bdd089edd3291550ab5a67d80a82d535bfbc3f",
+      "bytes": 173645
+    },
+    {
+      "file": "nginx-390.png",
+      "sha256": "e4f998a625396c07cb98b19e27f76bd92d90d3e865ac40ff6e9755324e547127",
+      "bytes": 157659
+    },
+    {
+      "file": "postgresql-1440.png",
+      "sha256": "feeadcd3c2cd2c80bc62d69e95a979c34f8914a7b2293ce3da20e0e56d6a15a7",
+      "bytes": 153458
+    },
+    {
+      "file": "postgresql-390.png",
+      "sha256": "036327a63693f1b8a36615bb9e1f970090db89a4e2fbe6b90b8654e708fab9cd",
+      "bytes": 147461
+    },
+    {
+      "file": "problemas-1440.png",
+      "sha256": "4bd051defe65594d1bed93b94f21332ddbf24bd8ee1b8328e5db929b0c82bad4",
+      "bytes": 225546
+    },
+    {
+      "file": "problemas-390.png",
+      "sha256": "a40ceb2d0daeda8fd9069ce23e333a376566ad34cc20e359e4f86f0adc9f473a",
+      "bytes": 190437
+    },
+    {
+      "file": "servidor-1440.png",
+      "sha256": "a89e2d7d3335b113dcf0e121e49e2b3afc5e87049c1951fc573200572320866d",
+      "bytes": 484716
+    },
+    {
+      "file": "servidor-390.png",
+      "sha256": "63c97485b5a44f00d2dcd4651e54fa3e5b1231409f19e6bae3ff0b4a5d2321fb",
+      "bytes": 357420
+    }
+  ]
+}

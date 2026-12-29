@@ -2,9 +2,15 @@
 
 **Scope:** 040/FR-001–022, NFR-001–004, T-010–028; XNU-532–539.
 
-**State:** Individual integrated journeys have passed. The complete fresh CI run,
-its exact-commit independent review and integration into `dev` remain required.
-Nothing in this report represents a production deployment or closes a pending gate.
+**State:** The complete fresh local five-stage runner passed at
+`14ebb22b85bbdf5aa2e1a4a25dc21c762597422f` on 2026-12-29. Its
+[SHA-bound receipt and numeric measurements](local-panel-14ebb22b.json) retain hashes
+of the redacted logs. Three complementary independent reviews cover that commit.
+Actions run `52461601646` failed the source-address guard, which mistook reserved
+fixture addresses and numeric SVG geometry for real addresses; its other gates
+were cancelled. A narrow context-aware correction and a fresh verified provider
+run remain required before integration into `dev`. No pending gate is treated as
+passed, and no production deployment is represented here.
 
 ## Environment and boundaries
 
@@ -36,12 +42,12 @@ test cookie or disclosed credential was used.
 | AC-017.2; hidden logs | Only the temporary browser page's Page Visibility getters were emulated. Real `follow[]` and `tail:null` stopped its dedicated journal process. Two actually persisted hidden messages resumed by journal cursor exactly once; the follower was cleaned up. This is not claimed as physical desktop tab-hiding evidence. |
 | FR-018, AC-003.3 | Both actual logical CPUs had separate current values and histories, with a separate average. The accessible table exposed more than 300 historical points including unequal timestamps and gaps; restart preserved epoch identity and history. |
 | AC-009.2 | All 250 equal-time matching requests appeared exactly once across fixed-snapshot pages. A late arrival appeared only in a new snapshot; the end timestamp remained excluded. |
-| AC-009.3 | 1,000,001 retained requests dated 100 days earlier remained searchable. Actual UI first page: **888.1 ms**. Separate direct Linux query evidence is [request-volume-read.md](request-volume-read.md). |
-| NFR-001; first screens | Five simultaneous first-screen measurements: **97.0, 94.9, 120.6, 96.3 and 91.2 ms**. |
-| NFR-001; complete agent CPU | Original measured cost **4.1607417646471045%** failed the unchanged 3% limit. Profiling found recurring full-index scans over 1,000,528 requests. The existing partial temporal error index reduced each query from 24–35 ms to 0.018–0.396 ms. A clean actual 60-second cgroup measurement with at least five live pages, including child collectors, then passed at **2.093% of one CPU**. |
+| AC-009.3 | 1,000,001 retained requests dated 100 days earlier remained searchable. Actual UI first page: **396.0 ms**. Separate direct Linux query evidence is [request-volume-read.md](request-volume-read.md). |
+| NFR-001; first screens | Five simultaneous first-screen measurements: **102.8, 98.0, 106.4, 99.8 and 102.9 ms**. |
+| NFR-001; complete agent CPU | Original measured cost **4.1607417646471045%** failed the unchanged 3% limit. Profiling found recurring full-index scans over 1,000,528 requests. The existing partial temporal error index reduced each query from 24–35 ms to 0.018–0.396 ms. A clean actual 60-second cgroup measurement with at least five live pages, including child collectors, then passed at **2.093% of one CPU**. The complete fresh `14ebb22b` run, including the merged memory/cache collectors, passed at **1.929%** over 60 seconds. |
 | NFR-002; panel viewports | All ten panel viewports passed automated WCAG 2.1 AA checks at 1440 px and 390 px without page-level horizontal overflow. A complete scan inside the opaque Data iframe also passed at both widths after narrowly scoped label/keyboard adaptations. Real forward/back pagination read PostgreSQL successfully. The final mandatory scan includes the iframe; temporary DOM edge-case fixtures are removed before the audit. |
 | NFR-003 | The panel continued answering while the actual lab API was stopped. |
-| Load and release | 1,031,140 load requests completed without refusal; independent load start/stop and laboratory release rollback passed. |
+| Load and release | 883,594 load requests completed without refusal; independent load start/stop and laboratory release rollback passed. |
 
 ## Findings corrected during verification
 
@@ -96,3 +102,24 @@ run or for the product's real-PostgreSQL CI suite.
 
 Actual application renders, excluding account/phone/failure images, are retained in
 [the verified screen index](../../../../docs/layouts/server-panel-investigation/verified/README.md).
+
+
+## Complete fresh-run boundary
+
+The runner executed the actual client SourceState regression, original-request-path
+nginx proof, Data-delegation privacy proof, isolated quota proof and complete panel
+drill in order. Its receipt was created only after all five stages succeeded. The
+complete panel stage included the merged site-down banner and actual queued
+outage/recovery mail, former/current log marks, process exec metadata, database
+backup and permissions, service and firewall actions, hidden-log cursor cleanup,
+all CPU histories, immutable request pagination, the million-row first page,
+complete opaque Data-frame accessibility and the ten-minute no-extra-HTTP check.
+Product endpoints and external mutation providers remain labelled fixtures as
+stated above; this result does not substitute for product-runtime or actual
+external-provider mutation proof.
+
+The failed Actions source guard is a separate acceptance failure. Its correction
+must still reject real addresses in fixtures, documentation addresses in production,
+addresses in SVG URLs/text/comments and key/email markers anywhere. Neither a
+blanket fixture/SVG exclusion nor address obfuscation is accepted. The next commit
+requires renewed independent review and all three provider gates on that exact SHA.
