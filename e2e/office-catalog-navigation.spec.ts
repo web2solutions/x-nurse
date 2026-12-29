@@ -95,6 +95,8 @@ test('009/FR-019 a late peptide list cannot replace the selected blend catalog',
     await expect(page.getByRole('alert')).toHaveCount(0);
     // The previous domain must also disappear while the next real response is still pending.
     await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Peptídeos', exact: true }).click();
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue('');
+    await expect(page.getByTestId('catalog-table')).toBeVisible();
     await page.getByLabel('Buscar neste catálogo').fill(peptide.name);
     await expect(page.getByTestId('catalog-table').getByRole('link', { name: peptide.name, exact: true })).toBeVisible();
     let releaseBlend = () => {};
@@ -116,6 +118,8 @@ test('009/FR-019 a late peptide list cannot replace the selected blend catalog',
       await expect.poll(() => blendWaiting).toBe(true);
       await expect(page.getByTestId('catalog-table')).toHaveCount(0);
       releaseBlend();
+      await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue('');
+      await expect(page.getByTestId('catalog-table')).toBeVisible();
       await page.getByLabel('Buscar neste catálogo').fill(blend.name);
       await expect(listed).toBeVisible();
     } finally {
@@ -123,6 +127,8 @@ test('009/FR-019 a late peptide list cannot replace the selected blend catalog',
     }
     // A same-domain write still owns its refresh when the operator changes language.
     await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Peptídeos', exact: true }).click();
+    await expect(page.getByLabel('Buscar neste catálogo')).toHaveValue('');
+    await expect(page.getByTestId('catalog-table')).toBeVisible();
     await page.getByLabel('Buscar neste catálogo').fill(peptide.name);
     await expect(page.getByTestId('catalog-table').getByRole('link', { name: peptide.name, exact: true })).toBeVisible();
     await page.getByTestId('catalog-table').getByRole('button', { name: 'Abrir linha', exact: true }).click();
@@ -164,6 +170,12 @@ test('009/FR-019 a late peptide list cannot replace the selected blend catalog',
     } finally {
       await client.end();
     }
+    await page.goBack();
+    await expect(page.getByLabel('Search this catalog')).toHaveValue(blend.name);
+    await expect(listed).toBeVisible();
+    await page.goForward();
+    await expect(page.getByLabel('Search this catalog')).toHaveValue(peptide.name);
+    await expect(page.getByTestId('catalog-table').getByRole('link', { name: updatedName, exact: true })).toBeVisible();
   } finally {
     release();
   }

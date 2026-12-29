@@ -1008,6 +1008,60 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('003/FR-009, 009/T-049 a failed saved-product reload cannot orphan a pending history read', async () => {
+    const originalProduct = await client.adminProduct(api.operatorToken, firstProduct);
+    const saved = await client.adminCreateProduct(api.operatorToken, {
+      name: 'History lifetime coverage',
+      slug: 'history-lifetime-coverage',
+      type: 'peptide',
+      categoryId: originalProduct.categoryId ?? categoryId,
+      facts: originalProduct.facts,
+      texts: {},
+    });
+    const original = globalThis.fetch;
+    let release = () => {};
+    const historyGate = new Promise<void>((resolve) => { release = resolve; });
+    let historyReads = 0;
+    let failProduct = false;
+    const deliver = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await original(input, init);
+      const address = input instanceof Request ? input.url : String(input);
+      const url = new URL(address, window.location.href);
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      if (url.pathname === `/v1/admin/catalog/products/${saved.id}/history`) {
+        historyReads += 1;
+        if (historyReads === 1) await historyGate;
+      }
+      if (failProduct && method === 'GET' && url.pathname === `/v1/admin/catalog/products/${saved.id}`) {
+        throw new TypeError('Expected product reload transport failure');
+      }
+      return response;
+    };
+    globalThis.fetch = Object.assign(deliver, { preconnect: original.preconnect });
+    try {
+      await visit(`/catalogo/${saved.id}`, createElement(ProductEditorPage), async (host) => {
+        await waitFor(host, 'input[name="name"]');
+        await waitFor(host, '[data-testid="product-history-skeleton"]');
+        await enter(host, 'input[name="name"]', 'History lifetime saved');
+        failProduct = true;
+        await press(host, 'Salvar rascunho');
+        await acceptWrite();
+        await waitText(host, /Tentar de novo/u);
+        await act(async () => { release(); });
+        await waitText(host, /Ainda não publicado\./u);
+        expect(host.querySelector('[data-testid="product-history-skeleton"]')).toBeNull();
+        expect(historyReads).toBeGreaterThanOrEqual(2);
+        failProduct = false;
+        await press(host, 'Tentar de novo');
+        await waitText(host, /A tela foi atualizada\./u);
+        expect((await client.adminProduct(api.operatorToken, saved.id)).name).toBe('History lifetime saved');
+      });
+    } finally {
+      release();
+      globalThis.fetch = original;
+    }
+  });
+
   test('003/AC-029.1 keeps a pending publication when the following reads fail', async () => {
     const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
     await visit(supply, createElement(ProductEditorPage), async (host) => {
