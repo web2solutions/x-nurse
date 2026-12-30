@@ -111,7 +111,7 @@ Only `Approved` (or later) specs may be implemented.
 | 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Done (XNU-500, XNU-546) | Eduardo Almeida |
 | 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
 | 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539; finished product, FR-024 to FR-031, XNU-551) | Eduardo Almeida |
-| 047 | [Entry to the server panel by face](features/047-panel-face-entry/spec.md) | Implementing (XNU-553) | Eduardo Almeida |
+| 047 | [Entry to the server panel by face](features/047-panel-face-entry/spec.md) | Done (XNU-553) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)

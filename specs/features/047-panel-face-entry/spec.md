@@ -1,9 +1,9 @@
 # Spec 047: Entry to the server panel by face
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-29
-- **Last updated:** 2026-12-29
+- **Last updated:** 2026-12-30
 - **Related:** 035-own-server (FR-017), 040-server-panel (FR-027), XNU-553
 
 ## 1. Problem
@@ -149,3 +149,4 @@ None. The defaults of this spec are safe. The owner may reverse one of them in w
 | --- | --- | --- |
 | 2026-12-29 | Created from the decision of the owner in XNU-553 | Claude Code for Eduardo Almeida |
 | 2026-12-29 | Approved by the owner, with the defaults of section 11. The number is 047, because 041 to 046 are in use on another branch | Claude Code for Eduardo Almeida |
+| 2026-12-30 | Done. The owner registered a phone and entered by face in production, on release 190d7eb2 (T-006) | Claude Code for Eduardo Almeida |
