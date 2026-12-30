@@ -221,9 +221,35 @@ it('040/FR-025 counts in the drawing what arrived while the agent was away, each
     await state.agent.listen(state.tail, 'requests');
     await state.agent.listen(state.tail, 'requests');
     expect(total()).toBe(4);
-    state.agent.countPassing();
-    expect(total()).toBe(4);
   } finally { state.close(); }
+});
+
+it('040/FR-025 counts a reading once when older requests are recovered while it is saved', async () => {
+  const state = world();
+  const now = Date.now();
+  const total = () => Object.values(state.agent.passed()?.parts ?? {})
+    .reduce((sum, { requests }) => sum + requests, 0);
+  const take = state.requests.take.bind(state.requests);
+  const taking = spyOn(state.requests, 'take');
+  try {
+    writeFileSync(state.filename, line(1, now));
+    await state.agent.listen(state.tail, 'requests');
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(1);
+    // The recovery ends when the requests are saved and the reading still waits.
+    taking.mockImplementationOnce(async (...given) => {
+      await take(...given);
+      state.agent.recount();
+    });
+    appendFileSync(state.filename, line(2, now));
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(2);
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(2);
+  } finally {
+    taking.mockRestore();
+    state.close();
+  }
 });
 
 it('040/FR-027 says which addresses of many changed, so that this part has an undo', async () => {

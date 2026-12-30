@@ -208,7 +208,7 @@ export default class Agent {
 
   constructor(ports: AgentPorts) {
     this.#ports = ports;
-    this.countPassing();
+    this.#countPassing();
     this.#processes = new Processes(ports.bootedAt);
     const seconds = 1000;
     const rule = (
@@ -462,8 +462,16 @@ export default class Agent {
     }
   }
 
+  /**
+   * Older requests were recovered, so the next reading of the log counts from what is kept. The
+   * count waits for it: a reading that is saving its requests would add them a second time.
+   */
+  recount(): void {
+    this.#caughtUp = false;
+  }
+
   /** Counts the last minutes again, from the requests that are kept (040/FR-025). */
-  countPassing(): void {
+  #countPassing(): void {
     const now = Date.now();
     this.#passing = new Passing();
     this.#passing.take(this.#ports.requests.passed(now - windowMinutes * 60_000), now);
@@ -500,7 +508,7 @@ export default class Agent {
       const now = Date.now();
       // What arrived while the agent was away is in the file only, each request once.
       if (this.#caughtUp) this.#passing.take(asked, now);
-      else this.countPassing();
+      else this.#countPassing();
       this.#caughtUp = true;
       const recent = asked.filter(({ at }) => now - at < 60_000);
       const late = (list: typeof recent) => {
@@ -1183,7 +1191,7 @@ if (import.meta.main) {
   });
   repeat(listenMs, 'requests', () => agent.listen(tail, 'requests'));
   repeat(10_000, 'request-recovery', async () => {
-    if (await replay.step()) agent.countPassing();
+    if (await replay.step()) agent.recount();
   });
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());
