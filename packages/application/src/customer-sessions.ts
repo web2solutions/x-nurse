@@ -4,6 +4,7 @@ import {
 import type CustomerSignUp from './customer-sign-up';
 import type { CustomerContext } from './inventory-ports';
 import type { ActiveSession, AuthPorts, NewSession } from './ports';
+import ReferralCode from './referral-code';
 
 export type IssuedSession = {
   status: 'signed_in';
@@ -90,7 +91,9 @@ export default class CustomerSessions {
    * creates or reopens the account, and issues the same session as password sign-in.
    */
   async signInWithGoogle(
-    input: { idToken: string; timeZone: string; userAgent: string },
+    input: {
+      idToken: string; timeZone: string; userAgent: string; ref?: string | undefined;
+    },
   ): Promise<SignInResult> {
     const verifier = this.#ports.google;
     if (!verifier || !LocalCalendar.knows(input.timeZone)) {
@@ -113,6 +116,7 @@ export default class CustomerSessions {
         timeZone: input.timeZone,
         googleSubject: identity.subject,
         now: this.#ports.clock.now(),
+        referralCode: ReferralCode.from(input.ref),
       });
       if (created === 'taken') {
         return { status: 'rejected' };

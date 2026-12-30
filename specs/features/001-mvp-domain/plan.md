@@ -27,7 +27,7 @@ The client organizes code by slice: identity, profile, group, catalog, inventory
 
 Every write sends an `Idempotency-Key`. The session is a short-lived JWT access token, renewed until the person signs out. An e-mail account stops at the confirmation screen until the address is confirmed. Google sign-in skips that screen.
 
-Google sign-in (001/FR-001, AC-001.2; decision 0038): the sign-in screen obtains a Google ID token. The API verifies that token with Google, stores the Google subject on the account, and issues the same session as password sign-in. The client id is public. The client secret stays on the host and is not sent to the browser. Production verification calls Google. Local and CI end-to-end runs point that verification at a tokeninfo stub that lives only in the test process.
+Google sign-in (001/FR-001, AC-001.2; decision 0038): the sign-in and sign-up screens obtain a Google ID token (AC-001.3). The sign-up screen also sends the affiliate code, which counts only when the account is created. The API verifies that token with Google, stores the Google subject on the account, and issues the same session as password sign-in. The client id is public. The client secret stays on the host and is not sent to the browser. Production verification calls Google. Local and CI end-to-end runs point that verification at a tokeninfo stub that lives only in the test process.
 
 The group's initial time zone is the device's at sign-up. Schedule, weight, alert, and displayed expiry dates use the group's time zone.
 

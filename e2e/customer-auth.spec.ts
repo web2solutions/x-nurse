@@ -114,6 +114,26 @@ test('AC-001.2 a person signs in with Google on the real screen', async ({ page,
   await expect(page.getByTestId('signed-in-email')).toHaveText(email);
 });
 
+test('AC-001.3 a person creates the account with Google on the sign-up screen and the invite goes with it', async ({ page, request }) => {
+  const email = `e2e-google-new-${randomUUID()}@example.test`;
+  const code = `e2e-${randomUUID().slice(0, 8)}`;
+  const stub = `http://127.0.0.1:${ports.googleStub}`;
+  expect((await request.post(`${stub}/identity`, {
+    data: { email, subject: `google-${randomUUID()}` },
+  })).status()).toBe(204);
+
+  await page.goto(`/criar-conta?ref=${code}`);
+  await expect(page.getByTestId('referral-note')).toContainText(code);
+  await expect(page.getByText('Ao continuar com o Google, você aceita os termos e a política de privacidade.')).toBeVisible();
+  const sent = page.waitForRequest((call) => call.url() === `${api}/v1/app/auth/google` && call.method() === 'POST');
+  await page.getByRole('button', { name: 'Continuar com Google' }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ ref: code });
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+  await page.reload();
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+});
+
 test('FR-001 an unconfirmed password account is claimed by Google and the password stops working', async ({ page, request }) => {
   const email = `e2e-claim-${randomUUID()}@example.test`;
   const password = 'uma frase longa e segura';

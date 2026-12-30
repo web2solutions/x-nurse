@@ -109,19 +109,7 @@ export default class PostgresAuthStore implements AuthStore {
            SELECT :id, kind, max(version), now() FROM legal_documents GROUP BY kind`,
           values,
         );
-        // Sign-up through an affiliate link creates its pending commission with the account
-        // (002/FR-020). No commission when the code is unknown or the amount is 0.
-        if (account.referralCode) {
-          await this.#run(
-            transaction,
-            `INSERT INTO affiliate_commissions (id, affiliate_id, referred_account_id, amount_cents,
-               created_at)
-             SELECT gen_random_uuid(), a.id, :id, s.affiliate_commission_cents, now()
-               FROM affiliates a CROSS JOIN backoffice_settings s
-              WHERE a.code = :referralCode AND s.id = 1 AND s.affiliate_commission_cents > 0`,
-            values,
-          );
-        }
+        await this.#commission(transaction, account.referralCode, values);
       });
       return 'created';
     } catch (error) {
@@ -130,6 +118,29 @@ export default class PostgresAuthStore implements AuthStore {
       }
       throw error;
     }
+  }
+
+  /**
+   * Sign-up through an affiliate link creates its pending commission with the account
+   * (002/FR-020). No commission when the code is unknown or the amount is 0.
+   */
+  async #commission(
+    transaction: Transaction,
+    referralCode: string | null | undefined,
+    values: Record<string, unknown>,
+  ): Promise<void> {
+    if (!referralCode) {
+      return;
+    }
+    await this.#run(
+      transaction,
+      `INSERT INTO affiliate_commissions (id, affiliate_id, referred_account_id, amount_cents,
+         created_at)
+       SELECT gen_random_uuid(), a.id, :id, s.affiliate_commission_cents, now()
+         FROM affiliates a CROSS JOIN backoffice_settings s
+        WHERE a.code = :referralCode AND s.id = 1 AND s.affiliate_commission_cents > 0`,
+      values,
+    );
   }
 
   async saveEmailToken(accountId: string, token: EmailToken): Promise<void> {
@@ -210,6 +221,7 @@ export default class PostgresAuthStore implements AuthStore {
            SELECT :id, kind, max(version), now() FROM legal_documents GROUP BY kind`,
           values,
         );
+        await this.#commission(transaction, account.referralCode, values);
       });
       return 'created';
     } catch (error) {

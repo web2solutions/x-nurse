@@ -23,6 +23,8 @@ declare global {
 }
 
 const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '';
+/** Whether this build offers Google at all. */
+export const googleOffered = clientId !== '';
 const gisUrl = (import.meta.env.VITE_GOOGLE_GIS_URL as string | undefined)
   ?? 'https://accounts.google.com/gsi/client';
 

@@ -15,7 +15,7 @@ import { BrandArt } from '../art';
 import { devLogin } from '../dev-login';
 import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
-import { GoogleSignIn } from '../google-sign-in';
+import { GoogleSignIn, googleOffered } from '../google-sign-in';
 import { SystemStatus } from '../system-status';
 import ReturnPath from '../return-path';
 import { LanguageSelector } from '../locale';
@@ -102,11 +102,51 @@ function forgetReturn(): void {
   localStorage.removeItem(returnStorage);
 }
 
+/** Google on the sign-in and sign-up screens: opens the account, or creates it (001/AC-001.3). */
+function GoogleEntry({
+  destination, disabled, referral = null, onBusy, onError,
+}: {
+  destination: string;
+  disabled: boolean;
+  referral?: string | null;
+  onBusy(busy: boolean): void;
+  onError(message: string | null): void;
+}) {
+  const go = useNavigate();
+  const { signInWithGoogle } = useSession();
+  const enter = async (idToken: string) => {
+    onBusy(true);
+    onError(null);
+    try {
+      await signInWithGoogle({
+        idToken,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(referral ? { ref: referral } : {}),
+      });
+      forgetReturn();
+      go(destination, { replace: true });
+    } catch (failure) {
+      onError(failure instanceof ApiFailure && failure.code === 'rate_limited'
+        ? say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')
+        : say('Não foi possível entrar com o Google. Tente de novo.'));
+    } finally {
+      onBusy(false);
+    }
+  };
+  return (
+    <GoogleSignIn
+      disabled={disabled}
+      onError={() => onError(say('Não foi possível entrar com o Google. Tente de novo.'))}
+      onToken={(idToken) => { void enter(idToken); }}
+    />
+  );
+}
+
 export function SignInPage() {
   const go = useNavigate();
   const location = useLocation() as { search: string; state: { from?: string } | null };
   const destination = rememberedReturn(location.search, location.state?.from);
-  const { signIn, signInWithGoogle } = useSession();
+  const { signIn } = useSession();
   useEffect(() => {
     rememberReturn(destination);
   }, [destination]);
@@ -141,25 +181,11 @@ export function SignInPage() {
         {login ? <p className="text-xs text-muted">{say('A conta de demonstração já está preenchida.')}</p> : null}
         {error ? <Notice tone={'danger'} title={error} /> : null}
         <Button type="submit" className="w-full" disabled={busy}>{say('Entrar')}</Button>
-        <GoogleSignIn
+        <GoogleEntry
+          destination={destination}
           disabled={busy}
-          onError={() => setError(say('Não foi possível entrar com o Google. Tente de novo.'))}
-          onToken={(idToken) => {
-            setBusy(true);
-            setError(null);
-            void signInWithGoogle({
-              idToken,
-              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            }).then(() => {
-              forgetReturn();
-              go(destination, { replace: true });
-            }, (failure: unknown) => {
-              const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
-              setError(code === 'rate_limited'
-                ? say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')
-                : say('Não foi possível entrar com o Google. Tente de novo.'));
-            }).finally(() => setBusy(false));
-          }}
+          onBusy={setBusy}
+          onError={setError}
         />
         <p className="text-center text-sm"><Link to="/esqueci-a-senha" className="text-primary hover:underline">{say('Esqueci minha senha')}</Link></p>
       </form>
@@ -248,6 +274,16 @@ export function SignUpPage() {
           </label>
           {error ? <Notice tone={'danger'} title={error} /> : null}
           <Button type="submit" className="w-full" disabled={busy}>{say('Criar conta')}</Button>
+          <GoogleEntry
+            destination={destination}
+            disabled={busy}
+            referral={referral}
+            onBusy={setBusy}
+            onError={setError}
+          />
+          {googleOffered ? (
+            <p className="text-center text-xs text-muted">{say('Ao continuar com o Google, você aceita os termos e a política de privacidade.')}</p>
+          ) : null}
         </form>
       )}
     </Shell>

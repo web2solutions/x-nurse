@@ -34,6 +34,8 @@ export const signInRequestSchema = z.object({
 export const googleSignInRequestSchema = z.object({
   idToken: z.string().min(1).max(4096),
   timeZone: z.string().max(64),
+  /** The affiliate code of the link; it counts only when the sign-in creates the account. */
+  ref: z.string().max(64).optional(),
 });
 
 /** Password recovery (002/FR-004, FR-028): request a link, then set a new password with it. */

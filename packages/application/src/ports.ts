@@ -46,6 +46,8 @@ export type NewGoogleAccount = {
   timeZone: string;
   googleSubject: string;
   now: Date;
+  /** The affiliate code of the link the person came through (002/FR-020). */
+  referralCode?: string | null;
 };
 
 export type EmailToken = {
