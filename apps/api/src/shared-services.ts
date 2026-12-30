@@ -1,7 +1,8 @@
 import {
   AesSecretBox, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
-  HealthFieldVault, HmacAccessIssuer, HttpGoogleIdTokenVerifier, HttpSiteCaller, MailpitMailer,
-  nodeHmacSha1, PostgresAlertsStore, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
+  HealthFieldVault, HmacAccessIssuer, HttpGoogleIdTokenVerifier, HttpSiteCaller,
+  LocalCustomerCustody, MailpitMailer, nodeHmacSha1, PostgresAlertsStore, PostgresAttemptStore,
+  PostgresAuditStore, PostgresAuthStore,
   PostgresCatalogStore, PostgresFileStore, PostgresOperatorStore, PostgresRecommendationStore,
   PostgresReminderStore, PostgresScheduledNews, PostgresSiteRefreshQueue,
   RandomTokens, RedisCacheStore, type RequestTrace, SmtpMailer, SystemClock,
@@ -78,6 +79,8 @@ export default class SharedServices {
   readonly recommendations: GuideRecommendations;
 
   readonly vault: HealthFieldVault;
+
+  readonly custody: LocalCustomerCustody | null;
 
   readonly fileStore: PostgresFileStore;
 
@@ -187,6 +190,8 @@ export default class SharedServices {
     );
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
     this.vault = new HealthFieldVault(config.healthFieldKeys);
+    this.custody = config.lakeCustomerRoot
+      ? new LocalCustomerCustody(config.lakeCustomerRoot) : null;
     // Files are sealed in Postgres (decision 0025).
     this.fileStore = new PostgresFileStore(database, this.vault);
     // Device alerts (001/FR-025, FR-047; 002/FR-011): the feed derives on read, the preference

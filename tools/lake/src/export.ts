@@ -4,6 +4,9 @@ import {
   mkdir, mkdtemp, readdir, readFile, writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
+// The local CLI has no package entry point and shares the adapter's production custody contract.
+// eslint-disable-next-line import/no-relative-packages, import/extensions
+import LocalCustomerCustody, { type CustomerLease } from '../../../packages/adapters/src/local-customer-custody.ts';
 
 const sources = [
   'catalog_import_runs', 'catalog_recipe_diets', 'catalog_recipe_items', 'catalog_recipes',
@@ -224,17 +227,41 @@ export default class LocalCatalog {
   ): Promise<void> {
     const url = LocalCatalog.check(input);
     if (key.length !== 32 || !parent) throw new Error('Missing sealed demo key or target');
-    const db = new SQL(url.href, { max: 1 });
-    try {
-      await db.begin(async (tx) => {
-        await tx`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`;
-        const query = (statement: string) => tx.unsafe<object[]>(statement);
-        const dir = await LocalCatalog.snapshot(parent, key, query, customerKey);
+    if (customerKey && customerKey.length !== 32) throw new Error('Missing sealed customer key');
+    const execute = async (lease?: CustomerLease): Promise<void> => {
+      const db = new SQL(url.href, { max: 1 });
+      let dir = '';
+      try {
+        await db.begin(async (tx) => {
+          await tx`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`;
+          if (lease) {
+            const bound = await tx`SELECT identity::text AS identity
+              FROM lake_customer_custody WHERE singleton = true`;
+            if (bound[0]?.identity !== lease.authority.identity) {
+              throw new Error('Lake customer database binding is missing or different');
+            }
+          }
+          const query = (statement: string) => tx.unsafe<object[]>(statement);
+          dir = await LocalCatalog.snapshot(parent, key, query, customerKey);
+          if (lease && customerKey) {
+            await lease.writeEnvelope(dir, await readFile(join(dir, 'customer.sealed')));
+          }
+        });
         process.stdout.write(`${dir}\n`);
-      });
-    } finally {
-      await db.close();
+      } finally {
+        await db.close();
+      }
+    };
+    if (!customerKey) {
+      await execute();
+      return;
     }
+    const root = process.env.LAKE_CUSTOMER_ROOT ?? '';
+    if (!root || parent !== join(root, 'exports')) {
+      throw new Error('Private export requires LAKE_CUSTOMER_ROOT and its exports directory');
+    }
+    const custody = new LocalCustomerCustody(root);
+    await custody.withLease((lease) => execute(lease));
   }
 }
 

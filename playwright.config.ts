@@ -1,5 +1,6 @@
 import './tools/tooling/optional-env.mjs';
 import os from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
@@ -32,6 +33,8 @@ if (!process.env.CI) {
 
 // Every server gets the ports from e2e/origins.ts, and the API trusts exactly those origins.
 const tooling = new EngineeringProcess();
+// 034/T-009: one isolated database keeps one authority across local reruns of the same suite.
+process.env.LAKE_CUSTOMER_ROOT ??= join(os.tmpdir(), `x-nurse-lake-e2e-${process.env.E2E_PORT_OFFSET ?? '0'}`);
 // XNU-62 (001/FR-047, 002/FR-011): the device-alerts job posts to a Web Push endpoint. The
 // suites serve that endpoint from an in-process HTTPS stub (e2e/device-alerts.spec.ts) with a
 // self-signed certificate, so the API must trust it (NODE_EXTRA_CA_CERTS) and a deterministic
@@ -59,6 +62,8 @@ const env = {
   // the limiter mechanism stays real and the sign-in, follow_request and comment budgets
   // keep production values, so the suite still proves the limiter (007/AC-008.9, AC-008.12).
   ATTEMPT_LIMIT_SCALE: '50',
+  // 034/T-009: the real API and exporter test share the isolated database's private root.
+  LAKE_CUSTOMER_ROOT: process.env.LAKE_CUSTOMER_ROOT,
   // 002/AC-021.2: the suite plays the proxy that sets this header; without it the socket counts.
   CLIENT_ADDRESS_HEADER: 'x-e2e-client-address',
   // XNU-156: the API signs site refresh calls and the site verifies the signature; CI has no

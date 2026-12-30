@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-30
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -13,11 +13,13 @@
 | T-005 | Isolate demo and consented member data | FR-002–003, 012–014 | T-002 | Real member opt-in, revocation and deletion |
 | T-006 | Verify promotion and seed | FR-018, 024 | T-004 | CI and local artifact parity, no Mac dependency; unpromoted files listed outside the hosted seed |
 | T-008 | Project remaining catalog families, port identity, follow one accepted link, write confirmed gold | FR-005, 007, 008, 018, 025 | T-004 | Go tests for silver families, catalog chemistry keys, name merge, unmerged pair gaps, link follow, confirmed catalog |
+| T-009 | Erase materialized customer envelopes on withdrawal and deletion | FR-012–014 | T-005 | Real screen/API/Postgres opt-in, materialization, revocation and account deletion; historical export and customer-zone copies absent; failure leaves custody blocked; stale copies refused |
 
 ## Progress
 
-- [x] T-001 through T-006 landed with XNU-352 on `origin/dev`.
+- [x] Historical T-001 through T-006 implementation landed with XNU-352 on `origin/dev`; the projection-only T-005 proof does not close materialized erasure.
 - [ ] T-008 closes the XNU-442 findings that the Approved spec already required, plus FR-025.
+- [x] T-009 proves physical customer-envelope erasure and stale-input rejection.
 
 ## Done when
 

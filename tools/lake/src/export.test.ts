@@ -22,3 +22,18 @@ test('034/T-002 FR-002 refuses a missing envelope key before connecting', async 
   await expect(LocalCatalog.run('postgres://localhost/local', '.', Buffer.alloc(0)))
     .rejects.toThrow('Missing sealed demo key or target');
 });
+
+test('034/T-009 FR-012 refuses a private export outside the managed root before connecting', async () => {
+  await expect(LocalCatalog.run(
+    'postgres://localhost/local',
+    '.',
+    Buffer.alloc(32),
+    Buffer.alloc(32),
+  )).rejects.toThrow('Private export requires LAKE_CUSTOMER_ROOT and its exports directory');
+  await expect(LocalCatalog.run(
+    'postgres://localhost/local',
+    '.',
+    Buffer.alloc(32),
+    Buffer.alloc(31),
+  )).rejects.toThrow('Missing sealed customer key');
+});

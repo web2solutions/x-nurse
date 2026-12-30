@@ -7,6 +7,7 @@ import type {
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount, withGroup } from './group-access';
+import LocalCustomerCustody from './local-customer-custody';
 
 type QueryRow = Record<string, unknown>;
 
@@ -14,8 +15,11 @@ type QueryRow = Record<string, unknown>;
 export default class PostgresCoachStore {
   readonly #sequelize: Sequelize;
 
-  constructor(sequelize: Sequelize) {
+  readonly #custody: LocalCustomerCustody | null;
+
+  constructor(sequelize: Sequelize, custody: LocalCustomerCustody | null = null) {
     this.#sequelize = sequelize;
+    this.#custody = custody;
   }
 
   async rows(): Promise<RankRow[]> {
@@ -355,7 +359,28 @@ export default class PostgresCoachStore {
     deletedGroup: boolean;
     actorId: string;
   }): Promise<'ok' | 'conflict'> {
+    if (!this.#custody) return this.#apply(input, null);
+    return this.#custody.withLease((lease) => lease.revoke(
+      () => this.#apply(input, lease.authority.identity),
+    ), { initialize: true, allowBlocked: true });
+  }
+
+  async #apply(
+    input: {
+      groupId: string;
+      accountId: string;
+      ownerAccountId: string | null;
+      deletedGroup: boolean;
+      actorId: string;
+    },
+    identity: string | null,
+  ): Promise<'ok' | 'conflict'> {
     return withGroup(this.#sequelize, input.groupId, async (transaction) => {
+      if (identity === null) {
+        await LocalCustomerCustody.assertUnbound(this.#sequelize, transaction);
+      } else {
+        await LocalCustomerCustody.assertBinding(this.#sequelize, identity, transaction, false);
+      }
       await this.#query(transaction, 'SELECT id FROM groups WHERE id = :groupId FOR UPDATE', {
         groupId: input.groupId,
       });

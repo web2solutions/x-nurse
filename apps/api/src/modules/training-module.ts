@@ -18,10 +18,10 @@ export default class TrainingModule implements Module {
   constructor(shared: SharedServices) {
     const {
       catalogStore, clock, config, database, gate, limits, operatorStore, operators, ports,
-      readAccess, sessions,
+      readAccess, sessions, custody,
     } = shared;
     this.#coach = new CoachController({
-      sequelize: database, gate, sessions, operators,
+      sequelize: database, gate, sessions, operators, custody,
     });
     this.#training = new TrainingController({
       sequelize: database,

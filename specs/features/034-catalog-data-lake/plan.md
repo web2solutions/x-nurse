@@ -1,9 +1,9 @@
 # Plan 034: Catalog data lake
 
 - **Spec:** [spec.md](spec.md)
-- **Status:** Implementing
+- **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-30
 
 ## 1. Constitution check
 
@@ -19,7 +19,7 @@ Collection may follow one further public link on an accepted host when the first
 
 Promotion writes gold from confirmed, working, and agent-resolved facts, and writes `confirmed-catalog.json` of operator-confirmed facts only. Committed seed JSON stays byte-identical until an operator confirms a seed change. Public pages still read the product database (FR-011, FR-018).
 
-The exporter reads `lake_member_projection` and writes a sealed customer zone beside the catalog export. Catalog collectors never read that zone (FR-012, FR-013). Withdrawal removes the projection; the next export writes no row for that member.
+The exporter reads `lake_member_projection` and writes a sealed customer envelope under the managed private root of decision 0084. Catalog collectors never read that zone (FR-012, FR-013). Withdrawal, member deletion and account deletion erase already materialized export and customer-zone envelopes under an exclusive lease, not merely the current SQL projection. Generation receipts refuse stale copies.
 
 Python remains the identity reference until the Go parity tests pass. Then Python extraction is retired.
 
@@ -45,7 +45,7 @@ Interruptions leave staging unreadable. Deduplicate repeat inputs. Report every 
 
 ## 8. Decisions
 
-[0053](../../decisions/0053-catalog-data-lake.md) supersedes the language constraint of 0007.
+[0053](../../decisions/0053-catalog-data-lake.md) supersedes the language constraint of 0007. [0084](../../decisions/0084-local-customer-lake-custody.md) defines the private root, database binding, lease, generation receipt and fail-closed erasure lifecycle.
 
 ## 9. Rollout
 
