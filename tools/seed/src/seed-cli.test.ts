@@ -224,7 +224,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
         new URL('../data/foods.json', import.meta.url),
       );
       const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-      const firstDay = today();
+      const firstBegan = today();
       const first = await seed();
       expect(first.code, first.out).toBe(0);
       const report = JSON.parse(first.out) as {
@@ -254,10 +254,14 @@ describe('seed command (006/FR-021, FR-022)', () => {
            (SELECT count(*)::int FROM diet_pages) AS diets,
            (SELECT count(*)::int FROM catalog_recipes) AS recipes`,
       );
-      let second = await seed();
-      // The demo fills the days up to today in São Paulo. A midnight during the test rightly adds
-      // the meals of the new day, so the repetition is then judged inside that day.
-      if (today() !== firstDay) second = await seed();
+      // The demo fills the days up to today in São Paulo, so a midnight rightly adds the meals of
+      // the new day. A repetition is judged when the run before it began on the day it ends.
+      const repeat = async (began: string): Promise<typeof first> => {
+        const begins = today();
+        const result = await seed();
+        return today() === began ? result : repeat(begins);
+      };
+      const second = await repeat(firstBegan);
       expect(second.code, second.out).toBe(0);
       expect(JSON.parse(second.out).demo).toMatchObject({
         accounts: 0, items: 0, routines: 0, meals: 0,
