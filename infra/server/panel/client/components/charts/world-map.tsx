@@ -53,7 +53,15 @@ type Asked = {
 
 function Drawing({
   width, height, tip, round, counts, attacks = [], onPick, unit = ['pedido', 'pedidos'], step,
-}: Asked & { width: number; height: number; tip: Tip; round: boolean; step: { by: number; id: number } }) {
+  onScale,
+}: Asked & {
+  width: number;
+  height: number;
+  tip: Tip;
+  round: boolean;
+  step: { by: number; id: number };
+  onScale: (end: { least: boolean; most: boolean }) => void;
+}) {
   const picture = useRef<SVGSVGElement>(null);
   const moved = useRef<ZoomBehavior<SVGSVGElement, unknown>>(null);
   const [view, setView] = useState(zoomIdentity);
@@ -83,6 +91,8 @@ function Drawing({
     if (round) setSize((former) => Math.max(1, Math.min(4, former * step.by)));
     else if (moved.current) select(picture.current!).call(moved.current.scaleBy, step.by);
   }, [step.id]);
+  const near = round ? size : view.k;
+  useEffect(() => onScale({ least: near <= 1, most: near >= (round ? 4 : 8) }), [near, round]);
   const projection = useMemo(() => {
     if (round) {
       const globe = geoOrthographic().fitExtent([[6, 6], [width - 6, height - 6]], { type: 'Sphere' });
@@ -138,19 +148,21 @@ function Drawing({
 export default function WorldMap(asked: Asked & { least?: number }) {
   const [round, setRound] = useState(false);
   const [step, setStep] = useState({ by: 1, id: 0 });
+  // At its end a button would do nothing, so it is off (040/FR-032).
+  const [end, setEnd] = useState({ least: true, most: false });
   return (
     <Stage
       label="Mapa dos países. A lista tem os mesmos números."
       least={asked.least ?? 170}
       tools={(
         <>
-          <Button variant="outline" size="icon-xs" aria-label="Aproximar" onClick={() => setStep(({ id }) => ({ by: 1.6, id: id + 1 }))}><Plus aria-hidden="true" /></Button>
-          <Button variant="outline" size="icon-xs" aria-label="Afastar" onClick={() => setStep(({ id }) => ({ by: 1 / 1.6, id: id + 1 }))}><Minus aria-hidden="true" /></Button>
+          <Button variant="outline" size="icon-xs" aria-label="Aproximar" disabled={end.most} onClick={() => setStep(({ id }) => ({ by: 1.6, id: id + 1 }))}><Plus aria-hidden="true" /></Button>
+          <Button variant="outline" size="icon-xs" aria-label="Afastar" disabled={end.least} onClick={() => setStep(({ id }) => ({ by: 1 / 1.6, id: id + 1 }))}><Minus aria-hidden="true" /></Button>
           <Button variant="outline" size="icon-xs" aria-label={round ? 'Ver como mapa' : 'Ver como globo'} onClick={() => setRound(!round)}>{round ? <Flat aria-hidden="true" /> : <Globe aria-hidden="true" />}</Button>
         </>
       )}
     >
-      {(size) => <Drawing key={String(round)} {...asked} {...size} round={round} step={step} />}
+      {(size) => <Drawing key={String(round)} {...asked} {...size} round={round} step={step} onScale={setEnd} />}
     </Stage>
   );
 }

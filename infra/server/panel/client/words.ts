@@ -2,6 +2,10 @@ import type { Cause, OriginKind } from '../origins.ts';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'calm';
 
+/** A mark keeps only the start of a commit, and the history keeps all of it. */
+export const sameCommit = (one: string | null, other: string | null): boolean => (
+  one !== null && other !== null && one.length >= 7 && other.length >= 7
+  && (one.startsWith(other) || other.startsWith(one)));
 export const short = (commit: string | null | undefined): string => commit?.slice(0, 8) ?? 'nenhuma';
 export const whole = (value: number): string => Math.round(value).toLocaleString('pt-BR');
 export const decimal = (value: number, places = 1): string => (

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Gauge, HardDrive, Hash, Lightbulb, Rows3, SearchCheck, Timer,
 } from 'lucide-react';
@@ -9,9 +8,11 @@ import type { DatabaseView, QueryView } from '../../../views.ts';
 import PlanTree from '../../components/charts/plan-tree.tsx';
 import { useInvestigation } from '../../components/UI/navigation.ts';
 import Sql from '../../components/widgets/sql.tsx';
+import { AppliedFilters, searched } from '../../components/widgets/applied.tsx';
 import { SearchField } from '../../components/widgets/table.tsx';
 import { NativeSelect, NativeSelectOption } from '../../kit.ts';
 import { useAsk, useNow } from '../../live.ts';
+import { usePart } from '../../shell/route.ts';
 import { Nothing, Split, Waiting } from '../../shell/shells.tsx';
 import {
   bytes, lasting, many, percent, speed, whole,
@@ -64,12 +65,13 @@ function Kept({ id }: { id: string }) {
 export default function Queries({ database, asked }: { database: DatabaseView; asked: string | null }) {
   const investigation = useInvestigation();
   const now = useNow();
-  const [find, setFind] = useState('');
-  const [order, setOrder] = useState<keyof typeof orders>('total');
+  const [find, setFind] = usePart('procura');
+  const [sorted, setOrder] = usePart('ordem', 'total');
+  const order = (Object.keys(orders) as (keyof typeof orders)[]).find((each) => each === sorted) ?? 'total';
   const slow = database.queries?.slow ?? [];
   const size = orders[order][1];
   const most = Math.max(1, ...slow.map(size));
-  const shown = slow.filter((query) => `${subject(query)} ${query.text}`.toLowerCase().includes(find.toLowerCase())).sort((one, other) => size(other) - size(one));
+  const shown = slow.filter((query) => `${subject(query)} ${query.text}`.toLowerCase().includes(find.trim().toLowerCase())).sort((one, other) => size(other) - size(one));
   const id = asked ?? shown[0]?.id ?? null;
   const query = slow.find((each) => each.id === id);
   if (slow.length === 0 && !asked) {
@@ -82,7 +84,8 @@ export default function Queries({ database, asked }: { database: DatabaseView; a
       onBack={investigation.close}
       list={(
         <>
-          <div className="flex shrink-0 gap-2 border-b p-2.5"><SearchField label="Tabela ou texto" value={find} onChange={setFind} /><NativeSelect size="sm" aria-label="Ordem" value={order} onChange={({ target }) => setOrder(target.value as keyof typeof orders)}>{Object.entries(orders).map(([key, [name]]) => <NativeSelectOption key={key} value={key}>{name}</NativeSelectOption>)}</NativeSelect></div>
+          <div className="flex shrink-0 gap-2 border-b p-2.5"><SearchField label="Tabela ou texto" value={find} onChange={setFind} /><NativeSelect size="sm" aria-label="Ordem" value={order} onChange={({ target }) => setOrder(target.value)}>{Object.entries(orders).map(([key, [name]]) => <NativeSelectOption key={key} value={key}>{name}</NativeSelectOption>)}</NativeSelect></div>
+          <AppliedFilters applied={searched(find, () => setFind(''))} note={`${shown.length} de ${slow.length}`} />
           <ul className="min-h-0 flex-1 overflow-auto p-1.5">
             {shown.map((each) => (
               <li key={each.id}><button type="button" aria-current={each.id === id ? 'true' : undefined} onClick={() => investigation.open({ screen: 'postgresql', kind: 'query', id: each.id })} className={cn('grid w-full cursor-pointer gap-1 rounded-lg p-2.5 text-left hover:bg-muted/60', each.id === id && 'bg-muted')}>

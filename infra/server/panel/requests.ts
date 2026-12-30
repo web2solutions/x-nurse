@@ -1,8 +1,10 @@
 import type { Database } from 'bun:sqlite';
 import { networkOf } from './guard-address.ts';
+import { placeOf, readPlace } from './list-place.ts';
 import type { PassingRequest } from './passing.ts';
 import { isNetwork, type Closed } from './guard.ts';
 import RequestArchive from './request-archive.ts';
+import RequestHours from './request-hours.ts';
 import RequestPrivacy from './request-privacy.ts';
 import type { ReplayBatch, ReplayCheckpoint } from './request-replay.ts';
 import PanelSchema from './schema.ts';
@@ -16,7 +18,7 @@ import {
   Signs,
   type Asked,
   type Cause,
-  type OriginKind,
+  type OriginKind, type CauseGroup,
 } from './origins.ts';
 
 export type RequestRow = Asked & {
@@ -46,6 +48,9 @@ export type OriginRow = {
   moreEvents: boolean;
   enforcement: Closed[];
   closeTarget: string | null;
+  /** Only in a list of a period: when it was blocked the last time. */
+  closedAt?: number;
+  closedBy?: string;
 };
 export type OriginInvestigation = OriginRow & {
   enforcementStatus: { state: 'current' | 'unavailable'; at: number | null };
@@ -61,8 +66,8 @@ export type OriginListView = {
 };
 export type RequestAsk = {
   host: string | null;
-  /** One cause, or `errors` for every one that is not fine. */
-  cause: Cause | 'errors' | null;
+  /** One cause, `errors` for all that is not fine, or `ours` for what the product did wrong. */
+  cause: Cause | CauseGroup | null;
   /** The kind of the origin. */
   origin: OriginKind | null;
   network: string | null;
@@ -115,11 +120,28 @@ export type OriginsView = {
 };
 
 type DayTotals = Pick<OriginsView, 'kinds' | 'causes' | 'countries' | 'unknownRequests'>;
+/** Who came in one period, from where, and what failed most. */
+export type TrafficView = DayTotals & Pick<OriginsView, 'worst'> & { attacked: string[] };
 
 const day = 24 * 60 * 60_000;
 const keptRequests = 180 * day;
 const keptOrigins = 90 * day;
 const silentMs = 10 * 60_000;
+const mostPoints = 900;
+
+/** How many requests of each value, over the groups of a count. */
+function sumOf<Group extends { count: number }, Key>(
+  groups: readonly Group[],
+  of: (group: Group) => Key,
+): Map<Key, number> {
+  const found = new Map<Key, number>();
+  groups.forEach((group) => { found.set(of(group), (found.get(of(group)) ?? 0) + group.count); });
+  return found;
+}
+const ranked = <Group extends { count: number }, Key>(
+  groups: readonly Group[],
+  of: (group: Group) => Key,
+): [Key, number][] => [...sumOf(groups, of)].sort(([, one], [, other]) => other - one);
 type Bindings = (string | number)[];
 type Values = (string | number | null)[];
 
@@ -171,12 +193,15 @@ export default class Requests {
 
   readonly #totals = new Sparing<DayTotals>();
 
+  readonly #hours: RequestHours;
+
   constructor(file: Database, ports: RequestPorts) {
     this.#file = file;
     this.#ports = ports;
     file.exec(tables);
     RequestPrivacy.apply(file);
     this.#archive = new RequestArchive(file);
+    this.#hours = new RequestHours(file);
     new PanelSchema(file).migrate('request-replay', 1, () => file.exec(`
       CREATE TABLE IF NOT EXISTS replay_checkpoint (id TEXT PRIMARY KEY, checkpoint TEXT NOT NULL) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS replay_gap (id TEXT PRIMARY KEY, name TEXT NOT NULL, reason TEXT NOT NULL) WITHOUT ROWID;
@@ -616,8 +641,12 @@ export default class Requests {
       };
     }
     const retained = this.#archive.retained(canonical);
-    if (current.length === 0 && retained.count === 0) return null;
     const events = this.events(network);
+    const [decided] = events.rows;
+    // An address that never came can be blocked by hand, so its decision is evidence too.
+    if (current.length === 0 && retained.count === 0 && !decided) return null;
+    const expired = retained.count > 0
+      ? ['Estado operacional expirado; os pedidos retidos continuam disponíveis.'] : decided?.reasons ?? [];
     return {
       network,
       country: null,
@@ -631,7 +660,7 @@ export default class Requests {
       score: 0,
       reasons: current.length > 0
         ? ['Bloqueio externo; sem classificação HTTP atual disponível.']
-        : ['Estado operacional expirado; os pedidos retidos continuam disponíveis.'],
+        : expired,
       times: 0,
       until: current.find((each) => each.until !== null)?.until ?? null,
       owner: false,
@@ -704,12 +733,84 @@ export default class Requests {
     };
   }
 
+  /** Who attacked, or was blocked by the panel, since a time. The last one first. */
+  listOriginsSince(
+    mode: 'attacks' | 'closed',
+    from: number,
+    before: string | null,
+    banned: readonly Closed[] = [],
+  ): OriginListView {
+    const all = mode === 'attacks' ? this.#file.query<{ network: string; at: number }, [number]>(
+      "SELECT network, lastAt AS at FROM origin WHERE kind = 'attack' AND lastAt >= ? ORDER BY at DESC, network",
+    ).all(from) : this.#file.query<{ network: string; at: number }, [number]>(
+      "SELECT network, max(at) AS at FROM origin_event WHERE action = 'closed' AND at >= ? GROUP BY network ORDER BY at DESC, network",
+    ).all(from);
+    const { at, key } = readPlace(before);
+    const next = all.filter((each) => each.at < at || (each.at === at && each.network > key));
+    const page = next.slice(0, 100);
+    return {
+      rows: page.flatMap(({ network, at: when }) => {
+        const found = this.origin(network, banned);
+        if (!found || mode === 'attacks') return found ? [found] : [];
+        // The state of now may have lost why it was blocked, and the record of the decision has it.
+        const decided = found.events.find((event) => event.action === 'closed' && event.at === when);
+        return [{
+          ...found,
+          closedAt: when,
+          reasons: decided?.reasons.length ? decided.reasons : found.reasons,
+          ...(decided ? { closedBy: decided.by } : {}),
+        }];
+      }),
+      more: next.length > 100,
+      total: all.length,
+      next: placeOf(page.at(-1)?.at, page.at(-1)?.network),
+    };
+  }
+
+  /** Reads the longest period of the header before somebody asks for it, a little at a time. */
+  warm(): Promise<void> {
+    return this.#hours.warm(90 * day);
+  }
+
+  forgetHours(): void {
+    this.#hours.forget();
+  }
+
+  /** The numbers of any period, as the view has them for the last day. */
+  async traffic(from: number, to: number): Promise<TrafficView> {
+    const parts = await this.#hours.read(from, to);
+    const groups = parts.flatMap((part) => part.groups);
+    const kinds = sumOf(groups, ({ kind }) => kind);
+    const networks = new Map<OriginKind, Set<string>>();
+    const faults = new Map<string, OriginsView['worst'][number]>();
+    parts.forEach((part) => {
+      part.networks.forEach(({ kind, network }) => {
+        networks.set(kind, (networks.get(kind) ?? new Set<string>()).add(network));
+      });
+      part.faults.forEach((fault) => {
+        const name = `${fault.host} ${fault.path} ${fault.cause}`;
+        faults.set(name, { ...fault, count: (faults.get(name)?.count ?? 0) + fault.count });
+      });
+    });
+    return {
+      kinds: [...networks].map(([kind, found]) => (
+        { kind, origins: found.size, requests: kinds.get(kind) ?? 0 })),
+      causes: ranked(groups, ({ cause }) => cause).map(([cause, count]) => ({ cause, count })),
+      countries: ranked(groups, ({ country }) => country)
+        .map(([country, requests]) => ({ country, requests })),
+      unknownRequests: kinds.get(null) ?? 0,
+      worst: [...faults.values()].sort((one, other) => other.count - one.count).slice(0, 10)
+        .map((row) => ({ ...row, path: DelegationPath.identity(row.path) })),
+      attacked: [...new Set(groups.flatMap(({ kind, country }) => (kind === 'attack' && country !== '' ? [country] : [])))],
+    };
+  }
+
   view(now: number, banned: readonly Closed[], guarded: boolean): OriginsView {
     const since = now - day;
     const closed = [...new Map([...this.closed(now), ...banned]
       .map((each) => [each.network, each])).values()];
     return {
-      ...this.#totals.read(() => this.#day(since)),
+      ...this.#totals.read(() => this.#sums(since)),
       attacks: this.#file
         .query<Stored, []>(
         "SELECT * FROM origin WHERE kind = 'attack' ORDER BY lastAt DESC LIMIT 50",
@@ -734,27 +835,20 @@ export default class Requests {
     };
   }
 
-  /** The totals of a day, from one reading of its requests. */
-  #day(since: number): DayTotals {
+  /** The totals of a period, from one reading of its requests. */
+  #sums(since: number): DayTotals {
     const groups = this.#file.query<{
       kind: OriginKind | null; country: string; cause: Cause; count: number;
     }, [number]>(`SELECT kind, coalesce(country, '') AS country, cause, count(*) AS count
       FROM request WHERE at >= ? GROUP BY 1, 2, 3`).all(since);
-    const sums = <Key>(of: (group: typeof groups[number]) => Key): [Key, number][] => {
-      const found = new Map<Key, number>();
-      groups.forEach((group) => {
-        found.set(of(group), (found.get(of(group)) ?? 0) + group.count);
-      });
-      return [...found].sort(([, one], [, other]) => other - one);
-    };
-    const kinds = new Map(sums(({ kind }) => kind));
+    const kinds = sumOf(groups, ({ kind }) => kind);
     return {
       kinds: this.#file.query<{ kind: OriginKind; origins: number }, [number]>(
         `SELECT kind, count(*) AS origins FROM (
           SELECT DISTINCT kind, network FROM request WHERE at >= ? AND kind IS NOT NULL) GROUP BY 1`,
       ).all(since).map((row) => ({ ...row, requests: kinds.get(row.kind) ?? 0 })),
-      causes: sums(({ cause }) => cause).map(([cause, count]) => ({ cause, count })),
-      countries: sums(({ country }) => country)
+      causes: ranked(groups, ({ cause }) => cause).map(([cause, count]) => ({ cause, count })),
+      countries: ranked(groups, ({ country }) => country)
         .map(([country, requests]) => ({ country, requests })),
       unknownRequests: kinds.get(null) ?? 0,
     };
@@ -767,14 +861,7 @@ export default class Requests {
     before: string | null,
     banned: readonly Closed[] = [],
   ): OriginListView {
-    let at = Number.MAX_SAFE_INTEGER;
-    let after = '';
-    if (before !== null) {
-      const [, time, network] = /^(\d{1,16}) ([a-f\d.:/]{1,70})$/iu.exec(Buffer.from(before, 'base64url').toString('utf8')) ?? [];
-      if (time === undefined || network === undefined) throw new Error('A posição desta lista é inválida.');
-      at = Number(time);
-      after = network;
-    }
+    const { at, key: after } = readPlace(before);
     const wanted = 'kind <> \'own\' AND (? IS NULL OR kind = ?) AND (? = \'\' OR instr(network, ?) > 0 OR instr(lower(agent), ?) > 0)';
     const words = text.trim().toLowerCase();
     const filter: Bindings = [words, words, words];
@@ -790,16 +877,19 @@ export default class Requests {
       rows: found.slice(0, 100).flatMap(({ network }) => this.origin(network, banned) ?? []),
       more: found.length > 100,
       total: counted.get(kind, kind, ...filter)?.count ?? 0,
-      next: last ? Buffer.from(`${last.lastAt} ${last.network}`).toString('base64url') : null,
+      next: placeOf(last?.lastAt, last?.network),
     };
   }
 
   /** How many requests of each country and kind went to each host, and what they got. */
-  flows(from: number, to: number): FlowRow[] {
-    return this.#file.query<FlowRow, [number, number]>(
-      `SELECT coalesce(country, '') AS country, coalesce(kind, 'person') AS kind, host, cause, count(*) AS count
-       FROM request WHERE at >= ? AND at < ? GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC LIMIT 400`,
-    ).all(from, to);
+  async flows(from: number, to: number): Promise<FlowRow[]> {
+    const found = new Map<string, FlowRow>();
+    (await this.#hours.read(from, to)).forEach((part) => part.groups.forEach((group) => {
+      const row = { ...group, kind: group.kind ?? 'person' };
+      const name = [row.country, row.kind, row.host, row.cause].join(' ');
+      found.set(name, { ...row, count: (found.get(name)?.count ?? 0) + row.count });
+    }));
+    return [...found.values()].sort((one, other) => other.count - one.count).slice(0, 400);
   }
 
   /** What the last minutes held, so that a restart of the agent does not start the count again. */
@@ -813,18 +903,26 @@ export default class Requests {
    * Some requests of a period, spread over it, and every one of the slowest. A connection that
    * stays open is no answer.
    */
-  points(from: number, to: number): PointRow[] {
-    const total = this.#file.query<{ count: number }, [number, number]>(
-      'SELECT count(*) AS count FROM request WHERE at >= ? AND at < ? AND status <> 101',
-    ).get(from, to)?.count ?? 0;
-    const each = Math.max(1, Math.ceil(total / 900));
+  async points(from: number, to: number): Promise<PointRow[]> {
+    const parts = await this.#hours.read(from, to);
+    const total = parts.reduce((sum, { answered }) => sum + answered, 0);
     const fields = 'id, at, ms, host, path, status, cause';
-    const rows = this.#file.query<PointRow, [number, number, number]>(
-      `SELECT ${fields} FROM request WHERE at >= ? AND at < ? AND status <> 101 AND id % ? = 0 LIMIT 1200`,
-    ).all(from, to, each);
-    const slow = each === 1 ? [] : this.#file.query<PointRow, [number, number]>(
-      `SELECT ${fields} FROM request WHERE at >= ? AND at < ? AND status <> 101 ORDER BY ms DESC LIMIT 100`,
-    ).all(from, to);
+    const some = this.#file.query<PointRow, [number, number]>(
+      `SELECT ${fields} FROM request WHERE at >= ? AND at < ? AND status <> 101 ORDER BY at LIMIT 1`,
+    );
+    const one = this.#file.query<PointRow, [number]>(`SELECT ${fields} FROM request WHERE id = ?`);
+    const rows = total <= mostPoints ? this.#file.query<PointRow, [number, number]>(
+      `SELECT ${fields} FROM request WHERE at >= ? AND at < ? AND status <> 101`,
+    ).all(from, to) : parts.flatMap((part) => {
+      // A busy hour has more of them, each from its own moment.
+      const share = Math.ceil((part.answered / total) * mostPoints);
+      const step = (part.to - part.from) / Math.max(1, share);
+      return Array.from({ length: share }, (_, index) => (
+        some.get(Math.floor(part.from + index * step), part.to))).flatMap((row) => row ?? []);
+    });
+    const slow = total <= mostPoints ? [] : parts.flatMap((part) => part.slow)
+      .sort((first, other) => other.ms - first.ms).slice(0, 100)
+      .flatMap(({ id }) => one.get(id) ?? []);
     return [...new Map([...rows, ...slow].map((row) => [row.id, row])).values()]
       .map((row) => ({ ...row, path: DelegationPath.identity(row.path) }));
   }

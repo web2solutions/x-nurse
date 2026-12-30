@@ -5,6 +5,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { networkOf } from './guard-address.ts';
+import { placeOf, readPlace } from './list-place.ts';
 import { safeText } from './safe-text.ts';
 import type { ActionName } from './actions.ts';
 
@@ -33,9 +34,32 @@ type Ended = {
   by: string | null;
 };
 
+/** What the owner can ask of the history, each with the sources that have it. */
+export const eventGroups = ['all', 'guard', 'actions', 'releases', 'incidents', 'backups'] as const;
+export type EventGroup = (typeof eventGroups)[number];
+export type EventPage = { rows: EventRow[]; more: boolean; total: number; next: string | null };
+
 const day = 86_400_000;
 const kept = 90 * day;
 const shown = 60;
+const page = 100;
+
+const closings = "action IN ('closed', 'reopened')";
+/** The rule of each source for one group. An absent one has nothing of it. */
+const sourcesOf: Readonly<Record<EventGroup, {
+  actions?: string; marks?: string; origins?: true; copies?: true;
+}>> = {
+  all: {
+    actions: '1', marks: '1', origins: true, copies: true,
+  },
+  guard: { actions: "action LIKE 'origin-%'", origins: true },
+  actions: { actions: '1' },
+  releases: { marks: "kind IN ('release', 'return')" },
+  incidents: { marks: "kind = 'incident'" },
+  backups: { copies: true },
+};
+const has = (group: EventGroup, action: string): boolean => (
+  group === 'all' || group === 'actions' || (group === 'guard' && action.startsWith('origin-')));
 
 /** The record in a value of the waiting file, with its own fields only, or nothing. */
 const endedOf = (value: unknown): Ended[] => {
@@ -182,50 +206,101 @@ export default class ActionJournal {
 
   /** The newest first, from every source that dates what it does. */
   events(backups: readonly { at: number }[]): EventRow[] {
-    const actions = this.#file.query<{
-      id: number;
-      at: number;
-      action: string;
-      detail: string;
-      ok: number;
-      message: string;
-      by: string | null;
-    }, [number]>('SELECT * FROM action_event ORDER BY at DESC LIMIT ?').all(shown).map((row): EventRow => ({
-      id: `action-${row.id}`,
-      at: row.at,
-      kind: 'action',
-      what: row.action,
-      detail: row.ok === 1 ? row.detail : row.message,
-      ok: row.ok === 1,
-      by: row.by,
-    }));
-    const waiting = this.#waiting.map((ended): EventRow => ({
-      id: `action-waiting-${ended.at}-${ended.action}`,
-      at: ended.at,
-      kind: 'action',
-      what: ended.action,
-      detail: ended.ok === 1 ? ended.detail : ended.message,
-      ok: ended.ok === 1,
-      by: ended.by,
-      waiting: true,
-    }));
-    const marks = this.#file.query<{ at: number; kind: 'release' | 'return' | 'incident'; text: string }, [number]>(
-      'SELECT at, kind, text FROM mark ORDER BY at DESC LIMIT ?',
-    ).all(shown).map((row): EventRow => ({
-      id: `mark-${row.kind}-${row.at}`, at: row.at, kind: row.kind, what: row.text, detail: '', ok: row.kind !== 'incident', by: null,
-    }));
-    const origins = this.#file.query<{
-      id: number; at: number; network: string; action: 'closed' | 'reopened'; reasons: string;
-    }, [number]>(
-      "SELECT id, at, network, action, reasons FROM origin_event WHERE action IN ('closed', 'reopened') ORDER BY at DESC LIMIT ?",
-    ).all(shown).map((row): EventRow => ({
-      id: `origin-${row.id}`, at: row.at, kind: row.action, what: row.network, detail: (JSON.parse(row.reasons) as string[]).join(', '), ok: true, by: null,
-    }));
-    const copies = backups.slice(0, shown).map(({ at }): EventRow => ({
-      id: `backup-${at}`, at, kind: 'backup', what: 'backup', detail: '', ok: true, by: null,
-    }));
-    return [...waiting, ...actions, ...marks, ...origins, ...copies]
-      .sort((one, other) => other.at - one.at || one.id.localeCompare(other.id)).slice(0, shown);
+    return this.#read('all', 0, Number.MAX_SAFE_INTEGER, backups, shown).slice(0, shown);
+  }
+
+  /** What happened in a period, a page at a time. */
+  happened(
+    asked: { group: EventGroup; from: number; to: number; before: string | null },
+    backups: readonly { at: number }[],
+  ): EventPage {
+    const {
+      group, from, to, before,
+    } = asked;
+    const { at, key } = readPlace(before);
+    // One more than a page of each source is enough, and the ones of the same moment stay whole.
+    const end = Math.min(to, at === Number.MAX_SAFE_INTEGER ? at : at + 1);
+    const found = this.#read(group, from, end, backups, 400)
+      .filter((row) => row.at < at || (row.at === at && row.id.localeCompare(key) > 0));
+    const rows = found.slice(0, page);
+    return {
+      rows,
+      more: found.length > page,
+      total: this.#count(group, from, to, backups),
+      next: placeOf(rows.at(-1)?.at, rows.at(-1)?.id),
+    };
+  }
+
+  #count(group: EventGroup, from: number, to: number, backups: readonly { at: number }[]): number {
+    const count = (table: string, rule = '1') => this.#file.query<{ count: number }, [number, number]>(
+      `SELECT count(*) AS count FROM ${table} WHERE at >= ? AND at < ? AND ${rule}`,
+    ).get(from, to)?.count ?? 0;
+    const inside = ({ at }: { at: number }) => at >= from && at < to;
+    const {
+      actions, marks, origins, copies,
+    } = sourcesOf[group];
+    return (actions ? count('action_event', actions) : 0) + (marks ? count('mark', marks) : 0)
+      + (origins ? count('origin_event', closings) : 0) + (copies ? backups.filter(inside).length : 0)
+      + this.#waiting.filter((ended) => inside(ended) && has(group, ended.action)).length;
+  }
+
+  #read(
+    group: EventGroup,
+    from: number,
+    to: number,
+    backups: readonly { at: number }[],
+    most: number,
+  ): EventRow[] {
+    const {
+      actions, marks, origins, copies,
+    } = sourcesOf[group];
+    const rows = <Row>(sql: string) => this.#file.query<Row, [number, number, number]>(
+      `${sql} AND at >= ? AND at < ? ORDER BY at DESC LIMIT ?`,
+    ).all(from, to, most);
+    return [
+      ...this.#waiting.filter(({ at, action }) => (
+        at >= from && at < to && has(group, action))).map((ended): EventRow => ({
+        id: `action-waiting-${ended.at}-${ended.action}`,
+        at: ended.at,
+        kind: 'action',
+        what: ended.action,
+        detail: ended.ok === 1 ? ended.detail : ended.message,
+        ok: ended.ok === 1,
+        by: ended.by,
+        waiting: true,
+      })),
+      ...(actions ? rows<Ended & { id: number }>(`SELECT * FROM action_event WHERE ${actions}`) : []).map((row): EventRow => ({
+        id: `action-${row.id}`,
+        at: row.at,
+        kind: 'action',
+        what: row.action,
+        detail: row.ok === 1 ? row.detail : row.message,
+        ok: row.ok === 1,
+        by: row.by,
+      })),
+      ...(marks ? rows<{ at: number; kind: 'release' | 'return' | 'incident'; text: string }>(
+        `SELECT at, kind, text FROM mark WHERE ${marks}`,
+      ) : []).map((row): EventRow => ({
+        id: `mark-${row.kind}-${row.at}`, at: row.at, kind: row.kind, what: row.text, detail: '', ok: row.kind !== 'incident', by: null,
+      })),
+      ...(origins ? rows<{
+        id: number; at: number; network: string; action: 'closed' | 'reopened'; reasons: string;
+      }>(
+        `SELECT id, at, network, action, reasons FROM origin_event WHERE ${closings}`,
+      ) : []).map((row): EventRow => ({
+        id: `origin-${row.id}`,
+        at: row.at,
+        kind: row.action,
+        what: row.network,
+        detail: (JSON.parse(row.reasons) as string[]).join(', '),
+        ok: true,
+        by: null,
+      })),
+      ...(copies ? backups : []).filter(({ at }) => (
+        at >= from && at < to)).map(({ at }): EventRow => ({
+        id: `backup-${at}`, at, kind: 'backup', what: 'backup', detail: '', ok: true, by: null,
+      })),
+    ].sort((one, other) => other.at - one.at || one.id.localeCompare(other.id));
   }
 
   prune(now: number): void {

@@ -9,7 +9,9 @@ import JobLog from '../../components/widgets/job-log.tsx';
 import { JobState } from '../../components/widgets/state.tsx';
 import { FacetMenu, SearchField } from '../../components/widgets/table.tsx';
 import { Button } from '../../kit.ts';
+import { AppliedFilters, searched, useFacets } from '../../components/widgets/applied.tsx';
 import { useAsk, useLive, useNow } from '../../live.ts';
+import { usePart } from '../../shell/route.ts';
 import { Nothing, Split, Waiting } from '../../shell/shells.tsx';
 import {
   spent, many, moment, percent,
@@ -53,8 +55,10 @@ export default function LoadCi() {
   const { ci: view } = useLive('ci');
   const investigation = useInvestigation();
   const now = useNow();
-  const [text, setText] = useState('');
-  const [states, setStates] = useState<string[]>([]);
+  const [text, setText] = usePart('procura');
+  const [picked, setPicked] = useFacets();
+  const states = picked.estado ?? [];
+  const setStates = (next: readonly string[]) => setPicked('estado', next);
   const asked = investigation.target?.kind === 'ci-run' ? investigation.target.id : null;
   const wanted = text.trim().toLowerCase();
   const runs = (view?.runs ?? []).filter((run) => (states.length === 0 || states.includes(run.state)) && `${run.title} ${run.branch} ${run.name}`.toLowerCase().includes(wanted));
@@ -69,6 +73,13 @@ export default function LoadCi() {
       list={(
         <>
           <div className="flex flex-wrap items-center gap-2 border-b p-3"><SearchField label="Título ou branch" value={text} onChange={setText} /><FacetMenu name="Estado" chosen={states} onChange={setStates} options={Object.entries(ci).map(([value, [name]]) => ({ value, name, count: view?.runs.filter(({ state }) => state === value).length }))} /></div>
+          <AppliedFilters
+            applied={[
+              ...states.map((value) => ({ name: 'Estado', value: ci[value as keyof typeof ci]?.[0] ?? value, onClear: () => setStates(states.filter((each) => each !== value)) })),
+              ...searched(text, () => setText('')),
+            ]}
+            note={`${runs.length} de ${view?.runs.length ?? 0}`}
+          />
           {!view ? <Nothing title="O CI está sem leitura" /> : null}
           {view?.problem ? <p role="status" className="p-3 text-[13px] text-warn">{view.problem}</p> : null}
           {view && runs.length === 0 ? <Nothing title="Nenhuma execução assim" /> : null}

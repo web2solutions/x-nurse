@@ -1,0 +1,236 @@
+import { Database } from 'bun:sqlite';
+import { describe, expect, it } from 'bun:test';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import ActionJournal, { type EventRow } from '../../../infra/server/panel/action-journal.ts';
+import { askOf } from '../../../infra/server/panel/asks.ts';
+import {
+  followsPeriod, hasOwnPeriod, stepOf, withoutOwnPeriod,
+} from '../../../infra/server/panel/client/shell/period.ts';
+import { isHere } from '../../../infra/server/panel/client/shell/route.ts';
+import { sameCommit } from '../../../infra/server/panel/client/words.ts';
+import { closedHours } from '../../../infra/server/panel/guard.ts';
+import History from '../../../infra/server/panel/history.ts';
+import type { Asked } from '../../../infra/server/panel/origins.ts';
+import Requests, { type RequestAsk } from '../../../infra/server/panel/requests.ts';
+
+const hour = 3_600_000;
+const day = 24 * hour;
+const now = Date.now();
+const world = () => {
+  const file = new Database(':memory:', { strict: true });
+  const requests = new Requests(file, {
+    hosts: ['example.test'],
+    country: async () => 'BR',
+    names: async () => [],
+    close: async () => true,
+    closedHours,
+    own: [],
+  });
+  let offset = 0;
+  const take = (list: Partial<Asked>[]) => {
+    offset += 1;
+    return requests.take(list.map((change) => ({
+      at: now, address: '203.0.113.7', host: 'example.test', method: 'GET', path: '/', status: 200, bytes: 1, ms: 5, serviceMs: null, agent: 'Mozilla/5.0', from: '', odd: false, code: '', ...change,
+    })), { name: 'requests', inode: 1, offset });
+  };
+  const history = new History(file);
+  const block = (network: string, at: number) => file.query(
+    "INSERT INTO origin_event (at, network, action, kind, reasons, until, by) VALUES (?, ?, 'closed', 'attack', '[\"/.env\"]', ?, 'painel')",
+  ).run(at, network, at + day);
+  return {
+    file, requests, take, history, block, journal: new ActionJournal(file),
+  };
+};
+const all: RequestAsk = {
+  host: null, cause: null, origin: null, network: null, text: '', from: 0, before: null,
+};
+
+describe('lists of a period (040/FR-032, AC-032.1)', () => {
+  it('lists who was blocked in the period, the last one first, with the time', () => {
+    const { requests, block } = world();
+    block('203.0.113.1', now - 10 * 60_000);
+    block('203.0.113.2', now - 5 * hour);
+    block('203.0.113.3', now - 6 * day);
+    block('203.0.113.3', now - 3 * hour);
+    const since = (length: number) => requests.listOriginsSince('closed', now - length, null);
+    expect(since(hour).rows.map(({ network }) => network)).toEqual(['203.0.113.1']);
+    expect(since(day).rows.map(({ network, closedAt }) => [network, closedAt])).toEqual([
+      ['203.0.113.1', now - 10 * 60_000], ['203.0.113.3', now - 3 * hour], ['203.0.113.2', now - 5 * hour],
+    ]);
+    expect(since(7 * day).total).toBe(3);
+    expect(since(hour).rows[0]).toMatchObject({ reasons: ['/.env'], closedBy: 'painel' });
+  });
+
+  it('gives every blocked origin once over the pages, also with equal times', () => {
+    const { requests, block } = world();
+    Array.from({ length: 230 }, (_, index) => block(`203.0.${Math.floor(index / 200)}.${index % 200}`, now - hour));
+    const seen: string[] = [];
+    let before: string | null = null;
+    do {
+      const page = requests.listOriginsSince('closed', now - day, before);
+      seen.push(...page.rows.map(({ network }) => network));
+      expect(page.total).toBe(230);
+      before = page.more ? page.next : null;
+    } while (before !== null);
+    expect(seen).toHaveLength(230);
+    expect(new Set(seen).size).toBe(230);
+    expect(() => requests.listOriginsSince('closed', 0, 'not-a-place')).toThrow();
+  });
+
+  it('divides the history by period and by kind, and loses nothing between pages', () => {
+    const { history, block, journal } = world();
+    history.mark(now - 2 * hour, 'release', 'abcdef12');
+    history.mark(now - 3 * hour, 'incident', 'site');
+    journal.record('origin-open', { networks: ['203.0.113.7'] }, { ok: true, message: '' }, null, now - 4 * hour);
+    journal.record('backup', null, { ok: true, message: '' }, null, now - 3 * day);
+    Array.from({ length: 120 }, (_, index) => block(`203.0.113.${index}`, now - 5 * hour));
+    const copies = [{ at: now - 6 * hour }];
+    const ask = { from: now - day, to: now + 1, before: null };
+    const kinds = (group: Parameters<ActionJournal['happened']>[0]['group']) => {
+      const page = journal.happened({ ...ask, group }, copies);
+      return [page.total, [...new Set(page.rows.map(({ kind }) => kind))]];
+    };
+    expect(kinds('releases')).toEqual([1, ['release']]);
+    expect(kinds('incidents')).toEqual([1, ['incident']]);
+    expect(kinds('actions')).toEqual([1, ['action']]);
+    expect(kinds('backups')).toEqual([1, ['backup']]);
+    expect(kinds('guard')).toEqual([121, ['action', 'closed']]);
+    const rows: EventRow[] = [];
+    let before: string | null = null;
+    do {
+      const page = journal.happened({ ...ask, group: 'all', before }, copies);
+      rows.push(...page.rows);
+      expect(page.total).toBe(124);
+      before = page.more ? page.next : null;
+    } while (before !== null);
+    expect(new Set(rows.map(({ id }) => id)).size).toBe(124);
+    expect(journal.happened({ ...ask, group: 'all', from: now - 7 * day }, copies).total).toBe(125);
+  });
+});
+
+describe('the numbers of a period (040/FR-032, AC-032.3)', () => {
+  it('counts only what is inside, and opens exactly what it counted', async () => {
+    const { requests, take } = world();
+    await take([
+      { path: '/now' }, { path: '/slow', status: 504 }, { path: '/broken', status: 500 },
+      { at: now - 3 * day, path: '/old', status: 500 },
+    ]);
+    const count = async (length: number) => (await requests.traffic(now - length, now + 1))
+      .causes.reduce((sum, { count: each }) => sum + each, 0);
+    expect(await count(hour)).toBe(3);
+    expect(await count(7 * day)).toBe(4);
+    const ours = (await requests.traffic(now - hour, now + 1)).causes
+      .filter(({ cause }) => ['failed', 'late', 'broken-link'].includes(cause))
+      .reduce((sum, { count: each }) => sum + each, 0);
+    expect(ours).toBeGreaterThan(0);
+    const opened = requests.find({
+      ...all, cause: 'ours', from: now - hour, to: now + 1,
+    });
+    expect(opened.total).toBe(ours);
+    expect(opened.rows).toHaveLength(ours);
+    expect((await requests.traffic(now - hour, now + 1)).worst.map(({ path: each }) => each)).not.toContain('/old');
+  });
+
+  it('counts each origin once over all the hours, and leaves room for other work between them', async () => {
+    const { requests, take } = world();
+    const old = Array.from({ length: 30 }, (_, index) => ({ at: now - index * hour, path: `/${index}` }));
+    await take(old.reverse());
+    let turns = 0;
+    let working = true;
+    const other = () => { turns += 1; if (working) setImmediate(other); };
+    setImmediate(other);
+    const [view, flows, points] = await Promise.all([
+      requests.traffic(now - 2 * day, now + 1),
+      requests.flows(now - 2 * day, now + 1),
+      requests.points(now - 2 * day, now + 1),
+    ]);
+    working = false;
+    const total = (rows: readonly { count: number }[]) => (
+      rows.reduce((sum, { count: each }) => sum + each, 0));
+    expect(turns).toBeGreaterThan(5);
+    expect(total(view.causes)).toBe(30);
+    expect(total(flows)).toBe(30);
+    expect(points).toHaveLength(30);
+    expect(view.kinds.reduce((sum, { origins }) => sum + origins, 0)).toBeLessThanOrEqual(1);
+    // A request of now appears in the next answer, and the former hours stay as they were.
+    await take([{ path: '/new' }]);
+    expect(total((await requests.traffic(now - 2 * day, now + 2)).causes)).toBe(31);
+  });
+});
+
+describe('the questions of a period (040/FR-032)', () => {
+  it('accepts only the known forms', () => {
+    const happened = {
+      kind: 'happened', group: 'guard', from: 1, to: 2, before: null,
+    };
+    expect(askOf({ ...happened, extra: 1 })).toEqual(happened as ReturnType<typeof askOf>);
+    expect(askOf({ ...happened, group: 'everything' })).toBeNull();
+    expect(askOf({ ...happened, to: 1 })).toBeNull();
+    expect(askOf({ ...happened, to: 93 * day })).toBeNull();
+    expect(askOf({
+      kind: 'origin-list', mode: 'closed', from: 5, before: null,
+    })).toEqual({
+      kind: 'origin-list', mode: 'closed', from: 5, before: null,
+    });
+    expect(askOf({
+      kind: 'origin-list', mode: 'closed', from: 'yesterday', before: null,
+    })).toBeNull();
+    expect(askOf({ kind: 'traffic', from: 1, to: 2 })).toEqual({ kind: 'traffic', from: 1, to: 2 });
+  });
+});
+
+describe('the period of the header (040/AC-032.2)', () => {
+  it('is only where the screen follows it', () => {
+    expect(followsPeriod('acessos', 'resumo')).toBe(true);
+    expect(followsPeriod('geral', '')).toBe(true);
+    expect([['firewall', 'bloqueados'], ['deploy', 'agora'], ['nginx', 'limites'], ['acessos', 'origens']] as const)
+      .toSatisfy((places) => places.every(([screen, tab]) => !followsPeriod(screen, tab)));
+  });
+
+  it('wins over the period that a link fixed, and keeps the other filters', () => {
+    const hash = '#acessos?aba=pedidos&causa=failed&tempo=15&em=3';
+    expect(hasOwnPeriod(hash)).toBe(true);
+    expect(withoutOwnPeriod(hash)).toBe('#acessos?aba=pedidos&causa=failed');
+    expect(hasOwnPeriod('#logs?em=3')).toBe(false);
+  });
+
+  it('knows its own place, whatever the order, and the start of a commit', () => {
+    expect(isHere('#firewall?aba=bloqueados&prazo=logo', '#firewall?prazo=logo&aba=bloqueados')).toBe(true);
+    expect(isHere('#firewall?aba=bloqueados', '#firewall?aba=suspeitos')).toBe(false);
+    expect(sameCommit('abcdef12', 'abcdef1234567890')).toBe(true);
+    expect(sameCommit('', 'abcdef12')).toBe(false);
+    expect([stepOf(60), stepOf(129_600)]).toEqual([60_000, 600_000]);
+  });
+});
+
+describe('the filters that a link carries (040/FR-032)', () => {
+  const client = path.join(import.meta.dir, '../../../infra/server/panel/client');
+  const files = (place: string): string[] => readdirSync(place).filter((name) => name !== 'node_modules')
+    .map((name) => path.join(place, name))
+    .flatMap((each) => (statSync(each).isDirectory() ? files(each) : [each]))
+    .filter((each) => /\.tsx?$/u.test(each));
+  const places: Readonly<Record<string, string>> = {
+    acessos: 'access/', logs: 'logs.tsx', servidor: 'server/', firewall: 'firewall.tsx', postgresql: 'postgres/', nginx: 'nginx/', deploy: 'deploy/', carga: 'load/', problemas: 'problems.tsx',
+  };
+
+  it('are named by every list that has a search or a choice (AC-033.1)', () => {
+    const silent = files(path.join(client, 'screens')).filter((name) => {
+      const text = readFileSync(name, 'utf8');
+      return /<SearchField|<FacetMenu/u.test(text) && !/applied=\{/u.test(text);
+    });
+    expect(silent.map((name) => path.relative(client, name))).toEqual([]);
+  });
+
+  it('are all read by the screen that it opens', () => {
+    const texts = files(client).map((name) => [name, readFileSync(name, 'utf8')] as const);
+    const lost = texts.flatMap(([name, text]) => [...text.matchAll(/hrefOf\('(\w+)', \{([^}]*)\}/gu)].flatMap(([, screen, given]) => {
+      const own = texts.filter(([each]) => each.includes(`screens/${places[screen!]}`)).map(([, each]) => each).join('\n');
+      return [...given!.matchAll(/(\w+):/gu)].map(([, key]) => key!)
+        // The evidence has its own closed list, and its own test.
+        .filter((key) => !['aba', 'evidencia', 'servico'].includes(key) && !own.includes(`'${key}'`))
+        .map((key) => `${path.relative(client, name)}: ${screen} does not read ${key}`);
+    }));
+    expect(lost).toEqual([]);
+  });
+});

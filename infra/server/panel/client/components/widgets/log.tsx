@@ -101,14 +101,15 @@ export function readLine(line: LogLine): Read {
 }
 
 export function Copied({ text, label = 'Copiar' }: { text: string; label?: string }) {
-  const [done, setDone] = useState(false);
+  // A browser can refuse the clipboard, and then the button says so.
+  const [done, setDone] = useState<'yes' | 'no' | null>(null);
   useEffect(() => {
-    const timer = done ? setTimeout(() => setDone(false), 1500) : undefined;
+    const timer = done ? setTimeout(() => setDone(null), 1500) : undefined;
     return () => clearTimeout(timer);
   }, [done]);
   return (
-    <Button size="xs" variant="outline" onClick={() => { navigator.clipboard.writeText(text).then(() => setDone(true), () => {}); }}>
-      {done ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{done ? 'Copiado' : label}
+    <Button size="xs" variant="outline" onClick={() => { navigator.clipboard.writeText(text).then(() => setDone('yes'), () => setDone('no')); }}>
+      {done === 'yes' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{(done === 'yes' && 'Copiado') || (done === 'no' && 'Não copiou') || label}
     </Button>
   );
 }

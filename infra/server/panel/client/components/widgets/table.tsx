@@ -10,7 +10,12 @@ import {
   TableHeader, TableRow,
 } from '../../kit.ts';
 import { useKept } from '../../parts.tsx';
+import { usePart } from '../../shell/route.ts';
+import { Nothing } from '../../shell/shells.tsx';
 import { whole } from '../../words.ts';
+import {
+  AppliedFilters, searched, useFacets, type Applied,
+} from './applied.tsx';
 
 export type Column<Row> = {
   key: string;
@@ -38,19 +43,22 @@ const sizes = [25, 50, 100] as const;
 
 /** The choices of one filter, each with how many rows it has. */
 export function FacetMenu({
-  name, options, chosen, onChange,
+  name, options, chosen, onChange, single = false,
 }: {
   name: string; options: readonly {
     value: string;
     name: ReactNode;
     count?: number | undefined
   }[]; chosen: readonly string[]; onChange: (chosen: string[]) => void;
+  /** The server takes one choice, so another one replaces it. */
+  single?: boolean;
 }) {
+  const [first] = options.filter(({ value }) => chosen.includes(value));
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className={cn('border-dashed', chosen.length > 0 && 'border-ring')}>
-          <ListFilter aria-hidden="true" />{name}{chosen.length > 0 ? <span className="rounded bg-muted px-1 text-xs">{chosen.length}</span> : null}
+        <Button variant="outline" size="sm" className={cn('max-w-64', chosen.length > 0 ? 'border-ring bg-primary/15' : 'border-dashed')}>
+          <ListFilter aria-hidden="true" /><span className="truncate">{name}{chosen.length === 1 ? <>: <span className="font-semibold">{first?.name ?? chosen[0]}</span></> : null}</span>{chosen.length > 1 ? <span className="rounded bg-muted px-1 text-xs">{chosen.length}</span> : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="max-h-80 w-60 gap-0.5 overflow-auto p-1.5">
@@ -60,7 +68,11 @@ export function FacetMenu({
             <label key={value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-[13px] text-foreground hover:bg-accent">
               <Checkbox
                 checked={on}
-                onCheckedChange={() => onChange(on ? chosen.filter((each) => each !== value) : [...chosen, value])}
+                className={single ? 'rounded-full' : undefined}
+                onCheckedChange={() => {
+                  if (on) onChange(chosen.filter((each) => each !== value));
+                  else onChange(single ? [value] : [...chosen, value]);
+                }}
               />
               <span className="min-w-0 flex-1 truncate">{words}</span>
               {count === undefined ? null : <span className="text-xs text-muted-foreground tabular-nums">{whole(count)}</span>}
@@ -79,7 +91,8 @@ export function SearchField({
   return (
     <span className={cn('relative min-w-40 flex-1 sm:max-w-72', className)}>
       <Search aria-hidden="true" className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-      <Input type="search" aria-label={label} placeholder={label} value={value} onChange={({ target }) => onChange(target.value)} className="h-8 pl-8 text-[13px]" />
+      <Input type="search" aria-label={label} placeholder={label} value={value} onChange={({ target }) => onChange(target.value)} className={cn('h-8 pr-8 pl-8 text-[13px] [&::-webkit-search-cancel-button]:hidden', value !== '' && 'border-ring')} />
+      {value === '' ? null : <Button type="button" variant="ghost" size="icon-xs" aria-label="Limpar a busca" className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => onChange('')}><X aria-hidden="true" /></Button>}
     </span>
   );
 }
@@ -113,7 +126,7 @@ function save(name: string, lines: readonly (readonly (string | number | null)[]
  */
 export function DataTable<Row>({
   name, label, rows, columns, keyOf, facets = [], find, search, onOpen, chosen, onChoose, actions,
-  order, pager, tools, empty, prefix,
+  order, pager, tools, empty, prefix, applied = [], onClear,
 }: {
   /** Names the file, and what this browser remembers. */
   name: string;
@@ -136,9 +149,16 @@ export function DataTable<Row>({
   empty: ReactNode;
   /** Before the filters. */
   prefix?: ReactNode;
+  /** The filters that the server applied, which the list does not know. */
+  applied?: readonly Applied[];
+  /** Takes off the ones of the server at once. */
+  onClear?: () => void;
 }) {
-  const [text, setText] = useState('');
-  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  const [asked, setText] = usePart('procura');
+  // Without a search of its own, the words are of the list that asks the server.
+  const text = find ? asked : '';
+  const [filters, setPicked] = useFacets();
+  const picked = Object.fromEntries(facets.map(({ key }) => [key, filters[key] ?? []]));
   const [sort, setSort] = useState(order ?? null);
   const [page, setPage] = useState(0);
   const [size, setSize] = useKept<number>('rows', 25);
@@ -146,7 +166,8 @@ export function DataTable<Row>({
   const wanted = text.trim().toLowerCase();
   const matching = useMemo(() => rows.filter((row) => (
     (wanted === '' || find?.(row).toLowerCase().includes(wanted))
-    && facets.every(({ key, of }) => !picked[key]?.length || picked[key].includes(of(row))))), [rows, wanted, picked]);
+    && facets.every(({ key, of }) => !picked[key]?.length || picked[key].includes(of(row)))
+  )), [rows, wanted, JSON.stringify(picked)]);
   const ordered = useMemo(() => {
     const value = columns.find(({ key }) => key === sort?.key)?.value;
     if (!value || !sort) return matching;
@@ -161,9 +182,24 @@ export function DataTable<Row>({
   const at = Math.min(page, pages - 1);
   const shown = pager ? ordered : ordered.slice(at * size, (at + 1) * size);
   const visible = columns.filter(({ key }) => !hidden.includes(key));
-  const all = shown.length > 0 && shown.every((row) => chosen?.includes(keyOf(row)));
+  const every = shown.length > 0 && shown.every((row) => chosen?.includes(keyOf(row)));
   const some = chosen && chosen.length > 0;
-  const filtered = wanted !== '' || Object.values(picked).some((list) => list.length > 0);
+  // One press has to leave at least one filter off, so each is named (040/FR-033).
+  const own = [
+    ...searched(text, () => { setText(''); setPage(0); }),
+    ...facets.flatMap(({ key, name: words, words: say }) => (picked[key] ?? []).map((value): Applied => ({
+      name: words,
+      value: say?.(value) ?? value,
+      onClear: () => { setPicked(key, (picked[key] ?? []).filter((each) => each !== value)); setPage(0); },
+    }))),
+  ];
+  const clear = () => {
+    if (text !== '') setText('');
+    facets.forEach(({ key }) => { if (picked[key]?.length) setPicked(key, []); });
+    if (onClear) onClear();
+    else applied.forEach((each) => each.onClear());
+    setPage(0);
+  };
   // A row opens with a press anywhere, and with the keyboard by the button of this column.
   const opener = onOpen && !columns.some(({ opens }) => opens === false)
     ? (visible.find(({ opens }) => opens) ?? visible[0])?.key : null;
@@ -179,6 +215,8 @@ export function DataTable<Row>({
         }) => {
           const counts = new Map<string, number>();
           rows.forEach((row) => counts.set(of(row), (counts.get(of(row)) ?? 0) + 1));
+          // A choice that no row has now stays in the menu, to be taken off.
+          picked[key]?.forEach((value) => counts.set(value, counts.get(value) ?? 0));
           return (
             <FacetMenu
               key={key}
@@ -186,11 +224,10 @@ export function DataTable<Row>({
               options={[...counts].sort((one, other) => other[1] - one[1])
                 .map(([value, count]) => ({ value, name: say?.(value) ?? value, count }))}
               chosen={picked[key] ?? []}
-              onChange={(next) => { setPicked({ ...picked, [key]: next }); setPage(0); }}
+              onChange={(next) => { setPicked(key, next); setPage(0); }}
             />
           );
         })}
-        {filtered ? <Button variant="ghost" size="sm" onClick={() => { setText(''); setPicked({}); }}><X aria-hidden="true" />Limpar</Button> : null}
         <div className="ml-auto flex items-center gap-1.5">
           {tools}
           <Popover>
@@ -225,6 +262,11 @@ export function DataTable<Row>({
           </Button>
         </div>
       </div>
+      <AppliedFilters
+        applied={[...applied, ...own]}
+        onClear={clear}
+        note={own.length > 0 ? `${whole(ordered.length)} de ${whole(rows.length)}` : undefined}
+      />
       {some && actions ? (
         <div className="mx-4 mb-2 flex shrink-0 flex-wrap items-center gap-2 rounded-lg bg-primary/15 px-3 py-1.5 text-[13px] ring-1 ring-ring/40">
           <strong className="mr-auto">{chosen.length === 1 ? '1 escolhido' : `${whole(chosen.length)} escolhidos`}</strong>
@@ -233,11 +275,13 @@ export function DataTable<Row>({
         </div>
       ) : null}
       <div role="region" aria-label={label} tabIndex={0} className="min-h-0 flex-1 overflow-auto border-t">
-        {shown.length === 0 ? empty : (
+        {shown.length === 0 && rows.length > 0 ? <Nothing icon={<ListFilter />} title="Nada com estes filtros"><Button variant="outline" size="sm" onClick={clear}>Limpar tudo</Button></Nothing> : null}
+        {shown.length === 0 && rows.length === 0 ? empty : null}
+        {shown.length === 0 ? null : (
           <Table>
             <TableHeader>
               <TableRow>
-                {onChoose ? <TableHead className="w-10 pl-4"><Checkbox aria-label="Escolher todos desta página" checked={all} onCheckedChange={() => toggle(shown.map(keyOf), !all)} /></TableHead> : null}
+                {onChoose ? <TableHead className="w-10 pl-4"><Checkbox aria-label="Escolher todos desta página" checked={every} onCheckedChange={() => toggle(shown.map(keyOf), !every)} /></TableHead> : null}
                 {visible.map(({
                   key, name: words, value, right, from,
                 }) => (
