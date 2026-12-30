@@ -24,6 +24,7 @@ export { default as Toasts, TOAST_TTL_MS } from './toast-store';
 export type {
   Toast, ToastAction, ToastInput, ToastTone,
 } from './toast-store';
+export { activeNow, activeTime, afterActive, ActiveTime, MAX_FRAME_ADVANCE_MS } from './active-time';
 export { ToastViewport } from './components/UI/toast';
 export { MaskedField } from './components/UI/masked-field';
 export { UiLocaleProvider, useUiLocale, useUiSay, useUiNumber, useUiDate } from './ui-locale';
