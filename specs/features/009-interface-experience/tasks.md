@@ -452,3 +452,13 @@ import-profile, contribution and stack SQL equality. All ten desk criteria pass
 after the estimate writer runs in the same database; the 030 source is unchanged
 from its independent T-058 review. This local evidence supplements, and does not
 replace, the exact-head provider gates and dev integration.
+
+XNU-440 (009/FR-008, AC-008.1) keeps the attendance page honest about a failed
+action. The consultation attendance screen (`apps/web/src/pages/attendance.tsx`)
+announces each refused consent, release, recording store, and recording deletion
+in a `role="alert"` message instead of staying silent or reading as a persisted
+success, and a refused store keeps the take in memory with a Guardar de novo /
+Store again retry while the page stays open. The browser test refuses each
+action once with a 503 and expects the announced failure, the unchanged stored
+state, and a working retry; it passes 1/1 in the isolated harness with the
+existing FR-015 call contract untouched.

@@ -21,6 +21,11 @@ type AttendanceCopy = {
   recording: string;
   failed: string;
   deleteRecording: string;
+  consentFailed: string;
+  releaseFailed: string;
+  saveFailed: string;
+  deleteFailed: string;
+  storeAgain: string;
 };
 
 const attendanceCopySource: AttendanceCopy = spoken({
@@ -35,6 +40,11 @@ const attendanceCopySource: AttendanceCopy = spoken({
   recording: 'Gravando.',
   failed: 'A conexão direta não abriu.',
   deleteRecording: 'Apagar gravação',
+  consentFailed: 'O consentimento não foi registrado. Tente de novo.',
+  releaseFailed: 'A liberação não foi registrada. Tente de novo.',
+  saveFailed: 'A gravação não foi guardada. Tente de novo.',
+  deleteFailed: 'A gravação não foi apagada. Tente de novo.',
+  storeAgain: 'Guardar de novo',
 });
 
 function spokenCopy(copy: AttendanceCopy): AttendanceCopy {
@@ -50,6 +60,11 @@ function spokenCopy(copy: AttendanceCopy): AttendanceCopy {
     recording: say(copy.recording),
     failed: say(copy.failed),
     deleteRecording: say(copy.deleteRecording),
+    consentFailed: say(copy.consentFailed),
+    releaseFailed: say(copy.releaseFailed),
+    saveFailed: say(copy.saveFailed),
+    deleteFailed: say(copy.deleteFailed),
+    storeAgain: say(copy.storeAgain),
   };
 }
 
@@ -72,6 +87,10 @@ function AttendanceScreen({
   const [released, setReleased] = useState(false);
   const [stored, setStored] = useState(false);
   const [accessGone, setAccessGone] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [storePending, setStorePending] = useState(false);
+  const pendingRecording = useRef<string | null>(null);
+  const storing = useRef(false);
 
   useEffect(() => {
     if (!token || !id) return undefined;
@@ -250,16 +269,60 @@ function AttendanceScreen({
   }, [copy.failed, id, professional, token]);
 
   const consent = async () => {
-    const view = professional
-      ? await api.consentProfessionalAttendance(token, id)
-      : await api.consentAttendance(token, id);
-    setBoth(view.professionalConsent && view.patientConsent);
-    setReleased(view.recordReleased);
+    try {
+      const view = professional
+        ? await api.consentProfessionalAttendance(token, id)
+        : await api.consentAttendance(token, id);
+      setActionError(null);
+      setBoth(view.professionalConsent && view.patientConsent);
+      setReleased(view.recordReleased);
+    } catch {
+      setActionError(copy.consentFailed);
+    }
   };
 
   const release = async () => {
-    const view = await api.releaseAttendanceRecord(token, id);
-    setReleased(view.recordReleased);
+    try {
+      const view = await api.releaseAttendanceRecord(token, id);
+      setActionError(null);
+      setReleased(view.recordReleased);
+    } catch {
+      setActionError(copy.releaseFailed);
+    }
+  };
+
+  // A refused or lost store keeps the recording in memory so the person can try
+  // again while the page stays open (009/FR-008, XNU-440).
+  const storeRecording = async (result: string) => {
+    if (storing.current) return;
+    storing.current = true;
+    const save = professional
+      ? api.saveProfessionalAttendanceRecording(token, id, result)
+      : api.saveAttendanceRecording(token, id, result);
+    try {
+      await save;
+      pendingRecording.current = null;
+      setStorePending(false);
+      setActionError(null);
+      setStatus(copy.saved);
+      setStored(true);
+    } catch {
+      setStatus(copy.waiting);
+      setActionError(copy.saveFailed);
+    } finally {
+      storing.current = false;
+    }
+  };
+
+  const removeRecording = async () => {
+    try {
+      const view = await api.deleteAttendanceRecording(token, id);
+      setActionError(null);
+      setStored(view.recordingStored);
+      setStatus(copy.waiting);
+    } catch {
+      setActionError(copy.deleteFailed);
+    }
   };
 
   const record = async () => {
@@ -283,17 +346,14 @@ function AttendanceScreen({
       const reader = new FileReader();
       reader.onload = () => {
         const result = typeof reader.result === 'string' ? reader.result : '';
-        const save = professional
-          ? api.saveProfessionalAttendanceRecording(token, id, result)
-          : api.saveAttendanceRecording(token, id, result);
-        void save.then(() => {
-          setStatus(copy.saved);
-          setStored(true);
-        });
+        pendingRecording.current = result;
+        setStorePending(true);
+        void storeRecording(result);
       };
       reader.readAsDataURL(blob);
     };
     media.start();
+    setActionError(null);
     setStatus(copy.recording);
   };
 
@@ -308,6 +368,11 @@ function AttendanceScreen({
         </p>
       ) : null}
       <p className="mt-2 text-sm">{status}</p>
+      {actionError ? (
+        <p role="alert" data-testid="attendance-action-error" className="mt-2 text-sm text-danger">
+          {actionError}
+        </p>
+      ) : null}
       {professional ? (
         <p className="mt-2 text-sm text-muted">{`${say('Patient address')}${say(': /atendimento/')}${id}`}</p>
       ) : null}
@@ -350,16 +415,23 @@ function AttendanceScreen({
         >
           {copy.stop}
         </button>
-        {!professional && stored ? (
+        {storePending ? (
           <button
             type="button"
             className="min-h-11 whitespace-nowrap rounded-lg border px-4"
             onClick={() => {
-              void api.deleteAttendanceRecording(token, id).then(() => {
-                setStored(false);
-                setStatus(copy.waiting);
-              });
+              const result = pendingRecording.current;
+              if (result !== null) void storeRecording(result);
             }}
+          >
+            {copy.storeAgain}
+          </button>
+        ) : null}
+        {!professional && stored ? (
+          <button
+            type="button"
+            className="min-h-11 whitespace-nowrap rounded-lg border px-4"
+            onClick={() => { void removeRecording(); }}
           >
             {copy.deleteRecording}
           </button>

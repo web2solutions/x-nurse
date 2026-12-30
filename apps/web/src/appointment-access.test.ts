@@ -444,6 +444,114 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     }
   });
 
+  test('009/FR-008, AC-008.1 a refused attendance action shows its failure and stays retryable (XNU-440)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    const id = server.attendanceId;
+    const base = `/v1/app/attendances/${id}`;
+    const live = globalThis.fetch;
+    const refused = {
+      consent: false, release: false, recording: false, deletion: false,
+    };
+    globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const method = init?.method ?? 'GET';
+      const unavailable = () => Response.json({ code: 'unavailable', fields: [] }, { status: 503 });
+      if (method === 'POST' && url.endsWith(`${base}/consent`) && !refused.consent) {
+        refused.consent = true;
+        return unavailable();
+      }
+      if (method === 'POST' && url.endsWith(`${base}/release`) && !refused.release) {
+        refused.release = true;
+        return unavailable();
+      }
+      if (method === 'POST' && url.endsWith(`${base}/recording`) && !refused.recording) {
+        refused.recording = true;
+        return unavailable();
+      }
+      if (method === 'DELETE' && url.endsWith(`${base}/recording`) && !refused.deletion) {
+        refused.deletion = true;
+        return unavailable();
+      }
+      return live(input, init);
+    }, { preconnect: live.preconnect });
+    try {
+      const page = await mount(`/atendimento/${id}`);
+      try {
+        // Consent: the refusal is announced and never claims success; a retry records it.
+        await page.text(/Consent to recording|Consentir gravação/u);
+        await press(page, 'Consent to recording', 'Consentir gravação');
+        const consentAlert = await page.find('[data-testid="attendance-action-error"]');
+        expect(consentAlert.textContent)
+          .toMatch(/The consent was not recorded|O consentimento não foi registrado/u);
+        await press(page, 'Consent to recording', 'Consentir gravação');
+        await page.until(
+          () => page.host.querySelector('[data-testid="attendance-action-error"]') === null,
+          'The consent failure stayed on screen after the retry.',
+        );
+
+        // Release: same contract on the patient action.
+        await press(page, 'Release record', 'Liberar registro');
+        const releaseAlert = await page.find('[data-testid="attendance-action-error"]');
+        expect(releaseAlert.textContent)
+          .toMatch(/The release was not recorded|A liberação não foi registrada/u);
+        await press(page, 'Release record', 'Liberar registro');
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return view.recordReleased;
+        }, 'The release was not stored after the retry.');
+        await page.until(
+          () => page.host.querySelector('[data-testid="attendance-action-error"]') === null,
+          'The release failure stayed on screen after the retry.',
+        );
+
+        // Both consents open the recording; a refused store keeps the take for another try.
+        await page.act(() => client.consentOperatorAttendance(server.operatorToken, id));
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return view.professionalConsent && view.patientConsent;
+        }, 'Both consents were not in force.');
+        await page.act(async () => { await FrontEndCoverage.pause(2_500); });
+        await press(page, 'Record', 'Gravar');
+        await page.text(/Recording\.|Gravando\./u);
+        await press(page, 'Stop', 'Parar');
+        const saveAlert = await page.find('[data-testid="attendance-action-error"]');
+        expect(saveAlert.textContent)
+          .toMatch(/The recording was not stored|A gravação não foi guardada/u);
+        const refusedStore = await page.act(() => browser.readAttendance(accessToken, id));
+        expect(refusedStore.recordingStored).toBe(false);
+        await press(page, 'Store again', 'Guardar de novo');
+        await page.text(/Recording stored|Gravação guardada/u);
+        const retriedStore = await page.act(() => browser.readAttendance(accessToken, id));
+        expect(retriedStore.recordingStored).toBe(true);
+
+        // Delete: the refusal keeps the stored recording and announces itself.
+        const deleteAlert = await (async () => {
+          await press(page, 'Delete recording', 'Apagar gravação');
+          return page.find('[data-testid="attendance-action-error"]');
+        })();
+        expect(deleteAlert.textContent)
+          .toMatch(/The recording was not deleted|A gravação não foi apagada/u);
+        const keptAfterRefusal = await page.act(() => browser.readAttendance(accessToken, id));
+        expect(keptAfterRefusal.recordingStored).toBe(true);
+        await press(page, 'Delete recording', 'Apagar gravação');
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return !view.recordingStored;
+        }, 'The recording was not deleted after the retry.');
+        await page.until(
+          () => page.host.querySelector('[data-testid="attendance-action-error"]') === null,
+          'The delete failure stayed on screen after the retry.',
+        );
+      } finally {
+        await page.close();
+      }
+    } finally {
+      globalThis.fetch = live;
+    }
+  });
+
   test('002/FR-029 Google reauthentication authorizes each sensitive action separately', async () => {
     const browser = new ApiClient(server.origin, fetch);
     const credentials = { idToken: 'appointment-test-credential', timeZone: 'UTC' };
