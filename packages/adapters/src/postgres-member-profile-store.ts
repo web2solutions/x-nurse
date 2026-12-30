@@ -1,7 +1,8 @@
 import type { Profile, ProfileStore } from '@x-nurse/application';
-import type { Sequelize } from 'sequelize';
+import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
 import type HealthFieldVault from './health-field-vault';
+import LocalCustomerCustody from './local-customer-custody';
 import { ProfileRows } from './profile-health';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -17,9 +18,16 @@ export default class PostgresMemberProfileStore implements ProfileStore {
 
   readonly #rows: ProfileRows;
 
-  constructor(sequelize: Sequelize, vault: HealthFieldVault) {
+  readonly #custody: LocalCustomerCustody | null;
+
+  constructor(
+    sequelize: Sequelize,
+    vault: HealthFieldVault,
+    custody: LocalCustomerCustody | null = null,
+  ) {
     this.#sequelize = sequelize;
     this.#rows = new ProfileRows(sequelize, vault);
+    this.#custody = custody;
   }
 
   async profile(accountId: string, memberId: string): Promise<Profile | null> {
@@ -57,14 +65,60 @@ export default class PostgresMemberProfileStore implements ProfileStore {
     if (!uuid.test(memberId)) {
       return false;
     }
+    if (profile.lakeConsent === undefined) {
+      return this.#write(accountId, memberId, profile, at);
+    }
+    if (!this.#custody) {
+      return this.#write(accountId, memberId, profile, at, (transaction) => (
+        LocalCustomerCustody.assertUnbound(this.#sequelize, transaction)
+      ));
+    }
+    if (profile.lakeConsent) {
+      return this.#custody.withLease((lease) => this.#write(
+        accountId,
+        memberId,
+        profile,
+        at,
+        (transaction) => LocalCustomerCustody.bind(
+          this.#sequelize,
+          lease.authority.identity,
+          transaction,
+        ),
+      ), { initialize: true });
+    }
+    return this.#custody.withLease((lease) => lease.revoke(() => this.#write(
+      accountId,
+      memberId,
+      profile,
+      at,
+      (transaction) => LocalCustomerCustody.assertBinding(
+        this.#sequelize,
+        lease.authority.identity,
+        transaction,
+        false,
+      ),
+    // A false response commits only after the account-scoped member update finds no row.
+    ), () => true), { initialize: true, allowBlocked: true });
+  }
+
+  async #write(
+    accountId: string,
+    memberId: string,
+    profile: Profile,
+    at: Date,
+    custody?: (transaction: Transaction) => Promise<void>,
+  ): Promise<boolean> {
     return withAccount(this.#sequelize, accountId, async (transaction) => {
       const [, renamed] = await this.#sequelize.query(
         'UPDATE members SET name = :name WHERE id = :memberId AND account_id = :accountId',
         { replacements: { name: profile.name, memberId, accountId }, transaction },
       );
       if (((renamed as { rowCount?: number } | undefined)?.rowCount ?? 0) === 0) {
+        // A late withdrawal still proves the authority binding before its not-found commit.
+        if (profile.lakeConsent === false) await custody?.(transaction);
         return false;
       }
+      await custody?.(transaction);
       await this.#rows.write(transaction, memberId, {
         contactEmail: profile.contactEmail,
         mobilePhone: profile.mobilePhone,

@@ -14,7 +14,7 @@ import {
   type MemberPost,
   type PostStore,
 } from '@x-nurse/application';
-import { PostgresCoachStore } from '@x-nurse/adapters';
+import { type LocalCustomerCustody, PostgresCoachStore } from '@x-nurse/adapters';
 import { closeAccountRequestSchema } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
@@ -70,6 +70,7 @@ type CoachDeps = {
   gate: CustomerGate;
   sessions: CustomerSessions;
   operators: { session(token: string): Promise<OperatorSession | null> };
+  custody?: LocalCustomerCustody | null;
 };
 
 /** Routes for the x-coach items that are in scope on this branch. */
@@ -355,7 +356,7 @@ export default class CoachController {
   }
 
   #store(): PostgresCoachStore {
-    return new PostgresCoachStore(this.#deps.sequelize);
+    return new PostgresCoachStore(this.#deps.sequelize, this.#deps.custody ?? null);
   }
 
   #videos(): ExerciseVideo {

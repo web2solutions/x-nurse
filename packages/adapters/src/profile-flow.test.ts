@@ -1,6 +1,11 @@
 import {
-  type CustomerContext, MemberDirectory, type Profile, ProfileBook,
+  CloseAccount, type CustomerContext, MemberDirectory, type Profile, ProfileBook,
 } from '@x-nurse/application';
+import {
+  access, mkdir, mkdtemp, readFile, rm, writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
@@ -8,8 +13,10 @@ import {
 import { dryRunDatabase } from './dry-run-database';
 import { withAccount } from './group-access';
 import HealthFieldVault from './health-field-vault';
+import LocalCustomerCustody from './local-customer-custody';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuthStore from './postgres-auth-store';
+import PostgresCoachStore from './postgres-coach-store';
 import PostgresMemberProfileStore from './postgres-member-profile-store';
 import PostgresMemberStore from './postgres-member-store';
 import PostgresProfileStore from './postgres-profile-store';
@@ -246,5 +253,104 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     await directory.accept(bia.accountId, invitation.value.token);
     await expect(book.read({ ...bia, groupId: ana.groupId, memberId: added.value.id }))
       .resolves.toMatchObject({ value: { name: 'Theo', goals: '', weightKg: null } });
+  });
+
+  it('034/T-009 FR-012 releases a late withdrawal after the account is already gone', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-late-profile-custody-'));
+    const root = join(base, 'private');
+    const custody = new LocalCustomerCustody(root);
+    const configured = new PostgresMemberProfileStore(
+      database,
+      new HealthFieldVault({ k1: firstKey }),
+      custody,
+    );
+    const closer = new CloseAccount(new PostgresCoachStore(database, custody));
+    try {
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: true,
+      }, now)).resolves.toBe(true);
+      await expect(closer.close(ana.accountId, ana.accountId)).resolves.toEqual({
+        status: 'ok', deletedGroup: true, ownerAccountId: null,
+      });
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: false,
+      }, now)).resolves.toBe(false);
+      const authority = JSON.parse(
+        await readFile(join(root, 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(false);
+      await expect(closer.close(ana.accountId, ana.accountId)).resolves.toEqual({ status: 'not_found' });
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: false,
+      }, now)).resolves.toBe(false);
+      const retried = JSON.parse(
+        await readFile(join(root, 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(retried.blocked).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('034/T-009 FR-012 rolls back a mismatched erasure and keeps custody blocked', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-profile-custody-'));
+    const root = join(base, 'right');
+    const wrong = join(base, 'wrong');
+    const vault = new HealthFieldVault({ k1: firstKey });
+    const configured = new PostgresMemberProfileStore(
+      database,
+      vault,
+      new LocalCustomerCustody(root),
+    );
+    try {
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: true,
+      }, now)).resolves.toBe(true);
+      await Promise.all([root, wrong].map(async (directoryPath) => {
+        const exportDirectory = join(directoryPath, 'exports', 'export-legacy');
+        await mkdir(exportDirectory, { recursive: true });
+        await writeFile(join(exportDirectory, 'customer.sealed'), 'sealed');
+      }));
+      const mismatched = new PostgresMemberProfileStore(
+        database,
+        vault,
+        new LocalCustomerCustody(wrong),
+      );
+      await expect(mismatched.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: false,
+      }, now)).rejects.toThrow('binding is missing or different');
+      await expect(access(join(wrong, 'exports', 'export-legacy', 'customer.sealed')))
+        .rejects.toThrow();
+      const authority = JSON.parse(
+        await readFile(join(wrong, 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(true);
+      await expect(book.read(ana)).resolves.toMatchObject({ value: { lakeConsent: true } });
+
+      // Omitting the configured root cannot silently turn a bound database back into SQL-only.
+      await expect(book.save(ana, { ...full, lakeConsent: false })).rejects.toThrow(
+        'LAKE_CUSTOMER_ROOT is required',
+      );
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: false,
+      }, now)).resolves.toBe(true);
+      await expect(access(join(root, 'exports', 'export-legacy', 'customer.sealed')))
+        .rejects.toThrow();
+      const after = await book.read(ana);
+      expect(after.status).toBe('ok');
+      if (after.status === 'ok') expect('lakeConsent' in after.value).toBe(false);
+
+      await expect(configured.save(ana.accountId, '00000000-0000-4000-8000-000000000099', {
+        ...full, lakeConsent: false,
+      }, now)).resolves.toBe(false);
+      const absent = JSON.parse(
+        await readFile(join(root, 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(absent.blocked).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
   });
 });

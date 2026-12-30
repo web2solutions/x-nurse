@@ -1,3 +1,8 @@
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  access, copyFile, mkdir, readFile,
+} from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { member } from './nutrition-support';
@@ -5,6 +10,9 @@ import { shareGroup } from './training-support';
 import { identity, projection } from './lake-projection';
 import { signUpCustomer } from './support';
 import choose from './choice';
+// The local CLI has no package entry point; the e2e proof calls its production exporter.
+// eslint-disable-next-line import/no-relative-packages, import/extensions
+import LocalCatalog from '../tools/lake/src/export.ts';
 
 // T-104 (XNU-98, 001/FR-002, AC-002.1, NFR-001, NFR-005, decision 0012): a member saves their
 // own profile and reads it back; out-of-range values are refused and nothing changes; the
@@ -144,6 +152,66 @@ test('lake consent is separate, opt-in only and revocable', async ({ page, reque
     await save(false);
     const stored = await owner.query<{ lake_consent: boolean }>('SELECT lake_consent FROM profiles WHERE member_id=$1', [subject.member]);
     expect(stored.rows[0]?.lake_consent).toBe(false);
+  } finally {
+    await owner.end();
+  }
+});
+
+// 034/T-009 FR-012 AC-012.2. Materialize first: projection-only revocation is not erasure proof.
+test('materialized lake copies are erased on withdrawal and account deletion', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const root = process.env.LAKE_CUSTOMER_ROOT;
+  if (!root) throw new Error('Missing isolated lake customer root');
+  const email = await signUpCustomer(page, request);
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  const copies: string[] = [];
+  try {
+    await page.getByRole('link', { name: 'Meu perfil' }).first().click();
+    const consent = page.getByRole('checkbox', { name: /Autorizo o uso/ });
+    await page.getByLabel('Peso (kg)').fill('72,5');
+    const materialize = async () => {
+      const dir = await LocalCatalog.snapshot(join(root, 'exports'), randomBytes(32), async (statement) => {
+        const result = await owner.query(statement);
+        return result.rows as object[];
+      }, randomBytes(32));
+      const source = join(dir, 'customer.sealed');
+      expect((await readFile(source)).length).toBeGreaterThan(0);
+      await mkdir(join(root, 'customer-zone'), { recursive: true, mode: 0o700 });
+      const copy = join(root, 'customer-zone', `${createHash('sha256').update(dir).digest('hex')}.sealed`);
+      await copyFile(source, copy);
+      copies.push(source, copy);
+      await access(source);
+      await access(copy);
+      expect(await readFile(join(dir, 'products.jsonl'), 'utf8')).not.toContain('72.5');
+    };
+    const saveConsent = async (enabled: boolean) => {
+      await consent.setChecked(enabled);
+      await page.getByRole('button', { name: 'Salvar perfil' }).click();
+      await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
+      await page.reload();
+      await expect(consent).toBeChecked({ checked: enabled });
+    };
+
+    await saveConsent(true);
+    await materialize();
+    await saveConsent(false);
+    await Promise.all(copies.map((file) => expect(access(file)).rejects.toThrow()));
+
+    await saveConsent(true);
+    await materialize();
+    await page.goto('/configuracoes');
+    await page.getByRole('button', { name: 'Encerrar conta' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Encerrar a conta' });
+    await dialog.getByLabel('Senha atual').fill('uma frase longa e segura');
+    await dialog.getByRole('button', { name: 'Apagar a conta' }).click();
+    await expect(page).toHaveURL(/\/entrar$/u);
+    await Promise.all(copies.map((file) => expect(access(file)).rejects.toThrow()));
+    const remaining = await owner.query(
+      'SELECT 1 FROM profiles p JOIN members m ON m.id=p.member_id JOIN accounts a ON a.id=m.account_id WHERE a.email=$1',
+      [email],
+    );
+    expect(remaining.rows).toEqual([]);
   } finally {
     await owner.end();
   }

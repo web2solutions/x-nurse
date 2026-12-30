@@ -29,7 +29,7 @@ export default class AccountModule implements Module {
   constructor(shared: SharedServices) {
     const {
       clock, config, database, gate, limits, mailer, operators, ports, readAccess, saveAudit,
-      sessions, signUp, vault,
+      sessions, signUp, vault, custody,
     } = shared;
     const recovery = new CustomerRecovery(ports);
     this.#auth = new AuthController(signUp, sessions, recovery, readAccess, limits);
@@ -40,8 +40,8 @@ export default class AccountModule implements Module {
     );
     this.#deletion = new DeletionController(new DeletionRequests({
       store: new PostgresDeletionStore(database),
-      closer: new CloseAccount(new PostgresCoachStore(database)),
-      memberCloser: new CloseMember(new PostgresMemberDirectory(database)),
+      closer: new CloseAccount(new PostgresCoachStore(database, custody)),
+      memberCloser: new CloseMember(new PostgresMemberDirectory(database, custody)),
       mailer,
       link: (token) => `${config.appOrigin}/confirmar-exclusao#${token}`,
       tokens: ports.tokens,
@@ -52,7 +52,7 @@ export default class AccountModule implements Module {
     }), operators, limits);
     this.#profile = new ProfileController(
       new ProfileBook(
-        new PostgresMemberProfileStore(database, vault),
+        new PostgresMemberProfileStore(database, vault, custody),
         clock,
       ),
       gate,

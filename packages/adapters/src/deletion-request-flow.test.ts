@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   CloseAccount,
   CloseMember,
@@ -13,6 +16,7 @@ import {
   afterEach, beforeEach, describe, expect, it,
 } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
+import LocalCustomerCustody from './local-customer-custody';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuditStore from './postgres-audit-store';
 import PostgresBackofficeReadStore from './postgres-backoffice-read-store';
@@ -147,6 +151,69 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
     ]));
     const [kept] = await database.query('SELECT reason, requested_by_operator FROM deletion_requests');
     expect(kept).toEqual([{ reason: 'Cliente pediu pelo chamado 77', requested_by_operator: support.operatorId }]);
+  });
+
+  it('034/T-009 FR-012 keeps custody blocked when account deletion conflicts', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-deletion-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    try {
+      await custody.withLease(async (lease) => {
+        await database.transaction(async (transaction) => {
+          await LocalCustomerCustody.bind(database, lease.authority.identity, transaction);
+        });
+      }, { initialize: true });
+
+      const accounts = new PostgresCoachStore(database, custody);
+      await expect(accounts.apply({
+        groupId,
+        accountId,
+        ownerAccountId: null,
+        deletedGroup: false,
+        actorId: support.operatorId,
+      })).resolves.toBe('conflict');
+      const authority = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(true);
+      const [remaining] = await database.query('SELECT id FROM accounts WHERE id = :accountId', {
+        replacements: { accountId },
+      });
+      expect(remaining).toHaveLength(1);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('034/T-009 FR-012 completes a duplicate removal after the member is already absent', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-duplicate-member-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    const memberId = randomUUID();
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:memberId, :groupId, 'Dependent', 'dependent', NULL)`,
+      { replacements: { memberId, groupId } },
+    );
+    try {
+      const directory = new PostgresMemberDirectory(database, custody);
+      const closer = new CloseMember(directory);
+      await expect(closer.close(memberId, support.operatorId)).resolves.toEqual({ status: 'ok' });
+      await expect(directory.remove({
+        groupId,
+        memberId,
+        actorId: support.operatorId,
+      })).resolves.toBe('conflict');
+      const authority = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(false);
+      await expect(closer.close(memberId, support.operatorId)).resolves.toEqual({ status: 'not_found' });
+      const retried = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(retried.blocked).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
   });
 
   it('expires after 7 days, cancels, logs a mail outage, and refuses other roles', async () => {

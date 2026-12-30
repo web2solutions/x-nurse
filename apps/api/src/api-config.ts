@@ -15,6 +15,9 @@ export default class ApiConfig {
    */
   readonly databasePoolMax: number;
 
+  /** Absolute private root shared with the local lake exporter; unset keeps SQL-only custody. */
+  readonly lakeCustomerRoot: string | undefined;
+
   readonly host: string;
 
   readonly port: number;
@@ -262,6 +265,7 @@ export default class ApiConfig {
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
     this.databaseUrl = databaseUrl;
     this.databasePoolMax = Number(poolMax);
+    this.lakeCustomerRoot = env.LAKE_CUSTOMER_ROOT?.trim() || undefined;
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
     this.sharedPort = sharedPort === 'on';
