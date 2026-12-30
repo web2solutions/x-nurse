@@ -1,5 +1,5 @@
 import {
-  type CustomerContext, MemberDirectory, type Profile, ProfileBook,
+  CloseAccount, type CustomerContext, MemberDirectory, type Profile, ProfileBook,
 } from '@x-nurse/application';
 import {
   access, mkdir, mkdtemp, readFile, rm, writeFile,
@@ -16,6 +16,7 @@ import HealthFieldVault from './health-field-vault';
 import LocalCustomerCustody from './local-customer-custody';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuthStore from './postgres-auth-store';
+import PostgresCoachStore from './postgres-coach-store';
 import PostgresMemberProfileStore from './postgres-member-profile-store';
 import PostgresMemberStore from './postgres-member-store';
 import PostgresProfileStore from './postgres-profile-store';
@@ -254,6 +255,44 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
       .resolves.toMatchObject({ value: { name: 'Theo', goals: '', weightKg: null } });
   });
 
+  it('034/T-009 FR-012 releases a late withdrawal after the account is already gone', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-late-profile-custody-'));
+    const root = join(base, 'private');
+    const custody = new LocalCustomerCustody(root);
+    const configured = new PostgresMemberProfileStore(
+      database,
+      new HealthFieldVault({ k1: firstKey }),
+      custody,
+    );
+    const closer = new CloseAccount(new PostgresCoachStore(database, custody));
+    try {
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: true,
+      }, now)).resolves.toBe(true);
+      await expect(closer.close(ana.accountId, ana.accountId)).resolves.toEqual({
+        status: 'ok', deletedGroup: true, ownerAccountId: null,
+      });
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: false,
+      }, now)).resolves.toBe(false);
+      const authority = JSON.parse(
+        await readFile(join(root, 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(false);
+      await expect(closer.close(ana.accountId, ana.accountId)).resolves.toEqual({ status: 'not_found' });
+      await expect(configured.save(ana.accountId, ana.memberId, {
+        ...full, lakeConsent: false,
+      }, now)).resolves.toBe(false);
+      const retried = JSON.parse(
+        await readFile(join(root, 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(retried.blocked).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
   it('034/T-009 FR-012 rolls back a mismatched erasure and keeps custody blocked', async () => {
     const ana = await account('owner', 'ana@example.com');
     const base = await mkdtemp(join(tmpdir(), 'x-nurse-profile-custody-'));
@@ -306,10 +345,10 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
       await expect(configured.save(ana.accountId, '00000000-0000-4000-8000-000000000099', {
         ...full, lakeConsent: false,
       }, now)).resolves.toBe(false);
-      const refused = JSON.parse(
+      const absent = JSON.parse(
         await readFile(join(root, 'authority.json'), 'utf8'),
       ) as { blocked: boolean };
-      expect(refused.blocked).toBe(true);
+      expect(absent.blocked).toBe(false);
     } finally {
       await rm(base, { recursive: true, force: true });
     }

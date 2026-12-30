@@ -97,7 +97,8 @@ export default class PostgresMemberProfileStore implements ProfileStore {
         transaction,
         false,
       ),
-    ), (committed) => committed), { initialize: true, allowBlocked: true });
+    // A false response commits only after the account-scoped member update finds no row.
+    ), () => true), { initialize: true, allowBlocked: true });
   }
 
   async #write(
@@ -113,6 +114,8 @@ export default class PostgresMemberProfileStore implements ProfileStore {
         { replacements: { name: profile.name, memberId, accountId }, transaction },
       );
       if (((renamed as { rowCount?: number } | undefined)?.rowCount ?? 0) === 0) {
+        // A late withdrawal still proves the authority binding before its not-found commit.
+        if (profile.lakeConsent === false) await custody?.(transaction);
         return false;
       }
       await custody?.(transaction);

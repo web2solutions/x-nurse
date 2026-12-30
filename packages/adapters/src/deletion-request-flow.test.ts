@@ -153,7 +153,7 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
     expect(kept).toEqual([{ reason: 'Cliente pediu pelo chamado 77', requested_by_operator: support.operatorId }]);
   });
 
-  it('034/T-009 FR-012 keeps custody blocked when account or member deletion conflicts', async () => {
+  it('034/T-009 FR-012 keeps custody blocked when account deletion conflicts', async () => {
     const base = await mkdtemp(join(tmpdir(), 'x-nurse-deletion-custody-'));
     const custody = new LocalCustomerCustody(join(base, 'private'));
     try {
@@ -171,13 +171,6 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
         deletedGroup: false,
         actorId: support.operatorId,
       })).resolves.toBe('conflict');
-      const members = new PostgresMemberDirectory(database, custody);
-      await expect(members.remove({
-        groupId,
-        memberId: randomUUID(),
-        actorId: support.operatorId,
-      })).resolves.toBe('conflict');
-
       const authority = JSON.parse(
         await readFile(join(base, 'private', 'authority.json'), 'utf8'),
       ) as { blocked: boolean };
@@ -186,6 +179,38 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
         replacements: { accountId },
       });
       expect(remaining).toHaveLength(1);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('034/T-009 FR-012 completes a duplicate removal after the member is already absent', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-duplicate-member-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    const memberId = randomUUID();
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:memberId, :groupId, 'Dependent', 'dependent', NULL)`,
+      { replacements: { memberId, groupId } },
+    );
+    try {
+      const directory = new PostgresMemberDirectory(database, custody);
+      const closer = new CloseMember(directory);
+      await expect(closer.close(memberId, support.operatorId)).resolves.toEqual({ status: 'ok' });
+      await expect(directory.remove({
+        groupId,
+        memberId,
+        actorId: support.operatorId,
+      })).resolves.toBe('conflict');
+      const authority = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(false);
+      await expect(closer.close(memberId, support.operatorId)).resolves.toEqual({ status: 'not_found' });
+      const retried = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(retried.blocked).toBe(false);
     } finally {
       await rm(base, { recursive: true, force: true });
     }
