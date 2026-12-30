@@ -1,4 +1,4 @@
-/** The scene that opens the home page (decision 0084), kept off the root entry. */
+/** The scene that opens the home page (decision 0085), kept off the root entry. */
 export { BenchStage, type BenchLabel, type BenchStills } from './components/UI/scenes/bench-stage';
 export {
   benchActs, benchAnchors, benchSample, benchSeats, BENCH_FRAME,

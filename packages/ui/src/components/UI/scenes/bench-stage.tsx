@@ -44,7 +44,7 @@ function whenIdle(run: () => void): () => void {
 }
 
 /**
- * The scene of the home page over its own still (decision 0084). The still stays with reduced
+ * The scene of the home page over its own still (decision 0085). The still stays with reduced
  * motion, data saving, no WebGL, no graphics card, or a lost context, and it follows the same
  * choice. The canvas leaves when the scene is out of view.
  */

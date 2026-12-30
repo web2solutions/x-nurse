@@ -6,7 +6,7 @@
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
-| T-080 | Owner approves the amendment and decision 0084 | all | — | Status `Approved` |
+| T-080 | Owner approves the amendment and decision 0085 | all | — | Status `Approved` |
 | T-081 | Failing e2e for the opening, the map, no script, reduced motion, and 390 px | AC-050.1, AC-050.2, AC-052.1, AC-052.2, AC-055.1 to AC-055.3 | T-080 | Fails on the current page |
 | T-082 | `HomeBench`: labeled records from published data, with a fallback | FR-051, AC-051.1 to AC-051.3 | T-080 | Unit and e2e |
 | T-083 | `BenchScene` and its new shapes in `packages/ui` | FR-051, NFR-016 | T-080 | Scene tests with and without WebGL |
@@ -29,7 +29,7 @@
 - [x] T-084
 - [x] T-085
 - [x] T-086
-- [ ] T-087
+- [x] T-087
 - [x] T-088
 - [x] T-089
 - [x] T-090
@@ -39,7 +39,7 @@
 ## Evidence of 2026-12-30
 
 - The owner asked for the whole page at once, in hot reload, and reviews it before any pull
-  request. T-087 and T-092 become one pull request, opened after that approval.
+  request. T-087 and T-092 become one pull request, opened after that approval, which came the same day.
 - T-081 and T-088: the specs were written before the page, and first ran after it. They were not
   seen failing on the old page.
 - `e2e/home-editorial.spec.ts` and the specs that touch the home page pass on the production build

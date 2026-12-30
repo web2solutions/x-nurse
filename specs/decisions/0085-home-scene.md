@@ -1,4 +1,4 @@
-# 0084: One mixed scene opens the home page (extends 0026)
+# 0085: One mixed scene opens the home page (extends 0026)
 
 - **Status:** Accepted
 - **Date:** 2026-12-30

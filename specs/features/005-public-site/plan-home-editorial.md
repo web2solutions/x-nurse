@@ -14,7 +14,7 @@
 | V. Explicit uncertainty | Pass | Defaults in section 7 of the amendment |
 | VI. Health data is sensitive | Pass | Published records only; no dose; the plate stores nothing |
 | VII. Simplicity | Pass | Reuses the shapes, the plate, and the body of `packages/ui`; no new dependency |
-| VIII. Decisions are recorded | Pass | Decision 0084 |
+| VIII. Decisions are recorded | Pass | Decision 0085 |
 | IX. Neutral artifacts | Pass | |
 
 ## 2. Approach
@@ -81,7 +81,7 @@ No visitor data. The content security policy stays as it is: no new origin, no i
 
 ## 8. Decisions
 
-[Decision 0084](../../decisions/0084-home-scene.md).
+[Decision 0085](../../decisions/0085-home-scene.md).
 
 ## 9. Rollout
 

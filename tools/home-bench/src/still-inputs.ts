@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const scenes = 'packages/ui/src/components/UI/scenes';
 
-/** The files that decide what the stills of the home scene show (decision 0084). */
+/** The files that decide what the stills of the home scene show (decision 0085). */
 export const stillInputs = [
   'packages/ui/src/bench-layout.ts',
   ...['bench-scene', 'gear-pieces', 'figures', 'food-pieces', 'food-parts', 'egg-pieces', 'pack-pieces']

@@ -60,7 +60,7 @@ export type BenchHandlers = {
 };
 
 /**
- * The scene that opens the home page (005/FR-051, decision 0084). Three groups share one floor:
+ * The scene that opens the home page (005/FR-051, decision 0085). Three groups share one floor:
  * food, compounds, and training. It is born finished; objects move only after a choice, a pointer,
  * or while it idles, and nothing is drawn when nothing moves.
  */

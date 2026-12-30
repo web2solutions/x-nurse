@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test';
 import stillMark from './still-inputs.ts';
 import type { DrawnStill } from './still-page.ts';
 
-// Renders the pictures of the home scene at rest (decision 0084): `bun run home:stills`.
+// Renders the pictures of the home scene at rest (decision 0085): `bun run home:stills`.
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const pictures = join(root, 'apps/site/public/home');

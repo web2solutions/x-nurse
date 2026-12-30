@@ -8,7 +8,7 @@ const drawn = JSON.parse(readFileSync(join(root, 'apps/site/src/assets/home-benc
   mark: string; spots: Record<string, [number, number]>;
 };
 
-describe('the stills of the home scene (005/FR-051, decision 0084)', () => {
+describe('the stills of the home scene (005/FR-051, decision 0085)', () => {
   it('were drawn from the scene as it is now; otherwise run `bun run home:stills`', () => {
     expect(stillInputs.every((file) => existsSync(join(root, file)))).toBe(true);
     expect(drawn.mark).toBe(stillMark(root));
