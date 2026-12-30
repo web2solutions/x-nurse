@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
-import { networkOf, type Cause, type OriginKind } from './origins.ts';
+import { networkOf } from './guard-address.ts';
+import type { Cause, OriginKind } from './origins.ts';
 import type {
   OriginEvent, OriginEventsView, RequestAsk, RequestRow, RequestsView,
 } from './requests.ts';

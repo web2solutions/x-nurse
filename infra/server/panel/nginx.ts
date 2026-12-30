@@ -25,7 +25,7 @@ export default class Nginx {
 
   #before: { at: number; requests: number } | null = null;
 
-  async view(): Promise<NginxView> {
+  async view(): Promise<Omit<NginxView, 'passing'>> {
     const now = Date.now();
     const [status, settings] = await Promise.all([
       fetch('http://127.0.0.1:8081/nginx-status', { signal: AbortSignal.timeout(2000) })

@@ -3,6 +3,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import type { Account, Invite, Store } from './access.ts';
+import type { Device } from './devices.ts';
 
 /** The files of the panel, which only its own user reads. The password is in none of them. */
 export default class FileStore implements Store {
@@ -23,6 +24,10 @@ export default class FileStore implements Store {
   step = (): number => this.#read<number>('step.json') ?? 0;
 
   saveStep = (step: number): void => this.#write('step.json', step);
+
+  devices = (): readonly Device[] => this.#read('devices.json') ?? [];
+
+  saveDevices = (devices: readonly Device[]): void => this.#write('devices.json', devices);
 
   #read<T>(name: string): T | null {
     const file = path.join(this.#directory, name);

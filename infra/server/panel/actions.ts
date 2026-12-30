@@ -27,8 +27,12 @@ export const actionNames = [
 
 export type ActionName = (typeof actionNames)[number];
 
-/** These can leave visitors without a service, so they ask for a new code. */
-export const guardedActions: readonly ActionName[] = [
+/**
+ * 040/FR-027: these can leave visitors without a service. The page waits a few seconds before it
+ * sends them, so
+ * that the owner can cancel.
+ */
+export const delayedActions: readonly ActionName[] = [
   'stop-api',
   'stop-site',
   'release',
@@ -36,7 +40,6 @@ export const guardedActions: readonly ActionName[] = [
   'nginx-settings',
   'load-start',
   'ci-start',
-  'origin-close',
 ];
 
 export const isAction = (value: unknown): value is ActionName => (
@@ -104,7 +107,7 @@ Record<Exclude<ActionName, OwnAction>, readonly (readonly string[])[]>
       'now',
     ],
   ],
-  // The owner confirmed it with a code, so a former version with another Bun may stop the product.
+  // The owner asked for it by name, so a former version with another Bun may stop the product.
   return: [[`${lib}/release.sh`, 'return', '--stop']],
   'update-on': [[`${lib}/update.sh`, 'on']],
   'update-off': [[`${lib}/update.sh`, 'off']],

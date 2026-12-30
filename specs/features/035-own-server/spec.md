@@ -177,8 +177,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
   minutes without use, after 12 hours, and after any change of the account.
 - **AC-017.3** — Given an open session, when the owner restarts the API or the site, then no open request
   is cut. The owner also stops and starts each one, returns to the former version, and pauses the
-  automatic release. What leaves visitors without a service, changes the version, or changes nginx asks
-  for a new code. The panel asks only for a closed list of actions, and no free text reaches the server but the
+  automatic release. What leaves visitors without a service, changes the version, or changes nginx waits
+  five seconds, with a cancel, and every action is recorded (040/FR-027, decision 0082). The panel asks only for a closed list of actions, and no free text reaches the server but the
   query of AC-017.15.
 - **AC-017.4** — Given the panel, when it shows a process, then no secret of its environment is shown,
   and no data of a customer.
@@ -312,3 +312,4 @@ mail service, and 4 GB of memory.
 | 2026-12-27 | AC-017.11 to AC-017.15: the owner asked the panel to explore the database, to make a copy of it, and to find slow queries, and screens, forms, and fields that explain themselves; what the first minutes of the public names showed | Claude Code for Eduardo Almeida |
 | 2026-12-27 | AC-017.16 to AC-017.19: the owner asked for an area of stress tests, started by a job of the CI only for it, without a block by the server or by GitHub | Claude Code for Eduardo Almeida |
 | 2026-12-28 | AC-016.5: a release started a site that the owner had stopped in the panel, and skipped the trial. The owner asked for the release to keep that choice | Claude Code for Eduardo Almeida |
+| 2026-12-29 | AC-017.3: inside an open session an action no longer asks for a new code. It waits five seconds, with a cancel, and is recorded (040/FR-027, decision 0082). A release also records when each of its parts began (040/FR-031) | Claude Code for Eduardo Almeida |

@@ -6,7 +6,7 @@ import {
 import { createRequire } from 'node:module';
 import { Resolver } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { cpus, loadavg, networkInterfaces } from 'node:os';
+import { loadavg, networkInterfaces } from 'node:os';
 import path from 'node:path';
 import {
   administer,
@@ -22,8 +22,13 @@ import {
 import {
   databaseView, prepareReader, readBackups, query, type Reading,
 } from './database.ts';
+import ActionJournal from './action-journal.ts';
 import Cpus from './cpus.ts';
+import {
+  jobsCommand, readJobs, readTimers, timersCommand,
+} from './job-timers.ts';
 import LinuxCpuSource from './cpu-source.ts';
+import DeviceNotice from './device-notice.ts';
 import ErrorJournal from './error-journal.ts';
 import Faults, { recordOf, type LogRecord } from './faults.ts';
 import Guard, {
@@ -35,7 +40,6 @@ import type { Live, ProblemsView, TopicName } from './live.ts';
 import Load, { follow, readKeys } from './load.ts';
 import Logs, { LogCursor } from './logs.ts';
 import {
-  coreUse,
   diskUse,
   memoryUse,
   networkUse,
@@ -45,10 +49,12 @@ import {
   type PartialSnapshot,
 } from './metrics.ts';
 import Nginx from './nginx.ts';
+import Passing, { windowMinutes } from './passing.ts';
 import NginxChange from './nginx-change.ts';
 import { siteNames } from './nginx-settings.ts';
 import { sizeOf } from './load-sizes.ts';
-import { networkOf, readAsked } from './origins.ts';
+import { networkOf } from './guard-address.ts';
+import { readAsked } from './origins.ts';
 import {
   explainOf, indexesQuery, planOf, type IndexRule,
 } from './plans.ts';
@@ -60,7 +66,7 @@ import { safeText } from './safe-text.ts';
 import ReleaseEvidence from './release-evidence.ts';
 import { queriesView, statements, type QueriesReading } from './queries.ts';
 import {
-  readLines, readSteps, type ReleaseEvent, type ReleaseView,
+  readLines, readStages, readSteps, type ReleaseEvent, type ReleaseView,
 } from './release.ts';
 import Requests from './requests.ts';
 import RequestReplay from './request-replay.ts';
@@ -70,10 +76,11 @@ import {
 } from './services.ts';
 import SiteNotice from './site-notice.ts';
 import { cacheView, pagesView } from './site.ts';
+import redisInfo from './redis-info.ts';
 import TailFile from './tail-file.ts';
 import Tickets, { type Issue, type IssueState } from './tickets.ts';
 import Topics, { type TopicRule } from './topics.ts';
-import type { DatabaseView, JobsView } from './views.ts';
+import type { DatabaseView, DiskUseView, JobsView } from './views.ts';
 
 const services = ['api', 'site'] as const;
 const root = '/opt/xnurse';
@@ -93,11 +100,13 @@ const reader = [
   'PGOPTIONS=-c statement_timeout=2000 -c default_transaction_read_only=on',
   'PGCONNECT_TIMEOUT=3',
   'PGAPPNAME=xnurse-panel',
-  '/usr/bin/psql',
+  // The one in /usr/bin is a program in Perl that looks for this one, and costs far more.
+  '/usr/lib/postgresql/16/bin/psql',
   '--no-psqlrc',
   '-qtAX',
 ];
 const shownEvents = 20;
+const mostNetworks = 100;
 const snapshotNames = [
   'host', 'processes', 'services', 'release', 'database', 'backup', 'backups',
   'nginx', 'load', 'cache', 'pages', 'jobs', 'mailWaiting',
@@ -110,6 +119,7 @@ export type AgentPorts = {
   tickets: Tickets;
   faults: Faults;
   history: History;
+  journal: ActionJournal;
   cpus: Cpus;
   guard: Guard;
   notice: SiteNotice;
@@ -158,13 +168,15 @@ function run(
  * of `actions.ts`.
  */
 export default class Agent {
-  #cores = cpus();
-
   #busy = false;
 
   readonly #ports: AgentPorts;
 
   readonly #nginx = new Nginx();
+
+  readonly #passing = new Passing();
+
+  #cacheBefore: { at: number; lookups: number } | null = null;
 
   readonly #processes: Processes;
 
@@ -186,10 +198,14 @@ export default class Agent {
 
   #requestHealthy = false;
 
+  #diskUse: DiskUseView | null = null;
+
   #tracker: ProblemsView['tracker'] = 'away';
 
   constructor(ports: AgentPorts) {
     this.#ports = ports;
+    const started = Date.now();
+    this.#passing.take(ports.requests.passed(started - windowMinutes * 60_000), started);
     this.#processes = new Processes(ports.bootedAt);
     const seconds = 1000;
     const rule = (
@@ -225,6 +241,7 @@ export default class Agent {
         const now = Date.now();
         return ports.history.marks(now - keptDays * 86_400_000, now);
       }),
+      events: rule(5 * seconds, null, async () => ports.journal.events(this.#live('backups') ?? [])),
       origins: rule(5 * seconds, null, async () => {
         if (!this.#requestHealthy) throw new Error('A leitura dos pedidos está interrompida. O histórico retido continua disponível.');
         if (!this.#enforcementHealthy) throw new Error('As regras do firewall estão sem leitura válida. O histórico retido continua disponível.');
@@ -265,7 +282,10 @@ export default class Agent {
   }
 
   async #readNginx() {
-    const view = await this.#nginx.view();
+    const view = {
+      ...await this.#nginx.view(),
+      passing: this.#requestHealthy ? this.#passing.view(Date.now()) : null,
+    };
     this.#ports.history.keep(Date.now(), {
       'nginx.connections': view.status?.active,
       'nginx.rate': view.requestsPerSecond,
@@ -274,12 +294,16 @@ export default class Agent {
   }
 
   async #readCache() {
-    const { text } = await run(
-      ['/usr/bin/redis-cli', '-s', '/run/redis/redis-server.sock', 'info'],
-      20_000,
-    );
-    const view = cacheView(text);
-    this.#ports.history.keep(Date.now(), {
+    const read = cacheView(await redisInfo('/run/redis/redis-server.sock'));
+    const now = Date.now();
+    const before = this.#cacheBefore;
+    this.#cacheBefore = read && { at: now, lookups: read.lookups };
+    const view = read && {
+      ...read,
+      lookupsPerSecond: before && read.lookups >= before.lookups && now > before.at
+        ? (read.lookups - before.lookups) / ((now - before.at) / 1000) : null,
+    };
+    this.#ports.history.keep(now, {
       'cache.memory': view?.usedBytes,
       'cache.hits': view?.hitPercent,
     });
@@ -458,18 +482,25 @@ export default class Agent {
       }
       this.#requestHealthy = true;
       const now = Date.now();
+      this.#passing.take(asked, now);
       const recent = asked.filter(({ at }) => now - at < 60_000);
+      const late = (list: typeof recent) => {
+        const times = list.map(({ ms }) => ms).sort((one, other) => one - other);
+        return times[Math.max(0, Math.ceil(times.length * 0.95) - 1)] ?? null;
+      };
       const share = (count: number) => (count * 60_000) / listenMs;
       const of = (host: string) => recent.filter((each) => each.host === host);
       history.keep(now, {
         'asked.all': share(recent.length),
         'asked.errors': share(recent.filter(({ status }) => status >= 400).length),
+        'asked.p95': late(recent.filter(({ status }) => status !== 101)),
         'asked.failed': share(recent.filter(({ status }) => status >= 500).length),
         ...Object.fromEntries(
           (['site', 'api'] as const).flatMap((key) => {
             const own = of(siteNames[key]).filter(({ status }) => status !== 101);
             return [
               [`${key}.rate`, share(own.length)],
+              [`${key}.p95`, late(own)],
               [
                 `${key}.ms`,
                 own.length === 0 ? null : own.reduce((sum, { ms }) => sum + ms, 0) / own.length,
@@ -497,6 +528,19 @@ export default class Agent {
       case 'history':
         history.flush();
         return { ok: true, value: history.read(ask.keys, ask.from, ask.to) };
+      case 'sparks':
+        history.flush();
+        return { ok: true, value: history.sparks(ask.keys, ask.from, ask.to) };
+      case 'disk-use':
+        return { ok: true, value: await this.#readDiskUse() };
+      case 'log-shape':
+        return { ok: true, value: await logs.shape(ask.source, ask.from, ask.to) };
+      case 'pipeline':
+        return Agent.#abroad(outside('pipeline', { commit: ask.commit }));
+      case 'commits':
+        return Agent.#abroad(outside('commits', { from: ask.from, to: ask.to }));
+      case 'job-log':
+        return Agent.#abroad(outside('log', { id: ask.id }));
       case 'process': {
         const detail = await this.#processes.detail(ask.pid);
         if (ask.startedAt !== undefined) {
@@ -533,6 +577,15 @@ export default class Agent {
           return { ok: false, message: 'As regras atuais estão sem leitura válida. A lista anterior foi preservada; tente novamente quando a fonte voltar.' };
         }
         return { ok: true, value: requests.listOrigins(ask.mode, ask.before, this.#banned) };
+      case 'flows':
+        return { ok: true, value: requests.flows(ask.from, ask.to) };
+      case 'points':
+        return { ok: true, value: requests.points(ask.from, ask.to) };
+      case 'origins':
+        return {
+          ok: true,
+          value: requests.allOrigins(ask.origin, ask.text, ask.before, this.#banned),
+        };
       case 'ticket-history':
         return { ok: true, value: this.#ports.tickets.history(ask.from, ask.to, ask.before) };
       case 'query': {
@@ -555,13 +608,7 @@ export default class Agent {
           'Nenhum registro com este código nos últimos 30 dias.',
         );
       case 'ci-run':
-        return outside('run', { id: ask.id }).then(
-          (value) => ({ ok: true as const, value }),
-          (error: unknown) => ({
-            ok: false as const,
-            message: error instanceof Error ? error.message : 'O GitHub não respondeu.',
-          }),
-        );
+        return Agent.#abroad(outside('run', { id: ask.id }));
       default: {
         const { code } = await run(administer(prepareReader, 'xnurse'));
         return code === 0
@@ -569,6 +616,31 @@ export default class Agent {
           : { ok: false, message: 'O banco não respondeu.' };
       }
     }
+  }
+
+  /** An answer of GitHub, or its reason for none. */
+  static #abroad(asked: Promise<unknown>): Promise<Told> {
+    return asked.then(
+      (value) => ({ ok: true as const, value }),
+      (error: unknown) => ({
+        ok: false as const,
+        message: error instanceof Error ? error.message : 'O GitHub não respondeu.',
+      }),
+    );
+  }
+
+  /** Reading the size of every directory costs disk, so one answer serves for an hour. */
+  async #readDiskUse(): Promise<DiskUseView> {
+    if (this.#diskUse && Date.now() - this.#diskUse.at < 3_600_000) return this.#diskUse;
+    const places = {
+      database: '/var/lib/postgresql', backups: `${state}/backups`, releases: `${root}/releases`, logs: '/var/log', panel: '/var/lib/xnurse-panel-agent',
+    };
+    const parts = await Promise.all(Object.entries(places).map(async ([key, place]) => {
+      const { text } = await run(['/usr/bin/nice', '-n', '19', '/usr/bin/du', '-sxB1', place]);
+      return { key, bytes: Number(/^(\d+)\s/mu.exec(text)?.[1] ?? 0) };
+    }));
+    this.#diskUse = { at: Date.now(), parts };
+    return this.#diskUse;
   }
 
   /** 040/FR-006: the plan of a statement that was counted. `EXPLAIN` runs nothing. */
@@ -616,7 +688,9 @@ export default class Agent {
     const {
       load, requests, guard, outside,
     } = this.#ports;
-    const { network, hours } = Object(settings) as { network?: unknown; hours?: unknown };
+    const {
+      network, networks, hours, reason,
+    } = Object(settings) as Readonly<Record<'network' | 'networks' | 'hours' | 'reason', unknown>>;
     if (name === 'load-start') {
       const { status, message } = load.begin(settings);
       return { ok: status === 202, message: status === 202 ? '' : message };
@@ -633,6 +707,9 @@ export default class Agent {
           message: error instanceof Error ? error.message : 'O GitHub não respondeu.',
         }),
       );
+    }
+    if (networks !== undefined) {
+      return this.#each(name, networks, hours, reason);
     }
     if (!isOpenTarget(network) || (name !== 'origin-open' && !isNetwork(network))) {
       return { ok: false, message: 'O endereço não é válido.' };
@@ -651,7 +728,7 @@ export default class Agent {
     if (![1, 24, 168, 720].includes(Number(hours))) {
       return { ok: false, message: 'O tempo não é um dos que existem.' };
     }
-    const result = await requests.shut(network, Number(hours));
+    const result = await requests.shut(network, Number(hours), typeof reason === 'string' ? reason : '');
     return {
       ok: result === 'closed',
       message:
@@ -662,7 +739,34 @@ export default class Agent {
     };
   }
 
-  async act(name: ActionName, settings?: unknown): Promise<Reply> {
+  /** The same action over many addresses, one at a time. The answer names the ones that failed. */
+  async #each(name: OwnAction, networks: unknown, hours: unknown, reason: unknown): Promise<Reply> {
+    if (!Array.isArray(networks) || networks.length === 0 || networks.length > mostNetworks) {
+      return { ok: false, message: `Escolha de 1 a ${mostNetworks} endereços.` };
+    }
+    const refused: string[] = [];
+    // eslint-disable-next-line no-restricted-syntax
+    for (const network of new Set<unknown>(networks)) {
+      // eslint-disable-next-line no-await-in-loop
+      const reply = await this.#own(name, { network, hours, reason });
+      if (!reply.ok) refused.push(`${String(network).slice(0, 60)}: ${reply.message}`);
+    }
+    return { ok: refused.length === 0, message: refused.slice(0, 5).join(' ') };
+  }
+
+  /** Runs one action and keeps what was asked, by whom, and how it ended (040/FR-027). */
+  async act(name: ActionName, settings?: unknown, by: string | null = null): Promise<Reply> {
+    const at = Date.now();
+    const reply = await this.#act(name, settings).catch((error: unknown) => {
+      process.stderr.write(`action ${name}: ${safeText(error instanceof Error ? error.message : 'failed')}\n`);
+      return { ok: false, message: 'A ação falhou no servidor. Consulte o log do painel.' };
+    });
+    this.#ports.journal.record(name, settings, reply, by, at);
+    this.topics.hurry('events');
+    return reply;
+  }
+
+  async #act(name: ActionName, settings?: unknown): Promise<Reply> {
     if (isOwn(name)) {
       const reply = await this.#own(name, settings);
       this.topics.hurry('origins', 'load', 'ci');
@@ -760,10 +864,7 @@ export default class Agent {
   }
 
   async #host(): Promise<HostView> {
-    const now = cpus();
     const processes = this.#live('processes') ?? [];
-    const perCore = coreUse(this.#cores, now);
-    this.#cores = now;
     const disk = await statfs('/');
     const processBytes = processes.reduce((sum, { memoryBytes }) => sum + memoryBytes, 0);
     const used = { at: Date.now(), ...networkUse(await readFile('/proc/net/dev', 'utf8')) };
@@ -774,7 +875,8 @@ export default class Agent {
       Math.max(0, value - former) / ((used.at - before!.at) / 1000));
     const view: HostView = {
       cpuPercent: logical.average,
-      perCore,
+      perCore: logical.cpus.filter(({ endedAt }) => endedAt === null)
+        .map(({ percent }) => percent ?? 0),
       cpus: logical.cpus,
       load: loadavg(),
       memory: { ...memoryUse(await readFile('/proc/meminfo', 'utf8')), processBytes },
@@ -837,7 +939,11 @@ export default class Agent {
         50_000,
       ),
     ]);
-    const [now] = readLines<{ commit: string; at: number; pid: number }>(running);
+    const [now] = readLines<{ commit: string; at: number; pid: number; stages?: unknown }>(running);
+    const stages = readStages(now?.stages);
+    // The version on trial writes how many of its pages are ready.
+    const made = now && stages.at(-1)?.key === 'trial' && /^[\w-]{1,64}$/u.test(now.commit)
+      ? pagesView(await text(`${root}/releases/${now.commit}/pages/.state.json`)) : null;
     return {
       current,
       former,
@@ -845,8 +951,13 @@ export default class Agent {
       automatic: !existsSync(`${state}/update-off`),
       newest: readLines<NonNullable<ReleaseView['newest']>>(newest)[0] ?? null,
       // A release that was killed leaves its file, and no process.
-      running: now && existsSync(`/proc/${now.pid}`) ? { commit: now.commit, at: now.at } : null,
-      history: readLines<ReleaseEvent>(history).slice(-shownEvents).reverse(),
+      running: now && existsSync(`/proc/${now.pid}`) ? {
+        commit: now.commit, at: now.at, stages, pages: made?.running ?? null,
+      } : null,
+      history: readLines<ReleaseEvent>(history).slice(-shownEvents).reverse()
+
+        .map((event) => (event.stages === undefined ? event
+          : { ...event, stages: readStages(event.stages) })),
       steps: readSteps(steps.text),
     };
   }
@@ -898,6 +1009,11 @@ export default class Agent {
       20_000,
     );
     if (code !== 0) throw new Error('The job measurements are unavailable.');
+    const timers = await run(timersCommand, 100_000);
+    const known = timers.code === 0 ? readTimers(timers.text) : [];
+    const told = known.length === 0
+      ? null
+      : await run(jobsCommand(known.map(({ activates }) => activates)), 100_000);
     const units = text
       .trim()
       .split('\n')
@@ -909,6 +1025,7 @@ export default class Agent {
       failed: units
         .filter(([, , active]) => active === 'failed')
         .map(([name = '']) => name.replace(/^xnurse-(job@)?|\.\w+$/gu, '')),
+      ...(told?.code === 0 ? { tasks: readJobs(known, told.text) } : {}),
     };
   }
 
@@ -995,6 +1112,7 @@ if (import.meta.main) {
   );
   const faults = new Faults(file);
   const history = new History(file);
+  const journal = new ActionJournal(file);
   const notice = new SiteNotice(
     file,
     async (words) => sendMail(mailSettings(await readFile('/etc/xnurse/api.env', 'utf8')), words),
@@ -1011,6 +1129,7 @@ if (import.meta.main) {
     tickets,
     faults,
     history,
+    journal,
     cpus: new Cpus(file, history, new LinuxCpuSource()),
     guard,
     notice,
@@ -1045,16 +1164,17 @@ if (import.meta.main) {
   repeat(3_600_000, 'prune', async () => {
     requests.prune(Date.now());
     faults.prune(Date.now());
+    journal.prune(Date.now());
   });
   // The errors of the API since the last line that was read (038/FR-004).
-  const journal = new ErrorJournal(file, faults, requests.place('errors')?.offset ?? null);
+  const errorJournal = new ErrorJournal(file, faults, requests.place('errors')?.offset ?? null);
   const errors = () => {
-    const child = spawn('/usr/bin/journalctl', journal.asked(Date.now()), { stdio: ['ignore', 'pipe', 'inherit'] });
+    const child = spawn('/usr/bin/journalctl', errorJournal.asked(Date.now()), { stdio: ['ignore', 'pipe', 'inherit'] });
     let rest = '';
     child.stdout.setEncoding('utf8').on('data', (part: string) => {
       const lines = `${rest}${part}`.split('\n');
       rest = lines.pop() ?? '';
-      lines.forEach((line) => journal.take(line));
+      lines.forEach((line) => errorJournal.take(line));
     });
     child.on('error', () => {});
     child.on('close', () => setTimeout(errors, 5000));
@@ -1113,6 +1233,12 @@ if (import.meta.main) {
         const sources = agent.topics.sources(wanted ?? [], seen ?? {});
         return Response.json({ at, changed, sources });
       }
+      if (pathname === '/device') {
+        const event = DeviceNotice.read(body);
+        if (!event) return new Response(null, { status: 400 });
+        await sendMail(mailSettings(await readFile('/etc/xnurse/api.env', 'utf8')), DeviceNotice.words(event));
+        return Response.json({});
+      }
       if (pathname === '/ask') {
         const ask = askOf(body);
         return ask ? Response.json(await agent.tell(ask)) : new Response(null, { status: 400 });
@@ -1152,7 +1278,7 @@ if (import.meta.main) {
       }
       const name = pathname.slice('/actions/'.length);
       if (pathname.startsWith('/actions/') && isAction(name)) {
-        const reply = await agent.act(name, body ?? undefined);
+        const reply = await agent.act(name, body ?? undefined, request.headers.get('x-panel-visitor'));
         process.stdout.write(`action ${name}: ${reply.ok ? 'done' : 'failed'} ${reply.message}\n`);
         return Response.json(reply);
       }

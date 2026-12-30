@@ -150,12 +150,12 @@ describe('040/FR-018, T-016: identified logical CPU readings and SQLite history'
   it('reads actual Linux CPU identifiers and excludes guest counters already included in user time', () => {
     const stat = 'cpu 200 0 10 500 20 2 3 4 100 0\ncpu0 100 0 5 250 10 1 2 3 50 0\ncpu2 100 0 5 250 10 1 1 1 50 0\n';
     const info = 'processor : 0\nphysical id : 0\ncore id : 2\nmodel name : Sample CPU\n\nprocessor : 2\nphysical id : 0\ncore id : 3\nmodel name : Sample CPU\n';
-    const parsed = LinuxCpuSource.parse(stat, info);
+    const parsed = LinuxCpuSource.parse(stat, LinuxCpuSource.topology(info));
     expect(parsed.map(({ id, busy, idle }) => ({ id, busy, idle }))).toEqual([
       { id: 'cpu0', busy: 111, idle: 260 },
       { id: 'cpu2', busy: 108, idle: 260 },
     ]);
     expect(parsed[0]?.topology).not.toBe(parsed[1]?.topology);
-    expect(() => LinuxCpuSource.parse('cpu 1 2 3\ncpu0 invalid\n', '')).toThrow();
+    expect(() => LinuxCpuSource.parse('cpu 1 2 3\ncpu0 invalid\n', new Map())).toThrow();
   });
 });

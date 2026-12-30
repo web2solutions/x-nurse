@@ -115,23 +115,6 @@ export function causeOf(asked: Asked, hosts: readonly string[]): Cause {
   return entries.test(asked.path) ? 'entry' : 'refused';
 }
 
-/** An IPv6 visitor owns a whole /64, so it is judged and closed as one. */
-export function networkOf(address: string): string {
-  if (!address.includes(':')) {
-    return address;
-  }
-  const inside = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/iu.exec(address)?.[1];
-  if (inside) {
-    return inside;
-  }
-  const [head = '', tail] = address.toLowerCase().split('%')[0]!.split('::');
-  const first = head === '' ? [] : head.split(':');
-  const last = tail ? tail.split(':') : [];
-  const groups = tail === undefined ? first
-    : [...first, ...Array.from({ length: 8 - first.length - last.length }, () => '0'), ...last];
-  return `${groups.slice(0, 4).map((each) => parseInt(each, 16).toString(16)).join(':')}::/64`;
-}
-
 export const isRobot = (agent: string): boolean => agent.trim() === '' || robots.test(agent);
 
 const windowMs = 10 * 60_000;

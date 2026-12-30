@@ -283,9 +283,16 @@ set_panel() {
   local name target=/usr/local/lib/xnurse/panel units=() programs=()
   local services=(xnurse-panel-outside xnurse-pg-view xnurse-panel-agent xnurse-panel)
   install_packages_of "$here/panel/client" /opt/xnurse/panel-page "the packages of the panel"
-  for name in panel agent outside load-generator client/painel client/criar; do
+  for name in panel agent outside load-generator client/painel client/criar client/porta; do
     build_panel "$name"
     programs+=("$target/${name##*/}.js")
+  done
+  # Each screen of the page is a file with a name of its own (040/AC-023.5). The ones of the former version leave.
+  for name in "$work/panel"/painel-*.js; do put "$name" "$target/${name##*/}"; done
+  for name in "$target"/painel-*.js; do
+    if [ ! -e "$name" ] || [ -e "$work/panel/${name##*/}" ]; then continue; fi
+    rm -f "$name"
+    changed "$name left"
   done
   build_panel_styles
   for name in entrar.html criar.html celular.html conta.html painel.html icone.svg; do put "$here/panel/$name" "$target/$name"; done
@@ -343,7 +350,7 @@ copy_page() {
   local kit=packages/ui/src/components/kit
   if [ -d "$work/page" ]; then return; fi
   mkdir -p "$work/page/infra/server/panel" "$work/page/$kit"
-  tar -C "$here/panel" --exclude=node_modules -cf - . | tar -C "$work/page/infra/server/panel" -xf -
+  tar -C "$here/panel" --exclude=node_modules --exclude=./dev -cf - . | tar -C "$work/page/infra/server/panel" -xf -
   cp -r "$here/../../$kit/." "$work/page/$kit/"
   cp -r /opt/xnurse/panel-page/node_modules "$work/page/"
 }
@@ -367,7 +374,8 @@ build_panel() {
     options=(--production --target browser)
     [ -e "$here/panel/$source" ] || source="$1.tsx"
     copy_page
-    (cd "$work/page/infra/server/panel" && /opt/xnurse/bun/current/bun build "$source" "${options[@]}" --outfile "$work/panel/$file")
+    (cd "$work/page/infra/server/panel" && /opt/xnurse/bun/current/bun build "$source" "${options[@]}" --splitting \
+      --outdir "$work/panel" --entry-naming "$file" --chunk-naming 'painel-[hash].[ext]')
   else
     (cd "$here" && /opt/xnurse/bun/current/bun build "panel/$source" "${options[@]}" --outfile "$work/panel/$file")
   fi > "$work/bundle.log" 2>&1 || { cat "$work/bundle.log" >&2; fail "$1 of the panel was not built"; }
@@ -376,6 +384,16 @@ build_panel() {
 
 # The files hold the values that the owner chose in the panel (AC-017.9), which nginx-apply puts in them.
 # A public name gets its pages once its certificate exists: nginx refuses a file that names none.
+# The test of nginx and its reload both answer well when the running program refuses the new files, as with a zone
+# that has another key. It says so in its log only, and goes on with the former ones.
+reload_nginx() {
+  local log=/var/log/nginx/error.log before
+  before="$(stat -c %s "$log" 2>/dev/null || echo 0)"
+  systemctl reload-or-restart nginx || return 1
+  sleep 1
+  if tail -c "+$((before + 1))" "$log" 2>/dev/null | grep -F '[emerg]' >&2; then return 1; fi
+}
+
 set_nginx() {
   local name targets=(/etc/nginx/nginx.conf) made="$work/nginx"
   build_panel nginx-apply
@@ -401,7 +419,7 @@ set_nginx() {
   [ -e /var/log/xnurse/requests.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/xnurse/requests.log
   [ -e /var/log/nginx/xnurse.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/nginx/xnurse.log
   nginx -tq
-  activate nginx "${targets[@]}" -- systemctl reload-or-restart nginx
+  activate nginx "${targets[@]}" -- reload_nginx
 }
 
 # Without the password of the relay (secret.sh) a message waits in the queue, and then comes back.

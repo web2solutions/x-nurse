@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 type Server = (...command: string[]) => string;
 const patient = { timeout: 90_000 };
@@ -7,9 +7,21 @@ const bun = '/opt/xnurse/bun/current/bun';
 /** 040/T-019: real Problems producers open their own retained evidence. */
 export default class ProblemDestinationsProof {
   static async #problems(page: Page): Promise<void> {
-    await page.evaluate(() => { window.location.hash = 'problemas?dias=180'; });
+    await page.evaluate(() => { window.location.hash = 'problemas'; });
     await expect(page.getByRole('heading', { level: 1, name: 'Problemas', exact: true }))
       .toBeVisible();
+  }
+
+  /** Chooses one problem in the list. The link to its evidence is in the detail beside it. */
+  static async #choose(page: Page, words: RegExp): Promise<Locator> {
+    const row = page.getByRole('list', { name: 'Lista de problemas' }).getByRole('listitem')
+      .filter({ hasText: words });
+    await expect(row).toHaveCount(1, patient);
+    const button = row.getByRole('button');
+    await button.click();
+    // The detail beside the list changes with the address.
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    return page.locator('main').getByRole('link', { name: 'Ver onde acontece' });
   }
 
   static #params(page: Page): URLSearchParams {
@@ -61,26 +73,31 @@ export default class ProblemDestinationsProof {
     )
       .trim()).toBe('1');
     await ProblemDestinationsProof.#problems(page);
-    const link = page.locator(`.problems a.more[href^="#postgresql?evidencia=query&id=${id}&"]`);
-    await expect(link).toHaveCount(1, patient);
+    const link = await ProblemDestinationsProof.#choose(page, /lab_people/u);
+    const href = await link.getAttribute('href');
+    expect(new URLSearchParams(href!.split('?')[1]).get('id')).toBe(id);
     await link.click();
-    expect(ProblemDestinationsProof.#params(page).get('id')).toBe(id);
-    expect(ProblemDestinationsProof.#params(page).get('evidencia')).toBe('query');
-    await ProblemDestinationsProof.#journey(page, async () => {
+    const detail = page.getByRole('article', { name: 'Lê lab_people', exact: true });
+    const check = async () => {
       expect(ProblemDestinationsProof.#params(page).get('id')).toBe(id);
-      const dialog = page.getByRole('dialog');
-      await expect(dialog.getByRole('heading', { name: 'Lê lab_people', exact: true }))
-        .toBeVisible(patient);
-      await expect(dialog).toContainText('Como corrigir');
-      const statement = dialog.locator('details');
-      if ((await statement.getAttribute('open')) === null) {
-        await statement.getByText('Ver a consulta', { exact: true }).click();
-      }
-      await expect(statement.locator('pre')).toContainText('FROM lab_people');
-      await expect(dialog).not.toContainText('ana@example.test');
-    });
-    await ProblemDestinationsProof.#problems(page);
-    await expect(link).toHaveCount(1, patient);
+      expect(ProblemDestinationsProof.#params(page).get('evidencia')).toBe('query');
+      await expect(detail).toContainText('Como corrigir', patient);
+      await expect(detail.locator('pre')).toContainText('FROM lab_people');
+      await expect(detail).not.toContainText('ana@example.test');
+      // 040/FR-026: the list beside it shows which one is open.
+      await expect(page.getByRole('region', { name: 'Consultas lentas', exact: true })
+        .locator('button[aria-current="true"]')).toContainText('lab_people');
+    };
+    await check();
+    const address = page.url();
+    await page.reload();
+    await expect(page).toHaveURL(address);
+    await check();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Problemas', exact: true })).toBeVisible();
+    await page.goForward();
+    await expect(page).toHaveURL(address);
+    await check();
     await page.evaluate(() => { window.location.hash = 'postgresql'; });
     await expect(page.getByRole('heading', { level: 1, name: 'PostgreSQL', exact: true }))
       .toBeVisible();
@@ -101,13 +118,9 @@ export default class ProblemDestinationsProof {
       'https://api.x-coach.app/v1/broken',
     )).toBe('500');
     await ProblemDestinationsProof.#problems(page);
-    const problem = page.locator('.problems > li').filter({
-      has: page.getByRole('heading', {
-        level: 3, name: /^api\.x-coach\.app\/v1\/broken falhou /u,
-      }),
-    });
-    const link = problem.locator('a.more[href^="#acessos?evidencia=requests&"]');
-    await expect(link).toHaveCount(1, patient);
+    const failed = /api\.x-coach\.app\/v1\/broken falhou /u;
+    const link = await ProblemDestinationsProof.#choose(page, failed);
+    await expect(link).toHaveAttribute('href', /^#acessos\?.*evidencia=requests/u);
     await link.click();
     const list = page.url();
     const params = ProblemDestinationsProof.#params(page);
@@ -135,8 +148,9 @@ export default class ProblemDestinationsProof {
     expect(own.at).toBeLessThan(to);
     const requests = page.getByRole('region', { name: 'Pedidos', exact: true });
     const total = `${rows.length.toLocaleString('pt-BR')} ${rows.length === 1 ? 'pedido' : 'pedidos'}`;
-    await expect(requests.getByText(total, { exact: true })).toBeVisible(patient);
-    const visible = requests.locator('table.requests tbody tr');
+    const counted = page.getByText(`Página 1 · ${total}`, { exact: true });
+    await expect(counted).toBeVisible(patient);
+    const visible = requests.locator('tbody tr');
     await expect(visible).toHaveCount(Math.min(rows.length, 100));
     await visible.nth(index).getByRole('button', { name: 'GET /v1/broken', exact: true }).click();
     expect(ProblemDestinationsProof.#params(page).get('id')).toBe(String(own.id));
@@ -150,18 +164,18 @@ export default class ProblemDestinationsProof {
       await expect(dialog.getByRole('heading', { name: 'GET /v1/broken', exact: true }))
         .toBeVisible(patient);
       await expect(dialog).toContainText('api.x-coach.app');
-      await expect(dialog.getByRole('region', { name: 'Passo a passo' }).locator('h3 code'))
+      await expect(dialog.locator('h3 code'))
         .toHaveText(code, patient);
       await expect(dialog).toContainText('falhou: 57014', patient);
     });
     const closed = new URL(list);
     const kept = new URLSearchParams(closed.hash.split('?')[1]);
-    kept.delete('evidencia'); kept.delete('visao');
+    kept.delete('evidencia'); kept.delete('visao'); kept.set('aba', 'pedidos');
     closed.hash = `#acessos?${kept}`;
     await expect(page).toHaveURL(closed.href);
-    await expect(requests.getByText(total, { exact: true })).toBeVisible(patient);
+    await expect(counted).toBeVisible(patient);
     await ProblemDestinationsProof.#problems(page);
-    await expect(problem).toHaveCount(1, patient);
+    await ProblemDestinationsProof.#choose(page, failed);
     await page.evaluate(() => { window.location.hash = 'acessos'; });
   }
 
@@ -169,9 +183,7 @@ export default class ProblemDestinationsProof {
     const name = `panel-${crypto.randomUUID()}`;
     const unit = `xnurse-job@${name}.service`;
     await ProblemDestinationsProof.#problems(page);
-    const problem = page.locator('.problems > li').filter({
-      has: page.getByRole('heading', { level: 3, name: `A tarefa ${name} falhou.`, exact: true }),
-    });
+    const failed = new RegExp(`A tarefa ${name} falhou\\.`, 'u');
     const failures: unknown[] = [];
     let createdConfig = false;
     try {
@@ -198,36 +210,21 @@ export default class ProblemDestinationsProof {
       ).trim()).toBe('exit-code');
       expect(server('systemctl', 'show', unit, '--property=ExecMainStatus', '--value').trim())
         .toBe('22');
-      const link = problem.locator('a.more[href^="#logs?evidencia=log&"]');
-      await expect(link).toHaveCount(1, patient);
+      const link = await ProblemDestinationsProof.#choose(page, failed);
+      await expect(link).toHaveAttribute('href', /^#servidor\?.*evidencia=job/u);
       await link.click();
-      const params = ProblemDestinationsProof.#params(page);
-      expect(params.get('fonte')).toBe('jobs');
-      expect(params.get('busca')).toBe(name);
-      const at = Number(params.get('instante'));
-      expect(Number.isSafeInteger(at) && at > 0).toBe(true);
       await ProblemDestinationsProof.#journey(page, async () => {
         const current = ProblemDestinationsProof.#params(page);
-        expect(current.get('fonte')).toBe('jobs');
-        expect(current.get('busca')).toBe(name);
-        expect(current.get('instante')).toBe(String(at));
+        expect(current.get('evidencia')).toBe('job');
+        expect(current.get('tarefa')).toBe(name);
         const dialog = page.getByRole('dialog');
-        await expect(dialog.getByRole('heading', { name: 'Log de Tarefas', exact: true }))
-          .toBeVisible();
-        await expect(dialog.getByLabel('Procurar no log')).toHaveValue(name);
+        await expect(dialog.getByRole('heading', { name, exact: true })).toBeVisible();
+        // The log of this job only, with what the refused request wrote.
         await expect(dialog.getByRole('log', { name: 'Log de Tarefas', exact: true }))
-          .toContainText(name, patient);
-        const exported = await dialog.getByRole('link', { name: 'Baixar histórico completo', exact: true })
-          .getAttribute('href');
-        if (!exported) throw new Error('The job log must retain its export context.');
-        const scope = new URL(exported, page.url()).searchParams;
-        expect(scope.get('source')).toBe('jobs');
-        expect(scope.get('find')).toBe(name);
-        expect(scope.get('from')).toBe(String(Math.max(0, at - 30_000)));
-        expect(scope.get('to')).toBe(String(at + 30_000));
+          .toContainText('405', patient);
       });
       await ProblemDestinationsProof.#problems(page);
-      await expect(problem).toHaveCount(1, patient);
+      await ProblemDestinationsProof.#choose(page, failed);
     } catch (error) {
       failures.push(error);
     } finally {

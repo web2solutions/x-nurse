@@ -34,7 +34,7 @@
 - [ ] T-010 — before T-009, so that both providers never run the `main`-only jobs of one commit
 - [x] T-011
 - [x] T-012
-- [ ] T-013 — closes with the first green run of `dev` in the complete mode
+- [x] T-013 — closed by the run of `dev` at `6f028505` in the complete mode, 2026-12-29 (run 52571537833)
 
 ## Done when
 

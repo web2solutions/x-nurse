@@ -25,6 +25,17 @@ type Message =
 
 const aliveMs = 25_000;
 const longestWaitMs = 15_000;
+const trailLength = 90;
+
+/** The last readings of the host, so that a drawing moves at the pace of the server. */
+export type Trail = {
+  at: number;
+  cpus: Record<string, number>;
+  cpu: number | null;
+  in: number;
+  out: number;
+  rate: number | null
+};
 
 /**
  * 040/FR-001: the only conversation of the page with the server. A screen follows topics while it
@@ -38,6 +49,8 @@ class LiveStore {
   #sources: Partial<Record<TopicName, TopicSource>> = {};
 
   #at = 0;
+
+  #trail: readonly Trail[] = [];
 
   #connection: Connection = 'waiting';
 
@@ -103,6 +116,8 @@ class LiveStore {
 
   at = (): number => this.#at;
 
+  trail = (): readonly Trail[] => this.#trail;
+
   follow(topics: readonly TopicName[]): () => void {
     const key = Symbol('screen');
     this.#topics.set(key, topics);
@@ -126,7 +141,7 @@ class LiveStore {
     });
   }
 
-  act(action: ActionName, settings?: unknown, code?: string): Promise<Reply> {
+  act(action: ActionName, settings?: unknown): Promise<Reply> {
     return new Promise((resolve) => {
       if (this.#actions.has(action)) {
         resolve({ ok: false, message: 'Esta ação já está em curso.' });
@@ -135,7 +150,6 @@ class LiveStore {
           type: 'action',
           action,
           settings,
-          code,
         })
       ) {
         this.#actions.set(action, resolve);
@@ -240,6 +254,7 @@ class LiveStore {
       case 'state':
         if (Object.keys(message.topics).length > 0) {
           this.#state = { ...this.#state, ...message.topics };
+          if (message.topics.host) this.#follows(message.topics.host, message.at);
         }
         if (message.sources && Object.keys(message.sources).length > 0) {
           this.#sources = { ...this.#sources, ...message.sources };
@@ -280,6 +295,18 @@ class LiveStore {
     }
   }
 
+  #follows(host: Live['host'], at: number): void {
+    this.#trail = [...this.#trail, {
+      at,
+      cpu: host.cpuPercent,
+      cpus: Object.fromEntries((host.cpus ?? []).flatMap(({ endedAt, historyKey, percent }) => (
+        endedAt === null && percent !== null ? [[historyKey, percent]] : []))),
+      in: host.network?.inPerSecond ?? 0,
+      out: host.network?.outPerSecond ?? 0,
+      rate: this.#state.nginx?.requestsPerSecond ?? null,
+    }].slice(-trailLength);
+  }
+
   #tell(connection: Connection): void {
     this.#connection = connection;
     this.#listeners.forEach((listener) => listener());
@@ -294,6 +321,8 @@ export function useLive(...topics: TopicName[]): Partial<Live> {
   useEffect(() => live.follow(key.split(' ') as TopicName[]), [key]);
   return useSyncExternalStore(live.subscribe, live.state);
 }
+
+export const useTrail = (): readonly Trail[] => useSyncExternalStore(live.subscribe, live.trail);
 
 export const useConnection = (): Connection => (
   useSyncExternalStore(live.subscribe, live.connection));
@@ -343,4 +372,55 @@ export function useAsk<T>(ask: Ask | null, again = 0): Answer<T> {
     });
   }, [text, again, connection === 'lost' || connection === 'waiting']);
   return answer;
+}
+
+type Page<Row> = { rows: Row[]; more: boolean; total: number; next: string | null };
+/**
+ * A list that the server divides. Each further page goes under the former ones, so the filters of
+ * the table work over
+ * everything that was read.
+ */
+export function usePages<Row>(ask: Ask & { before: string | null }, again = 0): {
+  rows: readonly Row[];
+  total: number | null;
+  busy: boolean;
+  problem: string | null;
+  more: (() => void) | null;
+} {
+  const [state, setState] = useState<{
+    rows: Row[];
+    total: number | null;
+    next: string | null;
+    busy: boolean;
+    problem: string | null
+  }>({
+    rows: [], total: null, next: null, busy: true, problem: null,
+  });
+  const text = JSON.stringify({ ...ask, before: null });
+  const lost = ['lost', 'waiting'].includes(useConnection());
+  const last = useRef(0);
+  const load = (before: string | null) => {
+    last.current += 1;
+    const mine = last.current;
+    setState((former) => ({ ...former, busy: true }));
+    live.ask({ ...JSON.parse(text), before } as Ask).then((told) => {
+      if (mine !== last.current) return;
+      setState((former) => {
+        if (!told.ok) return { ...former, busy: false, problem: told.message };
+        const page = told.value as Page<Row>;
+        return {
+          rows: before === null
+            ? page.rows
+            : [...former.rows, ...page.rows],
+          total: page.total,
+          next: page.more ? page.next : null,
+          busy: false,
+          problem: null,
+        };
+      });
+    });
+  };
+  useEffect(() => { if (!lost) load(null); }, [text, again, lost]);
+  const { next } = state;
+  return { ...state, more: next === null ? null : () => load(next) };
 }

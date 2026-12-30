@@ -59,12 +59,13 @@ describe('panel evidence destinations (040/FR-022, AC-022.1–3, XNU-535)', () =
     const full = EvidenceLocation.present(opened, 'full');
     expect(EvidenceLocation.mode(full)).toBe('full');
     expect(EvidenceLocation.fromHash(full)).toEqual({ screen: 'acessos', kind: 'request', id: 3 });
-    expect(EvidenceLocation.close(full)).toBe(original);
+    // The tab stays, so the list comes back where it was.
+    expect(EvidenceLocation.close(full)).toBe(`${original}&aba=pedidos`);
   });
 
   it('accepts explicit context destinations without mutating a service or firewall', () => {
     expect(EvidenceLocation.href({ screen: 'servidor', kind: 'host', measure: 'disk' }))
-      .toBe('#servidor?evidencia=host&medida=disk&visao=summary');
+      .toBe('#servidor?evidencia=host&medida=disk&aba=resumo&visao=summary');
     expect(EvidenceLocation.read({ screen: 'acessos', kind: 'origin-close', network: '203.0.113.4' }))
       .toBeNull();
     expect(EvidenceLocation.fromHash('#acessos?evidencia=origin-close&alvo=203.0.113.4'))

@@ -44,7 +44,7 @@ function linear({ query, variables }: { query: string; variables: Record<string,
 
 const at = new Date(Date.now() - 90_000).toISOString();
 const run = {
-  id: 77, name: 'CI', display_title: 'Example change', head_branch: 'dev', event: 'push', status: 'in_progress', conclusion: null, created_at: at, run_started_at: at, updated_at: at,
+  id: 77, name: 'CI', path: '.github/workflows/ci.yml', display_title: 'Example change', head_branch: 'dev', event: 'push', status: 'in_progress', conclusion: null, created_at: at, run_started_at: at, updated_at: at,
 };
 
 Bun.serve({
@@ -71,9 +71,20 @@ Bun.serve({
       save();
       return new Response(null, { status: 204 });
     }
+    if (pathname.endsWith('/logs')) {
+      return new Response(`${at} Run example\n${at} error: example rule failed\n`);
+    }
+    if (pathname.includes('/compare/')) {
+      const [from, to] = pathname.split('/compare/')[1]!.split('...');
+      return Response.json({
+        total_commits: 1,
+        commits: [{ sha: to, commit: { message: `Example change after ${from}`, author: { name: 'Example', date: at } } }],
+        files: [{ filename: 'apps/api/src/example.ts' }],
+      });
+    }
     if (pathname.endsWith('/jobs')) {
       return Response.json({
-        total_count: 1,
+        total_count: 2,
         jobs: [{
           id: 1,
           name: 'test',
@@ -89,6 +100,16 @@ Bun.serve({
               name: 'Unit tests', status: 'in_progress', conclusion: null, started_at: at, completed_at: null,
             },
           ],
+        }, {
+          id: 2,
+          name: 'lint',
+          status: 'completed',
+          conclusion: 'failure',
+          started_at: at,
+          completed_at: new Date(Date.parse(at) + 20_000).toISOString(),
+          steps: [{
+            name: 'Rules', status: 'completed', conclusion: 'failure', started_at: at, completed_at: new Date(Date.parse(at) + 20_000).toISOString(),
+          }],
         }],
       });
     }

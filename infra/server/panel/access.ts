@@ -2,6 +2,9 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 // The panel is built from the repository alone, where no package is installed.
 // eslint-disable-next-line import/no-relative-packages
 import TotpVerifier from '../../../packages/domain/src/totp.ts';
+import Devices, {
+  type Added, type Device, type DeviceStore, type Signed,
+} from './devices.ts';
 
 export type Account = { email: string; passwordHash: string; secret: string };
 
@@ -9,7 +12,7 @@ export type Account = { email: string; passwordHash: string; secret: string };
 export type Invite = { email: string; token: string; until: number };
 
 /** Where the panel keeps what must survive a restart. */
-export type Store = {
+export type Store = DeviceStore & {
   account: () => Account | null;
   save: (account: Account) => void;
   invite: () => Invite | null;
@@ -21,14 +24,18 @@ export type Store = {
 
 type Ports = {
   store: Store;
+  /** The address of the panel, which a device signs (047/AC-003.2). */
+  origin: string;
   hash: (password: string) => Promise<string>;
   verify: (password: string, hash: string) => Promise<boolean>;
   now: () => number;
 };
 
 export type Refusal =
-  | 'refused' | 'locked' | 'busy' | 'unset' | 'email' | 'short' | 'different' | 'ended';
+  | 'refused' | 'locked' | 'busy' | 'unset' | 'email' | 'short' | 'different' | 'ended'
+  | 'late' | 'full' | 'known';
 export type Entry = { status: 'open'; token: string } | { status: Refusal };
+export type Asked = { status: 'ask'; question: string } | { status: Refusal };
 export type Pairing = { status: 'pair'; ticket: string; email: string; secret: string };
 
 const minute = 60_000;
@@ -52,7 +59,12 @@ const digest = (text: string): string => createHash('sha256').update(text).diges
 export default class Access {
   readonly #ports: Ports;
 
-  readonly #sessions = new Map<string, { began: number; seen: number; account: string }>();
+  readonly #devices: Devices;
+
+  /** `device` is the one that opened the session, or null when the password did. */
+  readonly #sessions = new Map<string, {
+    began: number; seen: number; account: string; device: string | null;
+  }>();
 
   readonly #failures = new Map<string, { count: number; until: number }>();
 
@@ -65,11 +77,69 @@ export default class Access {
 
   constructor(ports: Ports) {
     this.#ports = ports;
+    this.#devices = new Devices(ports.store, ports.origin, ports.now);
   }
 
   async enter(address: string, email: string, password: string, code: string): Promise<Entry> {
     const proof = await this.#prove(address, email, password, code);
     return typeof proof === 'string' ? { status: proof } : this.#begin(proof);
+  }
+
+  get devices(): readonly Device[] {
+    return this.#devices.list;
+  }
+
+  /** What a device signs to enter. It is the same with and without devices (047/AC-001.3). */
+  ask(address: string): Asked {
+    return this.locked(address) ? { status: 'locked' }
+      : { status: 'ask', question: this.#devices.ask('webauthn.get', address) };
+  }
+
+  /** 047/FR-001: the device checked the person. Its refusals count with those of the password. */
+  enterByDevice(address: string, signed: Signed): Entry {
+    const account = this.#ports.store.account();
+    if (account === null) {
+      return { status: 'unset' };
+    }
+    if (this.locked(address)) {
+      return { status: 'locked' };
+    }
+    const found = this.#devices.check(signed);
+    if (found === 'late') {
+      return { status: 'late' };
+    }
+    if (found === 'refused') {
+      this.#failed(address);
+      return { status: this.locked(address) ? 'locked' : 'refused' };
+    }
+    this.#failures.delete(address);
+    return this.#begin(account, found.id);
+  }
+
+  /** The first step of a new device: the password and a new code (047/FR-002). */
+  async askDevice(address: string, token: string, password: string, code: string): Promise<Asked> {
+    const account = this.#ports.store.account();
+    const proof = await this.#prove(address, account?.email ?? '', password, code);
+    return typeof proof === 'string' ? { status: proof }
+      : { status: 'ask', question: this.#devices.ask('webauthn.create', address, digest(token)) };
+  }
+
+  /** The second step. Only the session that proved the password ends it. */
+  addDevice(token: string, added: Added): Refusal | 'added' {
+    return this.#devices.add(added, digest(token));
+  }
+
+  /** The device opens nothing more, and the sessions that it opened end (047/AC-004.1). */
+  removeDevice(id: string): Device | null {
+    const removed = this.#devices.remove(id);
+    if (removed) {
+      this.#sessions.forEach(({ device }, name) => {
+        if (device === id) {
+          this.#sessions.delete(name);
+        }
+      });
+    }
+    return removed;
   }
 
   /** The first step of a new account: the link proves who the person is. */
@@ -130,6 +200,8 @@ export default class Access {
     this.#pending = null;
     if (found.invite !== null) {
       this.#ports.store.forgetInvite();
+      // An account made again trusts no former device (047/AC-005.2).
+      this.#ports.store.saveDevices([]);
     }
     this.#ports.store.saveStep(step);
     this.#ports.store.save(found.account);
@@ -161,21 +233,6 @@ export default class Access {
     };
     this.#ports.store.save(next);
     return this.#begin(next);
-  }
-
-  /** A new code for an action that leaves visitors without a service. */
-  async confirm(address: string, code: string): Promise<boolean> {
-    const account = this.#ports.store.account();
-    if (account === null || this.locked(address)) {
-      return false;
-    }
-    const step = await this.#fresh(account.secret, code);
-    if (step === null || step <= this.#ports.store.step()) {
-      this.#failed(address);
-      return false;
-    }
-    this.#ports.store.saveStep(step);
-    return true;
   }
 
   /** Whether the session is open. What the person does keeps it open, and not the page alone. */
@@ -261,7 +318,7 @@ export default class Access {
     };
   }
 
-  #begin(account: Account): Entry {
+  #begin(account: Account, device: string | null = null): Entry {
     const token = randomBytes(32).toString('base64url');
     const now = this.#ports.now();
     this.#sessions.forEach(({ began, seen }, name) => {
@@ -269,7 +326,9 @@ export default class Access {
         this.#sessions.delete(name);
       }
     });
-    this.#sessions.set(digest(token), { began: now, seen: now, account: Access.#print(account) });
+    this.#sessions.set(digest(token), {
+      began: now, seen: now, account: Access.#print(account), device,
+    });
     return { status: 'open', token };
   }
 

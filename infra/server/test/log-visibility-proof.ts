@@ -92,10 +92,10 @@ export default class LogVisibilityProof {
     try {
       await page.goto(new URL('/#logs', current.url()).toString());
       await expect(page.locator('#stream')).toHaveText('Ao vivo', patient);
-      await page.getByRole('group', { name: 'De quem', exact: true })
-        .getByRole('button', { name: 'Deploy', exact: true }).click();
+      await page.getByRole('region', { name: 'Logs', exact: true })
+        .getByRole('button', { name: /^Deploy/u }).click();
       const log = page.getByRole('log', { name: 'Log de Deploy', exact: true });
-      const marker = (text: string) => log.locator('p').filter({ hasText: text });
+      const marker = (text: string) => log.locator('[data-line]').filter({ hasText: text });
       const gap = page.getByRole('button', { name: 'Reler o histórico disponível', exact: true });
       await expect(log).toBeVisible();
       await expect(gap).toHaveCount(0);

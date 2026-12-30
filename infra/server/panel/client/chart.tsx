@@ -4,8 +4,10 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent as KeyPress,
   type PointerEvent as Pointer,
+  type ReactNode,
 } from 'react';
 import { bisector, max } from 'd3-array';
 import { scaleLinear, scaleTime, type ScaleLinear } from 'd3-scale';
@@ -14,7 +16,7 @@ import type {
   HistoryView, Mark, Point, UptimeView,
 } from '../history.ts';
 import { useAsk, useLive, useNow } from './live.ts';
-import { Loading, Tabs, useKept } from './parts.tsx';
+import { Loading, Tabs } from './parts.tsx';
 import ChartData from './components/UI/chart-data.ts';
 import {
   bytes, dayOf, exact, lasting, moment, serviceNames, short, uptimeWords,
@@ -55,8 +57,30 @@ export type RangeValue = (typeof ranges)[number]['value'];
 export type Series = { key: string; name: string };
 export type Zoom = { from: number; to: number } | null;
 
+/** 040/FR-024: one period for every chart of the panel, kept in this browser. */
+const rangeListeners = new Set<() => void>();
+const rangeNow = (): RangeValue => {
+  try {
+    const kept = window.localStorage.getItem('xnurse-panel-range');
+    const value = kept === null ? '60' : JSON.parse(kept) as unknown;
+    return ranges.find((each) => each.value === value)?.value ?? '60';
+  } catch {
+    return '60';
+  }
+};
 export function useRange(): [RangeValue, (value: RangeValue) => void] {
-  return useKept<RangeValue>('range', '60');
+  const value = useSyncExternalStore((listener) => {
+    rangeListeners.add(listener);
+    return () => rangeListeners.delete(listener);
+  }, rangeNow);
+  return [value, (next) => {
+    try {
+      window.localStorage.setItem('xnurse-panel-range', JSON.stringify(next));
+    } catch {
+      // Without a place to keep it, the period stays as it was.
+    }
+    rangeListeners.forEach((listener) => listener());
+  }];
 }
 
 export function RangePicker({
@@ -69,7 +93,7 @@ export function RangePicker({
   return <Tabs label="Período" options={ranges} value={value} onChange={onChange} />;
 }
 
-const height = 180;
+const usualHeight = 180;
 const margin = {
   top: 12,
   right: 12,
@@ -84,15 +108,15 @@ const markWords: Readonly<Record<Mark['kind'], (text: string) => string>> = {
   incident: (text) => `${serviceNames[text] ?? text} caiu`,
 };
 
-function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
+function useSize(): [React.RefObject<HTMLDivElement | null>, number, number] {
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [[width, tall], setSize] = useState([0, 0]);
   useEffect(() => {
-    const watch = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
+    const watch = new ResizeObserver(([entry]) => setSize([entry!.contentRect.width, entry!.contentRect.height]));
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);
-  return [box, width];
+  return [box, width, tall];
 }
 
 /** Lines are cut where nothing was measured, so a silence never looks like a value. */
@@ -118,8 +142,13 @@ export function TimeChart({
   top,
   note,
   onOpen,
+  fill = false,
+  tools,
 }: {
   title: string;
+  tools?: ReactNode;
+  /** Takes the height that its region has. */
+  fill?: boolean;
   series: readonly Series[];
   range: RangeValue;
   format: (value: number) => string;
@@ -131,7 +160,8 @@ export function TimeChart({
 }) {
   const now = useNow();
   const { marks = [] } = useLive('marks');
-  const [box, width] = useWidth();
+  const [box, width, tall] = useSize();
+  const height = fill ? Math.max(120, Math.floor(tall)) : usualHeight;
   const [zoom, setZoom] = useState<Zoom>(null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const [place, setPlace] = useState<number | null>(null);
@@ -226,10 +256,10 @@ export function TimeChart({
   const last = lines.map((each) => ({ ...each, last: each.points.at(-1) }));
   const reading = at !== null && place !== null;
   return (
-    <figure className="chart" aria-busy={busy}>
+    <figure className={fill ? 'chart filled' : 'chart'} aria-busy={busy}>
       <figcaption>
         <div className="chart-head">
-          <h3>{title}</h3>
+          <h3 className={fill ? 'sr-only' : undefined}>{title}</h3>
           <div className="legend">
             {last.length === 1 && series.length === 1 ? (
               <strong>{last[0]!.last ? format(last[0]!.last[1]) : '—'}</strong>
@@ -259,6 +289,7 @@ export function TimeChart({
             )}
           </div>
           <div className="tools">
+            {tools}
             {zoom ? (
               <Button variant="outline" size="sm" type="button" onClick={() => setZoom(null)}>
                 Ver tudo
@@ -278,7 +309,7 @@ export function TimeChart({
           </div>
         </div>
         {note ? <p className="subtle">{note}</p> : null}
-        <p className="subtle">
+        <p className="sr-only">
           De {new Date(from).toLocaleString('pt-BR')} até {new Date(to).toLocaleString('pt-BR')}
           {' · '}{Intl.DateTimeFormat().resolvedOptions().timeZone}. O término não está incluído.
         </p>
