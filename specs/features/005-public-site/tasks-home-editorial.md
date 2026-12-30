@@ -40,8 +40,31 @@
 
 - The owner asked for the whole page at once, in hot reload, and reviews it before any pull
   request. T-087 and T-092 become one pull request, opened after that approval, which came the same day.
-- T-081 and T-088: the specs were written before the page, and first ran after it. They were not
-  seen failing on the old page.
+- T-081 and T-088: the specs were written before the page and first ran after it, so the failure was
+  proved later, on the same day. The specs of this branch ran against the home page of `03f29804`,
+  the commit before the change, with the real API and Postgres. Each criterion failed for the
+  reason that the table shows. On this branch they pass in the CI.
+
+  | Criterion | What the old page gave |
+  | --- | --- |
+  | AC-050.1 | The `h1` is "Compostos, treino e nutrição. Um só coach." |
+  | AC-050.2 | The sentence has no control "toma" (0 in place of 1) |
+  | AC-052.1 | The first catalog of the map is `peptide`, in place of `food` |
+  | AC-052.2 | With a supplement and an exercise published, the map has 1 catalog in place of 2, and no groups |
+  | AC-053.1 | The blocks `eat`, `take`, `train`, `day`, `tools`, and `start` are absent |
+  | AC-053.2 | There is no plate with totals |
+  | AC-053.3 | There is no body and no list by muscle |
+  | AC-055.1 | There is no scene, and no still picture of a choice |
+  | AC-055.2 | The HTML has no "Alimentos" with its count in the map |
+  | AC-055.3 | There is no plate in the first screen of a phone |
+  | NFR-017 | The page is 6,571 px tall, with a limit of 5,200 |
+
+  AC-051.1, AC-051.2, and AC-054.1 failed there too. NFR-015 passed, because the old page asks for no
+  3D program so early: it guards the new page and proves no change. AC-050.2, AC-052.1, and
+  NFR-017 share a test with another criterion that fails first, or wait without a reason, so a
+  separate check of one line each gave their result.
+- AC-052.2 had no test for the groups that keep their place. `e2e/empty-catalog/empty-catalog.spec.ts`
+  has one now. It fails on the old page and passes on this branch.
 - `e2e/home-editorial.spec.ts` and the specs that touch the home page pass on the production build
   of the site, the real API, and local Postgres.
 - T-091: the page is 5,108 px at 1280 px wide with the complete seed. The 3D program is about

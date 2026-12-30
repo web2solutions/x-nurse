@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origins, ptPublicPath, ptSite } from '../origins';
 import { publishProduct, signUpCustomer } from '../support';
+import { db, seedExercise } from '../training-support';
 
 // XNU-112: the empty-catalog states, proven on the isolated database of
 // `bun run e2e:empty-catalog`, where no suite publishes a product. Real screens, real API,
@@ -130,4 +131,25 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
   }
 
   await expectNoCatalog(page);
+});
+
+test('005/AC-052.2 the map omits an empty catalog, and the other groups keep their place', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  const supplement = await publishProduct(request, noShelf, 'supplement');
+  const exercise = await seedExercise(client, { name: 'Remada do mapa', muscle: 'costas' });
+  try {
+    await page.goto(ptSite(site, '/'));
+    const map = page.getByRole('navigation', { name: 'Mapa dos catálogos' });
+    await expect(map.locator('a[data-live-section]')).toHaveCount(2);
+    // No food is published, so the first group is absent, and the other two follow in their order.
+    expect(await map.locator('[data-shelf]').evaluateAll((groups) => groups.map((group) => [
+      group.getAttribute('data-shelf'),
+      group.querySelector('a[data-live-section]')?.getAttribute('data-live-section'),
+    ]))).toEqual([['take', 'supplement'], ['train', 'exercise']]);
+  } finally {
+    await client.query('DELETE FROM library_exercises WHERE id = $1', [exercise]);
+    await client.end();
+    await supplement.archive();
+  }
 });
