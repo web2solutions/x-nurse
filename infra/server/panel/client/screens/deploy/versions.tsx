@@ -13,7 +13,7 @@ import { useAsk, useNow } from '../../live.ts';
 import { translate } from '../../release-words.ts';
 import { Nothing, Split, Waiting } from '../../shell/shells.tsx';
 import {
-  dayOf, decimal, exact, moment, short, speed, spent, type Tone,
+  dayOf, decimal, exact, moment, sameCommit, short, speed, spent, type Tone,
 } from '../../words.ts';
 import { Commits, useCommits } from './commits.tsx';
 import Way, { useWay } from './way.tsx';
@@ -133,7 +133,7 @@ export default function Versions({ release, asked }: {
     history.slice(index + 1)
       .find(({ code, commit }) => code === 0 && commit !== event.commit)?.commit])), [history]);
   const event = asked
-    ? history.find(({ at }) => at === asked.at) ?? history.find(({ commit }) => commit === asked.commit)
+    ? history.find(({ at }) => at === asked.at) ?? history.find(({ commit }) => sameCommit(commit, asked.commit))
     : history[0];
   const open = ({ at, commit }: ReleaseEvent) => investigation.open({
     screen: 'deploy', kind: 'release', at, commit,

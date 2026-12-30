@@ -14,7 +14,7 @@ import { AccountOffer } from './account-nav';
 type InsideApp = { icon: LucideIcon; name: string; text: string; href: string };
 
 type Suite = {
-  key: RoleKey; name: string; heading: string; text: string;
+  key: RoleKey; name: string; heading: string;
   tone: string; wash: string; apps: InsideApp[];
 };
 
@@ -27,9 +27,8 @@ const suites: Suite[] = [
     key: 'compounds',
     name: 'Compostos',
     heading: 'Monte uma vez. Acompanhe todo dia.',
-    text: 'Você define os horários uma vez. A agenda monta o dia e o estoque acompanha cada registro.',
-    tone: 'text-info',
-    wash: 'from-info/14',
+    tone: 'text-[var(--domain-compounds)]',
+    wash: 'from-[color-mix(in_srgb,var(--domain-compounds)_14%,transparent)]',
     apps: [
       {
         icon: CalendarCheck, name: 'Hoje', text: 'O que fazer agora. Confirme em um toque.', href: '/hoje',
@@ -49,9 +48,8 @@ const suites: Suite[] = [
     key: 'nutrition',
     name: 'Nutrição',
     heading: 'Coma com um plano que é seu.',
-    text: 'Busque o alimento, registre a porção e veja proteína, carboidrato e gordura somarem.',
-    tone: 'text-success',
-    wash: 'from-success/12',
+    tone: 'text-[var(--domain-food)]',
+    wash: 'from-[color-mix(in_srgb,var(--domain-food)_12%,transparent)]',
     apps: [
       {
         icon: Utensils, name: 'Diário', text: 'Suas refeições e o total do dia.', href: '/nutricao',
@@ -68,9 +66,8 @@ const suites: Suite[] = [
     key: 'training',
     name: 'Treino',
     heading: 'Chegue, abra e treine.',
-    text: 'Comece por um programa pronto ou monte a sua rotina. A sessão guia as séries e o descanso.',
-    tone: 'text-accent',
-    wash: 'from-accent/12',
+    tone: 'text-[var(--domain-training)]',
+    wash: 'from-[color-mix(in_srgb,var(--domain-training)_12%,transparent)]',
     apps: [
       {
         icon: Dumbbell, name: 'Treinos', text: 'Rotinas, programas e sessão guiada.', href: '/treinos',
@@ -90,7 +87,6 @@ const suites: Suite[] = [
     key: 'performance',
     name: 'Alta performance',
     heading: 'Veja a sua evolução acontecer.',
-    text: 'Peso, fotos e exames contam a mesma história, do primeiro registro até hoje.',
     tone: 'text-performance',
     wash: 'from-performance/14',
     apps: [
@@ -122,69 +118,56 @@ const together: InsideApp[] = [
   },
 ];
 
-const total = suites.reduce((sum, { apps }) => sum + apps.length, together.length);
+export const appTotal = suites.reduce((sum, { apps }) => sum + apps.length, together.length);
 
 function AppLink({ app, tone, locale }: { app: InsideApp; tone: string; locale: Locale }) {
   const { icon: Icon } = app;
   return (
     <li className="min-w-0">
-      <a href={`${APP_URL}${app.href}`} className="public-surface-hover flex h-full gap-3 rounded-xl border border-border bg-card p-4">
-        <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl bg-elevated', tone)} aria-hidden><Icon className="size-5" /></span>
-        <span className="min-w-0">
-          <span className="block font-semibold">{siteSay(locale, app.name)}</span>
-          <span className="mt-0.5 block text-sm leading-relaxed text-muted">{siteSay(locale, app.text)}</span>
-        </span>
+      <a href={`${APP_URL}${app.href}`} title={siteSay(locale, app.text)} className="flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm font-semibold hover:bg-elevated">
+        <Icon className={cn('size-5 shrink-0', tone)} aria-hidden />
+        <span className="min-w-0">{siteSay(locale, app.name)}</span>
       </a>
     </li>
   );
 }
 
-/** Every app inside the product, under the role it serves (AC-027.1). */
+/** One day of the free app: how food, compounds, and training meet (005/FR-053, AC-027.1). */
 export async function AppSuites() {
   const locale = await requestLocale();
 
   return (
-    <section id="apps" aria-labelledby="apps-titulo" className="scroll-mt-20 border-y border-border bg-surface">
-      <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-24">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="min-w-0 max-w-2xl">
-            <h2 id="apps-titulo" className="public-display text-2xl tracking-tight sm:text-4xl">{`${total} ${siteSay(locale, 'apps. Uma conta grátis.')}`}</h2>
-            <p className="mt-4 text-muted">{siteSay(locale, 'Cada app resolve uma parte da rotina, e todos trabalham com os mesmos registros.')}</p>
-          </div>
-          <AccountOffer
-            anonymousHref={`${APP_URL}/criar-conta`}
-            anonymousLabel={siteSay(locale, 'Criar conta grátis')}
-            signedInHref={`${APP_URL}/hoje`}
-            signedInLabel={siteSay(locale, 'Ir para Hoje')}
-            className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}
-          />
-        </div>
-        <div className="mt-12 space-y-14 lg:mt-16 lg:space-y-20">
-          {suites.map((suite, index) => (
-            <section key={suite.key} aria-labelledby={`apps-${suite.key}`} data-role={suite.key} className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-2 lg:gap-14">
-              <div className={cn('public-surface relative overflow-hidden bg-gradient-to-br to-transparent p-4 sm:p-8', suite.wash, suite.tone, index % 2 === 1 && 'lg:order-2')}>
-                <div className="bg-grid absolute inset-0 opacity-40" aria-hidden />
-                <RoleScene role={suite.key} className="relative h-auto w-full" />
-              </div>
-              <div className="min-w-0">
-                <p className={cn('text-sm font-semibold', suite.tone)}>{siteSay(locale, suite.name)}</p>
-                <h3 id={`apps-${suite.key}`} className="public-display mt-2 text-xl tracking-tight sm:text-3xl">{siteSay(locale, suite.heading)}</h3>
-                <p className="mt-3 max-w-xl text-muted">{siteSay(locale, suite.text)}</p>
-                <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-                  {suite.apps.map((app) => (
-                    <AppLink key={app.href} app={app} tone={suite.tone} locale={locale} />
-                  ))}
-                </ul>
-              </div>
-            </section>
-          ))}
-        </div>
-        <h3 className="public-display mt-14 text-xl tracking-tight sm:text-2xl lg:mt-20">{siteSay(locale, 'Melhor em grupo')}</h3>
-        <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {together.map((app) => <AppLink key={app.href} app={app} tone="text-primary" locale={locale} />)}
+    <>
+      <ol className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4 lg:gap-0">
+        {suites.map((suite) => (
+          <li key={suite.key} data-role={suite.key} className="min-w-0 lg:border-l lg:border-border lg:px-5 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0">
+            <div className={cn('rounded-2xl bg-gradient-to-br to-transparent p-3', suite.wash, suite.tone)}>
+              <RoleScene role={suite.key} className="mx-auto h-24 w-full sm:h-32" />
+            </div>
+            <p className={cn('mt-4 text-sm font-semibold', suite.tone)}>{siteSay(locale, suite.name)}</p>
+            <h3 className="mt-1 font-semibold leading-snug sm:text-lg">{siteSay(locale, suite.heading)}</h3>
+            <ul className="-mx-2 mt-3">
+              {suite.apps.map((app) => (
+                <AppLink key={app.href} app={app} tone={suite.tone} locale={locale} />
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border pt-4">
+        <h3 className="font-semibold">{siteSay(locale, 'Melhor em grupo')}</h3>
+        <ul className="flex flex-1 flex-wrap gap-x-2">
+          {together.map((app) => <AppLink key={app.href} app={app} tone="text-primary-text" locale={locale} />)}
         </ul>
+        <AccountOffer
+          anonymousHref={`${APP_URL}/criar-conta`}
+          anonymousLabel={siteSay(locale, 'Criar conta grátis')}
+          signedInHref={`${APP_URL}/hoje`}
+          signedInLabel={siteSay(locale, 'Ir para Hoje')}
+          className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}
+        />
       </div>
-    </section>
+    </>
   );
 }
 

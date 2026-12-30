@@ -26,18 +26,18 @@ export function GoalFinder({ goals }: { goals: GoalOption[] }) {
   const count = pool ?? 0;
   const href = goal ? `${goal.href}?categoria=${goal.slug}${strongOnly ? '&evidencia=A' : ''}` : '';
   return (
-    <div className="public-surface p-5 sm:p-7">
+    <div>
       <div role="radiogroup" aria-label={say('Categoria')} className="flex flex-wrap gap-1.5">
         {shown.map((g) => (
           <button key={g.slug} type="button" role="radio" aria-checked={goal?.slug === g.slug} onClick={() => setGoal(g)} className={cn('rounded-full border px-3 py-1.5 text-sm', goal?.slug === g.slug ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-muted hover:text-foreground')}>{say(g.name)}</button>
         ))}
       </div>
-      {ranked.length > SHOWN_FIRST && !showAll ? (
-        <button type="button" onClick={() => setShowAll(true)} className="mt-3 min-h-11 text-sm text-primary hover:underline">
-          {`${say('Ver todas as')} ${ranked.length} ${say('categorias')}`}
-        </button>
-      ) : null}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
+      <div className="mt-3 flex min-h-11 flex-wrap items-center gap-x-6 gap-y-2">
+        {ranked.length > SHOWN_FIRST && !showAll ? (
+          <button type="button" onClick={() => setShowAll(true)} className="min-h-11 text-sm text-primary-text hover:underline">
+            {`${say('Ver todas as')} ${ranked.length} ${say('categorias')}`}
+          </button>
+        ) : null}
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={strongOnly} onChange={(e) => setStrongOnly(e.target.checked)} className="size-4 accent-[var(--color-primary)]" />
           {say('Só evidência A')}

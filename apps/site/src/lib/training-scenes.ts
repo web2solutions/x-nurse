@@ -29,7 +29,7 @@ export function muscleOf(name: string | null): Muscle | null {
 }
 
 const tools: Record<string, string> = {
-  barbell: 'Barra', dumbbell: 'Halteres', machine: 'Máquina', cable: 'Cabo', bodyweight: 'Peso do corpo', kettlebell: 'Kettlebell', band: 'Elástico',
+  barbell: 'Barra', dumbbell: 'Halteres', machine: 'Máquina', cable: 'Cabo', plate: 'Anilha', bodyweight: 'Peso do corpo', kettlebell: 'Kettlebell', band: 'Elástico',
 };
 
 export const equipmentLabel = (name: string | null): string => (

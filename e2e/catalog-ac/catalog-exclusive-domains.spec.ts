@@ -109,8 +109,9 @@ async function expectHomeFoodCount(
     const count = (await publicFoods(request)).length;
     await page.goto(ptSite(site, '/'));
     const label = count === 1 ? 'alimento' : 'alimentos';
-    const shown = await page.locator('[data-live-count="food"]').innerText();
-    return shown === `${count.toLocaleString('pt-BR')} ${label}`;
+    const shown = await page.getByRole('navigation', { name: 'Mapa dos catálogos' })
+      .locator('a[data-live-section="food"]').getAttribute('aria-label');
+    return shown === `Alimentos: ${count.toLocaleString('pt-BR')} ${label}`;
   }, { timeout: 20_000 }).toBe(true);
 }
 

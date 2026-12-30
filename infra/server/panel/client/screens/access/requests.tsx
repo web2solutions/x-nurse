@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, SearchX, X } from 'lucide-react';
-import type { Cause, OriginKind } from '../../../origins.ts';
+import { RefreshCw, SearchX } from 'lucide-react';
+import type { Cause, CauseGroup, OriginKind } from '../../../origins.ts';
 import type { RequestAsk, RequestRow, RequestsView } from '../../../requests.ts';
 import { siteNames } from '../../../nginx-settings.ts';
 import { ranges, useRange } from '../../chart.tsx';
 import Country from '../../components/UI/country.tsx';
 import { useInvestigation } from '../../components/UI/navigation.ts';
+import { searched, type Applied } from '../../components/widgets/applied.tsx';
 import { ActionMenu } from '../../components/widgets/menu.tsx';
 import { State } from '../../components/widgets/state.tsx';
 import {
@@ -22,6 +23,7 @@ import {
   causes, countryOf, exact, kinds, many, moment, speed, whole,
 } from '../../words.ts';
 
+const groupNames: Readonly<Partial<Record<string, string>>> = { errors: 'Todo erro', ours: 'Culpa nossa' } satisfies Record<CauseGroup, string>;
 const people = ['person', 'robot', 'attack', 'own'] as const;
 /** The words of the address, so that a number of any screen opens its own requests (040/FR-026). */
 const names = ['host', 'causa', 'quem', 'origem', 'path', 'pais', 'q', 'tempo', 'em', 'de', 'ate'] as const;
@@ -42,7 +44,7 @@ function filterOf(hash: string): {
   return {
     asked: {
       host: params.get('host'),
-      cause: cause === 'errors' || (cause !== null && cause in causes) ? cause as Cause | 'errors' : null,
+      cause: cause === 'errors' || cause === 'ours' || (cause !== null && cause in causes) ? cause as Cause | CauseGroup : null,
       origin: people.some((each) => each === who) ? who as OriginKind : null,
       network: params.get('origem'),
       text: params.get('q') ?? '',
@@ -138,14 +140,21 @@ export default function AccessRequests() {
   const slowest = Math.max(1000, ...rows.map(({ ms }) => ms));
   const page = mine.before.length;
   const rangeName = ranges.find(({ value }) => value === range)?.name;
-  const chips: [string, Name[]][] = [
-    ...(at === null ? [] : [[`Perto de ${moment(at)}`, ['em']] as [string, Name[]]]),
-    ...(start === null && end === null ? [] : [[`${moment(from)} a ${moment(to)}`, ['de', 'ate']] as [string, Name[]]]),
-    ...(time === null || at !== null || start !== null ? [] : [[`Últimos ${time >= 1440 ? many(Math.round(time / 1440), 'dia', 'dias') : `${time} min`}`, ['tempo']] as [string, Name[]]]),
-    ...(asked.path ? [[`Caminho ${asked.path}`, ['path']] as [string, Name[]]] : []),
-    ...(asked.network ? [[`Só ${asked.network}`, ['origem']] as [string, Name[]]] : []),
+  const without = (...gone: Name[]) => () => go(Object.fromEntries(gone.map((name) => [name, null])));
+  const causeName = asked.cause && (groupNames[asked.cause as CauseGroup] ?? causes[asked.cause as Cause].name);
+  const applied: Applied[] = [
+    ...(at === null ? [] : [{ name: 'Momento', value: `perto de ${moment(at)}`, onClear: without('em') }]),
+    ...(start === null && end === null ? [] : [{ name: 'Período', value: `${moment(from)} a ${moment(to)}`, onClear: without('de', 'ate') }]),
+    ...(time === null || at !== null || start !== null ? [] : [{ name: 'Período', value: `últimos ${time >= 1440 ? many(Math.round(time / 1440), 'dia', 'dias') : `${time} min`}`, onClear: without('tempo') }]),
+    ...(causeName ? [{ name: 'Resultado', value: causeName, onClear: without('causa') }] : []),
+    ...(asked.host ? [{ name: 'Endereço', value: asked.host, onClear: without('host') }] : []),
+    ...(asked.origin ? [{ name: 'Quem', value: kinds[asked.origin].more, onClear: without('quem') }] : []),
+    ...(asked.country ? [{ name: 'País', value: countryOf(asked.country), onClear: without('pais') }] : []),
+    ...(asked.path ? [{ name: 'Caminho', value: asked.path, onClear: without('path') }] : []),
+    ...(asked.network ? [{ name: 'Origem', value: asked.network, onClear: without('origem') }] : []),
+    ...searched(asked.text, () => { setText(''); go({ q: null }); }),
   ];
-  const filtered = chips.length > 0 || asked.host || asked.cause || asked.origin || asked.country || asked.text;
+  const filtered = applied.length > 0;
   return (
     <Sheet>
       <DataTable
@@ -157,15 +166,15 @@ export default function AccessRequests() {
           key: 'more', name: 'Ações', right: true, cell: (row) => <ActionMenu name={row.address} deeds={row.kind === 'own' ? [] : [block([row.network], 24)]} ways={[{ name: 'Só pedidos desta origem', href: hrefOf('acessos', { aba: 'pedidos', origem: row.network, tempo: time }), icon: SearchX }]} />,
         }]}
         onOpen={(row) => investigation.open({ screen: 'acessos', kind: 'request', id: row.id })}
+        applied={applied}
+        onClear={() => { setText(''); go(Object.fromEntries(names.map((name) => [name, null]))); }}
         prefix={(
           <>
             <SearchField label="Caminho, IP, programa ou código" value={text} onChange={setText} />
-            <FacetMenu name="Resultado" chosen={asked.cause ? [asked.cause] : []} onChange={single('causa')} options={[{ value: 'errors', name: 'Todo erro' }, ...(found?.causes ?? []).map(({ cause, count }) => ({ value: cause, name: causes[cause].name, count }))]} />
-            <FacetMenu name="Endereço" chosen={asked.host ? [asked.host] : []} onChange={single('host')} options={Object.values(siteNames).map((value) => ({ value, name: value }))} />
-            <FacetMenu name="Quem" chosen={asked.origin ? [asked.origin] : []} onChange={single('quem')} options={people.slice(0, 3).map((value) => ({ value, name: kinds[value].more }))} />
-            <FacetMenu name="País" chosen={asked.country ? [asked.country] : []} onChange={single('pais')} options={(origins?.countries ?? []).filter(({ country }) => country).map(({ country, requests }) => ({ value: country, name: countryOf(country), count: requests }))} />
-            {chips.map(([words, gone]) => <Button key={words} variant="secondary" size="sm" className="max-w-72" aria-label={`Tirar o filtro: ${words}`} onClick={() => go(Object.fromEntries(gone.map((name) => [name, null])))}><span className="truncate">{words}</span><X aria-hidden="true" /></Button>)}
-            {filtered ? <Button variant="ghost" size="sm" onClick={() => go(Object.fromEntries(names.map((name) => [name, null])))}>Limpar</Button> : null}
+            <FacetMenu single name="Resultado" chosen={asked.cause ? [asked.cause] : []} onChange={single('causa')} options={[{ value: 'errors', name: 'Todo erro' }, { value: 'ours', name: 'Culpa nossa' }, ...(found?.causes ?? []).map(({ cause, count }) => ({ value: cause, name: causes[cause].name, count }))]} />
+            <FacetMenu single name="Endereço" chosen={asked.host ? [asked.host] : []} onChange={single('host')} options={Object.values(siteNames).map((value) => ({ value, name: value }))} />
+            <FacetMenu single name="Quem" chosen={asked.origin ? [asked.origin] : []} onChange={single('quem')} options={people.slice(0, 3).map((value) => ({ value, name: kinds[value].more }))} />
+            <FacetMenu single name="País" chosen={asked.country ? [asked.country] : []} onChange={single('pais')} options={(origins?.countries ?? []).filter(({ country }) => country).map(({ country, requests }) => ({ value: country, name: countryOf(country), count: requests }))} />
           </>
         )}
         tools={(

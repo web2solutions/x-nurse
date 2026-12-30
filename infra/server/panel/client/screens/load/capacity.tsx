@@ -102,7 +102,7 @@ export default function LoadCapacity() {
   const investigation = useInvestigation();
   const chosen = investigation.target?.kind === 'load' ? investigation.target.at : null;
   const { value: asked, problem: lost, busy } = useAsk<LoadRun>(chosen === null ? null : { kind: 'load-run', at: chosen });
-  if (!load && chosen === null) return <div className="grid flex-1 place-items-center"><Nothing title="Os testes de carga estão sem leitura">O CI continua na outra parte.</Nothing></div>;
+  if (!load && chosen === null) return <div className="grid flex-1 place-items-center"><Nothing title="Os testes de carga estão sem leitura"><span className="flex flex-wrap justify-center gap-2"><Button asChild size="sm" variant="outline"><a href={hrefOf('carga', { aba: 'novo' })}>Novo teste</a></Button><Button asChild size="sm" variant="outline"><a href={hrefOf('carga', { aba: 'ci' })}>Ver o CI</a></Button></span></Nothing></div>;
   const history = load?.history ?? [];
   const run = chosen === null ? history.find(({ steps }) => steps.length > 0) ?? null : asked;
   const former = run ? history.find(({ at, steps }) => at < run.at && steps.length > 0) ?? null : null;
@@ -141,7 +141,7 @@ export default function LoadCapacity() {
         ) : <Nothing title="Sem teste para explicar" />}
       </Panel>
       <Panel title="Cada degrau" icon={<Activity />} flush className="max-lg:min-h-80 lg:col-span-7"><div className="flex h-full min-h-0 flex-col">{run ? <Steps run={run} /> : <Nothing title="Sem números ainda" />}</div></Panel>
-      <Panel title="Testes" icon={<Past />} className="lg:col-span-5">
+      <Panel title="Testes" icon={<Past />} className="lg:col-span-5" tools={<Button asChild size="xs" variant="ghost"><a href={hrefOf('carga', { aba: 'novo' })}>Novo teste</a></Button>}>
         {history.length === 0 ? <Nothing title="Nenhum ainda" /> : (
           <ul id="load-history" aria-label="Testes anteriores" className="grid gap-1">
             {history.map((each) => {

@@ -2,9 +2,9 @@ import {
   Bot, CalendarClock, Globe, Link2Off, ServerCrash, Skull, Timer, TriangleAlert, Users, Waypoints,
 } from 'lucide-react';
 import type { Cause } from '../../../origins.ts';
-import type { FlowRow, PointRow } from '../../../requests.ts';
+import type { FlowRow, PointRow, TrafficView } from '../../../requests.ts';
 import { siteNames } from '../../../nginx-settings.ts';
-import { ranges, useRange } from '../../chart.tsx';
+import { ranges, useRange, type RangeValue } from '../../chart.tsx';
 import Dots from '../../components/charts/dots.tsx';
 import Flow, { type FlowLink, type FlowNode } from '../../components/charts/flow.tsx';
 import WorldMap from '../../components/charts/world-map.tsx';
@@ -12,7 +12,8 @@ import Country from '../../components/UI/country.tsx';
 import Heatmap from '../../components/widgets/heatmap.tsx';
 import { useInvestigation } from '../../components/UI/navigation.ts';
 import { Kpi, useSparks } from '../../components/widgets/kpi.tsx';
-import { useAsk, useLive, useNow } from '../../live.ts';
+import { useAsk, useNow } from '../../live.ts';
+import { stepOf } from '../../shell/period.ts';
 import { hrefOf } from '../../shell/route.ts';
 import {
   Board, Kpis, Nothing, Panel, Waiting,
@@ -26,9 +27,10 @@ export const causeColors: Readonly<Partial<Record<Cause, string>>> = {
   fine: 'var(--chart-2)', failed: 'var(--bad)', late: 'var(--chart-5)', 'broken-link': 'var(--warn)', limited: 'var(--chart-4)', probe: 'var(--chart-3)',
 };
 const minute = 60_000;
-/** The period of the header, which moves once a minute. */
+/** The period of the header, which moves once a minute, or less in a long one. */
 function usePeriod(minutes: number): { from: number; to: number } {
-  const to = Math.floor(useNow() / minute) * minute + minute;
+  const step = stepOf(minutes);
+  const to = Math.floor(useNow() / step) * step + step;
   return { from: to - minutes * minute, to };
 }
 
@@ -92,10 +94,9 @@ function Times({ minutes }: { minutes: number }) {
   );
 }
 
-/** Who comes, from where, when, and what they did not get. */
-export default function AccessSummary() {
-  const { origins } = useLive('origins');
-  const [range] = useRange();
+function Summary({ range }: { range: RangeValue }) {
+  // The former numbers of the same period stay while the next ones come, and leave when these fail.
+  const { value: origins, problem } = useAsk<TrafficView>({ kind: 'traffic', ...usePeriod(Number(range)) });
   const sparks = useSparks(['asked.all', 'asked.errors', 'asked.failed'], range);
   const rangeName = ranges.find(({ value }) => value === range)?.name;
   const go = (href: string) => { window.location.hash = href; };
@@ -103,39 +104,41 @@ export default function AccessSummary() {
   const total = origins?.causes.reduce((sum, { count }) => sum + count, 0) ?? 0;
   const failed = origins?.causes.filter(({ cause }) => cause !== 'fine').reduce((sum, { count }) => sum + count, 0) ?? 0;
   const ours = origins?.causes.filter(({ cause }) => ['failed', 'late', 'broken-link'].includes(cause)).reduce((sum, { count }) => sum + count, 0) ?? 0;
-  const attacked = [...new Set(origins?.attacks.flatMap(({ country }) => country ?? []) ?? [])];
-  const kindNote = (kind: 'person' | 'robot' | 'attack') => many(of(kind)?.requests ?? 0, 'pedido', 'pedidos');
+  // Without a reading there is no number, and a zero would say that nobody came.
+  const unread = problem ? 'sem leitura' : 'lendo';
+  const say = (count: number) => (origins ? whole(count) : '—');
+  const kindNote = (kind: 'person' | 'robot' | 'attack') => (origins ? many(of(kind)?.requests ?? 0, 'pedido', 'pedidos') : unread);
   return (
     <Board className="lg:grid-rows-[auto_minmax(250px,1fr)_minmax(250px,1fr)]">
-      <Kpis label="Últimas 24 horas">
-        <Kpi range={range} icon={<Users />} label="Pessoas em 24 h" href={requests({ quem: 'person', tempo: 1440 })} value={whole(of('person')?.origins ?? 0)} note={kindNote('person')} />
-        <Kpi range={range} icon={<Bot />} label="Robôs em 24 h" href={requests({ quem: 'robot', tempo: 1440 })} value={whole(of('robot')?.origins ?? 0)} note={kindNote('robot')} />
-        <Kpi range={range} icon={<Skull />} label="Ataques em 24 h" href={hrefOf('firewall', { aba: 'suspeitos' })} value={whole(of('attack')?.origins ?? 0)} note={kindNote('attack')} tone={(of('attack')?.origins ?? 0) > 0 ? 'warn' : 'calm'} />
-        <Kpi range={range} icon={<TriangleAlert />} label="Sem página" href={requests({ causa: 'errors', tempo: 1440 })} value={whole(failed)} note={`${percent(total === 0 ? 0 : (failed / total) * 100, 1)} em 24 h`} spark={sparks['asked.errors']} good="down" />
-        <Kpi range={range} icon={<ServerCrash />} label="Culpa nossa" href={requests({ causa: 'failed', tempo: 1440 })} value={whole(ours)} note="falha, demora ou link" good="down" tone={ours > 0 ? 'bad' : 'calm'} />
+      <Kpis label={`Período: ${rangeName}`}>
+        <Kpi range={range} icon={<Users />} label="Pessoas" href={requests({ quem: 'person' })} value={say(of('person')?.origins ?? 0)} note={kindNote('person')} />
+        <Kpi range={range} icon={<Bot />} label="Robôs" href={requests({ quem: 'robot' })} value={say(of('robot')?.origins ?? 0)} note={kindNote('robot')} />
+        <Kpi range={range} icon={<Skull />} label="Ataques" href={requests({ quem: 'attack' })} value={say(of('attack')?.origins ?? 0)} note={kindNote('attack')} tone={(of('attack')?.origins ?? 0) > 0 ? 'warn' : 'calm'} />
+        <Kpi range={range} icon={<TriangleAlert />} label="Sem página" href={requests({ causa: 'errors' })} value={say(failed)} note={origins ? `${percent(total === 0 ? 0 : (failed / total) * 100, 1)} do total` : unread} spark={sparks['asked.errors']} good="down" />
+        <Kpi range={range} icon={<ServerCrash />} label="Culpa nossa" href={requests({ causa: 'ours' })} value={say(ours)} note="falha, demora ou link" good="down" tone={ours > 0 ? 'bad' : 'calm'} />
       </Kpis>
-      <Panel title="De onde vêm" icon={<Globe />} className="lg:col-span-7" note={origins ? many(origins.countries.filter(({ country }) => country).length, 'país', 'países') : undefined} topics={['origins']} help="Pedidos das últimas 24 horas. Círculo maior, mais pedidos. Vermelho tem origem de ataque. Gire a roda para aproximar, ou troque para o globo e arraste.">
+      <Panel title="De onde vêm" icon={<Globe />} className="lg:col-span-7" note={origins ? many(origins.countries.filter(({ country }) => country).length, 'país', 'países') : undefined} help="Pedidos do período escolhido no alto. Círculo maior, mais pedidos. Vermelho tem origem de ataque. Gire a roda para aproximar, ou troque para o globo e arraste.">
         {origins ? (
           <div className="grid h-full gap-4 md:grid-cols-[1fr_180px]">
             <WorldMap
               counts={Object.fromEntries(origins.countries.map(({ country, requests: count }) => [country, count]))}
-              attacks={attacked}
-              onPick={(country) => go(requests({ pais: country, tempo: 1440 }))}
+              attacks={origins.attacked}
+              onPick={(country) => go(requests({ pais: country }))}
             />
             <ul aria-label="Pedidos por país" className="grid max-h-full min-h-0 content-start gap-0.5 overflow-auto text-[13px] max-md:max-h-52">
               {origins.countries.slice(0, 40).map(({ country, requests: count }) => {
                 const words = <><Country code={country || null} /><strong className="ml-auto tabular-nums">{whole(count)}</strong></>;
-                return <li key={country}>{country ? <a href={requests({ pais: country, tempo: 1440 })} className="flex min-h-8 items-center gap-2 rounded-md px-1.5 text-foreground no-underline hover:bg-accent">{words}</a> : <span className="flex min-h-8 items-center gap-2 px-1.5">{words}</span>}</li>;
+                return <li key={country}>{country ? <a href={requests({ pais: country })} className="flex min-h-8 items-center gap-2 rounded-md px-1.5 text-foreground no-underline hover:bg-accent">{words}</a> : <span className="flex min-h-8 items-center gap-2 px-1.5">{words}</span>}</li>;
               })}
             </ul>
           </div>
-        ) : <Waiting />}
+        ) : (problem && <Nothing title="Sem leitura">{problem}</Nothing>) || <Waiting />}
       </Panel>
       <Panel title="Quem pediu, onde, e o que recebeu" icon={<Waypoints />} className="lg:col-span-5" note={rangeName} help="Cada faixa é um caminho: país, quem é, endereço e resultado. A largura cresce com a quantidade. Aponte uma parte para ver só o caminho dela, ou clique para abrir os pedidos."><Paths minutes={Number(range)} /></Panel>
       <Panel title="Tempo de cada pedido" icon={<Timer />} className="lg:col-span-5" note={rangeName} help="Cada ponto é um pedido. Mais alto, mais lento. Clique em um para ver os passos, ou arraste para abrir um período. Em períodos longos o painel mostra uma parte dos pedidos e sempre os mais lentos."><Times minutes={Number(range)} /></Panel>
       <Panel title="Quando vêm" icon={<CalendarClock />} className="lg:col-span-4" note="7 dias" help="Mais forte, mais pedidos naquela hora. Clique para abrir a hora."><Heatmap measure="asked.all" onOpen={(from, to) => go(requests({ de: from, ate: to }))} /></Panel>
-      <Panel title="Onde mais falha" icon={<Link2Off />} className="lg:col-span-3" note="24 horas" topics={['origins']} help="Sem o que robôs procuram e sem entradas recusadas.">
-        {origins ? null : <Waiting />}
+      <Panel title="Onde mais falha" icon={<Link2Off />} className="lg:col-span-3" note={rangeName} help="Sem o que robôs procuram e sem entradas recusadas.">
+        {origins ? null : (problem && <Nothing title="Sem leitura">{problem}</Nothing>) || <Waiting />}
         {origins?.worst.length === 0 ? <Nothing title="Nenhuma falha">Todo endereço pedido deu a sua página.</Nothing> : null}
         {origins && origins.worst.length > 0 ? (
           <ul className="grid gap-0.5">
@@ -143,7 +146,7 @@ export default function AccessSummary() {
               host, path, cause, count,
             }) => (
               <li key={`${host}${path}${cause}`}><a href={requests({
-                host, path, causa: cause, tempo: 1440,
+                host, path, causa: cause,
               })} className="grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-md px-1.5 py-1 text-foreground no-underline hover:bg-accent">
                 <span className="truncate text-[13px]" title={`${host}${path}`}>{host === siteNames.site ? '' : <span className="text-muted-foreground">{host.split('.')[0]} </span>}{path}</span><strong className="text-[13px] tabular-nums">{whole(count)}</strong>
                 <span className="text-xs text-muted-foreground">{causes[cause].name}</span>
@@ -154,4 +157,10 @@ export default function AccessSummary() {
       </Panel>
     </Board>
   );
+}
+
+/** Who comes, from where, when, and what they did not get. Another period starts without numbers. */
+export default function AccessSummary() {
+  const [range] = useRange();
+  return <Summary key={range} range={range} />;
 }

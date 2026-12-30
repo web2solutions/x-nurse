@@ -58,7 +58,7 @@ test('005/AC-027.1 catalogs, pages, and apps are illustrated and every link work
   const product = await publishProduct(request, noShelf);
   try {
     await page.goto(ptSite(site, '/'));
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Compostos, treino e nutrição');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('O que você come, toma e treina');
     const map = page.getByRole('navigation', { name: 'Mapa dos catálogos' });
     await expect(map.getByRole('link', { name: /^Peptídeos: [\d.]+ fichas?$/u })).toBeVisible();
 
@@ -68,16 +68,18 @@ test('005/AC-027.1 catalogs, pages, and apps are illustrated and every link work
     const order = await page.locator('#catalogos, [data-home-pages], #apps').evaluateAll(
       (sections) => sections.map((section) => section.id || 'pages'),
     );
-    expect(order).toEqual(['catalogos', 'pages', 'apps']);
+    expect(order).toEqual(['catalogos', 'apps', 'pages']);
     await roles.reduce(async (previous, role) => {
       await previous;
-      const suite = page.locator(`section[data-role="${role}"]`);
+      const suite = page.locator(`li[data-role="${role}"]`);
       await expect(suite.locator(`svg[data-role-scene="${role}"]`)).toBeVisible();
       expect(await suite.getByRole('link').count(), `${role} has apps`).toBeGreaterThan(1);
     }, Promise.resolve());
 
     // Product sheets are left to their own specs: a parallel worker may archive one meanwhile.
-    const links = await page.locator('a[data-domain], [data-home-pages] a, #apps a').evaluateAll(
+    const links = await page.locator(
+      'nav[aria-label="Mapa dos catálogos"] a, a[data-domain], [data-home-pages] a, #apps a',
+    ).evaluateAll(
       (anchors) => [...new Set(anchors.map((anchor) => (anchor as HTMLAnchorElement).href))],
     );
     expect(links).toEqual(expect.arrayContaining([

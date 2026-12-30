@@ -44,6 +44,9 @@ const catalogHref: Partial<Record<SearchKind, string>> = {
   SARM: '/sarms',
   supplement: '/suplementos',
   supply: '/controle-de-danos',
+  food: '/alimentos',
+  exercise: '/exercicios',
+  program: '/programas',
   stack: '/stacks',
   glossario: '/glossario',
 };

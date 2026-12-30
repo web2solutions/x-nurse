@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import type { SparkView } from '../../../history.ts';
 import { ranges, type RangeValue } from '../../chart.tsx';
 import { useAsk, useNow } from '../../live.ts';
+import { isHere, useHash } from '../../shell/route.ts';
 import { decimal, type Tone } from '../../words.ts';
 import Spark from './spark.tsx';
 import { toneText } from './state.tsx';
@@ -57,8 +58,10 @@ export function Kpi({
   /** In place of the small line. */
   children?: ReactNode;
 }) {
-  return (
-    <a href={href} className="group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-3 text-foreground no-underline ring-1 ring-foreground/10 transition-shadow hover:ring-ring">
+  const hash = useHash();
+  const shape = 'group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-3 text-foreground ring-1 ring-foreground/10';
+  const body = (
+    <>
       <span className="flex items-center gap-2 text-xs text-muted-foreground">
         <span aria-hidden="true" className={cn('grid size-6 place-items-center rounded-md bg-muted [&_svg]:size-3.5', tone !== 'calm' && toneText[tone])}>{icon}</span>
         {label}
@@ -69,6 +72,9 @@ export function Kpi({
         {note ? <span className="min-w-0 truncate text-xs text-muted-foreground">{note}</span> : null}
       </span>
       {children ?? <Spark className="mt-auto h-7" values={spark?.points.map(([, average]) => average) ?? []} color={strokes[tone]} {...(top === undefined ? {} : { top })} />}
-    </a>
+    </>
   );
+  // A link to what is already on the screen would do nothing, so it is only a number (040/FR-032).
+  return isHere(href, hash) ? <div className={shape}>{body}</div>
+    : <a href={href} className={cn(shape, 'no-underline transition-shadow hover:ring-ring')}>{body}</a>;
 }

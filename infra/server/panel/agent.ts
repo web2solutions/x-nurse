@@ -600,14 +600,23 @@ export default class Agent {
       case 'origin-events':
         return { ok: true, value: requests.events(ask.network, ask.before) };
       case 'origin-list':
-        if (ask.mode === 'closed' && !this.#enforcementHealthy) {
+        if (ask.mode === 'closed' && ask.from === undefined && !this.#enforcementHealthy) {
           return { ok: false, message: 'As regras atuais estão sem leitura válida. A lista anterior foi preservada; tente novamente quando a fonte voltar.' };
         }
-        return { ok: true, value: requests.listOrigins(ask.mode, ask.before, this.#banned) };
+        return {
+          ok: true,
+          value: ask.from === undefined
+            ? requests.listOrigins(ask.mode, ask.before, this.#banned)
+            : requests.listOriginsSince(ask.mode, ask.from, ask.before, this.#banned),
+        };
+      case 'happened':
+        return { ok: true, value: this.#ports.journal.happened(ask, this.#live('backups') ?? []) };
+      case 'traffic':
+        return { ok: true, value: await requests.traffic(ask.from, ask.to) };
       case 'flows':
-        return { ok: true, value: requests.flows(ask.from, ask.to) };
+        return { ok: true, value: await requests.flows(ask.from, ask.to) };
       case 'points':
-        return { ok: true, value: requests.points(ask.from, ask.to) };
+        return { ok: true, value: await requests.points(ask.from, ask.to) };
       case 'origins':
         return {
           ok: true,
@@ -1186,8 +1195,13 @@ if (import.meta.main) {
   });
   repeat(listenMs, 'requests', () => agent.listen(tail, 'requests'));
   repeat(10_000, 'request-recovery', async () => {
-    if (await replay.step()) agent.recount();
+    if (await replay.step()) {
+      agent.recount();
+      requests.forgetHours();
+    }
   });
+  // The longest period of the summary is ready before somebody asks for it.
+  setTimeout(() => repeat(3_600_000, 'request hours', () => requests.warm()), 30_000);
   repeat(10_000, 'action record', async () => journal.recover());
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());

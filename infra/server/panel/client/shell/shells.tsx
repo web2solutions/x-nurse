@@ -211,7 +211,7 @@ export function Views({
   onChange: (value: string) => void
 }) {
   return (
-    <span role="group" aria-label={label} className="flex rounded-lg bg-muted p-0.5">
+    <span role="group" aria-label={label} className="flex max-w-full flex-wrap rounded-lg bg-muted p-0.5">
       {options.map((each) => <Button key={each.value} type="button" size="xs" variant={each.value === value ? 'outline' : 'ghost'} aria-pressed={each.value === value} onClick={() => onChange(each.value)}>{each.name}</Button>)}
     </span>
   );

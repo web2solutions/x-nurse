@@ -5,11 +5,14 @@ import {
 import { cn } from 'cn';
 import type { TicketState, TicketView, TicketHistoryView } from '../../tickets.ts';
 import EvidenceLocation from '../../evidence.ts';
-import { TimeChart, UptimeBars, useRange } from '../chart.tsx';
+import {
+  RangePicker, TimeChart, UptimeBars, useRange,
+} from '../chart.tsx';
 import Gantt from '../components/charts/gantt.tsx';
 import {
   familyOf, fixOf, isActive, placeOf,
 } from '../components/widgets/cause.tsx';
+import { AppliedFilters, searched } from '../components/widgets/applied.tsx';
 import { DeedButton } from '../components/widgets/menu.tsx';
 import { State, toneText } from '../components/widgets/state.tsx';
 import { DataTable, Pager, SearchField } from '../components/widgets/table.tsx';
@@ -39,7 +42,7 @@ const steps: readonly (readonly [TicketState, string])[] = [
 
 /** The measure that proves the problem, over time. */
 function Proof({ ticket }: { ticket: TicketView }) {
-  const [range] = useRange();
+  const [range, setRange] = useRange();
   const { uptime } = useLive('uptime');
   const { key } = ticket;
   const service = /^down:([a-z]+)$/u.exec(key)?.[1];
@@ -51,7 +54,8 @@ function Proof({ ticket }: { ticket: TicketView }) {
     || (/^(?:failed|error):/u.test(key) && { title: 'Pedidos com falha nossa, por minuto', format: whole, series: [{ key: 'asked.failed', name: 'Falha nossa' }] })
     || (key.startsWith('late:') && { title: 'Tempo de 95% das respostas', format: speed, series: [{ key: 'asked.p95', name: '95%' }] })
     || (key.startsWith('query:') && { title: 'Conexões do banco', format: whole, series: [{ key: 'database.connections', name: 'Abertas' }, { key: 'database.active', name: 'Trabalhando' }] });
-  return chart ? <TimeChart {...chart} range={range} /> : null;
+  return chart
+    ? <TimeChart {...chart} range={range} tools={<RangePicker value={range} onChange={setRange} />} /> : null;
 }
 
 function Progress({ ticket }: { ticket: TicketView }) {
@@ -143,7 +147,7 @@ function Page({ path }: { path: string }) {
   return (
     <article className="grid content-start gap-3 p-4">
       <h2 className="flex items-center gap-2 text-lg font-semibold"><FileWarning aria-hidden="true" className="size-5 text-warn" />{path}</h2>
-      {found ? <><p className="text-[13px] text-muted-foreground">O site não conseguiu gerar esta página. O motivo:</p><pre>{found.reason}</pre><Button asChild size="sm" variant="outline" className="w-fit"><a href={hrefOf('logs', { aba: 'linhas', de: 'site', busca: path })}>Procurar no log do site</a></Button></> : <Nothing icon={<CircleCheck />} title={pages ? 'Esta página foi gerada' : 'As páginas estão sem leitura'}>{pages ? 'Ela não está entre as que falharam agora.' : null}</Nothing>}
+      {found ? <><p className="text-[13px] text-muted-foreground">O site não conseguiu gerar esta página. O motivo:</p><pre>{found.reason}</pre><Button asChild size="sm" variant="outline" className="w-fit"><a href={hrefOf('logs', { aba: 'linhas', de: 'site', texto: path })}>Procurar no log do site</a></Button></> : <Nothing icon={<CircleCheck />} title={pages ? 'Esta página foi gerada' : 'As páginas estão sem leitura'}>{pages ? 'Ela não está entre as que falharam agora.' : null}</Nothing>}
     </article>
   );
 }
@@ -153,7 +157,7 @@ function Open() {
   const { target } = useInvestigation();
   const [chosen] = usePart('problema');
   const [filter, setFilter] = usePart('mostra', 'abertos');
-  const [text, setText] = useState('');
+  const [text, setText] = usePart('procura');
   const page = target?.kind === 'page' ? target.path : null;
   if (!problems) return <div className="grid flex-1 place-items-center"><Nothing title="Os problemas atuais estão sem leitura">O histórico continua na outra parte.</Nothing></div>;
   const { of } = filters.find(({ value }) => value === filter) ?? filters[0];
@@ -170,14 +174,21 @@ function Open() {
     <Split
       label="Problemas"
       open={chosen !== '' || page !== null}
-      onBack={() => { window.location.hash = hrefOf('problemas'); }}
+      onBack={() => { window.location.hash = hrefOf('problemas', { mostra: filter === 'abertos' ? null : filter, procura: text }); }}
       list={(
         <>
           <div className="grid gap-2 border-b p-3">
             <SearchField label="Procurar problema" value={text} onChange={setText} className="sm:max-w-none" />
             <Views label="Quais mostrar" value={filter} onChange={setFilter} options={filters.map(({ value, name, of: own }) => ({ value, name: `${name} ${problems.tickets.filter(own).length}` }))} />
           </div>
-          {sorted.length === 0 ? <Nothing icon={filter === 'quietos' ? <BellOff /> : <CircleCheck />} title={filter === 'abertos' && wanted === '' ? 'Nada a corrigir' : 'Nenhum assim'}>{filter === 'abertos' && wanted === '' ? 'O painel mede tudo a cada poucos segundos.' : null}</Nothing> : <ul aria-label="Lista de problemas" className="grid content-start gap-1 overflow-auto p-2">{sorted.map((ticket) => <Row key={ticket.key} ticket={ticket} on={ticket.key === shown?.key} onOpen={() => { window.location.hash = hrefOf('problemas', { problema: ticket.key, mostra: filter === 'abertos' ? null : filter }); }} />)}</ul>}
+          <AppliedFilters
+            applied={[
+              ...(filter === 'abertos' ? [] : [{ name: 'Mostra', value: filters.find(({ value }) => value === filter)?.name ?? filter, onClear: () => setFilter('abertos') }]),
+              ...searched(text, () => setText('')),
+            ]}
+            note={many(sorted.length, 'problema', 'problemas')}
+          />
+          {sorted.length === 0 ? <Nothing icon={filter === 'quietos' ? <BellOff /> : <CircleCheck />} title={filter === 'abertos' && wanted === '' ? 'Nada a corrigir' : 'Nenhum assim'}>{filter === 'abertos' && wanted === '' ? 'O painel mede tudo a cada poucos segundos.' : null}</Nothing> : <ul aria-label="Lista de problemas" className="grid content-start gap-1 overflow-auto p-2">{sorted.map((ticket) => <Row key={ticket.key} ticket={ticket} on={ticket.key === shown?.key} onOpen={() => { window.location.hash = hrefOf('problemas', { problema: ticket.key, mostra: filter === 'abertos' ? null : filter, procura: text }); }} />)}</ul>}
         </>
       )}
     >

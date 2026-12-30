@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { PlateItem } from '../../../plate-layout';
 import { lathe, part, solid } from './figures';
 import foodPiece from './food-pieces';
+import heldBack from './picture-cost';
 import softwareDrawing from './software-drawing';
 
 const UNIT = 1 / 50;
@@ -273,7 +274,8 @@ export default class PlateScene {
     // A few long frames alone are the first pictures; six in a row are the machine.
     this.#slow = now - this.#last > 60 ? this.#slow + 1 : 0;
     if (!this.#light && this.#slow >= 6) {
-      this.#lighten();
+      this.#slow = 0;
+      if (!heldBack(this.#renderer, this.#scene, this.#camera)) this.#lighten();
     }
     const time = Math.min(0.05, Math.max(0, (now - this.#last) / 1000));
     this.#last = now;

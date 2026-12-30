@@ -20,14 +20,19 @@ export default class PostgresMemberProfileStore implements ProfileStore {
 
   readonly #custody: LocalCustomerCustody | null;
 
+  readonly #report: (error: unknown) => void;
+
+  /** `report` keeps an error that a saved profile hides from its customer (038/FR-009). */
   constructor(
     sequelize: Sequelize,
     vault: HealthFieldVault,
     custody: LocalCustomerCustody | null = null,
+    report: (error: unknown) => void = () => undefined,
   ) {
     this.#sequelize = sequelize;
     this.#rows = new ProfileRows(sequelize, vault);
     this.#custody = custody;
+    this.#report = report;
   }
 
   async profile(accountId: string, memberId: string): Promise<Profile | null> {
@@ -66,7 +71,9 @@ export default class PostgresMemberProfileStore implements ProfileStore {
       return false;
     }
     if (profile.lakeConsent === undefined) {
-      return this.#write(accountId, memberId, profile, at);
+      const saved = await this.#write(accountId, memberId, profile, at);
+      if (saved && this.#custody) await this.#bindEarlier(this.#custody, accountId, memberId);
+      return saved;
     }
     if (!this.#custody) {
       return this.#write(accountId, memberId, profile, at, (transaction) => (
@@ -99,6 +106,51 @@ export default class PostgresMemberProfileStore implements ProfileStore {
       ),
     // A false response commits only after the account-scoped member update finds no row.
     ), () => true), { initialize: true, allowBlocked: true });
+  }
+
+  /**
+   * The form sends the consent only when it changes, so one that is older than the custody has no
+   * binding (decision 0084). A custody that refuses does not refuse the profile: the
+   * export goes on refusing, and the next save tries again.
+   */
+  async #bindEarlier(
+    custody: LocalCustomerCustody,
+    accountId: string,
+    memberId: string,
+  ): Promise<void> {
+    try {
+      const waits = await withAccount(this.#sequelize, accountId, async (transaction) => {
+        const [rows] = await this.#sequelize.query(
+          `SELECT 1 FROM profiles WHERE member_id = :memberId AND lake_consent
+             AND NOT EXISTS (SELECT 1 FROM lake_customer_custody)`,
+          { replacements: { memberId }, transaction },
+        );
+        return rows.length > 0;
+      });
+      if (!waits) return;
+      await custody.withLease(async (lease) => {
+        try {
+          await withAccount(this.#sequelize, accountId, async (transaction) => {
+            // A withdrawal or a close can commit before the lease. Both take it, so the consent
+            // that is read here stays until the binding commits.
+            const [rows] = await this.#sequelize.query(
+              'SELECT 1 FROM profiles WHERE member_id = :memberId AND lake_consent FOR SHARE',
+              { replacements: { memberId }, transaction },
+            );
+            if (rows.length === 0) return;
+            await LocalCustomerCustody.bind(this.#sequelize, lease.authority.identity, transaction);
+          });
+        } catch (error) {
+          // Expected: the binding rolled back and no file changed. An error that leaves the lease
+          // blocks the authority, and a later save could not bind any more.
+          this.#report(error);
+        }
+      }, { initialize: true });
+    } catch (error) {
+      // Expected: a custody that is busy, blocked, or out of reach (disk, permission). The profile
+      // is already saved, so no error may leave: the export refuses until a later save binds.
+      this.#report(error);
+    }
   }
 
   async #write(

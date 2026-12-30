@@ -2,7 +2,7 @@ import {
   useEffect, useState, type FormEvent,
 } from 'react';
 import {
-  Bell, Clock, Database, Download, Fingerprint, Globe, Mail, MonitorCog, Radio, Rocket, Search, ServerCog,
+  Bell, Clock, Database, Download, Fingerprint, Globe, Mail, MonitorCog, Radio, Rocket, ServerCog,
   ShieldCheck, Table2, Zap, type LucideIcon,
 } from 'lucide-react';
 import { cn } from 'cn';
@@ -11,21 +11,21 @@ import { logSources, type LogSource } from '../../log-sources.ts';
 import type {
   LogLevel, LogLine, LogShape, LogView,
 } from '../../logs.ts';
-import { ranges, useRange } from '../chart.tsx';
 import { useInvestigation } from '../components/UI/navigation.ts';
 import Summary from '../components/UI/summary.tsx';
 import {
   Copied, LineDetail, LogLines, Trace,
 } from '../components/widgets/log.tsx';
+import { AppliedFilters, searched } from '../components/widgets/applied.tsx';
 import { State } from '../components/widgets/state.tsx';
-import { DataTable, type Column } from '../components/widgets/table.tsx';
+import { DataTable, SearchField, type Column } from '../components/widgets/table.tsx';
 import { Button, Input } from '../kit.ts';
 import {
   live, useAsk, useLive, useNow,
 } from '../live.ts';
 import { usePart, useTab, type Tab } from '../shell/route.ts';
 import {
-  Bar, Help, Nothing, Sheet, Split, Waiting,
+  Bar, Help, Nothing, Sheet, Split, Views, Waiting,
 } from '../shell/shells.tsx';
 import {
   exact, lasting, moment, short, whole,
@@ -81,15 +81,20 @@ function useErrors(): Partial<Record<LogSource, number>> {
   return counts;
 }
 
+const windows = [{ value: '1', name: '1 h' }, { value: '6', name: '6 h' }, { value: '24', name: '24 h' }] as const;
+/** The time as the field of the browser writes it, in the place of the owner. */
+const fieldOf = (at: number): string => new Date(at - new Date(at).getTimezoneOffset() * 60_000)
+  .toISOString().slice(0, 16);
+
 /** Where the lines are in time. A bar opens its moment. */
 function Shape({ source, at, onPick }: {
   source: LogSource;
   at: number | null;
   onPick: (at: number, span: number) => void
 }) {
-  const [range] = useRange();
+  const [asked, setLength] = usePart('janela', '1');
   const now = useNow();
-  const length = Math.min(Number(range) * 60_000, 24 * hour);
+  const length = Number(windows.find(({ value }) => value === asked)?.value ?? '1') * hour;
   const end = at !== null && at < now - length ? at + length / 2 : Math.floor(now / 60_000) * 60_000 + 60_000;
   const { value } = useAsk<LogShape>({
     kind: 'log-shape', source, from: end - length, to: end,
@@ -119,7 +124,7 @@ function Shape({ source, at, onPick }: {
           );
         })}
       </div>
-      <p className="flex justify-between pt-1 text-[11px] text-muted-foreground"><span>{moment(end - length)}</span><span>{ranges.find(({ value: each }) => each === range)?.name === undefined || Number(range) > 1440 ? 'até 24 h' : ''}</span><span>{moment(end)}</span></p>
+      <p className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground"><span>{moment(end - length)}</span><Views label="Tempo do gráfico" value={String(length / hour)} onChange={setLength} options={windows} /><span>{moment(end)}</span></p>
     </div>
   );
 }
@@ -136,6 +141,7 @@ function Lines() {
   const [span, setSpan] = usePart('trecho');
   const [typed, setTyped] = useState(text);
   const [listed, setListed] = useState(false);
+  const now = useNow();
   const errors = useErrors();
   const source = target?.source ?? names.find((name) => name === asked) ?? 'api';
   const written = at === '' ? null : Number(at);
@@ -182,8 +188,24 @@ function Lines() {
       )}
     >
       <form role="search" className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2" onSubmit={(event: FormEvent) => { event.preventDefault(); if (target) investigation.close(); setAt(''); setText(typed); }}>
-        <span className="relative min-w-44 flex-1"><Search aria-hidden="true" className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" /><Input type="search" aria-label="Procurar no log" placeholder={`Procurar em ${logSources[source].name}`} className="h-8 pl-8 text-[13px]" value={typed} onChange={({ target: field }) => { setTyped(field.value); if (field.value === '') setText(''); }} /></span>
+        <SearchField label="Procurar no log" className="min-w-44 sm:max-w-none" value={typed} onChange={(next) => { setTyped(next); if (next === '') setText(''); }} />
         <Button type="submit" variant="outline" size="sm">Procurar</Button>
+        <Input
+          type="datetime-local"
+          aria-label="Ir para um dia e hora"
+          title="Ir para um dia e hora"
+          className="h-8 w-48 text-[13px]"
+          min={fieldOf(now - 30 * 24 * hour)}
+          max={fieldOf(now)}
+          value={place === null ? '' : fieldOf(place)}
+          onChange={({ target: { value: next } }) => {
+            const when = Date.parse(next);
+            if (Number.isNaN(when)) { leave(); return; }
+            if (target) investigation.close();
+            setAt(String(when));
+            setSpan(String(30 * 60_000));
+          }}
+        />
         <div role="group" aria-label="Mostrar" className="flex rounded-lg bg-muted p-0.5">
           {levels.map(({ value: each, name }) => <Button key={each} size="xs" variant={level === each ? 'outline' : 'ghost'} aria-pressed={level === each} onClick={() => setLevel(each)}>{name}</Button>)}
         </div>
@@ -193,6 +215,13 @@ function Lines() {
           linhas. O arquivo tem os 30 dias retidos, com a busca e o nível escolhidos.
         </Help>
       </form>
+      <AppliedFilters
+        applied={[
+          ...(level === 'all' || target ? [] : [{ name: 'Mostra', value: levels.find(({ value: each }) => each === level)?.name ?? level, onClear: () => setLevel('all') }]),
+          ...(place === null ? [] : [{ name: 'Momento', value: `perto de ${exact(place)}`, onClear: leave }]),
+          ...(target ? [] : searched(text, () => { setTyped(''); setText(''); })),
+        ]}
+      />
       <Shape
         source={source}
         at={place}
