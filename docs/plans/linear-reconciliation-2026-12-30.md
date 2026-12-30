@@ -2,7 +2,8 @@
 
 - **Issue:** XNU-556
 - **Integration target:** `dev`
-- **Code baseline:** `origin/dev` at `190d7eb29dc6a108b3f1712da9c27fb3adbe80c8`
+- **Initial code baseline:** `origin/dev` at `190d7eb29dc6a108b3f1712da9c27fb3adbe80c8`
+- **Rebased integration base:** `origin/dev` at `45b90277595957a9d5c73f39d55d885b74348943`
 - **Scope:** board reconciliation, delegation and documentation consistency. No product behavior changes.
 
 ## Evidence rule
@@ -18,24 +19,26 @@ acceptance and ownership. Their current scopes were not taken over.
 
 ## Board result
 
-The board contains 553 issues, including the new coordination issue XNU-556.
+The board contains 554 issues, including the new coordination issue XNU-556 and the panel-created
+broken-link issue XNU-557.
 
 | State | Before this reconciliation | After this reconciliation |
 | --- | ---: | ---: |
-| In Progress | 77 | 56 |
-| Done | 387 | 410 |
+| In Progress | 77 | 55 |
+| Done | 387 | 411 |
 | Canceled | 3 | 6 |
 | Backlog | 47 | 39 |
-| Todo | 20 | 25 |
+| Todo | 20 | 26 |
 | Duplicate | 11 | 11 |
 | In Review | 7 | 6 |
-| **Total** | **552** | **553** |
+| **Total** | **552** | **554** |
 
-The “before” snapshot predates XNU-556. XNU-429 also moved from Backlog to In Progress when the
-parallel developer claimed it. XNU-551 was subsequently reopened from Done because the independent
-review of its still-open follow-up PR #376 found an unresolved 040/FR-027 must-fix. A separate Kimi
-session also claimed XNU-231 and moved it from In Review to In Progress during this reconciliation.
-These changes explain the total and active-state differences in addition to the closures below.
+The “before” snapshot predates XNU-556 and XNU-557. XNU-429 also moved from Backlog to In Progress
+when the parallel developer claimed it. XNU-551 was reopened from Done because the independent review
+of its then-open follow-up PR #376 found an unresolved 040/FR-027 must-fix; Claude corrected it and
+merged the reviewed, green head during this reconciliation. A separate Kimi session also claimed
+XNU-231 and moved it from In Review to In Progress. These changes explain the total and active-state
+differences in addition to the closures below.
 
 ## Closed from integrated evidence
 
@@ -48,6 +51,7 @@ These changes explain the total and active-state differences in addition to the 
 | Completed review/coordination tasks | XNU-452, XNU-453, XNU-461, XNU-467, XNU-472, XNU-488, XNU-522 | Named review or takeover work finished; PRs #343, #340, #338, #345, #347 and #351 are merged. Residual product acceptance stays in its owning issue. |
 | CI fail-fast | XNU-466 | 026/T-011, deliberate-failure evidence and PR #342 merged as `3a5d1f40`. |
 | Error management | XNU-546 | Spec 038 is Done, T-005–T-008 are checked and PR #369 merged as `42bf6b46`. |
+| Panel review follow-up | XNU-551 | Reopened here, corrected by Claude and merged in PR #376 as `45b90277`. The reviewed head `ba150b99` had 13 focused passes, 0 failures, 62 assertions and green `checks`, `e2e` and `zap-baseline`; reviewer `6555451077` confirmed the FR-027 delta. |
 
 Closure does not claim production deployment. Production evidence remains a separate requirement.
 
@@ -119,15 +123,24 @@ implementation ownership.
 | #376 — XNU-551 follow-up | `144115514d9ba66c7aea5111e8c0974f4130aad5` | One functional must-fix remains. Focused tests: 7 pass, 0 fail. Some exact-head e2e jobs were still running when reviewed. | Claude keeps implementation: do not let `act()` report success when mandatory `journal.record()` fails. Make unavailable audit durable and visible with recovery that does not repeat the action, or obtain a prior approved spec change. Review: `pullrequestreview-6555017628`. |
 
 GitHub rejected `REQUEST_CHANGES` because the token and pull-request author use the same account, so
-the reviews were published as `COMMENTED`; each explicitly blocks merge. No branch or review thread
-of another agent was changed. The implementation order is #353, then #344, then #376, reflecting
-conflict/CI breadth, privacy and the single remaining functional finding respectively.
+the reviews were published as `COMMENTED`; each explicitly blocked merge at its reviewed head. No
+branch or review thread of another agent was changed.
+
+PR #376 subsequently advanced through `7313be01` to `ba150b99`. The reviewer confirmed the FR-027
+mitigation, including durable pending audit, single insertion without repeating the action and the
+corrupt-file recovery regression. Exact-head Actions run `52679524711` then completed green, and
+Claude merged it into `dev` as `45b90277`. The remaining implementation order is #353, then #344;
+there is no open #376 finding.
 
 ## Current coordination boundaries
 
-- Claude Code retains XNU-551/PR #376, XNU-555 and the handed-over scopes recorded in XNU-522.
-  XNU-555 now has local implementation at `6857f195`, but no push or PR; local completion is not
-  integrated delivery, and Claude retains the owner-review route for T-087/T-092.
+- Claude Code completed XNU-551/PR #376 and retains XNU-555 plus the handed-over scopes recorded in
+  XNU-522. XNU-555 now has local implementation at `6857f195`, but no push or PR; local completion is
+  not integrated delivery, and Claude retains the owner-review route for T-087/T-092.
+- XNU-557, the panel-detected broken API-root link, is delegated to Claude after the current `dev`
+  run because it holds the release/panel context. It remains Todo until claimed; correction requires
+  real product/browser evidence and authorized post-release measurement, not an automatic production
+  change by this coordination.
 - A separate Kimi session claimed XNU-231 for the approved 006/FR-019 bilingual glossary-name slice.
   Its worktree and branch are outside this reconciliation and remain untouched.
 - Codex retains XNU-552 and its standalone visual correction. The amendment remains unapproved.
