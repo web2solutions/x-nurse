@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   CustomerRecovery, CustomerSessions, CustomerSignUp, type AuthPorts,
 } from '@x-nurse/application';
@@ -659,6 +660,41 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await expect(sessions.confirmSensitive(stored.id, { idToken: 'bad-token' }))
       .resolves.toBe('reauth_failed');
     await expect(sessions.profile('00000000-0000-4000-8000-000000000099')).resolves.toBeNull();
+  });
+
+  it('gives the affiliate one commission for a Google sign-up through the link (001/AC-001.3, 002/FR-020)', async () => {
+    const affiliate = {
+      group: randomUUID(), account: randomUUID(), id: randomUUID(),
+    };
+    await database.query(
+      `INSERT INTO groups (id, group_id) VALUES (:group, :group);
+       INSERT INTO accounts (id, group_id, email, time_zone)
+         VALUES (:account, :group, 'parceira@example.com', 'UTC');
+       INSERT INTO affiliates (id, account_id, code, created_at)
+         VALUES (:id, :account, 'parceira', now());
+       UPDATE backoffice_settings SET affiliate_commission_cents = 2000 WHERE id = 1`,
+      { replacements: affiliate },
+    );
+    const google = new CustomerSessions({
+      ...ports,
+      google: { verify: async (idToken) => ({ subject: idToken, email: `${idToken}@example.com` }) },
+    }, signUp);
+    const enter = (idToken: string, ref?: string) => google.signInWithGoogle({
+      idToken, timeZone: 'UTC', userAgent: 'ua', ref,
+    });
+    const commissions = async () => (await database.query(
+      `SELECT a.email, c.amount_cents AS cents FROM affiliate_commissions c
+         JOIN accounts a ON a.id = c.referred_account_id ORDER BY a.email`,
+    ))[0];
+
+    expect((await enter('invited', ' Parceira ')).status).toBe('signed_in');
+    expect(await commissions()).toEqual([{ email: 'invited@example.com', cents: 2000 }]);
+    // An account that already exists, an unknown code, a bad code, and no code add nothing.
+    expect((await enter('invited', 'parceira')).status).toBe('signed_in');
+    expect((await enter('unknown', 'ninguem')).status).toBe('signed_in');
+    expect((await enter('bad', '-- x')).status).toBe('signed_in');
+    expect((await enter('plain')).status).toBe('signed_in');
+    expect(await commissions()).toHaveLength(1);
   });
 
   it('links Google to an existing e-mail account (001/AC-001.2)', async () => {

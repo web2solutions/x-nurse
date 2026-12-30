@@ -157,6 +157,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 | ID | Task | Covers | Verification |
 | --- | --- | --- | --- |
 | T-135 | Replace probabilistic ciphertext substring checks with authenticated inspection of the persisted profile envelope; retain existing rotation and isolation assertions | FR-002, AC-002.1, NFR-001 | PGlite `packages/adapters/src/profile-flow.test.ts`: exact six-field plaintext after authenticated opening, valid envelope, wrong-key rejection; `health-field-vault.test.ts` remains green. No runtime or randomness changes; latest-head CI remains the merge gate |
+| T-136 | Google on the sign-up screen, with the notice of the terms and the affiliate code (XNU-559) | FR-001, FR-037, AC-001.3 | `e2e/customer-auth.spec.ts` AC-001.3; `packages/adapters/src/customer-auth-flow.test.ts` |
 
 This supporting regression does not reopen or independently complete T-104 and
 does not replace its existing real-screen `e2e/profile.spec.ts` acceptance proof.

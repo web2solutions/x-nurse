@@ -15,7 +15,7 @@ import { BrandArt } from '../art';
 import { devLogin } from '../dev-login';
 import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
-import { GoogleSignIn } from '../google-sign-in';
+import { GoogleSignIn, googleOffered } from '../google-sign-in';
 import { SystemStatus } from '../system-status';
 import ReturnPath from '../return-path';
 import { LanguageSelector } from '../locale';
@@ -102,23 +102,81 @@ function forgetReturn(): void {
   localStorage.removeItem(returnStorage);
 }
 
+/**
+ * One entry at a time (001/AC-001.3). The password form and Google share it, so that two of them
+ * never create or open the same account together. The mark is set at once, before React renders.
+ */
+function useSingleEntry() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const run = async (enter: () => Promise<void>): Promise<void> => {
+    if (running.current) {
+      return;
+    }
+    running.current = true;
+    setBusy(true);
+    try {
+      await enter();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+  return { busy, run };
+}
+
+/** Google on the sign-in and sign-up screens: opens the account, or creates it (001/AC-001.3). */
+function GoogleEntry({
+  destination, disabled, referral = null, run, onError,
+}: {
+  destination: string;
+  disabled: boolean;
+  referral?: string | null;
+  run(enter: () => Promise<void>): Promise<void>;
+  onError(message: string | null): void;
+}) {
+  const go = useNavigate();
+  const { signInWithGoogle } = useSession();
+  const enter = async (idToken: string) => {
+    onError(null);
+    try {
+      await signInWithGoogle({
+        idToken,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(referral ? { ref: referral } : {}),
+      });
+      forgetReturn();
+      go(destination, { replace: true });
+    } catch (failure) {
+      onError(failure instanceof ApiFailure && failure.code === 'rate_limited'
+        ? say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')
+        : say('Não foi possível entrar com o Google. Tente de novo.'));
+    }
+  };
+  return (
+    <GoogleSignIn
+      disabled={disabled}
+      onError={() => onError(say('Não foi possível entrar com o Google. Tente de novo.'))}
+      onToken={(idToken) => { void run(() => enter(idToken)); }}
+    />
+  );
+}
+
 export function SignInPage() {
   const go = useNavigate();
   const location = useLocation() as { search: string; state: { from?: string } | null };
   const destination = rememberedReturn(location.search, location.state?.from);
-  const { signIn, signInWithGoogle } = useSession();
+  const { signIn } = useSession();
   useEffect(() => {
     rememberReturn(destination);
   }, [destination]);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleEntry();
   const login = devLogin('customer');
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setBusy(true);
+  const enter = async (form: HTMLFormElement) => {
     setError(null);
     try {
-      await signIn({ email: field(e.currentTarget, 'email'), password: field(e.currentTarget, 'password') });
+      await signIn({ email: field(form, 'email'), password: field(form, 'password') });
       forgetReturn();
       go(destination, { replace: true });
     } catch (failure) {
@@ -129,9 +187,12 @@ export function SignInPage() {
         rate_limited: say('Muitas tentativas. Aguarde 15 minutos e tente de novo.'),
       };
       setError(messages[code] ?? say('Não foi possível entrar. Tente de novo.'));
-    } finally {
-      setBusy(false);
     }
+  };
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    void run(() => enter(form));
   };
   return (
     <Shell title={say('Entrar')} description={say('Bem-vindo de volta.')} footer={<>{say('Ainda não tem conta?')} <Link to={destination === ReturnPath.home ? '/criar-conta' : `${'/criar-conta?retorno='}${encodeURIComponent(destination)}`} className="text-primary hover:underline">{say('Criar conta grátis')}</Link></>}>
@@ -141,25 +202,11 @@ export function SignInPage() {
         {login ? <p className="text-xs text-muted">{say('A conta de demonstração já está preenchida.')}</p> : null}
         {error ? <Notice tone={'danger'} title={error} /> : null}
         <Button type="submit" className="w-full" disabled={busy}>{say('Entrar')}</Button>
-        <GoogleSignIn
+        <GoogleEntry
+          destination={destination}
           disabled={busy}
-          onError={() => setError(say('Não foi possível entrar com o Google. Tente de novo.'))}
-          onToken={(idToken) => {
-            setBusy(true);
-            setError(null);
-            void signInWithGoogle({
-              idToken,
-              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            }).then(() => {
-              forgetReturn();
-              go(destination, { replace: true });
-            }, (failure: unknown) => {
-              const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
-              setError(code === 'rate_limited'
-                ? say('Muitas tentativas. Aguarde 15 minutos e tente de novo.')
-                : say('Não foi possível entrar com o Google. Tente de novo.'));
-            }).finally(() => setBusy(false));
-          }}
+          run={run}
+          onError={setError}
         />
         <p className="text-center text-sm"><Link to="/esqueci-a-senha" className="text-primary hover:underline">{say('Esqueci minha senha')}</Link></p>
       </form>
@@ -195,16 +242,14 @@ export function SignUpPage() {
   }, [referral]);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleEntry();
   const [password, setPassword] = useState('');
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setBusy(true);
+  const enter = async (form: HTMLFormElement) => {
     setError(null);
     try {
       await api.signUp({
-        email: field(e.currentTarget, 'email'),
-        password: field(e.currentTarget, 'password'),
+        email: field(form, 'email'),
+        password: field(form, 'password'),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(referral ? { ref: referral } : {}),
       });
@@ -224,9 +269,12 @@ export function SignUpPage() {
         message = say('Informe um e-mail válido.');
       }
       setError(message);
-    } finally {
-      setBusy(false);
     }
+  };
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    void run(() => enter(form));
   };
   return (
     <Shell title={say('Criar conta')} description={say('Grátis, sem cartão. Você cria seu grupo em seguida.')} footer={<>{say('Já tem conta?')} <Link to={destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination)} className="text-primary hover:underline">{say('Entrar')}</Link></>}>
@@ -248,6 +296,16 @@ export function SignUpPage() {
           </label>
           {error ? <Notice tone={'danger'} title={error} /> : null}
           <Button type="submit" className="w-full" disabled={busy}>{say('Criar conta')}</Button>
+          <GoogleEntry
+            destination={destination}
+            disabled={busy}
+            referral={referral}
+            run={run}
+            onError={setError}
+          />
+          {googleOffered ? (
+            <p className="text-center text-xs text-muted">{say('Ao continuar com o Google, você aceita os termos e a política de privacidade.')}</p>
+          ) : null}
         </form>
       )}
     </Shell>
