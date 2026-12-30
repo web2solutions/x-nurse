@@ -1,6 +1,6 @@
 # 0084: One mixed scene opens the home page (extends 0026)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 - **Deciders:** Eduardo Almeida (owner)
 - **Related specs:** 005-public-site, home editorial amendment (FR-050 to FR-055)

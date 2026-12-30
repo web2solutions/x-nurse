@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import Link from './page-link';
-import { siteNumber, siteSay } from '../lib/site-say';
+import { siteSay } from '../lib/site-say';
 import { publishedArticles, publishedNews } from '../lib/editorial';
-import type { DomainKind, HomeDomain } from '../lib/home-domains';
+import type { HomeDomain } from '../lib/home-domains';
 import { requestLocale } from '../lib/site-request-locale';
 import SiteLocale from '../lib/site-locale';
-import { RoleEmblem } from './home-art';
 
 type OpenPage = {
-  href: string; title: string; text: ReactNode; tone: string; art: ReactNode; wide?: boolean;
+  href: string; title: string; text: string; tone: string; art: ReactNode;
 };
 
 const stroke = {
@@ -85,37 +83,22 @@ const articleArt = (
   </Art>
 );
 
-/** Every other public page, sold by what the visitor does there (005/FR-027). */
+/** The tools and readings that open without an account (005/FR-053). */
 export async function OpenPages({ domains }: { domains: HomeDomain[] }) {
   // 005/FR-002: a page without published content is never linked.
   const [articles, news, locale] = await Promise.all([
     publishedArticles(), publishedNews(), requestLocale(),
   ]);
   const publicHref = (path: string) => SiteLocale.publicPath(locale, path);
-  const counted = (kind: DomainKind, page: (total: ReactNode) => OpenPage): OpenPage[] => domains
-    .filter((domain) => domain.kind === kind)
-    .map((domain) => page(
-      <span data-live-count={kind}>{`${siteNumber(locale, domain.count)} ${siteSay(locale, domain.unit)}`}</span>,
-    ));
   const comparable = domains.some(({ kind }) => kind === 'peptide');
   const pages: OpenPage[] = [
     {
       href: publicHref('/calculadoras'),
       title: siteSay(locale, 'Calculadoras'),
-      text: siteSay(locale, 'Concentração, seringa U-100, conversão de unidades, data de descarte e meia-vida. O desenho muda junto com os seus números.'),
+      text: siteSay(locale, 'Concentração, seringa U-100 e meia-vida, com o desenho que muda junto.'),
       tone: 'text-accent',
       art: calculatorArt,
-      wide: true,
     },
-    ...counted('food', (total) => ({
-      href: publicHref('/alimentos'), title: siteSay(locale, 'Alimentos'), text: <>{total} {siteSay(locale, 'com a composição por 100 g.')}</>, tone: 'text-success', art: <RoleEmblem role="nutrition" className={artClass} />,
-    })),
-    ...counted('exercise', (total) => ({
-      href: publicHref('/exercicios'), title: siteSay(locale, 'Exercícios'), text: <>{total} {siteSay(locale, 'para montar o seu treino.')}</>, tone: 'text-accent', art: <RoleEmblem role="training" className={artClass} />,
-    })),
-    ...counted('program', (total) => ({
-      href: publicHref('/programas'), title: siteSay(locale, 'Programas'), text: <>{total} {siteSay(locale, 'de treino, dia a dia, prontos para abrir.')}</>, tone: 'text-performance', art: <RoleEmblem role="performance" className={artClass} />,
-    })),
     ...(comparable ? [{
       href: publicHref('/peptideos'), title: siteSay(locale, 'Comparador'), text: siteSay(locale, 'Marque até quatro fichas e veja lado a lado.'), tone: 'text-info', art: compareArt,
     }] : []),
@@ -133,25 +116,20 @@ export async function OpenPages({ domains }: { domains: HomeDomain[] }) {
     }] : []),
   ];
   return (
-    <section aria-labelledby="paginas-titulo" data-home-pages className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-24">
-      <h2 id="paginas-titulo" className="public-display text-2xl tracking-tight sm:text-4xl">{siteSay(locale, 'Abra e use agora.')}</h2>
-      <p className="mt-4 max-w-2xl text-muted">{siteSay(locale, 'Calcule, compare e aprenda direto no navegador, de graça.')}</p>
-      <ul className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4">
-        {pages.map(({
-          href, title, text, tone, art, wide,
-        }) => (
-          <li key={title} data-live-section={href} className={cn('min-w-0', wide && 'sm:col-span-2')}>
-            <Link href={href} className="public-surface public-surface-hover group flex h-full flex-col p-5">
-              <span className={cn('flex justify-center', tone)}>{art}</span>
-              <span className="mt-4 flex items-center justify-between gap-3 font-semibold">
-                {title}
-                <ArrowUpRight className="size-4 shrink-0 text-muted group-hover:text-primary" aria-hidden />
-              </span>
-              <span className="mt-1 block text-sm leading-relaxed text-muted">{text}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul data-home-pages className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {pages.map(({
+        href, title, text, tone, art,
+      }) => (
+        <li key={title} data-live-section={href} className="min-w-0">
+          <Link href={href} className="public-surface public-surface-hover flex h-full items-center gap-4 p-4 lg:flex-col lg:items-start lg:gap-2">
+            <span className={cn('w-24 shrink-0', tone)}>{art}</span>
+            <span className="min-w-0">
+              <span className="block font-semibold">{title}</span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-muted">{text}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

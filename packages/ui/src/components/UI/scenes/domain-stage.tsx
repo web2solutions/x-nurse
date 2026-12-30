@@ -40,10 +40,12 @@ const itemCount = (spec: SceneSpec): number => {
  */
 export function DomainStage({
   spec, label, selected = null, shown = null, system = null, framed = false,
-  close = false, fade = true, controls = 'overlay',
+  close = false, fade = true, controls = 'overlay', releases = false,
   sex = 'men', looks = plain, onPick, onOpen, onPlaces, nameOf, poster, className,
 }: {
   spec: SceneSpec;
+  /** Gives the graphics context back when the scene is far from the screen (005/NFR-016). */
+  releases?: boolean;
   /** What the scene is, for a screen reader. */
   label: string;
   selected?: number | null;
@@ -133,9 +135,11 @@ export function DomainStage({
     const change = () => { if (still.matches) stop(); else start().catch(stop); };
     // A scene below the fold loads only when the visitor gets near it.
     const near = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      near.disconnect();
-      change();
+      const here = entries.at(-1)?.isIntersecting ?? false;
+      if (!releases && !here) return;
+      if (!releases) near.disconnect();
+      if (here) change();
+      else stop();
     }, { rootMargin: '200px' });
     near.observe(target);
     still.addEventListener('change', change);
@@ -145,7 +149,7 @@ export function DomainStage({
       still.removeEventListener('change', change);
       stop();
     };
-  }, []);
+  }, [releases]);
 
   useEffect(() => { scene.current?.show(spec); }, [spec]);
   useEffect(() => { scene.current?.select(selected); }, [selected, spec, live]);

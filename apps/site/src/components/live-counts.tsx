@@ -19,7 +19,7 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 
 type LiveCount = { count: number; unit: string };
 
-type Counts = Partial<Record<DomainKind | 'sheets', LiveCount | null>>;
+type Counts = Partial<Record<DomainKind, LiveCount | null>>;
 
 async function readCounts(say: (source: string) => string): Promise<Counts> {
   const [products, foods, stacks, exercises, programs, contexts, evidence] = await Promise.all([
@@ -32,10 +32,7 @@ async function readCounts(say: (source: string) => string): Promise<Counts> {
     api.publicCollaterals().then((known) => known.evidence, () => null),
   ]);
   const listed = products?.filter((product: Product) => sectionOf(product.type)) ?? null;
-  const sheets = listed?.length ?? 0;
   const counts: Counts = {
-    // An item of harm control has one sheet, so the total counts it once.
-    sheets: listed && { count: sheets, unit: plural(sheets, say('ficha aberta'), say('fichas abertas')) },
     food: foods === null ? null : { count: foods, unit: plural(foods, say('alimento'), say('alimentos')) },
     exercise: exercises === null ? null : { count: exercises, unit: plural(exercises, say('exercício'), say('exercícios')) },
     program: programs === null ? null : { count: programs, unit: plural(programs, say('programa'), say('programas')) },
@@ -67,7 +64,7 @@ function setHostHidden(host: Element | null, hidden: boolean): void {
   host.removeAttribute('hidden');
 }
 
-function paint({ sheets, ...counts }: Counts, format: (value: number) => string): void {
+function paint(counts: Counts, format: (value: number) => string): void {
   Object.entries(counts).forEach(([kind, value]) => {
     if (!value) {
       return;
@@ -86,23 +83,14 @@ function paint({ sheets, ...counts }: Counts, format: (value: number) => string)
         return;
       }
       setHostHidden(host, false);
-      target.textContent = label;
+      // The map shows the number large and names the catalog itself (005/FR-052).
+      target.textContent = target.getAttribute('data-live-form') === 'number' ? format(value.count) : label;
       if (host?.hasAttribute('aria-label')) {
         const name = host.getAttribute('aria-label')?.split(':')[0] ?? '';
         host.setAttribute('aria-label', `${name}: ${label}`);
       }
     });
   });
-  if (sheets) {
-    const node = document.querySelector('[data-live-count="sheets"]');
-    if (node) {
-      node.textContent = format(sheets.count);
-    }
-    const unit = document.querySelector('[data-live-count="sheets-unit"]');
-    if (unit) {
-      unit.textContent = sheets.unit;
-    }
-  }
 }
 
 /** Re-reads public catalog counts after the first paint (005/FR-034). */

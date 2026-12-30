@@ -12,6 +12,10 @@ const reads = (over: Partial<Reads> = {}): Reads => ({
   publicStacks: async () => [],
   publicExerciseCatalog: async () => ({ robots: 'noindex' as const, exercises: [] }),
   publicProgramCatalog: async () => ({ robots: 'noindex' as const, programs: [] }),
+  publicHarmControl: async () => [],
+  publicCollaterals: async () => ({
+    collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
+  }),
   ...over,
 });
 
@@ -39,7 +43,7 @@ describe('HomeDomains (005/FR-027)', () => {
 
   it('shows no catalog when nothing is published', async () => {
     expect(await new HomeDomains(reads()).load()).toEqual({
-      products: [], stacks: [], domains: [],
+      products: [], stacks: [], foods: [], exercises: [], programs: [], domains: [],
     });
   });
 
@@ -59,6 +63,8 @@ describe('HomeDomains (005/FR-027)', () => {
       publicStacks: down,
       publicExerciseCatalog: down,
       publicProgramCatalog: down,
+      publicHarmControl: down,
+      publicCollaterals: down,
     })).load();
     expect(domains.map((domain) => domain.kind)).toEqual(['food']);
   });

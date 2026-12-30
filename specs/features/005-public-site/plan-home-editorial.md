@@ -1,7 +1,7 @@
 # Plan 005: home page editorial and living hero
 
 - **Spec:** [amendment-home-editorial.md](amendment-home-editorial.md) (must be `Approved`)
-- **Status:** Draft
+- **Status:** Approved
 - **Author:** Claude Code
 - **Last updated:** 2026-12-30
 
@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pending | No product code before the owner approves the amendment |
+| I. Spec first | Pass | Approved by the owner on 2026-12-30 |
 | II, III, IV | Pass | Each criterion has a task and a test |
 | V. Explicit uncertainty | Pass | Defaults in section 7 of the amendment |
 | VI. Health data is sensitive | Pass | Published records only; no dose; the plate stores nothing |

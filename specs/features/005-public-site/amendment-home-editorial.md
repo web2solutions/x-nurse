@@ -1,6 +1,6 @@
 # Amendment to spec 005: home page editorial and living hero
 
-- **Status:** In Review
+- **Status:** Approved by Eduardo Almeida on 2026-12-30
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-30
 - **Related:** [spec 005](spec.md) (FR-001, FR-002, FR-027, FR-032, FR-034), [spec 032](../032-language-en-pt/spec.md), [spec 039](../039-static-site-and-read-cache/spec.md), [decision 0026](../../decisions/0026-domain-scenes.md), [decision 0084](../../decisions/0084-home-scene.md), XNU-555

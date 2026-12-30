@@ -22,16 +22,33 @@
 
 ## Progress
 
-- [ ] T-080
-- [ ] T-081
-- [ ] T-082
-- [ ] T-083
-- [ ] T-084
-- [ ] T-085
-- [ ] T-086
+- [x] T-080
+- [x] T-081
+- [x] T-082
+- [x] T-083
+- [x] T-084
+- [x] T-085
+- [x] T-086
 - [ ] T-087
-- [ ] T-088
-- [ ] T-089
-- [ ] T-090
-- [ ] T-091
+- [x] T-088
+- [x] T-089
+- [x] T-090
+- [x] T-091
 - [ ] T-092
+
+## Evidence of 2026-12-30
+
+- The owner asked for the whole page at once, in hot reload, and reviews it before any pull
+  request. T-087 and T-092 become one pull request, opened after that approval.
+- T-081 and T-088: the specs were written before the page, and first ran after it. They were not
+  seen failing on the old page.
+- `e2e/home-editorial.spec.ts` and the specs that touch the home page pass on the production build
+  of the site, the real API, and local Postgres.
+- T-091: the page is 5,108 px at 1280 px wide with the complete seed. The 3D program is about
+  178 KB compressed (the two three.js files and the scene), and none of it is in the first load.
+  One graphics context was open at each stop of the page. No phone and no slow machine was measured.
+- A slow picture alone does not drop the scene: the scene weighs one picture on the graphics card
+  first, because a browser in the background also delivers pictures late.
+- After the public launch, the training lists hide what no operator confirmed (007/FR-009). The
+  body then shows only confirmed muscles, and the block leaves the page when there is none; the
+  catalog strip of the opening still links to the exercises and programs.
