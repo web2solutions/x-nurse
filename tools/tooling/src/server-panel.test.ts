@@ -68,7 +68,10 @@ function door() {
       forgetInvite: () => { world.invite = null; },
       step: () => world.step,
       saveStep: (step) => { world.step = step; },
+      devices: () => [],
+      saveDevices: () => {},
     },
+    origin,
     hash: async (text) => `hash of ${text}`,
     verify: async (text, hash) => hash === `hash of ${text}`,
     now: () => world.now,
@@ -266,6 +269,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       access: around.access,
       email: () => around.world.account?.email ?? '',
       drawing: (text) => `<svg>${text.length}</svg>`,
+      notice: () => {},
       read: async () => ({ at: 1, changed: {} }),
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
       ask: async (ask) => ({ ok: true, value: ask.kind }),
@@ -622,14 +626,16 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(problemOf({ 'panel.maintenance': true })).not.toBeNull();
   });
 
-  it('gives every file of a screen the quota of the files, and not the one of the pages (040/AC-023.5)', () => {
-    // Five pages ask for every file together: neither the requests nor the connections refuse them.
-    const [, rule = '', burst, together] = /location ~ "([^"]+)" \{[^}]*zone=panel_assets burst=(\d+) [^}]*limit_conn visitor (\d+);/u
+  it('gives the files of the screens a quota of their own (040/AC-023.5)', () => {
+    const [, rule = ''] = /location ~ "([^"]+)" \{[^}]*zone=panel_assets burst=300 /u
       .exec(file(siteNames.panel)) ?? [];
-    expect(Number(burst)).toBe(300);
-    expect(Number(together)).toBe(300);
+    // The connections of the files are counted apart, by the same names.
+    const counted = `"~^painel\\.x-coach\\.app${rule.slice(1)}" $visitor;`;
+    expect(file('xnurse-limits')).toContain(counted);
+    expect(file('xnurse-server')).toContain('limit_conn files 300;');
+    expect(file(siteNames.panel)).not.toContain('limit_conn ');
     const assets = new RegExp(rule, 'u');
-    ['/painel.js', '/painel.css', '/painel-0a1b2c3d.js', '/criar.js', '/icone.svg', '/flags/br.svg']
+    ['/painel.js', '/painel.css', '/painel-0a1b2c3d.js', '/criar.js', '/porta.js', '/icone.svg', '/flags/br.svg']
       .forEach((name) => expect(assets.test(name), name).toBe(true));
     ['/', '/vivo', '/painel-0a1b2c3d.js.map', '/painel-../x.js', '/painel-0a1b.js']
       .forEach((name) => expect(assets.test(name), name).toBe(false));

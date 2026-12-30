@@ -5,6 +5,7 @@ import {
   chromium, expect, type Locator, type Page,
 } from '@playwright/test';
 import { codes } from '../panel/access.ts';
+import FaceEntryProof from './face-entry-proof.ts';
 import InvestigationDrill from './investigation-drill.ts';
 import proveCpus from './panel-cpu-proof.ts';
 import RequestInvestigationProof from './request-investigation-proof.ts';
@@ -37,9 +38,14 @@ async function code(): Promise<string> {
   return codes.code(secret, new Date(last * 30_000));
 }
 
-async function enter(page: Page, password: string, digits: string): Promise<void> {
+async function enter(
+  page: Page,
+  password: string,
+  digits: string,
+  email = 'owner@example.test',
+): Promise<void> {
   await page.goto(url);
-  await page.getByLabel('E-mail').fill('owner@example.test');
+  await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(password);
   await page.getByLabel('Código do celular').fill(digits);
   await page.keyboard.press('Enter');
@@ -780,6 +786,13 @@ try {
   await pair();
   await expect(stream).toHaveText('Ao vivo');
   pass('the e-mail and the phone change on the screen');
+
+  await FaceEntryProof.run(page, {
+    url, password: env('PANEL_PASSWORD'), code, mail,
+  });
+  pass('a device enters with the face, is refused without the check of the person, and opens nothing after its removal');
+  await enter(page, env('PANEL_PASSWORD'), await code(), 'new@example.test');
+  await expect(stream).toHaveText('Ao vivo');
 
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page.getByLabel('Senha')).toBeVisible();

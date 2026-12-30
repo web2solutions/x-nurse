@@ -283,7 +283,7 @@ set_panel() {
   local name target=/usr/local/lib/xnurse/panel units=() programs=()
   local services=(xnurse-panel-outside xnurse-pg-view xnurse-panel-agent xnurse-panel)
   install_packages_of "$here/panel/client" /opt/xnurse/panel-page "the packages of the panel"
-  for name in panel agent outside load-generator client/painel client/criar; do
+  for name in panel agent outside load-generator client/painel client/criar client/porta; do
     build_panel "$name"
     programs+=("$target/${name##*/}.js")
   done
@@ -384,6 +384,16 @@ build_panel() {
 
 # The files hold the values that the owner chose in the panel (AC-017.9), which nginx-apply puts in them.
 # A public name gets its pages once its certificate exists: nginx refuses a file that names none.
+# The test of nginx and its reload both answer well when the running program refuses the new files, as with a zone
+# that has another key. It says so in its log only, and goes on with the former ones.
+reload_nginx() {
+  local log=/var/log/nginx/error.log before
+  before="$(stat -c %s "$log" 2>/dev/null || echo 0)"
+  systemctl reload-or-restart nginx || return 1
+  sleep 1
+  if tail -c "+$((before + 1))" "$log" 2>/dev/null | grep -F '[emerg]' >&2; then return 1; fi
+}
+
 set_nginx() {
   local name targets=(/etc/nginx/nginx.conf) made="$work/nginx"
   build_panel nginx-apply
@@ -409,7 +419,7 @@ set_nginx() {
   [ -e /var/log/xnurse/requests.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/xnurse/requests.log
   [ -e /var/log/nginx/xnurse.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/nginx/xnurse.log
   nginx -tq
-  activate nginx "${targets[@]}" -- systemctl reload-or-restart nginx
+  activate nginx "${targets[@]}" -- reload_nginx
 }
 
 # Without the password of the relay (secret.sh) a message waits in the queue, and then comes back.

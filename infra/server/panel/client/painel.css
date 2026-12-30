@@ -164,6 +164,12 @@ details > section { display: grid; gap: 8px; margin-block-start: 16px; }
 .door main { display: grid; gap: 14px; max-width: 440px; margin: 10vh auto 32px; padding: 28px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--card); font-size: 14px; }
 .door form { display: grid; gap: 12px; }
 .door label { color: var(--foreground); font-size: 14px; }
+.face { display: grid; gap: 8px; }
+.devices { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.devices li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.devices strong { overflow-wrap: anywhere; }
+.door section { display: grid; gap: 12px; }
+.door :is(section, form).card, .face:not([hidden]) + form { padding-top: 18px; border-top: 1px solid var(--border); }
 .refusal { color: var(--bad); }
 .refusal:empty { display: none; }
 .drawing svg { display: block; width: 220px; height: 220px; margin: 0 auto; border-radius: 8px; background: #fff; shape-rendering: crispEdges; }
@@ -174,6 +180,7 @@ details > section { display: grid; gap: 8px; margin-block-start: 16px; }
 }
 .door input { width: 100%; min-height: 40px; padding: 6px 12px; border: 1px solid var(--input); border-radius: var(--radius); background: color-mix(in oklab, var(--input) 30%, transparent); }
 .door button { min-height: 40px; border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground); font-weight: 500; cursor: pointer; }
+.door :is(.devices button, .face:not([hidden]) + form button) { padding: 0 12px; border: 1px solid var(--input); background: transparent; color: var(--foreground); }
 
 /* The words of the panel are longer than the ones of the kit, and the region around a table is what scrolls. */
 [data-slot='table-container'] { overflow: visible; }

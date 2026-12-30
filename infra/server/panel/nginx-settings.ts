@@ -77,7 +77,7 @@ export const fields: readonly Field[] = [
     'Conexões por visitante',
     '',
     [10, 500],
-    /(limit_conn visitor )\d+(;)/gu,
+    /(limit_conn network )\d+(;)/gu,
     'Quantas conexões a mesma rede pode abrir juntas. Uma empresa ou academia inteira conta como um visitante.',
   ),
   field(

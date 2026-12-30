@@ -9,8 +9,12 @@
 <body class="door">
   <main>
     <h1>Painel do servidor</h1>
+    <p class="refusal" role="alert">{{mensagem}}</p>
+    <div class="face" data-aparelho hidden>
+      <button id="rosto" type="button">Entrar com o rosto</button>
+      <p class="subtle">O celular ou o computador cadastrado confirma quem você é. O rosto não sai dele.</p>
+    </div>
     <form method="post" action="/entrar">
-      <p class="refusal" role="alert">{{mensagem}}</p>
       <label for="email">E-mail</label>
       <input id="email" name="email" type="email" autocomplete="username" required autofocus>
       <label for="senha">Senha</label>
@@ -18,8 +22,9 @@
       <label for="codigo">Código do celular</label>
       <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code"
         pattern="[0-9 ]{6,7}" title="Seis dígitos" maxlength="7" required>
-      <button class="primary" type="submit">Entrar</button>
+      <button class="primary" type="submit">Entrar com senha</button>
     </form>
   </main>
+  <script type="module" src="/porta.js"></script>
 </body>
 </html>
