@@ -351,12 +351,23 @@ it('040/FR-027 shows a refused action when the waiting file cannot be written ei
   } finally { state.close(); }
 });
 
-it('040/FR-027 keeps a damaged waiting file aside and goes on', () => {
+it.each([
+  ['half of a file', '[{"at":1', 0],
+  ['null', 'null', 0],
+  ['an object', '{"at":1}', 0],
+  ['a whole record among others', JSON.stringify([null, { at: 1 }, {
+    at: 5, action: 'origin-close', detail: 'network: 203.0.113.7', ok: 1, message: '', by: null,
+  }]), 1],
+])('040/FR-027 keeps a damaged waiting file aside and records the next action: %s', (_name, text, whole) => {
   const state = world();
   const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
   try {
-    writeFileSync(beside, '[{"at":1');
-    expect(actionsOf(new ActionJournal(state.file))).toEqual([]);
-    expect(readFileSync(`${beside}.damaged`, 'utf8')).toBe('[{"at":1');
+    writeFileSync(beside, text);
+    const journal = new ActionJournal(state.file);
+    expect(actionsOf(journal)).toHaveLength(whole);
+    expect(readFileSync(`${beside}.damaged`, 'utf8')).toBe(text);
+    journal.record('origin-close', { network: '203.0.113.9' }, { ok: true, message: '' }, null, Date.now());
+    expect(actionsOf(journal)).toHaveLength(whole + 1);
+    expect(actionsOf(journal).every(({ waiting }) => !waiting)).toBe(true);
   } finally { state.close(); }
 });

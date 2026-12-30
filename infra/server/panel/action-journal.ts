@@ -36,6 +36,16 @@ const day = 86_400_000;
 const kept = 90 * day;
 const shown = 60;
 
+const isEnded = (value: unknown): value is Ended => {
+  if (value === null || typeof value !== 'object') return false;
+  const {
+    at, action, detail, ok, message, by,
+  } = value as Partial<Record<keyof Ended, unknown>>;
+  return Number.isSafeInteger(at) && (ok === 0 || ok === 1)
+    && [action, detail, message].every((each) => typeof each === 'string')
+    && (by === null || typeof by === 'string');
+};
+
 const failure = (error: unknown): string => safeText(error instanceof Error ? error.message : 'failed');
 
 /**
@@ -133,14 +143,24 @@ export default class ActionJournal {
     }
   }
 
+  /** A file with anything else than whole records is kept aside, and its whole records go on. */
   #load(): void {
     if (!this.#beside || !existsSync(this.#beside)) return;
+    let found: unknown = null;
     try {
-      this.#waiting = JSON.parse(readFileSync(this.#beside, 'utf8')) as Ended[];
-      this.#saved = this.#waiting.length;
-    } catch (error) {
-      process.stderr.write(`action record: the waiting file is damaged and was kept aside: ${failure(error)}\n`);
+      found = JSON.parse(readFileSync(this.#beside, 'utf8'));
+    } catch { /* Not JSON: nothing of it can be read. */ }
+    const whole = Array.isArray(found) ? found.filter(isEnded) : [];
+    this.#waiting = whole;
+    if (Array.isArray(found) && whole.length === found.length) {
+      this.#saved = whole.length;
+      return;
+    }
+    process.stderr.write(`action record: the waiting file is damaged and was kept aside; ${whole.length} records go on\n`);
+    try {
       renameSync(this.#beside, `${this.#beside}.damaged`);
+    } catch (error) {
+      process.stderr.write(`action record: the damaged file stays: ${failure(error)}\n`);
     }
   }
 
