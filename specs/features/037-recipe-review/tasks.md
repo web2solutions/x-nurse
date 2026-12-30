@@ -31,6 +31,7 @@
 - [x] T-009
 - [x] T-010
 - [x] T-011
+- [x] FR-012 concurrency regression (XNU-429): `e2e/recipe-review.spec.ts` opens the last two published recipes of one diet in two isolated browser contexts, signs in two unique catalog editors through the real UI, reads each revision with that operator's own bearer token, and concurrently confirms both visible refusal flows. It verifies the real API responses and Postgres publication, state, revision, decision authorship, note, and reviewed version: one `200`, one `422 recipe_last_of_diet`, exactly one persisted refusal, and one published survivor. Removing `PostgresRecipeReviewStore.change()`'s existing whole-review lock as a temporary control produced two `200` responses; the restored product retained the lock. The existing sequential AC-012.1 browser test remains unchanged.
 
 ## Done when
 

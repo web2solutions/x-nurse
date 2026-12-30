@@ -149,15 +149,23 @@ const decide = (page: Page, name: 'Aprovar' | 'Corrigir' | 'Recusar') => (
   page.getByTestId('recipe-decision').getByRole('button', { name }).click()
 );
 
-async function admin<T>(request: APIRequestContext, path: string): Promise<T> {
+type OperatorHeaders = { authorization: string };
+
+async function admin<T>(
+  request: APIRequestContext,
+  path: string,
+  headers?: OperatorHeaders,
+): Promise<T> {
   const answer = await request.get(`${api}/v1/admin/recipes${path}`, {
-    headers: await operatorSession(request, 'catalog editor'),
+    headers: headers ?? await operatorSession(request, 'catalog editor'),
   });
   expect(answer.status()).toBe(200);
   return await answer.json() as T;
 }
 
-const detail = (request: APIRequestContext, id: string) => admin<Detail>(request, `/${id}`);
+const detail = (request: APIRequestContext, id: string, headers?: OperatorHeaders) => (
+  admin<Detail>(request, `/${id}`, headers)
+);
 
 /** What a member reads of a recipe in the lists. Null when it is not there. */
 async function listed(
@@ -673,6 +681,143 @@ test('037/AC-012.1 the last recipe of a diet cannot be refused', async ({ page, 
   });
   expect([answer.status(), await answer.json()])
     .toEqual([422, { code: 'recipe_last_of_diet', fields: ['Detox'] }]);
+});
+
+test('037/FR-012 037/AC-012.1 XNU-429 simultaneous screen refusals leave one recipe published', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const pair = ['aveia-dormida-com-morango-e-chia', 'batata-doce-com-ovos-e-couve']
+    .map((slug) => recipes.find((one) => one.slug === slug)!);
+  const slugs = new Set(pair.map(({ slug }) => slug));
+  importCatalog(recipes.map((one) => (slugs.has(one.slug) ? one : {
+    ...one, diets: one.diets.filter((diet) => diet !== 'detox'),
+  })).filter(({ diets }) => diets.length > 0), menus.filter(({ diet }) => diet !== 'detox'));
+  const notes = pair.map((_, index) => `Recusa simultânea ${index + 1} da outra receita.`);
+  const contexts = await Promise.all(pair.map(() => browser.newContext()));
+  try {
+    const operators = await Promise.all(contexts.map(async (context, index) => {
+      const recipe = pair[index]!;
+      const page = await context.newPage();
+      const signedInResponse = page.waitForResponse((response) => (
+        response.url().endsWith('/v1/admin/auth/sign-in') && response.request().method() === 'POST'
+      ));
+      const email = await office(page, `?receita=${recipe.id}`);
+      const signedIn = await signedInResponse;
+      expect(signedIn.status()).toBe(200);
+      const session = await signedIn.json() as { status: string; token: string; email: string };
+      expect(session).toMatchObject({ status: 'signed_in', email });
+      await opened(page, recipe.name);
+      return {
+        context, page, email, headers: { authorization: `Bearer ${session.token}` },
+      };
+    }));
+    expect(new Set(operators.map(({ email }) => email)).size).toBe(2);
+
+    // Each operator reads the revision with the bearer token returned by their own UI sign-in.
+    const before = await Promise.all(operators.map(({ context, headers }, index) => (
+      detail(context.request, pair[index]!.id, headers)
+    )));
+    expect(before.map(({ published }) => published)).toEqual([true, true]);
+
+    const client = await db();
+    try {
+      type Stored = {
+        id: string; state: string; revision: number; retired: boolean;
+        version_id: string; shown_version_id: string | null;
+      };
+      const readStored = async (): Promise<Stored[]> => (await client.query<Stored>(
+        `SELECT r.recipe_id AS id, r.state, r.revision, r.version_id, r.shown_version_id,
+                c.retired
+         FROM recipe_reviews r JOIN catalog_recipes c ON c.id = r.recipe_id
+         WHERE r.recipe_id = ANY($1::uuid[])`,
+        [pair.map(({ id }) => id)],
+      )).rows;
+      const beforeRows = new Map((await readStored()).map((row) => [row.id, row]));
+      expect(beforeRows.size).toBe(2);
+      pair.forEach(({ id }, index) => {
+        expect(beforeRows.get(id)).toMatchObject({
+          state: before[index]!.state,
+          revision: before[index]!.revision,
+          retired: false,
+          shown_version_id: expect.any(String),
+        });
+      });
+
+      await Promise.all(operators.map(async ({ page }, index) => {
+        await decide(page, 'Recusar');
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toBeVisible();
+        await dialog.getByLabel('Por que recusar?').fill(notes[index]!);
+        await expect(dialog.getByRole('button', { name: 'Recusar' })).toBeEnabled();
+      }));
+      const answers = await Promise.all(operators.map(async ({ page }, index) => {
+        const response = page.waitForResponse((answer) => (
+          answer.url().endsWith(`/v1/admin/recipes/${pair[index]!.id}/decisions`)
+          && answer.request().method() === 'POST'
+        ));
+        await page.getByRole('dialog').getByRole('button', { name: 'Recusar' }).click();
+        return response;
+      }));
+      expect(answers.map((answer) => answer.status()).sort((a, b) => a - b)).toEqual([200, 422]);
+      const accepted = answers.findIndex((answer) => answer.status() === 200);
+      const refused = accepted === 0 ? 1 : 0;
+      expect(await answers[refused]!.json()).toEqual({
+        code: 'recipe_last_of_diet', fields: ['Detox'],
+      });
+      await expect(operators[accepted]!.page.getByText('Receita recusada.')).toBeVisible();
+      await expect(
+        operators[refused]!.page.getByRole('dialog').getByRole('alert'),
+      ).toContainText('É a última receita publicada de Detox');
+
+      const after = await Promise.all(operators.map(({ context, headers }, index) => (
+        detail(context.request, pair[index]!.id, headers)
+      )));
+      expect(after[accepted]).toMatchObject({
+        state: 'refused',
+        revision: before[accepted]!.revision + 1,
+        published: false,
+      });
+      expect(after[refused]).toMatchObject({
+        state: before[refused]!.state,
+        revision: before[refused]!.revision,
+        published: true,
+      });
+
+      const stored = new Map((await readStored()).map((row) => [row.id, row]));
+      expect(stored.get(pair[accepted]!.id)).toMatchObject({
+        state: 'refused',
+        revision: before[accepted]!.revision + 1,
+        retired: true,
+        shown_version_id: null,
+      });
+      expect(stored.get(pair[refused]!.id)).toMatchObject({
+        state: before[refused]!.state,
+        revision: before[refused]!.revision,
+        retired: false,
+        shown_version_id: beforeRows.get(pair[refused]!.id)!.shown_version_id,
+      });
+      const decisions = await client.query<{
+        recipe_id: string; version_id: string; decision: string; note: string;
+        revision: number; email: string;
+      }>(
+        `SELECT d.recipe_id, d.version_id, d.decision, d.note, d.revision, o.email
+         FROM recipe_decisions d JOIN operators o ON o.id = d.operator_id
+         WHERE d.recipe_id = ANY($1::uuid[])`,
+        [pair.map(({ id }) => id)],
+      );
+      expect(decisions.rows).toEqual([{
+        recipe_id: pair[accepted]!.id,
+        version_id: beforeRows.get(pair[accepted]!.id)!.version_id,
+        decision: 'refuse',
+        note: notes[accepted]!,
+        revision: before[accepted]!.revision + 1,
+        email: operators[accepted]!.email,
+      }]);
+    } finally {
+      await client.end();
+    }
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
 });
 
 test('037/AC-013.1 037/AC-014.1 the history keeps both decisions with who, when, why, and which version', async ({ page }) => {
