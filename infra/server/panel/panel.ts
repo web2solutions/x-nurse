@@ -20,7 +20,7 @@ import FileStore from './store.ts';
 import countryCodes from './country-codes.ts';
 
 type Client = { token: string; address: string; real: string };
-type Reply = { ok: boolean; message: string };
+type Reply = { ok: boolean; message: string; done?: string[] };
 type PageState = { tail: AbortController | null; awake: boolean };
 
 export type PanelPorts = {

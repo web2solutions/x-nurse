@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
-import { expect, it } from 'bun:test';
+import { expect, it, spyOn } from 'bun:test';
 import {
-  appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -69,6 +69,7 @@ const world = (runner: ConstructorParameters<typeof Guard>[0] = forbidden) => {
     file,
     history,
     requests,
+    journal: ports.journal,
     filename,
     agent: new Agent(ports),
     tail: new TailFile(filename, 5_000_000, undefined, true),
@@ -197,5 +198,193 @@ it('040/AC-019.2 retries an aborted live batch once without restarting or retain
     await state.agent.listen(state.tail, 'requests');
     expect(state.file.query('SELECT count(*) AS n, count(DISTINCT requestId) AS ids FROM request').get())
       .toEqual({ n: 10, ids: 10 });
+  } finally { state.close(); }
+});
+
+it('040/FR-025 counts in the drawing what arrived while the agent was away, each request once', async () => {
+  const state = world();
+  const now = Date.now();
+  const total = () => Object.values(state.agent.passed()?.parts ?? {})
+    .reduce((sum, { requests }) => sum + requests, 0);
+  try {
+    // One is older than the five minutes of the drawing.
+    writeFileSync(
+      state.filename,
+      line(1, now - 400_000) + line(2, now - 30_000) + line(3, now - 20_000),
+    );
+    await state.agent.listen(state.tail, 'requests');
+    expect(state.agent.passed()).toBeNull();
+    appendFileSync(state.filename, line(4, now));
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(3);
+    appendFileSync(state.filename, line(5, now));
+    await state.agent.listen(state.tail, 'requests');
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(4);
+  } finally { state.close(); }
+});
+
+it('040/FR-025 counts a reading once when older requests are recovered while it is saved', async () => {
+  const state = world();
+  const now = Date.now();
+  const total = () => Object.values(state.agent.passed()?.parts ?? {})
+    .reduce((sum, { requests }) => sum + requests, 0);
+  const take = state.requests.take.bind(state.requests);
+  const taking = spyOn(state.requests, 'take');
+  try {
+    writeFileSync(state.filename, line(1, now));
+    await state.agent.listen(state.tail, 'requests');
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(1);
+    // The recovery ends when the requests are saved and the reading still waits.
+    taking.mockImplementationOnce(async (...given) => {
+      await take(...given);
+      state.agent.recount();
+    });
+    appendFileSync(state.filename, line(2, now));
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(2);
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(2);
+  } finally {
+    taking.mockRestore();
+    state.close();
+  }
+});
+
+it('040/FR-027 says which addresses of many changed, so that this part has an undo', async () => {
+  const state = world(async () => ({ code: 0, text: '' }));
+  const shut = spyOn(state.requests, 'shut').mockImplementation(async (network) => (
+    network === '203.0.113.8' ? 'failed' : 'closed'));
+  const close = (...networks: string[]) => state.agent.act('origin-close', { networks, hours: 24 });
+  try {
+    expect(await close('203.0.113.7', '203.0.113.8', '203.0.113.9')).toEqual({
+      ok: false,
+      message: 'Feito em 2 de 3. 203.0.113.8: O firewall não aceitou o endereço.',
+      done: ['203.0.113.7', '203.0.113.9'],
+    });
+    expect(await close('203.0.113.8')).toEqual({
+      ok: false, message: '203.0.113.8: O firewall não aceitou o endereço.',
+    });
+    expect(await close('203.0.113.7', '203.0.113.9')).toEqual({ ok: true, message: '' });
+  } finally {
+    shut.mockRestore();
+    state.close();
+  }
+});
+
+/** The table refuses each new record, as a full or damaged file does. */
+const refuse = (file: Database) => file.exec(`CREATE TRIGGER refuse BEFORE INSERT ON action_event
+  BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+const actionsOf = (journal: ActionJournal) => journal.events([])
+  .filter(({ what }) => what === 'origin-close')
+  .map(({ id, ...row }) => row);
+
+it('040/FR-027 keeps a finished action that the record refused, over a restart, and stores it once', async () => {
+  const state = world(async () => ({ code: 0, text: '' }));
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
+  const shut = spyOn(state.requests, 'shut').mockImplementation(async () => 'closed');
+  try {
+    refuse(state.file);
+    const before = Date.now();
+    expect(await state.agent.act('origin-close', { network: '203.0.113.7', hours: 24 }, '198.51.100.4'))
+      .toEqual({ ok: true, message: '' });
+    const [waiting] = actionsOf(state.journal);
+    expect(waiting).toMatchObject({
+      ok: true, by: '198.51.100.4', detail: 'network: 203.0.113.7 · hours: 24', waiting: true,
+    });
+    expect(waiting!.at).toBeGreaterThanOrEqual(before);
+    expect(statSync(beside).mode.toString(8)).toBe('100600');
+
+    // The agent starts again while the table still refuses.
+    const again = new ActionJournal(state.file);
+    expect(actionsOf(again)).toEqual([waiting!]);
+    const kept = readFileSync(beside, 'utf8');
+
+    state.file.exec('DROP TRIGGER refuse');
+    again.recover();
+    const stored = { ...waiting! };
+    delete stored.waiting;
+    expect(actionsOf(again)).toEqual([stored]);
+    expect(existsSync(beside)).toBe(false);
+
+    // It ended between the storing and the removal of the file: the action is not there twice.
+    writeFileSync(beside, kept);
+    expect(actionsOf(new ActionJournal(state.file))).toEqual([stored]);
+    expect(shut).toHaveBeenCalledTimes(1);
+  } finally {
+    shut.mockRestore();
+    state.close();
+  }
+});
+
+it('040/FR-027 shows a refused action when the waiting file cannot be written either', () => {
+  const state = world();
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
+  try {
+    refuse(state.file);
+    mkdirSync(`${beside}.new`);
+    const at = Date.now();
+    state.journal.record('origin-close', { network: '203.0.113.7' }, { ok: false, message: 'O firewall não aceitou o endereço.' }, null, at);
+    state.journal.record('origin-close', { network: '203.0.113.8' }, { ok: true, message: '' }, null, at + 1);
+    expect(existsSync(beside)).toBe(false);
+    expect(actionsOf(state.journal)).toHaveLength(2);
+    // Each later try is silent while nothing new waits, and it still writes the file when it can.
+    const log = spyOn(process.stderr, 'write').mockImplementation(() => true);
+    state.journal.recover();
+    rmSync(`${beside}.new`, { recursive: true });
+    state.journal.recover();
+    const lines = log.mock.calls.length;
+    log.mockRestore();
+    expect(lines).toBe(0);
+    expect(JSON.parse(readFileSync(beside, 'utf8'))).toHaveLength(2);
+    state.file.exec('DROP TRIGGER refuse');
+    state.journal.recover();
+    expect(actionsOf(state.journal)).toEqual([
+      {
+        at: at + 1, kind: 'action', what: 'origin-close', detail: 'network: 203.0.113.8', ok: true, by: null,
+      },
+      {
+        at, kind: 'action', what: 'origin-close', detail: 'O firewall não aceitou o endereço.', ok: false, by: null,
+      },
+    ]);
+  } finally { state.close(); }
+});
+
+it('040/FR-027 keeps the whole records of a damaged file over a restart while nothing can store them', () => {
+  const state = world();
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
+  try {
+    refuse(state.file);
+    mkdirSync(`${beside}.new`);
+    writeFileSync(beside, JSON.stringify([null, {
+      at: 5, action: 'origin-close', detail: 'network: 203.0.113.7', ok: 1, message: '', by: null,
+    }]));
+    expect(actionsOf(new ActionJournal(state.file))).toHaveLength(1);
+    expect(actionsOf(new ActionJournal(state.file))).toHaveLength(1);
+    state.file.exec('DROP TRIGGER refuse');
+    expect(actionsOf(new ActionJournal(state.file))).toMatchObject([{ at: 5, ok: true }]);
+    expect(existsSync(beside)).toBe(false);
+  } finally { state.close(); }
+});
+
+it.each([
+  ['half of a file', '[{"at":1', 0],
+  ['null', 'null', 0],
+  ['an object', '{"at":1}', 0],
+  ['a whole record among others', JSON.stringify([null, { at: 1 }, {
+    at: 5, action: 'origin-close', detail: 'network: 203.0.113.7', ok: 1, message: '', by: null, note: 'not a field of the record',
+  }]), 1],
+])('040/FR-027 keeps a damaged waiting file aside and records the next action: %s', (_name, text, whole) => {
+  const state = world();
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
+  try {
+    writeFileSync(beside, text);
+    const journal = new ActionJournal(state.file);
+    expect(actionsOf(journal)).toHaveLength(whole);
+    expect(readFileSync(`${beside}.damaged`, 'utf8')).toBe(text);
+    journal.record('origin-close', { network: '203.0.113.9' }, { ok: true, message: '' }, null, Date.now());
+    expect(actionsOf(journal)).toHaveLength(whole + 1);
+    expect(actionsOf(journal).every(({ waiting }) => !waiting)).toBe(true);
   } finally { state.close(); }
 });

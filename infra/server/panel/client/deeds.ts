@@ -64,7 +64,7 @@ export const open = (networks: readonly string[]): Deed => ({
 export const block = (networks: readonly string[], hours: number, reason = ''): Deed => {
   const time = periods.find((each) => each.hours === hours)?.name ?? `${hours} h`;
   return {
-    action: 'origin-close', name: `Bloquear ${words(networks)}`, doing: `Bloqueando ${words(networks)}…`, done: `${words(networks)}: bloqueado por ${time}.`, effect: `Não alcança mais nada neste servidor por ${time}.`, settings: { ...given(networks), hours, ...(reason.trim() === '' ? {} : { reason: reason.trim() }) }, undo: open(networks),
+    action: 'origin-close', name: `Bloquear ${words(networks)}`, doing: `Bloqueando ${words(networks)}…`, done: `${words(networks)}: bloqueado por ${time}.`, effect: `Não alcança mais nada neste servidor por ${time}.`, settings: { ...given(networks), hours, ...(reason.trim() === '' ? {} : { reason: reason.trim() }) }, undo: open(networks), undoPart: open,
   };
 };
 

@@ -35,7 +35,7 @@ export function Change({ spark, good = 'none', range }: { spark: SparkView | und
     <span title={`Média contra os ${name} anteriores`} className={cn('inline-flex items-center gap-0.5 text-xs font-medium tabular-nums', toneText[better])}>
       <Icon aria-hidden="true" className="size-3" />
       <span className="sr-only">Mudança contra o período anterior: {change > 0 ? 'mais' : 'menos'} </span>
-      {flat ? 'igual' : `${Math.abs(change) >= 1000 ? '+999' : decimal(Math.abs(change), Math.abs(change) < 10 ? 1 : 0)}%`}
+      {flat ? 'igual' : `${Math.abs(change) >= 1000 ? '> 999' : decimal(Math.abs(change), Math.abs(change) < 10 ? 1 : 0)}%`}
     </span>
   );
 }

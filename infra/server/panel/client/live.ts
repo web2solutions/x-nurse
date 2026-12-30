@@ -8,7 +8,8 @@ import type { LogSource } from '../log-sources.ts';
 import type { LogLine } from '../logs.ts';
 import type { TopicSource } from '../topics.ts';
 
-export type Reply = { ok: boolean; message: string };
+/** `done` names what changed when only a part of many did. */
+export type Reply = { ok: boolean; message: string; done?: string[] };
 type OnTold = (told: Told) => void;
 type OnReply = (reply: Reply) => void;
 export type Connection = 'waiting' | 'live' | 'lost' | 'unavailable';
