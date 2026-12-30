@@ -55,18 +55,21 @@ export default class HomeDomains {
       this.#reads.publicStacks().catch(() => [] as HomeStack[]),
       this.#reads.publicExerciseCatalog().then((list) => list.exercises, () => []),
       this.#reads.publicProgramCatalog().then((list) => list.programs, () => []),
-      this.#reads.publicHarmControl().catch(() => []),
-      this.#reads.publicCollaterals().then((known) => known.evidence, () => []),
+      this.#reads.publicHarmControl().catch(() => null),
+      this.#reads.publicCollaterals().then((known) => known.evidence, () => null),
     ]);
     // Only products a public catalog page lists are shown or counted (005/FR-002).
     const products = all.filter((product) => sectionOf(product.type));
+    // Harm control counts what its own list shows: supplies, and the peptides and supplements
+    // that a record ties to a collateral (023/FR-007). Without those records the count would be
+    // too low, so the catalog is left out like any other one whose read failed.
+    const harm = contexts && evidence ? harmItems(products, contexts, evidence) : [];
     const domains: HomeDomain[] = [
       ...productKinds.map((kind) => {
-        // Harm control counts what its own list shows: supplies, and the peptides and supplements
-        // that a record ties to a collateral (023/FR-007).
-        const { length: count } = kind === 'supply'
-          ? harmItems(products, contexts, evidence)
+        const listed = kind === 'supply'
+          ? harm
           : products.filter((product) => product.type === kind);
+        const count = listed.length;
         const { href, label } = sectionOf(kind)!;
         return {
           kind, href, label, count, unit: plural(count, 'ficha', 'fichas'),

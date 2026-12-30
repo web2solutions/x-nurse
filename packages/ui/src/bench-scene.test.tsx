@@ -170,10 +170,14 @@ describe('005/FR-050 FR-051 the opening of the home page in 3D', () => {
   test('a lost context gives the place to the still', () => {
     let lost = 0;
     const { host, scene } = open(() => { lost += 1; });
-    host.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost'));
+    const canvas = host.querySelector('canvas')!;
+    canvas.dispatchEvent(new Event('webglcontextlost'));
     expect(lost).toBe(1);
     scene.paint();
     scene.dispose();
+    // The browser reports the context that the scene gave back; the next visit still gets a scene.
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(lost).toBe(1);
     host.remove();
   });
 });

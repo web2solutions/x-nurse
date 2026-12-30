@@ -90,6 +90,8 @@ export function DomainStage({
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (!target || (navigator as Connection).connection?.saveData) return undefined;
     let active = true;
+    // Whether the visitor is near the stage, or was once when it does not release its scene.
+    let here = false;
     const stop = () => {
       scene.current?.dispose();
       scene.current = null;
@@ -105,37 +107,40 @@ export function DomainStage({
       tag.current.style.transform = `translate(${left}px, ${Math.max(y - 42, 4)}px)`;
     };
     const start = async () => {
-      if (still.matches || scene.current) return;
+      if (still.matches || !here || scene.current) return;
       const { default: Scene } = await import('./stage-scene');
-      if (!active || still.matches || scene.current) return;
+      if (!active || still.matches || !here || scene.current) return;
+      let made: StageScene | null = null;
       try {
-        scene.current = new Scene(target, latest.current.spec, latest.current.selected, {
+        made = new Scene(target, latest.current.spec, latest.current.selected, {
           onPick: (index) => latest.current.onPick?.(index),
           onOpen: (index) => latest.current.onOpen?.(index),
           onHover: name,
           onLost: stop,
           onPlaces: (places) => latest.current.onPlaces?.(places),
         });
-        scene.current.focus(
+        scene.current = made;
+        made.focus(
           latest.current.system,
           latest.current.framed,
           latest.current.sex,
           latest.current.looks,
         );
         // A body waits for its files; the drawing stays until they are here, or for good.
-        await scene.current.ready;
-        if (active && scene.current) setLive(true);
+        await made.ready;
+        if (active && scene.current === made) setLive(true);
       } catch {
+        // A scene that already left has nothing to clean, and another one may be in its place.
+        if (made && scene.current !== made) return;
         // No WebGL or no files: the constructor may have added a canvas before it failed.
-        scene.current?.dispose();
-        scene.current = null;
+        stop();
         target.replaceChildren();
       }
     };
     const change = () => { if (still.matches) stop(); else start().catch(stop); };
     // A scene below the fold loads only when the visitor gets near it.
     const near = new IntersectionObserver((entries) => {
-      const here = entries.at(-1)?.isIntersecting ?? false;
+      here = entries.at(-1)?.isIntersecting ?? here;
       if (!releases && !here) return;
       if (!releases) near.disconnect();
       if (here) change();

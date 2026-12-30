@@ -76,6 +76,9 @@ describe('the opening of the home page (005/FR-050)', () => {
       .filter((label) => !label.hidden).map((label) => label.dataset.benchLabel);
     expect(host.querySelector('h1')?.textContent).toBe('O que você come, toma e treina. Um só coach.');
     expect(shown()).toEqual(['main']);
+    // The first picture of the default page does not wait for the layout.
+    const eager = [...host.querySelectorAll<HTMLImageElement>('img[loading="eager"]')];
+    expect(eager.map((image) => image.src)).toEqual([expect.stringContaining('bench-eat-dark')]);
     await page.click(word(host, 'treina'));
     expect(host.querySelector('[data-bench]')?.getAttribute('data-bench')).toBe('train');
     expect(word(host, 'treina')?.getAttribute('aria-pressed')).toBe('true');

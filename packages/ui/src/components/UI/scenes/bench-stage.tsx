@@ -146,7 +146,9 @@ export function BenchStage({
             alt=""
             width={1000}
             height={800}
-            loading="lazy"
+            // The dark one is the default page, so its first picture never waits for the layout. A
+            // hidden lazy picture is not fetched, which spares the other five.
+            loading={one === 'eat' && mode === 'dark' ? 'eager' : 'lazy'}
             decoding="async"
             fetchPriority={one === 'eat' ? 'high' : 'low'}
             data-still={one}

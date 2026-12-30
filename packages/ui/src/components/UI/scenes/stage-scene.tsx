@@ -346,6 +346,9 @@ export default class StageScene {
     this.#set.dispose();
     this.#environment.dispose();
     this.#renderer.dispose();
+    // Giving the context back loses it on purpose: that is no failure to report.
+    this.#renderer.domElement.removeEventListener('webglcontextlost', this.#lost);
+    this.#renderer.forceContextLoss();
     this.#renderer.domElement.remove();
   }
 
