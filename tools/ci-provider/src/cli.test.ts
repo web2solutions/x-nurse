@@ -42,6 +42,8 @@ type World = {
   statuses: Record<string, string>;
   commits: Record<string, { tree: string; parents: string[] }>;
   runsOf: Record<string, unknown[]>;
+  /** Jobs of earlier attempts, by run. */
+  attempts: Record<number, unknown[]>;
   down?: string;
 };
 
@@ -69,6 +71,7 @@ class Services {
       statuses: {},
       commits: { [sha]: { tree: 'one', parents: [before] } },
       runsOf: {},
+      attempts: {},
       ...changes,
     });
   }
@@ -114,7 +117,12 @@ class Services {
       };
     }
     const run = /^actions\/runs\/(\d+)\/jobs/u.exec(path);
-    if (run) return { jobs: world.jobs[Number(run[1])] };
+    if (run) {
+      const latest = world.jobs[Number(run[1])];
+      if (!path.includes('filter=all')) return { jobs: latest };
+      const all = [...latest ?? [], ...world.attempts[Number(run[1])] ?? []];
+      return { jobs: all.slice(0, 100), total_count: all.length };
+    }
     if (path.startsWith('check-runs/')) {
       return typeof world.annotations === 'number'
         ? world.annotations : world.annotations.map((message) => ({ message }));
@@ -476,6 +484,12 @@ describe('the same files are verified once (026/FR-015, XNU-562)', () => {
       runs: [{ id: 11, status: 'in_progress', conclusion: null }, { ...reused, conclusion: 'failure' }],
       jobs: { ...own('verification (0)', 'failure').jobs, 11: [waitingJob] },
     })).toEqual(['none', 'none']);
+    // The same run started again: only its earlier attempt failed.
+    const attempts = { 10: [{ ...startedJob, name: 'e2e-main (0)', conclusion: 'failure' }] };
+    expect(await ask({ attempts })).toEqual(['none', 'none']);
+    expect(await ask({ runs: [{ ...reused, conclusion: 'startup_failure' }] })).toEqual(['none', 'none']);
+    const many = { 10: Array.from({ length: 100 }, () => leftOut[0]) };
+    await expect(ask({ attempts: many })).rejects.toThrow('more jobs than one answer');
     expect(await ask(own('sync-dev', 'failure'))).toEqual([tested, 'actions']);
   });
 

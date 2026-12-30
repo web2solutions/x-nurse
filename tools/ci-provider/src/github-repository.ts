@@ -94,12 +94,25 @@ export default class GitHubRepository {
     return Shape.text(name, 'run repository name').toLowerCase() === this.repository.toLowerCase();
   }
 
-  async jobs(run: number): Promise<Job[]> {
+  jobs(run: number): Promise<Job[]> {
+    return this.jobsOf(run, 'latest');
+  }
+
+  /** The jobs of every attempt: a run that a person started again keeps its number. */
+  everyAttempt(run: number): Promise<Job[]> {
+    return this.jobsOf(run, 'all');
+  }
+
+  private async jobsOf(run: number, filter: 'latest' | 'all'): Promise<Job[]> {
     const answer = Shape.object(
-      await this.api.get(this.route(`actions/runs/${run}/jobs?filter=latest&per_page=100`)),
+      await this.api.get(this.route(`actions/runs/${run}/jobs?filter=${filter}&per_page=100`)),
       'jobs',
     );
-    return Shape.list(answer.jobs, 'jobs').map((job) => ({
+    const jobs = Shape.list(answer.jobs, 'jobs');
+    if (filter === 'all' && Shape.number(answer.total_count, 'job count') > jobs.length) {
+      throw new Error('The run has more jobs than one answer holds.');
+    }
+    return jobs.map((job) => ({
       id: Shape.number(job.id, 'job id'),
       name: Shape.text(job.name, 'job name'),
       status: Shape.text(job.status, 'job status'),
