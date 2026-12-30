@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import {
   Bot, CalendarClock, Globe, Link2Off, ServerCrash, Skull, Timer, TriangleAlert, Users, Waypoints,
 } from 'lucide-react';
@@ -98,11 +97,8 @@ function Times({ minutes }: { minutes: number }) {
 /** Who comes, from where, when, and what they did not get. */
 export default function AccessSummary() {
   const [range] = useRange();
-  const { value: seen, problem } = useAsk<TrafficView>({ kind: 'traffic', ...usePeriod(Number(range)) });
-  const kept = useRef<TrafficView | null>(null);
-  if (seen) kept.current = seen;
-  // The former numbers stay while the next ones come.
-  const origins = seen ?? kept.current;
+  // The former numbers stay while the next ones come, and leave when these fail.
+  const { value: origins, problem } = useAsk<TrafficView>({ kind: 'traffic', ...usePeriod(Number(range)) });
   const sparks = useSparks(['asked.all', 'asked.errors', 'asked.failed'], range);
   const rangeName = ranges.find(({ value }) => value === range)?.name;
   const go = (href: string) => { window.location.hash = href; };
@@ -111,15 +107,16 @@ export default function AccessSummary() {
   const failed = origins?.causes.filter(({ cause }) => cause !== 'fine').reduce((sum, { count }) => sum + count, 0) ?? 0;
   const ours = origins?.causes.filter(({ cause }) => ['failed', 'late', 'broken-link'].includes(cause)).reduce((sum, { count }) => sum + count, 0) ?? 0;
   // Without a reading there is no number, and a zero would say that nobody came.
+  const unread = problem ? 'sem leitura' : 'lendo';
   const say = (count: number) => (origins ? whole(count) : '—');
-  const kindNote = (kind: 'person' | 'robot' | 'attack') => (origins ? many(of(kind)?.requests ?? 0, 'pedido', 'pedidos') : 'lendo');
+  const kindNote = (kind: 'person' | 'robot' | 'attack') => (origins ? many(of(kind)?.requests ?? 0, 'pedido', 'pedidos') : unread);
   return (
     <Board className="lg:grid-rows-[auto_minmax(250px,1fr)_minmax(250px,1fr)]">
       <Kpis label={`Período: ${rangeName}`}>
         <Kpi range={range} icon={<Users />} label="Pessoas" href={requests({ quem: 'person' })} value={say(of('person')?.origins ?? 0)} note={kindNote('person')} />
         <Kpi range={range} icon={<Bot />} label="Robôs" href={requests({ quem: 'robot' })} value={say(of('robot')?.origins ?? 0)} note={kindNote('robot')} />
         <Kpi range={range} icon={<Skull />} label="Ataques" href={requests({ quem: 'attack' })} value={say(of('attack')?.origins ?? 0)} note={kindNote('attack')} tone={(of('attack')?.origins ?? 0) > 0 ? 'warn' : 'calm'} />
-        <Kpi range={range} icon={<TriangleAlert />} label="Sem página" href={requests({ causa: 'errors' })} value={say(failed)} note={origins ? `${percent(total === 0 ? 0 : (failed / total) * 100, 1)} do total` : 'lendo'} spark={sparks['asked.errors']} good="down" />
+        <Kpi range={range} icon={<TriangleAlert />} label="Sem página" href={requests({ causa: 'errors' })} value={say(failed)} note={origins ? `${percent(total === 0 ? 0 : (failed / total) * 100, 1)} do total` : unread} spark={sparks['asked.errors']} good="down" />
         <Kpi range={range} icon={<ServerCrash />} label="Culpa nossa" href={requests({ causa: 'ours' })} value={say(ours)} note="falha, demora ou link" good="down" tone={ours > 0 ? 'bad' : 'calm'} />
       </Kpis>
       <Panel title="De onde vêm" icon={<Globe />} className="lg:col-span-7" note={origins ? many(origins.countries.filter(({ country }) => country).length, 'país', 'países') : undefined} help="Pedidos do período escolhido no alto. Círculo maior, mais pedidos. Vermelho tem origem de ataque. Gire a roda para aproximar, ou troque para o globo e arraste.">
@@ -143,7 +140,7 @@ export default function AccessSummary() {
       <Panel title="Tempo de cada pedido" icon={<Timer />} className="lg:col-span-5" note={rangeName} help="Cada ponto é um pedido. Mais alto, mais lento. Clique em um para ver os passos, ou arraste para abrir um período. Em períodos longos o painel mostra uma parte dos pedidos e sempre os mais lentos."><Times minutes={Number(range)} /></Panel>
       <Panel title="Quando vêm" icon={<CalendarClock />} className="lg:col-span-4" note="7 dias" help="Mais forte, mais pedidos naquela hora. Clique para abrir a hora."><Heatmap measure="asked.all" onOpen={(from, to) => go(requests({ de: from, ate: to }))} /></Panel>
       <Panel title="Onde mais falha" icon={<Link2Off />} className="lg:col-span-3" note={rangeName} help="Sem o que robôs procuram e sem entradas recusadas.">
-        {origins ? null : <Waiting />}
+        {origins ? null : (problem && <Nothing title="Sem leitura">{problem}</Nothing>) || <Waiting />}
         {origins?.worst.length === 0 ? <Nothing title="Nenhuma falha">Todo endereço pedido deu a sua página.</Nothing> : null}
         {origins && origins.worst.length > 0 ? (
           <ul className="grid gap-0.5">

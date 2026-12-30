@@ -12,6 +12,7 @@ import { sameCommit } from '../../../infra/server/panel/client/words.ts';
 import { closedHours } from '../../../infra/server/panel/guard.ts';
 import History from '../../../infra/server/panel/history.ts';
 import type { Asked } from '../../../infra/server/panel/origins.ts';
+import RequestHours from '../../../infra/server/panel/request-hours.ts';
 import Requests, { type RequestAsk } from '../../../infra/server/panel/requests.ts';
 
 const hour = 3_600_000;
@@ -107,6 +108,25 @@ describe('lists of a period (040/FR-032, AC-032.1)', () => {
     expect(new Set(rows.map(({ id }) => id)).size).toBe(124);
     expect(journal.happened({ ...ask, group: 'all', from: now - 7 * day }, copies).total).toBe(125);
   });
+
+  it('gives every event once, when more than one page of them has the same time', () => {
+    const { journal, block } = world();
+    Array.from({ length: 501 }, (_, index) => block(`203.0.${Math.floor(index / 200)}.${index % 200}`, now - hour));
+    Array.from({ length: 30 }, (_, index) => block(`203.0.113.${index}`, now - 2 * hour));
+    const seen: string[] = [];
+    let before: string | null = null;
+    do {
+      const page = journal.happened({
+        group: 'guard', from: now - day, to: now + 1, before,
+      }, []);
+      expect(page.total).toBe(531);
+      expect(page.rows.length).toBeGreaterThan(0);
+      seen.push(...page.rows.map(({ id }) => id));
+      before = page.more ? page.next : null;
+    } while (before !== null);
+    expect(seen).toHaveLength(531);
+    expect(new Set(seen).size).toBe(531);
+  });
 });
 
 describe('the numbers of a period (040/FR-032, AC-032.3)', () => {
@@ -130,6 +150,36 @@ describe('the numbers of a period (040/FR-032, AC-032.3)', () => {
     expect(opened.total).toBe(ours);
     expect(opened.rows).toHaveLength(ours);
     expect((await requests.traffic(now - hour, now + 1)).worst.map(({ path: each }) => each)).not.toContain('/old');
+  });
+
+  it('counts every address that opens within an hour, and names the first', () => {
+    const { file, requests } = world();
+    const insert = file.query(`INSERT INTO origin
+      (network,address,kind,agent,firstAt,lastAt,requests,errors,score,reasons,times,until)
+      VALUES (?1,?1,'attack','',?2,?2,0,0,0,'[]',1,?3)`);
+    Array.from({ length: 70 }, (_, index) => insert.run(`203.0.113.${index}`, now, now + (index + 1) * 30_000));
+    Array.from({ length: 80 }, (_, index) => insert.run(`203.0.112.${index}`, now, now + day));
+    expect(requests.view(now, [], true).opening).toEqual({
+      total: 70, first: { network: '203.0.113.0', until: now + 30_000 },
+    });
+  });
+
+  it('reads the first part of a period again, when its requests got a country later', async () => {
+    const { file, take } = world();
+    const start = Math.floor(now / hour) * hour - 5 * hour;
+    await take([{ at: start + 40 * 60_000, path: '/late' }]);
+    file.exec('UPDATE request SET country = NULL');
+    let clock = now;
+    const hours = new RequestHours(file, () => clock);
+    const country = async () => {
+      const [part] = await hours.read(start + 30 * 60_000, start + hour);
+      return part?.groups[0]?.country;
+    };
+    expect(await country()).toBe('');
+    file.exec("UPDATE request SET country = 'BR'");
+    expect(await country()).toBe('');
+    clock += 11 * 60_000;
+    expect(await country()).toBe('BR');
   });
 
   it('counts each origin once over all the hours, and leaves room for other work between them', async () => {

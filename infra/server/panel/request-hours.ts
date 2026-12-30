@@ -38,7 +38,7 @@ export default class RequestHours {
 
   readonly #hours = new Map<number, { part: HourPart; until: number }>();
 
-  readonly #edges = new Map<string, HourPart>();
+  readonly #edges = new Map<string, { part: HourPart; until: number }>();
 
   constructor(file: Database, clock: () => number = Date.now) {
     this.#file = file;
@@ -89,7 +89,7 @@ export default class RequestHours {
     if (kept && now < kept.until) return { part: kept.part, isNew: false };
     // The parts of one screen ask for the same period together.
     const edge = isWhole ? undefined : this.#edges.get(name);
-    if (edge && to <= now) return { part: edge, isNew: false };
+    if (edge && to <= now && now < edge.until) return { part: edge.part, isNew: false };
     const part = this.#take(from, to);
     if (isWhole) {
       const until = now - to < day ? now + newMs : Number.POSITIVE_INFINITY;
@@ -99,7 +99,7 @@ export default class RequestHours {
       });
     } else {
       if (this.#edges.size >= mostEdges) this.#edges.clear();
-      this.#edges.set(name, part);
+      this.#edges.set(name, { part, until: now + newMs });
     }
     return { part, isNew: true };
   }

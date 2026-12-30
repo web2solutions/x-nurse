@@ -113,6 +113,8 @@ export type OriginsView = {
   guarded: boolean;
   attacksTotal: number;
   closedTotal: number;
+  /** The ones that open again within an hour, and the first of them. */
+  opening: { total: number; first: { network: string; until: number } | null };
   /** The addresses that failed most in 24 hours, without what robots look for. */
   worst: { host: string; path: string; cause: Cause; count: number }[];
   unknownRequests: number;
@@ -809,7 +811,11 @@ export default class Requests {
     const since = now - day;
     const closed = [...new Map([...this.closed(now), ...banned]
       .map((each) => [each.network, each])).values()];
+    const opening = closed.flatMap(({ network, until }) => (
+      until !== null && until > now && until - now <= 60 * 60_000 ? [{ network, until }] : []))
+      .sort((one, other) => one.until - other.until);
     return {
+      opening: { total: opening.length, first: opening[0] ?? null },
       ...this.#totals.read(() => this.#sums(since)),
       attacks: this.#file
         .query<Stored, []>(

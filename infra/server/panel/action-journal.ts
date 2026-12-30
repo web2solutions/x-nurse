@@ -218,10 +218,13 @@ export default class ActionJournal {
       group, from, to, before,
     } = asked;
     const { at, key } = readPlace(before);
-    // One more than a page of each source is enough, and the ones of the same moment stay whole.
-    const end = Math.min(to, at === Number.MAX_SAFE_INTEGER ? at : at + 1);
-    const found = this.#read(group, from, end, backups, 400)
-      .filter((row) => row.at < at || (row.at === at && row.id.localeCompare(key) > 0));
+    // The rest of the moment where the last page ended, and then what is older than it.
+    const rest = before === null ? []
+      : this.#read(group, Math.max(from, at), Math.min(to, at + 1), backups);
+    const found = [
+      ...rest.filter(({ id }) => id.localeCompare(key) > 0),
+      ...this.#read(group, from, Math.min(to, at), backups),
+    ];
     const rows = found.slice(0, page);
     return {
       rows,
@@ -244,19 +247,24 @@ export default class ActionJournal {
       + this.#waiting.filter((ended) => inside(ended) && has(group, ended.action)).length;
   }
 
+  /** One more than asked of each source, with every row of the moment where each source ends. */
   #read(
     group: EventGroup,
     from: number,
     to: number,
     backups: readonly { at: number }[],
-    most: number,
+    most = page,
   ): EventRow[] {
     const {
       actions, marks, origins, copies,
     } = sourcesOf[group];
-    const rows = <Row>(sql: string) => this.#file.query<Row, [number, number, number]>(
-      `${sql} AND at >= ? AND at < ? ORDER BY at DESC LIMIT ?`,
-    ).all(from, to, most);
+    const rows = <Row>(fields: string, table: string, rule: string) => {
+      const inside = `FROM ${table} WHERE ${rule} AND at >= ? AND at < ? ORDER BY at DESC`;
+      const last = this.#file.query<{ at: number }, [number, number]>(
+        `SELECT at ${inside} LIMIT 1 OFFSET ${most}`,
+      ).get(from, to)?.at ?? from;
+      return this.#file.query<Row, [number, number]>(`SELECT ${fields} ${inside}`).all(last, to);
+    };
     return [
       ...this.#waiting.filter(({ at, action }) => (
         at >= from && at < to && has(group, action))).map((ended): EventRow => ({
@@ -269,7 +277,7 @@ export default class ActionJournal {
         by: ended.by,
         waiting: true,
       })),
-      ...(actions ? rows<Ended & { id: number }>(`SELECT * FROM action_event WHERE ${actions}`) : []).map((row): EventRow => ({
+      ...(actions ? rows<Ended & { id: number }>('*', 'action_event', actions) : []).map((row): EventRow => ({
         id: `action-${row.id}`,
         at: row.at,
         kind: 'action',
@@ -279,14 +287,18 @@ export default class ActionJournal {
         by: row.by,
       })),
       ...(marks ? rows<{ at: number; kind: 'release' | 'return' | 'incident'; text: string }>(
-        `SELECT at, kind, text FROM mark WHERE ${marks}`,
+        'at, kind, text',
+        'mark',
+        marks,
       ) : []).map((row): EventRow => ({
         id: `mark-${row.kind}-${row.at}`, at: row.at, kind: row.kind, what: row.text, detail: '', ok: row.kind !== 'incident', by: null,
       })),
       ...(origins ? rows<{
         id: number; at: number; network: string; action: 'closed' | 'reopened'; reasons: string;
       }>(
-        `SELECT id, at, network, action, reasons FROM origin_event WHERE ${closings}`,
+        'id, at, network, action, reasons',
+        'origin_event',
+        closings,
       ) : []).map((row): EventRow => ({
         id: `origin-${row.id}`,
         at: row.at,

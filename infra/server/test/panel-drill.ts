@@ -5,6 +5,7 @@ import {
   chromium, expect, type Locator, type Page,
 } from '@playwright/test';
 import { codes } from '../panel/access.ts';
+import proveFailedPeriod from './failed-period-proof.ts';
 import FaceEntryProof from './face-entry-proof.ts';
 import InvestigationDrill from './investigation-drill.ts';
 import proveCpus from './panel-cpu-proof.ts';
@@ -526,6 +527,25 @@ try {
   await expect(happened).toContainText(`${today} bloqueado`, patient);
   await expect(happened).not.toContainText(week);
   pass('the firewall lists by period and by kind, with the history divided by day');
+  // AC-033.1: a search looks behind the first page, and says when it hides the rows.
+  server(
+    '/opt/xnurse/bun/current/bun',
+    '-e',
+    `const {Database}=require('bun:sqlite');const f=new Database('/var/lib/xnurse-panel-agent/panel.db');const q=f.query("INSERT INTO origin_event (at, network, action, kind, reasons, until, by) VALUES (?, ?, 'closed', 'attack', '[]', null, 'painel')");f.transaction(()=>{for(let i=0;i<130;i+=1)q.run(Date.now()-4*3600000,'${client.replace(/\d+$/u, '204')}')})()`,
+  );
+  await press('1 h', page.getByRole('group', { name: 'Período do histórico' }));
+  await press('1 dia', page.getByRole('group', { name: 'Período do histórico' }));
+  const sought = page.getByRole('searchbox', { name: 'IP, versão ou ação' });
+  await sought.fill(today);
+  await expect(happened).toContainText(`${today} bloqueado`, patient);
+  await sought.fill('nada-tem-este-nome');
+  await expect(happened).toContainText('Nada com esta busca', patient);
+  await happened.getByRole('button', { name: 'Mostrar tudo do período' }).click();
+  await expect(sought).toHaveValue('');
+  await expect(happened.getByRole('listitem').first()).toBeVisible(patient);
+  pass('a search of the history finds an old row, and names itself when it finds none');
+  await proveFailedPeriod(page);
+  pass('a period without a reading shows no number of the former one');
   pass('a block takes one press and one to undo, is recorded, and refuses the address of the owner');
 
   expect(visit('api.x-coach.app', '/v1/broken')).toBe('500');

@@ -40,7 +40,7 @@ import { BlockTools, OriginWindow, useHappened } from './access/windows.tsx';
 const minute = 60_000;
 const day = 86_400_000;
 const endsSoon = (until: number | null, now: number): boolean => (
-  until !== null && until - now < 60 * minute);
+  until !== null && until > now && until - now <= 60 * minute);
 const untilOf = (row: OriginRow): number | null => row.enforcement.reduce<number | null>((last, { until }) => (
   until === null ? last : Math.max(last ?? 0, until)), null);
 const byOf = (row: OriginRow): string => [...new Set(row.enforcement.map(({ by }) => (by === 'painel' ? 'Painel' : `fail2ban: ${by}`)))].join(', ')
@@ -278,6 +278,9 @@ function Happened() {
   }, events?.[0]?.at ?? 0);
   const wanted = text.trim().toLowerCase();
   const shown = rows.filter((event) => wanted === '' || textOf(event).toLowerCase().includes(wanted));
+  // A match can be older than the rows that came, so the search ends only when no more are left.
+  const searching = wanted !== '' && shown.length === 0 && more !== null && !problem;
+  useEffect(() => { if (searching && !busy) more?.(); });
   const days = new Map<string, EventRow[]>();
   shown.forEach((event) => {
     const name = new Date(event.at).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -305,8 +308,13 @@ function Happened() {
               <Timeline events={list} long />
             </section>
           ))}
-          {shown.length === 0 && busy ? <Waiting /> : null}
-          {shown.length === 0 && !busy ? <Nothing icon={<History />} title={problem ?? 'Nada neste período'}>{problem ? null : 'Aumente o período, ou mostre tudo.'}</Nothing> : null}
+          {shown.length === 0 && (busy || searching) ? <Waiting /> : null}
+          {shown.length === 0 && !busy && !searching ? (
+            <Nothing icon={<History />} title={problem ?? (rows.length > 0 ? 'Nada com esta busca' : 'Nada neste período')}>
+              {!problem && rows.length > 0 ? <Button variant="outline" size="sm" onClick={() => setText('')}>Mostrar tudo do período</Button> : null}
+              {!problem && rows.length === 0 ? 'Aumente o período, ou mostre tudo.' : null}
+            </Nothing>
+          ) : null}
           {more ? <Button variant="outline" size="sm" disabled={busy} onClick={more}>Trazer mais antigos</Button> : null}
         </div>
       </div>
@@ -328,8 +336,7 @@ export default function Firewall() {
     kind: 'origin-list', mode: 'closed', from: hour - day, before: null,
   }, useHappened());
   const recent = past?.total ?? 0;
-  const soon = (origins?.closed ?? []).filter(({ until }) => endsSoon(until, now))
-    .sort((one, other) => one.until! - other.until!);
+  const soon = origins?.opening;
   const suspects = origins?.suspects.length ?? 0;
   const known = unit && origins;
   return (
@@ -351,7 +358,7 @@ export default function Firewall() {
             <Kpi range={range} icon={on || !known ? <ShieldCheck /> : <ShieldOff />} label="Firewall" href={hrefOf('servidor', { aba: 'servicos', evidencia: 'service', servico: 'firewall' })} value={(!known && '—') || (on ? 'Ligado' : 'Desligado')} note={on ? 'só o site está aberto' : undefined} tone={known && !on ? 'bad' : 'good'}><span className="mt-auto text-xs text-muted-foreground">{known && !on ? 'Rode o setup do servidor de novo: as regras voltam com ele.' : 'Portas do banco e do Redis fechadas para fora.'}</span></Kpi>
             <Kpi range={range} icon={<Ban />} label="Bloqueados agora" href={hrefOf('firewall', { aba: 'bloqueados' })} value={origins ? whole(origins.closedTotal) : '—'}><span className="mt-auto text-xs text-muted-foreground">Não alcançam nenhuma porta.</span></Kpi>
             <Kpi range={range} icon={<History />} label="Bloqueados em 24 h" href={hrefOf('firewall', { aba: 'bloqueados', periodo: 1440 })} value={(past && (recent > 0 ? `+${whole(recent)}` : '0')) ?? '—'}><span className="mt-auto text-xs text-muted-foreground">Pelo painel, sozinho ou por você.</span></Kpi>
-            <Kpi range={range} icon={<Clock3 />} label="Voltam a abrir em 1 h" href={hrefOf('firewall', { aba: 'bloqueados', prazo: 'logo' })} value={origins ? whole(soon.length) : '—'}><span className="mt-auto truncate text-xs text-muted-foreground">{soon[0] ? `${soon[0].network} em ${lasting(soon[0].until! - now)}` : 'Nenhum prazo perto do fim.'}</span></Kpi>
+            <Kpi range={range} icon={<Clock3 />} label="Voltam a abrir em 1 h" href={hrefOf('firewall', { aba: 'bloqueados', prazo: 'logo' })} value={soon ? whole(soon.total) : '—'}><span className="mt-auto truncate text-xs text-muted-foreground">{soon?.first ? `${soon.first.network} em ${lasting(Math.max(0, soon.first.until - now))}` : 'Nenhum prazo perto do fim.'}</span></Kpi>
             <Kpi range={range} icon={<ShieldQuestion />} label="Suspeitos" href={hrefOf('firewall', { aba: 'suspeitos' })} value={whole(suspects)} tone={suspects > 0 ? 'warn' : 'calm'}><span className="mt-auto text-xs text-muted-foreground">Deram sinais, sem chegar ao limite.</span></Kpi>
           </Kpis>
         )}
