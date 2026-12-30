@@ -3,7 +3,7 @@
 - **Issue:** XNU-556
 - **Integration target:** `dev`
 - **Initial code baseline:** `origin/dev` at `190d7eb29dc6a108b3f1712da9c27fb3adbe80c8`
-- **Rebased integration base:** `origin/dev` at `45b90277595957a9d5c73f39d55d885b74348943`
+- **Rebased integration base:** `origin/dev` at `e8675cb1f8caf60c044ccc444f235a413be0e28a`
 - **Scope:** board reconciliation, delegation and documentation consistency. No product behavior changes.
 
 ## Evidence rule
@@ -211,3 +211,37 @@ The owner explicitly prohibited Kimi from merging into `dev`. The coordinator, d
 may test, review, comment and open pull requests, but do not merge or mark integration-dependent work
 Done themselves. At this snapshot the Kimi developer holds XNU-351, the principal reviewer covers Kimi
 pull requests, and the second reviewer covers other agents' pull requests and release evidence.
+
+## Third reconciliation pass — current snapshot
+
+A fresh Linear read after the review-authorship correction contains 557 issues:
+
+| State | Current |
+| --- | ---: |
+| In Progress | 36 |
+| Todo | 35 |
+| In Review | 1 |
+| Done | 423 |
+| Canceled | 6 |
+| Backlog | 45 |
+| Duplicate | 11 |
+| **Total** | **557** |
+
+XNU-444, XNU-445, XNU-448 and XNU-489 moved to Done with issue-specific scope evidence from PR #351.
+Its exact head `220dc0ff4f4473015c8c5a12913f2505ce71be9a` had independent review `6544864480` with no
+open must-fix and green Actions run `52521972484`, including `checks`, `e2e`, `e2e-isolated`, all
+`e2e-main` shards, `panel-e2e` and `zap-baseline`. Merge commit
+`de7dffca6e91442a018d8ec0bd468689bc39e818` is an ancestor of current `dev`. XNU-485 also moved to Done:
+PR #346 integrated as `489537eb836a180dc22b5f4381b6f7d5b256092f`, the first release put the panel into
+use, and the later same-head PR #351 `panel-e2e` gate passed. Slow-query/data exploration and current
+panel-control findings remain separately tracked; they were not closed with XNU-485.
+
+XNU-474 and XNU-483 moved from stale In Progress claims to Backlog. Their descriptions name specs 040
+and 041, but the current Approved specs at those numbers cover the server panel and lake translation,
+not professional clinics or form fields. Neither issue may be implemented under those mismatched specs.
+The mitigation is a dedicated Approved spec with real screen/API/Postgres acceptance before assignment.
+
+XNU-396 remains open: the chicken/Vegana Playwright case exists, but 029/T-043 explicitly retains the
+review of every catalog food by diet. XNU-532–XNU-539, XNU-493 and XNU-495 also remain open pending
+Claude's issue-by-issue reconciliation under XNU-560/PR #385. No merge or `main` promotion is authorized
+for this Kimi coordination session.
