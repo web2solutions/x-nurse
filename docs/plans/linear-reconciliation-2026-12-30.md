@@ -169,3 +169,44 @@ another local receipt is needed.
 This branch requires an independent review of its exact head and the applicable provider checks before
 merge into `dev`. The separate XNU-429 implementation pull request requires the same independent
 review and its real browser/Postgres gate. No merge or promotion to `main` is part of this reconciliation.
+
+## Second reconciliation pass — later on 2026-12-30
+
+The board was refreshed after the first reviewed head. It now contains 557 issues. This snapshot records
+the actual Linear state after the second cleanup; it does not replace the historical before/after table
+above.
+
+| State | Current |
+| --- | ---: |
+| In Progress | 41 |
+| Todo | 35 |
+| In Review | 3 |
+| Done | 418 |
+| Canceled | 6 |
+| Backlog | 43 |
+| Duplicate | 11 |
+| **Total** | **557** |
+
+Four tasks were closed with direct evidence: XNU-459 and XNU-462 are completed review-only scopes,
+covered by exact-head review `6559975452`; XNU-487 reviewed PR #346, which another agent merged as
+`489537eb`; and XNU-366 is the specification-only task for Approved spec 035. Product acceptance and
+companion-provider limitations remain in their owning issues.
+
+Nine stale In Progress issues with no claim or progress comment moved to Todo: XNU-447, XNU-449,
+XNU-450, XNU-456, XNU-457, XNU-458, XNU-470, XNU-493 and XNU-495. XNU-441 and XNU-451 also moved
+to Todo because their only claims were stale and had no integrated completion evidence. XNU-367 and
+XNU-73 moved to Backlog because Jenkins and Zite remain explicitly deferred. XNU-43, XNU-228, XNU-232
+and XNU-326 moved from unclaimed In Review to Backlog; their remaining owner, ASVS, accessibility,
+operational or visibility acceptance is documented in Linear and was not waived.
+
+PR #344/XNU-443 was merged by another agent as `03f29804`, and PR #379/XNU-439 was merged by another
+agent as `e8675cb1`. Both Linear issues are Done. Kimi did not perform either merge. The second reviewer
+published exact-head reviews `6562789748`, `6562842351` and `6562972249` on PRs #384, #383 and #380.
+Their open must-fix findings remain with the implementation owners: custody lease/recovery and real
+journeys; Google/password concurrency and failing browser evidence; and home-bench coverage plus
+truthful RED/GREEN task evidence. PR #353 remains with Cursor and retains its earlier seven findings.
+
+The owner explicitly prohibited Kimi from merging into `dev`. The coordinator, developer and reviewers
+may test, review, comment and open pull requests, but do not merge or mark integration-dependent work
+Done themselves. At this snapshot the Kimi developer holds XNU-351, the principal reviewer covers Kimi
+pull requests, and the second reviewer covers other agents' pull requests and release evidence.
