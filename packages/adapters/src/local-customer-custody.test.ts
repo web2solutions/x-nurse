@@ -58,7 +58,7 @@ describe('034/T-009 local customer custody (decision 0084)', () => {
       await expect(access(join(current, 'customer.sealed'))).rejects.toThrow();
       await expect(access(join(legacy, 'customer.sealed'))).rejects.toThrow();
       await expect(access(join(root, 'customer-zone', hashName))).rejects.toThrow();
-    }), { allowBlocked: true });
+    }, () => true), { allowBlocked: true });
 
     await expect(readFile(join(current, 'products.jsonl'), 'utf8'))
       .resolves.toBe('{"slug":"catalog"}\n');
@@ -91,14 +91,39 @@ describe('034/T-009 local customer custody (decision 0084)', () => {
     await initialize();
     await expect(custody.withLease((lease) => lease.revoke(async () => {
       throw new Error('database rollback');
-    }), { allowBlocked: true })).rejects.toThrow('database rollback');
+    }, () => true), { allowBlocked: true })).rejects.toThrow('database rollback');
     await expect(custody.withLease(async () => undefined)).rejects.toThrow('blocked');
-    await expect(custody.withLease((lease) => lease.revoke(async () => 'retried'), {
+    await expect(custody.withLease((lease) => lease.revoke(
+      async () => 'retried',
+      (result) => result === 'retried',
+    ), {
       allowBlocked: true,
     })).resolves.toBe('retried');
     await custody.withLease(async (lease) => {
       expect(lease.authority.blocked).toBe(false);
     });
+  });
+
+  it('keeps a refused database result blocked and preserves its response', async () => {
+    await initialize();
+    await expect(custody.withLease((lease) => lease.revoke(
+      async () => false,
+      (committed) => committed,
+    ), { allowBlocked: true })).resolves.toBe(false);
+    const refused = JSON.parse(await readFile(join(root, 'authority.json'), 'utf8')) as {
+      blocked: boolean;
+    };
+    expect(refused.blocked).toBe(true);
+    await expect(custody.withLease(async () => undefined)).rejects.toThrow('blocked');
+
+    await expect(custody.withLease((lease) => lease.revoke(
+      async () => true,
+      (committed) => committed,
+    ), { allowBlocked: true })).resolves.toBe(true);
+    const committed = JSON.parse(await readFile(join(root, 'authority.json'), 'utf8')) as {
+      blocked: boolean;
+    };
+    expect(committed.blocked).toBe(false);
   });
 
   it('rejects path escape and blocks publication', async () => {
@@ -116,7 +141,7 @@ describe('034/T-009 local customer custody (decision 0084)', () => {
     await writeFile(outside, 'keep');
     await rm(join(root, 'exports', 'export-current', 'customer.sealed'));
     await symlink(outside, join(root, 'exports', 'export-current', 'customer.sealed'));
-    await expect(custody.withLease((lease) => lease.revoke(async () => undefined), {
+    await expect(custody.withLease((lease) => lease.revoke(async () => undefined, () => true), {
       allowBlocked: true,
     })).rejects.toThrow('regular file');
     await expect(readFile(outside, 'utf8')).resolves.toBe('keep');
@@ -134,7 +159,7 @@ describe('034/T-009 local customer custody (decision 0084)', () => {
   it('rejects unexpected customer-zone entries before erasing anything', async () => {
     await initialize();
     await writeFile(join(root, 'customer-zone', 'unexpected.txt'), 'unknown');
-    await expect(custody.withLease((lease) => lease.revoke(async () => undefined), {
+    await expect(custody.withLease((lease) => lease.revoke(async () => undefined, () => true), {
       allowBlocked: true,
     })).rejects.toThrow('Unexpected customer-zone entry');
     await expect(access(join(root, 'exports', 'export-current', 'customer.sealed')))

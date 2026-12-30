@@ -44,6 +44,7 @@ export default class PostgresMemberDirectory implements MemberCloseDirectory {
     if (!this.#custody) return this.#remove(input, null);
     return this.#custody.withLease((lease) => lease.revoke(
       () => this.#remove(input, lease.authority.identity),
+      (result) => result === 'ok',
     ), { initialize: true, allowBlocked: true });
   }
 

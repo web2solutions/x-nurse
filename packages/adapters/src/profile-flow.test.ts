@@ -302,6 +302,14 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
       const after = await book.read(ana);
       expect(after.status).toBe('ok');
       if (after.status === 'ok') expect('lakeConsent' in after.value).toBe(false);
+
+      await expect(configured.save(ana.accountId, '00000000-0000-4000-8000-000000000099', {
+        ...full, lakeConsent: false,
+      }, now)).resolves.toBe(false);
+      const refused = JSON.parse(
+        await readFile(join(root, 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(refused.blocked).toBe(true);
     } finally {
       await rm(base, { recursive: true, force: true });
     }

@@ -362,6 +362,7 @@ export default class PostgresCoachStore {
     if (!this.#custody) return this.#apply(input, null);
     return this.#custody.withLease((lease) => lease.revoke(
       () => this.#apply(input, lease.authority.identity),
+      (result) => result === 'ok',
     ), { initialize: true, allowBlocked: true });
   }
 

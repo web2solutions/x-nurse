@@ -193,8 +193,8 @@ export class CustomerLease {
     return targets;
   }
 
-  /** Purge precedes the database callback; its resolved promise means its transaction committed. */
-  async revoke<T>(work: () => Promise<T>): Promise<T> {
+  /** Purge precedes the database callback; only an explicitly committed result unblocks custody. */
+  async revoke<T>(work: () => Promise<T>, committed: (result: T) => boolean): Promise<T> {
     const generation = randomUUID();
     await this.#replace({
       ...this.#authority,
@@ -207,7 +207,9 @@ export class CustomerLease {
       await unlink(target);
     }, Promise.resolve());
     const result = await work();
-    await this.#replace({ ...this.#authority, blocked: false });
+    if (committed(result)) {
+      await this.#replace({ ...this.#authority, blocked: false });
+    }
     return result;
   }
 }

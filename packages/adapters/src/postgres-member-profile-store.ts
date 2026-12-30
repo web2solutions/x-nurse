@@ -97,7 +97,7 @@ export default class PostgresMemberProfileStore implements ProfileStore {
         transaction,
         false,
       ),
-    )), { initialize: true, allowBlocked: true });
+    ), (committed) => committed), { initialize: true, allowBlocked: true });
   }
 
   async #write(
