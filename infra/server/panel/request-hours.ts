@@ -12,7 +12,7 @@ const mostSpread = 300;
 const mostEdges = 24;
 /** What failed in a part, without what robots look for and the refused entries. */
 const faultsOf = `SELECT host, path, cause, count(*) AS count FROM request INDEXED BY request_errors
-  WHERE cause <> 'fine' AND cause NOT IN ('probe', 'entry', 'refused') AND at >= ? AND at < ?
+  WHERE cause <> 'fine' AND cause NOT IN ('probe', 'entry', 'refused') AND at >= ? AND at < ? AND id <= ?
   GROUP BY 1, 2, 3`;
 
 type Group = {
@@ -22,6 +22,8 @@ export type Fault = { host: string; path: string; cause: Cause; count: number };
 export type HourPart = {
   from: number;
   to: number;
+  /** The last request that was known when this part was read. */
+  last: number;
   groups: readonly Group[];
   networks: readonly { kind: OriginKind; network: string }[];
   /** The paths that failed most in this part, and whether it has others. */
@@ -94,7 +96,8 @@ export default class RequestHours {
   /**
    * What failed most over all the parts, with exact counts. When a part has more than it keeps, the
    * parts are counted again in a table of the disk: a robot can ask for a million paths, and the
-   * memory of the agent is small. The other work goes on between two parts.
+   * memory of the agent is small. The other work goes on between two parts. A request that came
+   * after a part was read stays out, as it does in the totals of that part.
    */
   async worst(parts: readonly HourPart[], most: number): Promise<Fault[]> {
     if (!parts.some(({ moreFaults }) => moreFaults)) {
@@ -110,14 +113,14 @@ export default class RequestHours {
       PRIMARY KEY (run, host, path, cause)) WITHOUT ROWID`);
     this.#counts += 1;
     const run = this.#counts;
-    const add = this.#file.query<never, [number, number, number]>(
+    const add = this.#file.query<never, [number, number, number, number]>(
       `INSERT INTO fault_count SELECT ?, * FROM (${faultsOf}) WHERE true
        ON CONFLICT DO UPDATE SET count = count + excluded.count`,
     );
     try {
-      await parts.reduce(async (former, { from, to }) => {
+      await parts.reduce(async (former, { from, to, last }) => {
         await former;
-        add.run(run, from, to);
+        add.run(run, from, to, last);
         await Bun.sleep(0);
       }, Promise.resolve());
       return this.#file.query<Fault, [number, number]>(
@@ -177,12 +180,14 @@ export default class RequestHours {
     const answered = this.#file.query<{ count: number }, [number, number]>(
       'SELECT count(*) AS count FROM request WHERE at >= ? AND at < ? AND status <> 101',
     ).get(from, to)?.count ?? 0;
-    const faults = this.#file.query<Fault, [number, number]>(
+    const last = this.#file.query<{ id: number | null }, []>('SELECT max(id) AS id FROM request').get()?.id ?? 0;
+    const faults = this.#file.query<Fault, [number, number, number]>(
       `${faultsOf} ORDER BY 4 DESC LIMIT ${mostPaths + 1}`,
-    ).all(from, to);
+    ).all(from, to, last);
     return {
       from,
       to,
+      last,
       groups: this.#file.query<Group, [number, number]>(
         `SELECT kind, coalesce(country, '') AS country, host, cause, count(*) AS count
          FROM request WHERE at >= ? AND at < ? GROUP BY 1, 2, 3, 4`,

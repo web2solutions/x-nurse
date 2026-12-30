@@ -186,6 +186,28 @@ describe('the numbers of a period (040/FR-032, AC-032.3)', () => {
     }).total).toBe(count));
   });
 
+  it('counts the failures of the same requests as the totals beside them', async () => {
+    const { requests, take } = world();
+    const at = now - 3 * hour;
+    const failed = (asked: string, count: number) => Array.from({ length: count }, () => ({
+      at, path: asked, status: 502, ms: 5,
+    }));
+    take([
+      ...Array.from({ length: 210 }, (_, index) => failed(`/lost-${index}`, 1)).flat(),
+      ...failed('/most', 2),
+    ]);
+    const before = await requests.traffic(now - day, now + 1);
+    expect(before.worst[0]).toMatchObject({ path: '/most', count: 2 });
+    // These arrive late, for an hour whose totals are still kept.
+    take(failed('/late', 400));
+    const after = await requests.traffic(now - day, now + 1);
+    expect(after.causes).toEqual(before.causes);
+    expect(after.worst).toEqual(before.worst);
+    requests.forgetHours();
+    const read = await requests.traffic(now - day, now + 1);
+    expect(read.worst[0]).toMatchObject({ path: '/late', count: 400 });
+  });
+
   it('counts every address that opens within an hour, and names the first', () => {
     const { file, requests } = world();
     const insert = file.query(`INSERT INTO origin
