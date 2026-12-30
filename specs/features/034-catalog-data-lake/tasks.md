@@ -14,12 +14,14 @@
 | T-006 | Verify promotion and seed | FR-018, 024 | T-004 | CI and local artifact parity, no Mac dependency; unpromoted files listed outside the hosted seed |
 | T-008 | Project remaining catalog families, port identity, follow one accepted link, write confirmed gold | FR-005, 007, 008, 018, 025 | T-004 | Go tests for silver families, catalog chemistry keys, name merge, unmerged pair gaps, link follow, confirmed catalog |
 | T-009 | Erase materialized customer envelopes on withdrawal and deletion | FR-012–014 | T-005 | Real screen/API/Postgres opt-in, materialization, revocation and account deletion; historical export and customer-zone copies absent; failure leaves custody blocked; stale copies refused |
+| T-010 | Release custody when a second close finds the account gone, and bind a consent older than the custody (XNU-558) | FR-012 | T-009 | `deletion-request-flow.test.ts` and `profile-flow.test.ts` on Postgres: a duplicate close, a moved account, an earlier consent, and a busy lease |
 
 ## Progress
 
 - [x] Historical T-001 through T-006 implementation landed with XNU-352 on `origin/dev`; the projection-only T-005 proof does not close materialized erasure.
 - [ ] T-008 closes the XNU-442 findings that the Approved spec already required, plus FR-025.
 - [x] T-009 proves physical customer-envelope erasure and stale-input rejection.
+- [x] T-010 closes the two findings of the promotion review (XNU-558).
 
 ## Done when
 

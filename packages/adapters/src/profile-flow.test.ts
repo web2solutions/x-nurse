@@ -293,6 +293,50 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     }
   });
 
+  it('034/T-009 FR-012 binds a consent that is older than the custody at the next save', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-earlier-consent-'));
+    const root = join(base, 'private');
+    const custody = new LocalCustomerCustody(root);
+    const configured = new PostgresMemberProfileStore(
+      database,
+      new HealthFieldVault({ k1: firstKey }),
+      custody,
+    );
+    const bound = async () => {
+      const [rows] = await database.query('SELECT identity::text AS identity FROM lake_customer_custody');
+      return (rows as { identity: string }[]).map(({ identity }) => identity);
+    };
+    const save = (profile: Profile) => configured.save(ana.accountId, ana.memberId, profile, now);
+    try {
+      // Without a consent, a save touches neither the binding nor the private root.
+      await expect(save(full)).resolves.toBe(true);
+      expect(await bound()).toEqual([]);
+      await expect(access(root)).rejects.toThrow();
+
+      await expect(book.save(ana, { ...full, lakeConsent: true })).resolves.toMatchObject({ status: 'ok' });
+      expect(await bound()).toEqual([]);
+
+      // Another private operation holds the lease: the profile is saved, and the binding waits.
+      await custody.withLease(async () => {
+        await expect(save({ ...full, goals: 'Correr' })).resolves.toBe(true);
+      }, { initialize: true });
+      expect(await bound()).toEqual([]);
+      await expect(book.read(ana)).resolves.toMatchObject({ value: { goals: 'Correr', lakeConsent: true } });
+
+      await expect(save(full)).resolves.toBe(true);
+      const authority = JSON.parse(await readFile(join(root, 'authority.json'), 'utf8')) as {
+        identity: string; blocked: boolean;
+      };
+      expect(await bound()).toEqual([authority.identity]);
+      expect(authority.blocked).toBe(false);
+      await expect(save(full)).resolves.toBe(true);
+      expect(await bound()).toEqual([authority.identity]);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
   it('034/T-009 FR-012 rolls back a mismatched erasure and keeps custody blocked', async () => {
     const ana = await account('owner', 'ana@example.com');
     const base = await mkdtemp(join(tmpdir(), 'x-nurse-profile-custody-'));

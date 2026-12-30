@@ -184,6 +184,72 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
     }
   });
 
+  it('034/T-009 FR-012 releases custody when a second close finds the account already gone', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-duplicate-close-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    const partnerId = randomUUID();
+    await database.query(
+      `INSERT INTO accounts (id, group_id, email, time_zone)
+       VALUES (:partnerId, :groupId, 'partner@example.com', 'UTC')`,
+      { replacements: { partnerId, groupId } },
+    );
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:memberId, :groupId, 'Partner', 'partner', :partnerId)`,
+      { replacements: { memberId: randomUUID(), partnerId, groupId } },
+    );
+    const blocked = async () => (JSON.parse(
+      await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+    ) as { blocked: boolean }).blocked;
+    try {
+      const accounts = new PostgresCoachStore(database, custody);
+      const closer = new CloseAccount(accounts);
+      // Two requests plan the same close. The first one ends, and then the partner leaves too.
+      const plan = {
+        groupId, accountId, ownerAccountId: partnerId, deletedGroup: false, actorId: accountId,
+      };
+      await expect(accounts.apply(plan)).resolves.toBe('ok');
+      await expect(closer.close(partnerId, partnerId)).resolves.toMatchObject({
+        status: 'ok', deletedGroup: true,
+      });
+      await expect(accounts.apply(plan)).resolves.toBe('conflict');
+      expect(await blocked()).toBe(false);
+      await expect(closer.close(accountId, accountId)).resolves.toEqual({ status: 'not_found' });
+      expect(await blocked()).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('034/T-009 FR-012 keeps custody blocked when the account only moved to another group', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-moved-account-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    const newGroupId = randomUUID();
+    await database.query('INSERT INTO groups (id, group_id) VALUES (:newGroupId, :newGroupId)', {
+      replacements: { newGroupId },
+    });
+    const partnerId = randomUUID();
+    await database.query('DELETE FROM members WHERE account_id = :accountId', { replacements: { accountId } });
+    await database.query('UPDATE accounts SET group_id = :newGroupId WHERE id = :accountId', {
+      replacements: { newGroupId, accountId },
+    });
+    try {
+      await expect(new PostgresCoachStore(database, custody).apply({
+        groupId, accountId, ownerAccountId: partnerId, deletedGroup: false, actorId: accountId,
+      })).resolves.toBe('conflict');
+      const authority = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(true);
+      const [kept] = await database.query('SELECT id FROM accounts WHERE id = :accountId', {
+        replacements: { accountId },
+      });
+      expect(kept).toHaveLength(1);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
   it('034/T-009 FR-012 completes a duplicate removal after the member is already absent', async () => {
     const base = await mkdtemp(join(tmpdir(), 'x-nurse-duplicate-member-custody-'));
     const custody = new LocalCustomerCustody(join(base, 'private'));

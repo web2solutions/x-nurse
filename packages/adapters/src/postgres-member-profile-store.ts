@@ -1,5 +1,6 @@
 import type { Profile, ProfileStore } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import { BackendError } from '@x-nurse/domain';
 import { withAccount } from './group-access';
 import type HealthFieldVault from './health-field-vault';
 import LocalCustomerCustody from './local-customer-custody';
@@ -66,7 +67,9 @@ export default class PostgresMemberProfileStore implements ProfileStore {
       return false;
     }
     if (profile.lakeConsent === undefined) {
-      return this.#write(accountId, memberId, profile, at);
+      const saved = await this.#write(accountId, memberId, profile, at);
+      if (saved && this.#custody) await this.#bindEarlier(this.#custody, accountId, memberId);
+      return saved;
     }
     if (!this.#custody) {
       return this.#write(accountId, memberId, profile, at, (transaction) => (
@@ -99,6 +102,35 @@ export default class PostgresMemberProfileStore implements ProfileStore {
       ),
     // A false response commits only after the account-scoped member update finds no row.
     ), () => true), { initialize: true, allowBlocked: true });
+  }
+
+  /**
+   * The form sends the consent only when it changes, so one that is older than the custody has no
+   * binding (decision 0084). A custody that refuses does not refuse the profile: the
+   * export goes on refusing, and the next save tries again.
+   */
+  async #bindEarlier(
+    custody: LocalCustomerCustody,
+    accountId: string,
+    memberId: string,
+  ): Promise<void> {
+    const waits = await withAccount(this.#sequelize, accountId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT 1 FROM profiles WHERE member_id = :memberId AND lake_consent
+           AND NOT EXISTS (SELECT 1 FROM lake_customer_custody)`,
+        { replacements: { memberId }, transaction },
+      );
+      return rows.length > 0;
+    });
+    if (!waits) return;
+    try {
+      await custody.withLease((lease) => withAccount(this.#sequelize, accountId, (transaction) => (
+        LocalCustomerCustody.bind(this.#sequelize, lease.authority.identity, transaction)
+      )), { initialize: true });
+    } catch (error) {
+      // Expected: a custody that is busy or blocked. The export refuses until a later save binds.
+      if (!(error instanceof BackendError && error.code.startsWith('lake_custody.'))) throw error;
+    }
   }
 
   async #write(

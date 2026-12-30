@@ -359,11 +359,15 @@ export default class PostgresCoachStore {
     deletedGroup: boolean;
     actorId: string;
   }): Promise<'ok' | 'conflict'> {
-    if (!this.#custody) return this.#apply(input, null);
-    return this.#custody.withLease((lease) => lease.revoke(
-      () => this.#apply(input, lease.authority.identity),
-      (result) => result === 'ok',
-    ), { initialize: true, allowBlocked: true });
+    const result = this.#custody
+      ? await this.#custody.withLease((lease) => lease.revoke(
+        () => this.#apply(input, lease.authority.identity),
+        // An account that is already gone was erased by another request (decision 0084).
+        (outcome) => outcome !== 'conflict',
+      ), { initialize: true, allowBlocked: true })
+      : await this.#apply(input, null);
+    // The plan of the caller is stale in both cases.
+    return result === 'ok' ? 'ok' : 'conflict';
   }
 
   async #apply(
@@ -375,7 +379,7 @@ export default class PostgresCoachStore {
       actorId: string;
     },
     identity: string | null,
-  ): Promise<'ok' | 'conflict'> {
+  ): Promise<'ok' | 'conflict' | 'absent'> {
     return withGroup(this.#sequelize, input.groupId, async (transaction) => {
       if (identity === null) {
         await LocalCustomerCustody.assertUnbound(this.#sequelize, transaction);
@@ -390,7 +394,7 @@ export default class PostgresCoachStore {
       const sameGroup = decision.deletedGroup === input.deletedGroup;
       const sameOwner = decision.ownerId === input.ownerAccountId;
       if (!sameGroup || !sameOwner) {
-        return 'conflict';
+        return await this.#exists(transaction, input.accountId) ? 'conflict' : 'absent';
       }
       if (decision.deletedGroup) {
         await this.#removeGroup(transaction, input.groupId, input.accountId);
@@ -400,6 +404,16 @@ export default class PostgresCoachStore {
       await this.#audit(transaction, input.actorId, input.accountId, decision.deletedGroup);
       return 'ok';
     });
+  }
+
+  /** In any group: an account that accepted an invitation left this one, and was not deleted. */
+  async #exists(transaction: Transaction, accountId: string): Promise<boolean> {
+    // The role of the customer sees the accounts of one group only. The transaction ends after it.
+    await this.#sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+    const rows = await this.#query(transaction, 'SELECT 1 FROM accounts WHERE id = :accountId', {
+      accountId,
+    });
+    return rows.length > 0;
   }
 
   async #members(transaction: Transaction, groupId: string): Promise<OwnedMember[]> {
