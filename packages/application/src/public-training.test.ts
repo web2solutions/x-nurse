@@ -256,7 +256,7 @@ describe('LaunchSwitch (007/T-015, FR-009)', () => {
 
   it('refuses the change without the current password, and changes with it plus an audit (AC-009.5)', async () => {
     const { launch, audits, service } = switchCase();
-    await expect(service.change(superAdmin, 'wrong password', true)).resolves.toEqual({ status: 'denied' });
+    await expect(service.change(superAdmin, 'wrong password', true)).resolves.toEqual({ status: 'confirmation_failed' });
     await expect(launch.read()).resolves.toMatchObject({ launched: false });
     const changed = await service.change(superAdmin, 'right password', true);
     expect(changed).toEqual({ status: 'ok', value: { launched: true } });

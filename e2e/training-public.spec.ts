@@ -170,7 +170,9 @@ test('AC-009.5 the launch switch needs the current password and the change is au
     await page.getByTestId('launch-password').fill('senha errada mas longa');
     await page.getByTestId('launch-toggle').click();
     await confirmOfficeWrite(page);
-    await expect(page.getByRole('alert')).toBeVisible();
+    const alert = page.getByRole('alert');
+    await expect(alert).toHaveText('Não foi possível confirmar a alteração do lançamento. Verifique sua senha e tente novamente.');
+    await expect(alert).not.toContainText('Seu papel não permite esta ação.');
     await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
 
     await page.getByTestId('launch-password').fill('operator long password');
