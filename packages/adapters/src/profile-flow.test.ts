@@ -380,6 +380,27 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     }
   });
 
+  it('034/T-010 FR-012 keeps a saved profile when the private root cannot be used', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-earlier-unusable-'));
+    const file = join(base, 'file');
+    await writeFile(file, 'not a directory');
+    const store = new PostgresMemberProfileStore(
+      database,
+      new HealthFieldVault({ k1: firstKey }),
+      new LocalCustomerCustody(join(file, 'private')),
+    );
+    try {
+      await expect(book.save(ana, { ...full, lakeConsent: true })).resolves.toMatchObject({ status: 'ok' });
+      await expect(store.save(ana.accountId, ana.memberId, { ...full, goals: 'Correr' }, now)).resolves.toBe(true);
+      await expect(book.read(ana)).resolves.toMatchObject({ value: { goals: 'Correr', lakeConsent: true } });
+      const [rows] = await database.query('SELECT 1 FROM lake_customer_custody');
+      expect(rows).toHaveLength(0);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
   it('034/T-009 FR-012 rolls back a mismatched erasure and keeps custody blocked', async () => {
     const ana = await account('owner', 'ana@example.com');
     const base = await mkdtemp(join(tmpdir(), 'x-nurse-profile-custody-'));

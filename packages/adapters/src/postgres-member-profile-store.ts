@@ -1,6 +1,5 @@
 import type { Profile, ProfileStore } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
-import { BackendError } from '@x-nurse/domain';
 import { withAccount } from './group-access';
 import type HealthFieldVault from './health-field-vault';
 import LocalCustomerCustody from './local-customer-custody';
@@ -114,16 +113,16 @@ export default class PostgresMemberProfileStore implements ProfileStore {
     accountId: string,
     memberId: string,
   ): Promise<void> {
-    const waits = await withAccount(this.#sequelize, accountId, async (transaction) => {
-      const [rows] = await this.#sequelize.query(
-        `SELECT 1 FROM profiles WHERE member_id = :memberId AND lake_consent
-           AND NOT EXISTS (SELECT 1 FROM lake_customer_custody)`,
-        { replacements: { memberId }, transaction },
-      );
-      return rows.length > 0;
-    });
-    if (!waits) return;
     try {
+      const waits = await withAccount(this.#sequelize, accountId, async (transaction) => {
+        const [rows] = await this.#sequelize.query(
+          `SELECT 1 FROM profiles WHERE member_id = :memberId AND lake_consent
+             AND NOT EXISTS (SELECT 1 FROM lake_customer_custody)`,
+          { replacements: { memberId }, transaction },
+        );
+        return rows.length > 0;
+      });
+      if (!waits) return;
       await custody.withLease(async (lease) => {
         try {
           await withAccount(this.#sequelize, accountId, async (transaction) => {
@@ -141,9 +140,9 @@ export default class PostgresMemberProfileStore implements ProfileStore {
           // blocks the authority, and a later save could not bind any more.
         }
       }, { initialize: true });
-    } catch (error) {
-      // Expected: a custody that is busy or blocked. The export refuses until a later save binds.
-      if (!(error instanceof BackendError && error.code.startsWith('lake_custody.'))) throw error;
+    } catch {
+      // Expected: a custody that is busy, blocked, or out of reach (disk, permission). The profile
+      // is already saved, so no error may leave: the export refuses until a later save binds.
     }
   }
 
