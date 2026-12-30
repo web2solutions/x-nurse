@@ -152,6 +152,40 @@ describe('the numbers of a period (040/FR-032, AC-032.3)', () => {
     expect((await requests.traffic(now - hour, now + 1)).worst.map(({ path: each }) => each)).not.toContain('/old');
   });
 
+  it('counts every failure of a period, also when an hour has very many of them', async () => {
+    const { file, requests, take } = world();
+    const [first, second] = [now - 5 * hour, now - 3 * hour];
+    const failed = (at: number, asked: string, count: number) => Array.from(
+      { length: count },
+      () => ({
+        at, path: asked, status: 502, ms: 5,
+      }),
+    );
+    // In each hour 210 others fail more than the path that fails most in the whole period.
+    take([
+      ...Array.from({ length: 210 }, (_, index) => failed(first, `/first-${index}`, 3)).flat(),
+      ...failed(first, '/most', 2),
+    ]);
+    take([
+      ...Array.from({ length: 210 }, (_, index) => failed(second, `/second-${index}`, 3)).flat(),
+      ...failed(second, '/most', 2),
+    ]);
+    const [from, to] = [now - day, now + 1];
+    // Two screens can ask at the same time, and neither counts what the other one does.
+    const [{ worst }, again] = await Promise.all([
+      requests.traffic(from, to), requests.traffic(from, to),
+    ]);
+    expect(again.worst).toEqual(worst);
+    expect(file.query('SELECT count(*) AS count FROM fault_count').get()).toEqual({ count: 0 });
+    expect(worst).toHaveLength(10);
+    expect(worst[0]).toMatchObject({ path: '/most', count: 4 });
+    worst.forEach(({
+      host, path: each, cause, count,
+    }) => expect(requests.find({
+      ...all, host, path: each, cause, from, to,
+    }).total).toBe(count));
+  });
+
   it('counts every address that opens within an hour, and names the first', () => {
     const { file, requests } = world();
     const insert = file.query(`INSERT INTO origin

@@ -10,18 +10,23 @@ const mostPaths = 200;
 const mostSlow = 100;
 const mostSpread = 300;
 const mostEdges = 24;
+/** What failed in a part, without what robots look for and the refused entries. */
+const faultsOf = `SELECT host, path, cause, count(*) AS count FROM request INDEXED BY request_errors
+  WHERE cause <> 'fine' AND cause NOT IN ('probe', 'entry', 'refused') AND at >= ? AND at < ?
+  GROUP BY 1, 2, 3`;
 
 type Group = {
   kind: OriginKind | null; country: string; host: string; cause: Cause; count: number;
 };
-type Fault = { host: string; path: string; cause: Cause; count: number };
+export type Fault = { host: string; path: string; cause: Cause; count: number };
 export type HourPart = {
   from: number;
   to: number;
   groups: readonly Group[];
   networks: readonly { kind: OriginKind; network: string }[];
-  /** The paths that failed most in this part, so a very rare one may be left out. */
+  /** The paths that failed most in this part, and whether it has others. */
   faults: readonly Fault[];
+  moreFaults: boolean;
   /** The ones that got an answer: a connection that stays open is none. */
   answered: number;
   slow: readonly { id: number; ms: number }[];
@@ -42,6 +47,8 @@ export default class RequestHours {
   readonly #hours = new Map<number, { part: HourPart; until: number }>();
 
   readonly #edges = new Map<string, { part: HourPart; until: number }>();
+
+  #counts = 0;
 
   constructor(file: Database, clock: () => number = Date.now) {
     this.#file = file;
@@ -82,6 +89,43 @@ export default class RequestHours {
   forget(): void {
     this.#hours.clear();
     this.#edges.clear();
+  }
+
+  /**
+   * What failed most over all the parts, with exact counts. When a part has more than it keeps, the
+   * parts are counted again in a table of the disk: a robot can ask for a million paths, and the
+   * memory of the agent is small. The other work goes on between two parts.
+   */
+  async worst(parts: readonly HourPart[], most: number): Promise<Fault[]> {
+    if (!parts.some(({ moreFaults }) => moreFaults)) {
+      const found = new Map<string, Fault>();
+      parts.forEach((part) => part.faults.forEach((fault) => {
+        const name = `${fault.host} ${fault.path} ${fault.cause}`;
+        found.set(name, { ...fault, count: (found.get(name)?.count ?? 0) + fault.count });
+      }));
+      return [...found.values()].sort((one, other) => other.count - one.count).slice(0, most);
+    }
+    this.#file.exec(`CREATE TEMP TABLE IF NOT EXISTS fault_count (
+      run INTEGER, host TEXT, path TEXT, cause TEXT, count INTEGER NOT NULL,
+      PRIMARY KEY (run, host, path, cause)) WITHOUT ROWID`);
+    this.#counts += 1;
+    const run = this.#counts;
+    const add = this.#file.query<never, [number, number, number]>(
+      `INSERT INTO fault_count SELECT ?, * FROM (${faultsOf}) WHERE true
+       ON CONFLICT DO UPDATE SET count = count + excluded.count`,
+    );
+    try {
+      await parts.reduce(async (former, { from, to }) => {
+        await former;
+        add.run(run, from, to);
+        await Bun.sleep(0);
+      }, Promise.resolve());
+      return this.#file.query<Fault, [number, number]>(
+        'SELECT host, path, cause, count FROM fault_count WHERE run = ? ORDER BY count DESC, host, path LIMIT ?',
+      ).all(run, most);
+    } finally {
+      this.#file.query('DELETE FROM fault_count WHERE run = ?').run(run);
+    }
   }
 
   /** Answered requests of all the parts, where a busy hour has more of them. */
@@ -133,6 +177,9 @@ export default class RequestHours {
     const answered = this.#file.query<{ count: number }, [number, number]>(
       'SELECT count(*) AS count FROM request WHERE at >= ? AND at < ? AND status <> 101',
     ).get(from, to)?.count ?? 0;
+    const faults = this.#file.query<Fault, [number, number]>(
+      `${faultsOf} ORDER BY 4 DESC LIMIT ${mostPaths + 1}`,
+    ).all(from, to);
     return {
       from,
       to,
@@ -143,11 +190,8 @@ export default class RequestHours {
       networks: this.#file.query<HourPart['networks'][number], [number, number]>(
         'SELECT DISTINCT kind, network FROM request WHERE at >= ? AND at < ? AND kind IS NOT NULL',
       ).all(from, to),
-      faults: this.#file.query<Fault, [number, number]>(
-        `SELECT host, path, cause, count(*) AS count FROM request INDEXED BY request_errors
-         WHERE cause <> 'fine' AND cause NOT IN ('probe', 'entry', 'refused') AND at >= ? AND at < ?
-         GROUP BY 1, 2, 3 ORDER BY 4 DESC LIMIT ${mostPaths}`,
-      ).all(from, to),
+      faults: faults.slice(0, mostPaths),
+      moreFaults: faults.length > mostPaths,
       answered,
       spread: this.#spread({ from, to, answered }, mostSpread),
       slow: this.#file.query<{ id: number; ms: number }, [number, number]>(

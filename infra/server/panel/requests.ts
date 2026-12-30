@@ -807,14 +807,10 @@ export default class Requests {
     const groups = parts.flatMap((part) => part.groups);
     const kinds = sumOf(groups, ({ kind }) => kind);
     const networks = new Map<OriginKind, Set<string>>();
-    const faults = new Map<string, OriginsView['worst'][number]>();
+    const worst = await this.#hours.worst(parts, 10);
     parts.forEach((part) => {
       part.networks.forEach(({ kind, network }) => {
         networks.set(kind, (networks.get(kind) ?? new Set<string>()).add(network));
-      });
-      part.faults.forEach((fault) => {
-        const name = `${fault.host} ${fault.path} ${fault.cause}`;
-        faults.set(name, { ...fault, count: (faults.get(name)?.count ?? 0) + fault.count });
       });
     });
     return {
@@ -824,8 +820,7 @@ export default class Requests {
       countries: ranked(groups, ({ country }) => country)
         .map(([country, requests]) => ({ country, requests })),
       unknownRequests: kinds.get(null) ?? 0,
-      worst: [...faults.values()].sort((one, other) => other.count - one.count).slice(0, 10)
-        .map((row) => ({ ...row, path: DelegationPath.identity(row.path) })),
+      worst: worst.map((row) => ({ ...row, path: DelegationPath.identity(row.path) })),
       attacked: [...new Set(groups.flatMap(({ kind, country }) => (kind === 'attack' && country !== '' ? [country] : [])))],
     };
   }
