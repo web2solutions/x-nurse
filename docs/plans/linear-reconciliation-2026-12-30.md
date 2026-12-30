@@ -236,10 +236,11 @@ PR #346 integrated as `489537eb836a180dc22b5f4381b6f7d5b256092f`, the first rele
 use, and the later same-head PR #351 `panel-e2e` gate passed. Slow-query/data exploration and current
 panel-control findings remain separately tracked; they were not closed with XNU-485.
 
-XNU-474 and XNU-483 moved from stale In Progress claims to Backlog. Their descriptions name specs 040
-and 041, but the current Approved specs at those numbers cover the server panel and lake translation,
-not professional clinics or form fields. Neither issue may be implemented under those mismatched specs.
-The mitigation is a dedicated Approved spec with real screen/API/Postgres acceptance before assignment.
+XNU-474 and XNU-483 moved from stale In Progress claims to Backlog. XNU-474 names spec 040, which is
+the Approved server-panel spec rather than professional-clinic requirements. XNU-483 names spec 041,
+but this tree contains no spec 041. Neither issue has an Approved spec for its requested behavior.
+The mitigation is a dedicated Approved spec for each issue, including typed fields, masks and typeahead
+for XNU-483, with real screen/API/Postgres acceptance before assignment.
 
 XNU-396 remains open: the chicken/Vegana Playwright case exists, but 029/T-043 explicitly retains the
 review of every catalog food by diet. XNU-532–XNU-539, XNU-493 and XNU-495 also remain open pending
