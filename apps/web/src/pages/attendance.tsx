@@ -89,8 +89,16 @@ function AttendanceScreen({
   const [accessGone, setAccessGone] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [storePending, setStorePending] = useState(false);
+  const [consentBusy, setConsentBusy] = useState(false);
+  const [releaseBusy, setReleaseBusy] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const pendingRecording = useRef<string | null>(null);
   const storing = useRef(false);
+  // Concurrent attempts share one sequence so a late answer from an older
+  // request can never overwrite the alert or the view state of a newer one
+  // (009/FR-008, XNU-440 review).
+  const actionAttempt = useRef(0);
+  const storeAttempt = useRef(0);
 
   useEffect(() => {
     if (!token || !id) return undefined;
@@ -269,31 +277,47 @@ function AttendanceScreen({
   }, [copy.failed, id, professional, token]);
 
   const consent = async () => {
+    if (consentBusy) return;
+    actionAttempt.current += 1;
+    const mine = actionAttempt.current;
+    setConsentBusy(true);
     try {
       const view = professional
         ? await api.consentProfessionalAttendance(token, id)
         : await api.consentAttendance(token, id);
+      if (actionAttempt.current !== mine) return;
       setActionError(null);
       setBoth(view.professionalConsent && view.patientConsent);
       setReleased(view.recordReleased);
     } catch {
+      if (actionAttempt.current !== mine) return;
       setActionError(copy.consentFailed);
+    } finally {
+      setConsentBusy(false);
     }
   };
 
   const release = async () => {
+    if (releaseBusy) return;
+    actionAttempt.current += 1;
+    const mine = actionAttempt.current;
+    setReleaseBusy(true);
     try {
       const view = await api.releaseAttendanceRecord(token, id);
+      if (actionAttempt.current !== mine) return;
       setActionError(null);
       setReleased(view.recordReleased);
     } catch {
+      if (actionAttempt.current !== mine) return;
       setActionError(copy.releaseFailed);
+    } finally {
+      setReleaseBusy(false);
     }
   };
 
   // A refused or lost store keeps the recording in memory so the person can try
   // again while the page stays open (009/FR-008, XNU-440).
-  const storeRecording = async (result: string) => {
+  const storeRecording = async (result: string, attempt: number) => {
     if (storing.current) return;
     storing.current = true;
     const save = professional
@@ -301,31 +325,48 @@ function AttendanceScreen({
       : api.saveAttendanceRecording(token, id, result);
     try {
       await save;
+      if (storeAttempt.current !== attempt) return;
       pendingRecording.current = null;
       setStorePending(false);
       setActionError(null);
       setStatus(copy.saved);
       setStored(true);
     } catch {
+      if (storeAttempt.current !== attempt) return;
       setStatus(copy.waiting);
       setActionError(copy.saveFailed);
     } finally {
       storing.current = false;
+      const remaining = pendingRecording.current;
+      if (remaining !== null && storeAttempt.current !== attempt) {
+        // A newer take finished while this store was in flight; store it next
+        // instead of dropping it (009/FR-008, XNU-440 review).
+        void storeRecording(remaining, storeAttempt.current);
+      }
     }
   };
 
   const removeRecording = async () => {
+    if (deleteBusy) return;
+    actionAttempt.current += 1;
+    const mine = actionAttempt.current;
+    setDeleteBusy(true);
     try {
       const view = await api.deleteAttendanceRecording(token, id);
+      if (actionAttempt.current !== mine) return;
       setActionError(null);
       setStored(view.recordingStored);
       setStatus(copy.waiting);
     } catch {
+      if (actionAttempt.current !== mine) return;
       setActionError(copy.deleteFailed);
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
   const record = async () => {
+    if (storePending) return; // a pending take stores before a new take starts
     if (!both) {
       setStatus(copy.consentWait);
       return;
@@ -346,9 +387,10 @@ function AttendanceScreen({
       const reader = new FileReader();
       reader.onload = () => {
         const result = typeof reader.result === 'string' ? reader.result : '';
+        storeAttempt.current += 1;
         pendingRecording.current = result;
         setStorePending(true);
-        void storeRecording(result);
+        void storeRecording(result, storeAttempt.current);
       };
       reader.readAsDataURL(blob);
     };
@@ -383,7 +425,8 @@ function AttendanceScreen({
       ) : (
         <button
           type="button"
-          className="mt-2 min-h-11 whitespace-nowrap rounded-lg border px-4"
+          className="mt-2 min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
+          disabled={releaseBusy}
           onClick={() => { void release(); }}
         >
           {say('Liberar registro')}
@@ -396,14 +439,16 @@ function AttendanceScreen({
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
-          className="min-h-11 whitespace-nowrap rounded-lg border px-4"
+          className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
+          disabled={consentBusy}
           onClick={() => { void consent(); }}
         >
           {copy.consent}
         </button>
         <button
           type="button"
-          className="min-h-11 whitespace-nowrap rounded-lg border px-4"
+          className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
+          disabled={storePending}
           onClick={() => { void record(); }}
         >
           {copy.record}
@@ -421,7 +466,10 @@ function AttendanceScreen({
             className="min-h-11 whitespace-nowrap rounded-lg border px-4"
             onClick={() => {
               const result = pendingRecording.current;
-              if (result !== null) void storeRecording(result);
+              if (result !== null) {
+                storeAttempt.current += 1;
+                void storeRecording(result, storeAttempt.current);
+              }
             }}
           >
             {copy.storeAgain}
@@ -430,7 +478,8 @@ function AttendanceScreen({
         {!professional && stored ? (
           <button
             type="button"
-            className="min-h-11 whitespace-nowrap rounded-lg border px-4"
+            className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
+            disabled={deleteBusy}
             onClick={() => { void removeRecording(); }}
           >
             {copy.deleteRecording}
