@@ -5,8 +5,9 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 // The local CLI has no package entry point and shares the adapter's production custody contract.
+// Type-only: the hosted --verify path must load without the adapters package tree present.
 // eslint-disable-next-line import/no-relative-packages, import/extensions
-import LocalCustomerCustody, { type CustomerLease } from '../../../packages/adapters/src/local-customer-custody.ts';
+import type { CustomerLease } from '../../../packages/adapters/src/local-customer-custody.ts';
 
 const sources = [
   'catalog_import_runs', 'catalog_recipe_diets', 'catalog_recipe_items', 'catalog_recipes',
@@ -260,6 +261,9 @@ export default class LocalCatalog {
     if (!root || parent !== join(root, 'exports')) {
       throw new Error('Private export requires LAKE_CUSTOMER_ROOT and its exports directory');
     }
+    // Lazy: the hosted --verify path above must load without the adapters package tree.
+    // eslint-disable-next-line import/no-relative-packages, import/extensions
+    const { default: LocalCustomerCustody } = await import('../../../packages/adapters/src/local-customer-custody.ts');
     const custody = new LocalCustomerCustody(root);
     await custody.withLease((lease) => execute(lease));
   }
