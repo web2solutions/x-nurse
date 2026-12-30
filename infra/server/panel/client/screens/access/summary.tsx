@@ -4,7 +4,7 @@ import {
 import type { Cause } from '../../../origins.ts';
 import type { FlowRow, PointRow, TrafficView } from '../../../requests.ts';
 import { siteNames } from '../../../nginx-settings.ts';
-import { ranges, useRange } from '../../chart.tsx';
+import { ranges, useRange, type RangeValue } from '../../chart.tsx';
 import Dots from '../../components/charts/dots.tsx';
 import Flow, { type FlowLink, type FlowNode } from '../../components/charts/flow.tsx';
 import WorldMap from '../../components/charts/world-map.tsx';
@@ -94,10 +94,8 @@ function Times({ minutes }: { minutes: number }) {
   );
 }
 
-/** Who comes, from where, when, and what they did not get. */
-export default function AccessSummary() {
-  const [range] = useRange();
-  // The former numbers stay while the next ones come, and leave when these fail.
+function Summary({ range }: { range: RangeValue }) {
+  // The former numbers of the same period stay while the next ones come, and leave when these fail.
   const { value: origins, problem } = useAsk<TrafficView>({ kind: 'traffic', ...usePeriod(Number(range)) });
   const sparks = useSparks(['asked.all', 'asked.errors', 'asked.failed'], range);
   const rangeName = ranges.find(({ value }) => value === range)?.name;
@@ -159,4 +157,10 @@ export default function AccessSummary() {
       </Panel>
     </Board>
   );
+}
+
+/** Who comes, from where, when, and what they did not get. Another period starts without numbers. */
+export default function AccessSummary() {
+  const [range] = useRange();
+  return <Summary key={range} range={range} />;
 }
