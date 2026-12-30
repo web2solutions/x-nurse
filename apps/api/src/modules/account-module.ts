@@ -52,7 +52,7 @@ export default class AccountModule implements Module {
     }), operators, limits);
     this.#profile = new ProfileController(
       new ProfileBook(
-        new PostgresMemberProfileStore(database, vault, custody),
+        new PostgresMemberProfileStore(database, vault, custody, shared.report),
         clock,
       ),
       gate,

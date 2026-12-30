@@ -342,7 +342,13 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     const base = await mkdtemp(join(tmpdir(), 'x-nurse-earlier-failure-'));
     const root = join(base, 'private');
     const vault = new HealthFieldVault({ k1: firstKey });
-    const store = new PostgresMemberProfileStore(database, vault, new LocalCustomerCustody(root));
+    const kept: unknown[] = [];
+    const store = new PostgresMemberProfileStore(
+      database,
+      vault,
+      new LocalCustomerCustody(root),
+      (error) => kept.push(error),
+    );
     const save = () => store.save(ana.accountId, ana.memberId, full, now);
     const count = async () => {
       const [rows] = await database.query('SELECT 1 FROM lake_customer_custody');
@@ -356,6 +362,9 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
         await expect(save()).resolves.toBe(true);
         expect(await count()).toBe(0);
         expect(await blocked()).toBe(false);
+        // The profile answers ok, so only the report tells that the binding failed.
+        expect(kept).toHaveLength(1);
+        expect(String(kept[0])).toContain('refuses_all');
       } finally {
         await database.query('ALTER TABLE lake_customer_custody DROP CONSTRAINT refuses_all');
       }
@@ -375,6 +384,7 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
       await expect(book.save(ana, { ...full, lakeConsent: true })).resolves.toMatchObject({ status: 'ok' });
       await expect(save()).resolves.toBe(true);
       expect(await count()).toBe(1);
+      expect(kept).toHaveLength(1);
     } finally {
       await rm(base, { recursive: true, force: true });
     }
@@ -385,10 +395,12 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     const base = await mkdtemp(join(tmpdir(), 'x-nurse-earlier-unusable-'));
     const file = join(base, 'file');
     await writeFile(file, 'not a directory');
+    const kept: unknown[] = [];
     const store = new PostgresMemberProfileStore(
       database,
       new HealthFieldVault({ k1: firstKey }),
       new LocalCustomerCustody(join(file, 'private')),
+      (error) => kept.push(error),
     );
     try {
       await expect(book.save(ana, { ...full, lakeConsent: true })).resolves.toMatchObject({ status: 'ok' });
@@ -396,6 +408,7 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
       await expect(book.read(ana)).resolves.toMatchObject({ value: { goals: 'Correr', lakeConsent: true } });
       const [rows] = await database.query('SELECT 1 FROM lake_customer_custody');
       expect(rows).toHaveLength(0);
+      expect(kept).toHaveLength(1);
     } finally {
       await rm(base, { recursive: true, force: true });
     }

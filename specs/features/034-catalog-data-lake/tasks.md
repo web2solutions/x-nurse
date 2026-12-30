@@ -14,7 +14,7 @@
 | T-006 | Verify promotion and seed | FR-018, 024 | T-004 | CI and local artifact parity, no Mac dependency; unpromoted files listed outside the hosted seed |
 | T-008 | Project remaining catalog families, port identity, follow one accepted link, write confirmed gold | FR-005, 007, 008, 018, 025 | T-004 | Go tests for silver families, catalog chemistry keys, name merge, unmerged pair gaps, link follow, confirmed catalog |
 | T-009 | Erase materialized customer envelopes on withdrawal and deletion | FR-012–014 | T-005 | Real screen/API/Postgres opt-in, materialization, revocation and account deletion; historical export and customer-zone copies absent; failure leaves custody blocked; stale copies refused |
-| T-010 | Release custody when a second close finds the account gone, and bind a consent older than the custody (XNU-558) | FR-012 | T-009 | `deletion-request-flow.test.ts` and `profile-flow.test.ts` on Postgres: a duplicate close, a moved account, an earlier consent, a busy lease, and a private root that cannot be used. `e2e/profile.spec.ts`: an earlier consent, a refused binding and its retry, and a second close from another tab |
+| T-010 | Release custody when a second close finds the account gone, and bind a consent older than the custody (XNU-558) | FR-012 | T-009 | `deletion-request-flow.test.ts` and `profile-flow.test.ts` on Postgres: a duplicate close, a moved account, an earlier consent, a busy lease, a private root that cannot be used, and the report of each error that the save hides. `e2e/profile.spec.ts`: an earlier consent, a refused binding and its retry, and a second close from another tab |
 
 ## Progress
 

@@ -20,14 +20,19 @@ export default class PostgresMemberProfileStore implements ProfileStore {
 
   readonly #custody: LocalCustomerCustody | null;
 
+  readonly #report: (error: unknown) => void;
+
+  /** `report` keeps an error that a saved profile hides from its customer (038/FR-009). */
   constructor(
     sequelize: Sequelize,
     vault: HealthFieldVault,
     custody: LocalCustomerCustody | null = null,
+    report: (error: unknown) => void = () => undefined,
   ) {
     this.#sequelize = sequelize;
     this.#rows = new ProfileRows(sequelize, vault);
     this.#custody = custody;
+    this.#report = report;
   }
 
   async profile(accountId: string, memberId: string): Promise<Profile | null> {
@@ -135,14 +140,16 @@ export default class PostgresMemberProfileStore implements ProfileStore {
             if (rows.length === 0) return;
             await LocalCustomerCustody.bind(this.#sequelize, lease.authority.identity, transaction);
           });
-        } catch {
+        } catch (error) {
           // Expected: the binding rolled back and no file changed. An error that leaves the lease
           // blocks the authority, and a later save could not bind any more.
+          this.#report(error);
         }
       }, { initialize: true });
-    } catch {
+    } catch (error) {
       // Expected: a custody that is busy, blocked, or out of reach (disk, permission). The profile
       // is already saved, so no error may leave: the export refuses until a later save binds.
+      this.#report(error);
     }
   }
 
