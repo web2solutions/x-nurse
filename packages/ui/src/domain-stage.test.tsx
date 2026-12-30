@@ -1,5 +1,5 @@
 import {
-  describe, expect, spyOn, test,
+  beforeAll, describe, expect, spyOn, test,
 } from 'bun:test';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -8,6 +8,12 @@ import { DomainStage } from './components/UI/scenes/domain-stage';
 import type { SceneSpec } from './scene-layout';
 
 const spec: SceneSpec = { kind: 'chain', colors: ['#22d3ee', '#f59e0b'] };
+
+// The first load of the 3D program takes longer than any wait below on a slow machine.
+beforeAll(async () => {
+  FrontEndCoverage.ensureDom();
+  await import('./components/UI/scenes/stage-scene');
+});
 
 /** A stage whose place on the screen and whose reduced motion the test decides. */
 async function stage(releases: boolean) {
