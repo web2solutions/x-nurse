@@ -12,6 +12,10 @@ const reads = (over: Partial<Reads> = {}): Reads => ({
   publicStacks: async () => [],
   publicExerciseCatalog: async () => ({ robots: 'noindex' as const, exercises: [] }),
   publicProgramCatalog: async () => ({ robots: 'noindex' as const, programs: [] }),
+  publicHarmControl: async () => [],
+  publicCollaterals: async () => ({
+    collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
+  }),
   ...over,
 });
 
@@ -39,7 +43,7 @@ describe('HomeDomains (005/FR-027)', () => {
 
   it('shows no catalog when nothing is published', async () => {
     expect(await new HomeDomains(reads()).load()).toEqual({
-      products: [], stacks: [], domains: [],
+      products: [], stacks: [], foods: [], exercises: [], programs: [], domains: [],
     });
   });
 
@@ -59,7 +63,21 @@ describe('HomeDomains (005/FR-027)', () => {
       publicStacks: down,
       publicExerciseCatalog: down,
       publicProgramCatalog: down,
+      publicHarmControl: down,
+      publicCollaterals: down,
     })).load();
     expect(domains.map((domain) => domain.kind)).toEqual(['food']);
+  });
+
+  it('counts the tied records of harm control, and never a part of them (023/FR-007)', async () => {
+    const publicProducts = async () => [product('supply'), product('peptide')];
+    const publicHarmControl = (async () => [{ productSlug: 'peptide' }]) as unknown as Reads['publicHarmControl'];
+    const count = async (over: Partial<Reads>) => (await new HomeDomains(reads({
+      publicProducts, publicHarmControl, ...over,
+    })).load()).domains.find(({ kind }) => kind === 'supply')?.count;
+    const down = async () => { throw new TypeError('fetch failed'); };
+    expect(await count({})).toBe(2);
+    expect(await count({ publicHarmControl: down })).toBeUndefined();
+    expect(await count({ publicCollaterals: down })).toBeUndefined();
   });
 });

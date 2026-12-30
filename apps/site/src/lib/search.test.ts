@@ -134,4 +134,21 @@ describe('public search', () => {
     expect(bpc?.hint).toContain('Subcutânea');
     expect(bpc?.href).toBe('/peptideos/bpc-157');
   });
+
+  it('005/AC-054.1 finds an exercise by name, muscle, or equipment, and a program by title', () => {
+    const training = buildSearchIndex({
+      products: [],
+      categories: [],
+      stacks: [],
+      terms: [],
+      exercises: [{
+        name: 'Supino reto', normalizedName: 'supino reto', primaryMuscle: 'peito', equipment: 'barbell',
+      } as never],
+      programs: [{ id: 'p1', title: 'Força base' } as never],
+      locale: 'pt',
+    });
+    expect(matchSearch(training, 'supino')[0]).toMatchObject({ kind: 'exercise', href: '/pt/exercises/supino%20reto' });
+    expect(matchSearch(training, 'peito').map((row) => row.title)).toEqual(['Supino reto']);
+    expect(matchSearch(training, 'forca', 'program').map((row) => row.href)).toEqual(['/pt/programs/p1']);
+  });
 });

@@ -13,6 +13,7 @@
     "apps/site/src/**/*.test.ts",
     "apps/backoffice-web/src/**/*.test.ts",
     "packages/ui/src/**/*.test.tsx",
+    "tools/home-bench/src/*.ts",
     "apps/web/src/vite-env.d.ts",
     "apps/backoffice-web/src/vite-env.d.ts",
     "apps/site/next-env.d.ts"

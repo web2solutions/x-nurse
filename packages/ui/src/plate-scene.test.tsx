@@ -95,4 +95,55 @@ describe('029/T-029 the plate in 3D', () => {
       host.remove();
     }
   });
+
+  test('late pictures make it lighter only when the graphics card is slow', () => {
+    FrontEndCoverage.ensureDom();
+    let now = performance.now();
+    let frame: FrameRequestCallback | null = null;
+    let cost = 0;
+    const clock = spyOn(performance, 'now').mockImplementation(() => now);
+    const frames = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((next) => {
+      frame = next;
+      return 1;
+    });
+    /** The width of the drawing after each run. */
+    const widths: number[] = [];
+    const own = HTMLCanvasElement.prototype.getContext;
+    const card = spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      function answer(this: HTMLCanvasElement, type: string) {
+        const context = own.call(this, type) as WebGL2RenderingContext;
+        context.readPixels = () => { now += cost; };
+        return context;
+      } as unknown as typeof own,
+    );
+    const host = document.createElement('div');
+    Object.defineProperties(host, { clientWidth: { value: 400 }, clientHeight: { value: 400 } });
+    document.body.append(host);
+    const scene = new PlateScene(host, [item('rice')], {
+      onPick: () => undefined, onHover: () => undefined, onLost: () => undefined,
+    });
+    const late = () => {
+      for (let index = 0; index < 20 && frame; index += 1) {
+        const next = frame;
+        frame = null;
+        now += 100;
+        next(now);
+      }
+      widths.push(host.querySelector('canvas')!.width);
+    };
+    try {
+      late();
+      cost = 60;
+      scene.turn(0.4);
+      scene.show([item('rice', 20, 0), item('egg', -20, 0)]);
+      late();
+      expect(widths[1]).toBeLessThan(widths[0]!);
+    } finally {
+      scene.dispose();
+      card.mockRestore();
+      frames.mockRestore();
+      clock.mockRestore();
+      host.remove();
+    }
+  });
 });

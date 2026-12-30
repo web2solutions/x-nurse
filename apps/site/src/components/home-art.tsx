@@ -3,7 +3,7 @@ import { siteSay } from '../lib/site-say';
 import { requestLocale } from '../lib/site-request-locale';
 
 /**
- * Illustrations of the home page (005/FR-027): one emblem and one scene per role.
+ * Illustrations of the home page (005/FR-027): one scene per role.
  * Inline SVG on the theme tokens, in the line style of `illustrations.tsx`. The color of a role
  * comes from `currentColor`. Every drawing is decorative and conceptual: it shows no
  * person, no dose, and no figure that could be read as someone's record. The `catalog-*`
@@ -11,9 +11,6 @@ import { requestLocale } from '../lib/site-request-locale';
  */
 
 export type RoleKey = 'nutrition' | 'training' | 'compounds' | 'performance';
-
-/** The compounds have an art of their own in `compound-art.tsx`. */
-type EmblemKey = Exclude<RoleKey, 'compounds'>;
 
 type ArtProps = { className?: string };
 
@@ -25,79 +22,6 @@ function Drawn({ d, delay = 0, width = 2.5 }: { d: string; delay?: number; width
   return (
     <path d={d} pathLength={1} className="catalog-draw" strokeWidth={width} style={{ animationDelay: `${delay}s` }} {...line} strokeLinecap="butt" />
   );
-}
-
-function Emblem({ role, className, children }: ArtProps & {
-  role: EmblemKey; children: ReactNode;
-}) {
-  return (
-    <svg viewBox="0 0 220 140" fill="none" aria-hidden className={className} data-role-emblem={role}>
-      {children}
-    </svg>
-  );
-}
-
-/** A plate split in three macro arcs, with a fork and a knife. */
-function NutritionEmblem({ className }: ArtProps) {
-  return (
-    <Emblem role="nutrition" className={className}>
-      <circle cx="110" cy="70" r="50" className="fill-elevated" stroke="currentColor" strokeOpacity=".35" strokeWidth="2" />
-      <g strokeWidth="9" stroke="currentColor">
-        <path d="M110 30a40 40 0 0 1 36.5 56" />
-        <path d="M140 96.5a40 40 0 0 1-62-2" strokeOpacity=".6" />
-        <path d="M72 83a40 40 0 0 1 28-51.5" strokeOpacity=".3" />
-      </g>
-      <path d="M110 88c-13-8-15-23 0-36 15 13 13 28 0 36Z" {...solid} {...line} strokeWidth="2" />
-      <path d="M110 92V64" {...line} strokeWidth="2" />
-      <path d="M34 34v22a8 8 0 0 0 16 0V34M42 34v74" {...line} strokeWidth="3" />
-      <path d="M180 108V34c10 6 13 24 8 40h-8" {...tint} {...line} strokeWidth="3" />
-    </Emblem>
-  );
-}
-
-/** A loaded barbell. */
-function TrainingEmblem({ className }: ArtProps) {
-  return (
-    <Emblem role="training" className={className}>
-      <path d="M18 70h184" {...line} strokeWidth="5" />
-      <g {...line} strokeWidth="2.5">
-        <rect x="46" y="26" width="18" height="88" rx="6" {...solid} />
-        <rect x="156" y="26" width="18" height="88" rx="6" {...solid} />
-        <rect x="30" y="42" width="13" height="56" rx="5" {...tint} />
-        <rect x="177" y="42" width="13" height="56" rx="5" {...tint} />
-      </g>
-      <path d="M84 63v14M92 63v14M100 63v14M120 63v14M128 63v14M136 63v14" className="stroke-background" strokeWidth="2" />
-    </Emblem>
-  );
-}
-
-/** Program phases under a rising line. */
-function PerformanceEmblem({ className }: ArtProps) {
-  return (
-    <Emblem role="performance" className={className}>
-      <g {...line} strokeWidth="2">
-        <rect x="30" y="88" width="34" height="30" rx="5" {...tint} />
-        <rect x="76" y="72" width="34" height="46" rx="5" {...tint} />
-        <rect x="122" y="54" width="34" height="64" rx="5" {...solid} />
-        <rect x="168" y="36" width="28" height="82" rx="5" {...solid} />
-      </g>
-      <path d="M26 74C60 70 74 52 96 50s34-14 52-24l36-14" {...line} strokeWidth="3.5" />
-      <path d="M168 10l18 1-5 17" {...line} strokeWidth="3.5" />
-      <circle cx="96" cy="50" r="5" className="fill-card" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="148" cy="26" r="5" className="fill-card" stroke="currentColor" strokeWidth="2.5" />
-    </Emblem>
-  );
-}
-
-const emblems = {
-  nutrition: NutritionEmblem,
-  training: TrainingEmblem,
-  performance: PerformanceEmblem,
-} satisfies Record<EmblemKey, (props: ArtProps) => ReactNode>;
-
-export function RoleEmblem({ role, className }: ArtProps & { role: EmblemKey }) {
-  const Art = emblems[role];
-  return <Art className={className} />;
 }
 
 function Scene({ role, className, children }: ArtProps & { role: RoleKey; children: ReactNode }) {
