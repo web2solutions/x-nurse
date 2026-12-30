@@ -216,3 +216,104 @@ test('materialized lake copies are erased on withdrawal and account deletion', a
     await owner.end();
   }
 });
+
+// 034/T-010 FR-012. The binding of the custody is one row for the whole database, so the journeys
+// that take it away stay in this file, after the ones that need it.
+test('034/T-010 an earlier lake consent is bound by the next save, also after a refused binding', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const root = process.env.LAKE_CUSTOMER_ROOT;
+  if (!root) throw new Error('Missing isolated lake customer root');
+  const email = await signUpCustomer(page, request);
+  const subject = await identity(email);
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  const bound = async () => (await owner.query<{ identity: string }>(
+    'SELECT identity::text AS identity FROM lake_customer_custody',
+  )).rows.map((row) => row.identity);
+  const authority = async () => JSON.parse(await readFile(join(root, 'authority.json'), 'utf8')) as {
+    identity: string; blocked: boolean;
+  };
+  try {
+    await page.getByRole('link', { name: 'Meu perfil' }).first().click();
+    const consent = page.getByRole('checkbox', { name: /Autorizo o uso/ });
+    const save = async (weight: string) => {
+      await page.getByLabel('Peso (kg)').fill(weight);
+      await page.getByRole('button', { name: 'Salvar perfil' }).click();
+      await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
+      await page.reload();
+      await expect(page.getByLabel('Peso (kg)')).toHaveValue(weight);
+    };
+    await consent.check();
+    await save('72,5');
+    expect(await bound()).toEqual([(await authority()).identity]);
+
+    // The consent is older than the custody: the profile has it, and the database has no binding.
+    await owner.query('DELETE FROM lake_customer_custody');
+    await owner.query("ALTER TABLE lake_customer_custody ADD CONSTRAINT e2e_refuses CHECK (identity::text = '') NOT VALID");
+    try {
+      await save('73,5');
+      expect(await bound()).toEqual([]);
+      expect((await authority()).blocked).toBe(false);
+    } finally {
+      await owner.query('ALTER TABLE lake_customer_custody DROP CONSTRAINT e2e_refuses');
+    }
+    await expect(consent).toBeChecked();
+    await save('74,5');
+    const { identity: known, blocked } = await authority();
+    expect(await bound()).toEqual([known]);
+    expect(blocked).toBe(false);
+
+    // The bound consent can leave, as any other one.
+    await consent.uncheck();
+    await save('74,5');
+    expect(await projection(subject)).toHaveLength(0);
+    expect((await authority()).blocked).toBe(false);
+  } finally {
+    await owner.end();
+  }
+});
+
+test('034/T-010 a second close of the same account leaves the custody open for the others', async ({ page, request, browser }) => {
+  test.setTimeout(180_000);
+  const root = process.env.LAKE_CUSTOMER_ROOT;
+  if (!root) throw new Error('Missing isolated lake customer root');
+  const email = await signUpCustomer(page, request);
+  const blocked = async () => (JSON.parse(await readFile(join(root, 'authority.json'), 'utf8')) as { blocked: boolean }).blocked;
+  // The same account is open in two tabs, and both ask for the close.
+  const second = await page.context().newPage();
+  const ask = async (tab: typeof page) => {
+    await tab.goto('/configuracoes');
+    await tab.getByRole('button', { name: 'Encerrar conta' }).click();
+    const dialog = tab.getByRole('dialog', { name: 'Encerrar a conta' });
+    await dialog.getByLabel('Senha atual').fill('uma frase longa e segura');
+    return dialog.getByRole('button', { name: 'Apagar a conta' });
+  };
+  const [first, again] = [await ask(page), await ask(second)];
+  await first.click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+  await again.click();
+  // The first close ended the session of both, so the second one stops at the session.
+  await expect(second.getByRole('alert')).toHaveText('Sua sessão terminou. Entre de novo.');
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    expect((await owner.query('SELECT 1 FROM accounts WHERE email=$1', [email])).rows).toEqual([]);
+    expect(await blocked()).toBe(false);
+  } finally {
+    await owner.end();
+  }
+  // Another person can still consent on the screen.
+  const context = await browser.newContext();
+  try {
+    const other = await context.newPage();
+    const subject = await identity(await signUpCustomer(other, request));
+    await other.getByRole('link', { name: 'Meu perfil' }).first().click();
+    await other.getByLabel('Peso (kg)').fill('72,5');
+    await other.getByRole('checkbox', { name: /Autorizo o uso/ }).check();
+    await other.getByRole('button', { name: 'Salvar perfil' }).click();
+    await expect(other.getByRole('status')).toHaveText('Perfil salvo.');
+    expect(await projection(subject)).toHaveLength(1);
+  } finally {
+    await context.close();
+  }
+});
