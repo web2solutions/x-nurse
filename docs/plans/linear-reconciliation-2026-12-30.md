@@ -199,9 +199,10 @@ XNU-73 moved to Backlog because Jenkins and Zite remain explicitly deferred. XNU
 and XNU-326 moved from unclaimed In Review to Backlog; their remaining owner, ASVS, accessibility,
 operational or visibility acceptance is documented in Linear and was not waived.
 
-PR #344/XNU-443 was merged by another agent as `03f29804`, and PR #379/XNU-439 was merged by another
-agent as `e8675cb1`. Both Linear issues are Done. Kimi did not perform either merge. The second reviewer
-published exact-head reviews `6562789748`, `6562842351` and `6562972249` on PRs #384, #383 and #380.
+PR #344/XNU-443 was integrated as `03f29804`, and PR #379/XNU-439 was integrated as `e8675cb1`.
+Both Linear issues are Done. Linear attributes the #344 integration to the Kimi builder and records
+“Merged by Kimi” for #379; neither merge was performed by this coordinator/reviewer session. The second
+reviewer published exact-head reviews `6562789748`, `6562842351` and `6562972249` on PRs #384, #383 and #380.
 Their open must-fix findings remain with the implementation owners: custody lease/recovery and real
 journeys; Google/password concurrency and failing browser evidence; and home-bench coverage plus
 truthful RED/GREEN task evidence. PR #353 remains with Cursor and retains its earlier seven findings.
