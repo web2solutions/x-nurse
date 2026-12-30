@@ -113,6 +113,9 @@ Only `Approved` (or later) specs may be implemented.
 | 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539; finished product, FR-024 to FR-031, XNU-551) | Eduardo Almeida |
 | 047 | [Entry to the server panel by face](features/047-panel-face-entry/spec.md) | Implementing (XNU-553) | Eduardo Almeida |
 
+005 has a [home page amendment](features/005-public-site/amendment-home-editorial.md) in review, with FR-050 to
+FR-055 (XNU-555). Nothing of it is implemented before the owner approves it.
+
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
 is approved for implementation, with FR-013–018, following the owner's explicit
@@ -203,6 +206,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0081 | A branch tests what it changes, and `dev` tests everything before production | Accepted (specs 010, 026, 040, XNU-548) |
 | 0082 | The panel acts at once, draws with D3, and loads each screen alone | Accepted (specs 035, 040, XNU-551) |
 | 0084 | Local customer-lake custody and erasure | Accepted (spec 034, XNU-443) |
+| 0084 | One mixed scene opens the home page (extends 0026) | Proposed (spec 005, XNU-555) |
 
 ## Security
 

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home X-Coach, hero v1 (protótipo)</title>
+<style>
+/*FONTS*/
+:root{--act:#6ee7b7;--bg:#0b1220;--line:#22304d;--ink:#e2e8f0;--mute:#94a3b8}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid #8da4ff;outline-offset:4px;border-radius:6px}
+header{height:64px;display:flex;align-items:center;gap:28px;padding:0 32px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+header b{font:700 17px Orbitron;color:var(--ink)}header .sp{flex:1}header .cta{background:#4265f9;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600}
+.hero{position:relative;height:calc(100vh - 64px);min-height:660px;max-height:860px;overflow:hidden;display:flex;flex-direction:column}
+#stage,#labels{position:absolute;inset:0 0 104px 0}#stage canvas{display:block;touch-action:pan-y;cursor:grab}#labels{pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;color:#cbd5e1;background:#0b1220e0;border:1px solid var(--line);border-radius:8px;padding:4px 10px;opacity:0;transition:opacity .4s}.tag.on{opacity:1}.tag b{color:var(--act);font-weight:600}
+.words{position:relative;z-index:2;width:min(560px,46vw);padding:clamp(28px,7vh,72px) 0 0 32px;pointer-events:none}.words>*{pointer-events:auto}
+h1{font:700 clamp(30px,4vw,54px)/1.16 Orbitron;letter-spacing:-.025em}
+h1 button{font:inherit;letter-spacing:inherit;padding:0;color:var(--ink);border-bottom:3px dashed #475b80;line-height:1.05;transition:color .3s,border-color .3s}
+h1 button[aria-pressed=true]{color:var(--act);border-bottom:3px solid var(--act)}
+.lead{margin-top:22px;font-size:18px;color:#b6c2d4;max-width:27em}
+.find{margin-top:26px;display:flex;gap:8px;max-width:500px}.find input{flex:1;min-width:0;height:50px;border-radius:12px;border:1px solid #7085a6;background:#0e1729ee;color:var(--ink);padding:0 16px;font:inherit}.find button{background:#4265f9;color:#fff;border-radius:12px;padding:0 22px;font-weight:600}
+.go{margin-top:18px;font-size:15px;color:var(--mute)}.go a{color:#8da4ff;font-weight:600}
+nav.map{position:absolute;z-index:2;left:0;right:0;bottom:0;height:104px;border-top:1px solid var(--line);background:#0e1729;display:grid;grid-template-columns:1fr 3.7fr 1.35fr}
+.shelf{display:flex;padding:0 16px;border-left:1px solid var(--line);position:relative}.shelf:first-child{border:0;padding-left:32px}
+.shelf::before{content:"";position:absolute;left:0;right:0;top:-1px;height:3px;background:var(--act);transform:scaleX(0);transform-origin:left;transition:transform .5s}.shelf.on::before{transform:scaleX(1)}
+.shelf a{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:0 10px;color:var(--mute);font-size:14px;white-space:nowrap}.shelf a:hover{color:var(--ink)}.shelf a strong{font:700 24px/1.2 Orbitron;color:var(--ink)}.shelf.on a strong{color:var(--act)}
+@media(max-width:900px){.tag{display:none}header nav,header .hide{display:none}header{padding:0 16px}.hero{height:auto;max-height:none}.words{width:auto;padding:24px 16px 0}#stage,#labels{position:relative;inset:auto;height:330px}#labels{margin-top:-330px}nav.map{position:static;height:auto;grid-template-columns:1fr}.shelf,.shelf:first-child{padding:10px 8px;border:0;border-top:1px solid var(--line);flex-wrap:wrap}.shelf a{padding:8px;flex:0 0 33%;white-space:normal}.shelf a strong{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><b>X-Coach</b><nav>Catálogos&nbsp;&nbsp;&nbsp; Alimentos&nbsp;&nbsp;&nbsp; Calculadoras&nbsp;&nbsp;&nbsp; Guia</nav><span class="sp"></span><span class="hide">Entrar</span><span class="cta">Criar conta grátis</span></header>
+<section class="hero">
+<div class="words"><h1>O que você <button data-choose="0">come</button>, <button data-choose="1">toma</button> e <button data-choose="2">treina</button>.<br>Um só coach.</h1>
+<p class="lead">Comida, compostos e treino em fichas abertas. No app grátis, os três viram o seu dia.</p>
+<form class="find" onsubmit="return false"><input aria-label="Buscar em tudo" placeholder="Buscar salmão, BPC-157, agachamento..."><button>Buscar</button></form>
+<p class="go"><a href="#">Começar grátis</a> &nbsp;Área do cliente para maiores de 21 anos.</p></div>
+<div id="stage"></div><div id="labels" aria-hidden="true"></div>
+<nav class="map" aria-label="Mapa dos catálogos">
+<div class="shelf" data-shelf="0"><a href="#"><strong>447</strong>Alimentos</a></div>
+<div class="shelf" data-shelf="1"><a href="#"><strong>101</strong>Peptídeos</a><a href="#"><strong>333</strong>Suplementos</a><a href="#"><strong>20</strong>Esteroides</a><a href="#"><strong>13</strong>SARMs</a><a href="#"><strong>32</strong>Stacks</a><a href="#"><strong>70</strong>Controle de danos</a></div>
+<div class="shelf" data-shelf="2"><a href="#"><strong>152</strong>Exercícios</a><a href="#"><strong>4</strong>Programas</a></div>
+</nav></section>
+<script type="module">/*SCRIPT*/</script></body></html>
