@@ -7,6 +7,7 @@ import { HomeBody } from './components/home-body';
 import { HomeOpening } from './components/home-opening';
 import { HomePlate, type HomeFood } from './components/home-plate';
 import { SiteLocaleProvider } from './components/site-locale-provider';
+import { TrainingLinks } from './components/training-links';
 import type { HomeDomain } from './lib/home-domains';
 
 // 005/FR-050, FR-053 (XNU-555): the parts of the home page that answer a visitor.
@@ -135,5 +136,30 @@ describe('the body of the home page (005/AC-053.3)', () => {
     const empty = await mount(createElement(HomeBody, { groups: [], color: '#fb923c', list: '/' }));
     expect(empty.host.textContent).toBe('');
     await empty.close();
+  });
+});
+
+describe('the training links of the home page (005/FR-053, 007/FR-009)', () => {
+  const content = {
+    exercises: [{
+      name: 'Supino', normalizedName: 'supino reto', primaryMuscle: null, equipment: null,
+    }],
+    programs: [{ id: 'p1', title: 'Força base', volume: null }],
+  };
+  const links = async (body: boolean, domains: HomeDomain[]) => {
+    const page = await mount(createElement(TrainingLinks, {
+      content, domains, body, locale: 'pt',
+    }));
+    const found = [...page.host.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+    await page.close();
+    return found;
+  };
+
+  test('list the exercises when no muscle is confirmed, and only then', async () => {
+    const both = [domain('exercise', 1), domain('program', 1)];
+    const programs = ['/program', '/pt/programs/p1'];
+    expect(await links(true, both)).toEqual(programs);
+    expect(await links(false, both)).toEqual(['/exercise', '/pt/exercises/supino%20reto', ...programs]);
+    expect(await links(false, [])).toEqual([]);
   });
 });

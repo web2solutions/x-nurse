@@ -6,6 +6,7 @@ import {
   type BodySystem, type Figure, type FigureKind, type Look, type Point, type SceneSpec, type Sex,
 } from '../../../scene-layout';
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
+import heldBack from './picture-cost';
 import PropFigure from './prop-figure';
 import StageSet from './stage-set';
 import softwareDrawing from './software-drawing';
@@ -1176,6 +1177,11 @@ export default class StageScene {
     this.#late = slow ? this.#late + took : 0;
     // A few long frames alone are the files of a body on their way to the screen.
     if (this.#slow < 4 || this.#late < 0.75 || this.#lighter === 3) return;
+    if (heldBack(this.#renderer, this.#scene, this.#camera)) {
+      this.#slow = 0;
+      this.#late = 0;
+      return;
+    }
     // A machine this slow would spend seconds on each step, so it takes two at once.
     this.#lighter = Math.min(3, this.#lighter + (this.#late / this.#slow > 0.2 ? 2 : 1));
     this.#slow = 0;

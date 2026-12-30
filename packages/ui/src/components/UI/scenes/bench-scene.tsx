@@ -12,6 +12,7 @@ import {
   blister, disc, dumbbell, kettlebell, steelBar,
 } from './gear-pieces';
 import PackPiece from './pack-pieces';
+import heldBack from './picture-cost';
 
 const FOV = 30;
 const NEAR = 10.4;
@@ -24,8 +25,6 @@ const SETTLED = 2.4;
 /** A frame above this many seconds is slow, and this many seconds of them in a row are too many. */
 const SLOW = 0.05;
 const PATIENCE = 1.2;
-/** A picture that costs less than this many milliseconds was held back by the browser. */
-const CHEAP = 30;
 /** The first seconds compile the shaders and hydrate the page: they say nothing about the machine. */
 const WARM = 2;
 
@@ -408,7 +407,7 @@ export default class BenchScene {
     if (this.#slow < PATIENCE) return;
     this.#slow = 0;
     this.#warm = 0;
-    if (this.#cost() < CHEAP) return;
+    if (heldBack(this.#renderer, this.#scene, this.#camera)) return;
     if (this.#light) {
       this.handlers.onLost();
       return;
@@ -417,18 +416,6 @@ export default class BenchScene {
     this.#renderer.shadowMap.enabled = false;
     this.#renderer.setPixelRatio(1);
     this.#fit();
-  }
-
-  /** Milliseconds of one picture until the graphics card is done: reading a pixel waits for it. */
-  #cost(): number {
-    const context = this.#renderer.getContext();
-    const pixel = new Uint8Array(4);
-    const read = () => context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel);
-    read();
-    const from = performance.now();
-    this.#renderer.render(this.#scene, this.#camera);
-    read();
-    return performance.now() - from;
   }
 
   #aim(rate: number): void {

@@ -50,5 +50,5 @@
 - A slow picture alone does not drop the scene: the scene weighs one picture on the graphics card
   first, because a browser in the background also delivers pictures late.
 - After the public launch, the training lists hide what no operator confirmed (007/FR-009). The
-  body then shows only confirmed muscles, and the block leaves the page when there is none; the
-  catalog strip of the opening still links to the exercises and programs.
+  body shows only confirmed muscles. When there is none, the block lists the exercises and the
+  programs as links, so it stays on the page.

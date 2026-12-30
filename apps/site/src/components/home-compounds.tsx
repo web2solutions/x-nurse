@@ -99,7 +99,7 @@ export function SheetAnatomy({
   const facts = [
     [siteSay(locale, 'Classe'), product.index?.peptideClass],
     [siteSay(locale, 'Massa molar'), product.index?.molarMass ? `${siteNumber(locale, product.index.molarMass, 1)} g/mol` : null],
-    [siteSay(locale, 'Via'), routeLabel(product.facts.primaryRoute)],
+    [siteSay(locale, 'Via'), siteSay(locale, routeLabel(product.facts.primaryRoute))],
     [siteSay(locale, 'Registro CAS'), product.index?.casNumber],
     [siteSay(locale, 'Evidência'), product.facts.evidenceGrade],
     [siteSay(locale, 'Estrutura'), product.index?.hasStructure ? siteSay(locale, '3D interativa') : null],

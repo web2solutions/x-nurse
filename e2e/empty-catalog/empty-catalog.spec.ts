@@ -92,7 +92,7 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
   await page.goto(ptSite(site, '/'));
   const main = page.locator('main');
   await expect(main.getByRole('search')).toHaveCount(0);
-  await expect(main.getByRole('heading', { name: 'Escolha um composto. Veja tudo sobre ele.' })).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Abra a ficha antes de abrir o frasco.' })).toHaveCount(0);
   await expect(main.locator('#apps')).toBeVisible();
 
   const supplement = await publishProduct(request, noShelf, 'supplement');
@@ -103,7 +103,8 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
     expect(await catalogLinks(page)).toContain(ptPublicPath('/suplementos'));
     expect(await sitemapPaths(page)).toContain(ptPublicPath('/suplementos'));
     await expect(page.locator('main').getByRole('search')).toBeVisible();
-    const mapLink = page.locator('svg a[data-live-section="supplement"]');
+    const mapLink = page.getByRole('navigation', { name: 'Mapa dos catálogos' })
+      .locator('a[data-live-section="supplement"]');
     await expect(mapLink).toBeVisible();
     await expect(mapLink).toHaveAttribute('aria-label', /Suplementos: 1 ficha/u);
     await expect(page.locator('[data-live-section="supplement"]').nth(1)).toBeVisible();
@@ -117,10 +118,12 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
     expect((await page.goto(`${ptSite(site, '/guia')}`))?.status()).toBe(200);
     await expect(page.getByTestId('domain-wheel').getByRole('button', { name: 'Peptídeos' })).toHaveCount(0);
     await page.goto(ptSite(site, '/'));
-    await expect(page.locator('svg a[data-live-section="supplement"]')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Mapa dos catálogos' })
+      .locator('a[data-live-section="supplement"]')).toBeVisible();
     await supplement.archive();
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect(page.locator('svg a[data-live-section="supplement"]')).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Mapa dos catálogos' })
+      .locator('a[data-live-section="supplement"]')).toBeHidden();
     await expect(page.locator('li[data-live-section="supplement"]')).toBeHidden();
   } finally {
     await supplement.archive();

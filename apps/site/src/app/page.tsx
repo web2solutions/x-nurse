@@ -11,6 +11,7 @@ import { HomeBody } from '../components/home-body';
 import { HomeOpening } from '../components/home-opening';
 import { OpenPages } from '../components/home-pages';
 import { HomePlate } from '../components/home-plate';
+import { TrainingLinks } from '../components/training-links';
 import { catalog, sectionOf, type Category } from '../lib/catalog';
 import { domainGuides } from '../lib/domain-guides';
 import HomeBench from '../lib/home-bench';
@@ -48,7 +49,6 @@ export default async function Home() {
   const domains = content.domains.map((domain) => ({
     ...domain, href: SiteLocale.publicPath(locale, domain.href),
   }));
-  const programs = domains.find(({ kind }) => kind === 'program');
   const bench = new HomeBench(content, locale);
   const showcase = new HomeShowcase(products);
   const foods = homeFoods(content.foods, locale);
@@ -135,25 +135,25 @@ export default async function Home() {
         </HomeBlock>
       ) : null}
 
-      {muscles.length ? (
+      {content.exercises.length || content.programs.length ? (
         <HomeBlock
           name="train"
           id="treina"
           tone={training}
-          title={siteSay(locale, 'Escolha o músculo. O treino aparece.')}
-          text={siteSay(locale, 'Toque no corpo ou no nome. Cada exercício abre a própria ficha.')}
+          title={siteSay(locale, muscles.length ? 'Escolha o músculo. O treino aparece.' : 'Escolha o treino. A ficha abre.')}
+          text={siteSay(locale, muscles.length
+            ? 'Toque no corpo ou no nome. Cada exercício abre a própria ficha.'
+            : 'Cada exercício e cada programa tem a própria ficha.')}
         >
-          <div className="mt-6"><HomeBody groups={muscles} color={domainGuides.exercise.color} list={SiteLocale.publicPath(locale, '/exercicios')} /></div>
-          {programs ? (
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border pt-4" data-live-section="program">
-              <a href={programs.href} data-domain="program" className="inline-flex items-center font-semibold text-[var(--act)] hover:underline">
-                <span data-live-count="program">{`${programs.count} ${siteSay(locale, programs.unit)}`}</span>
-              </a>
-              {content.programs.slice(0, 4).map(({ id, title }) => (
-                <a key={id} href={SiteLocale.publicPath(locale, `/programas/${encodeURIComponent(id)}`)} className="inline-flex items-center text-sm underline decoration-border underline-offset-4 hover:decoration-current">{title}</a>
-              ))}
-            </div>
+          {muscles.length ? (
+            <div className="mt-6"><HomeBody groups={muscles} color={domainGuides.exercise.color} list={SiteLocale.publicPath(locale, '/exercicios')} /></div>
           ) : null}
+          <TrainingLinks
+            content={content}
+            domains={domains}
+            body={muscles.length > 0}
+            locale={locale}
+          />
         </HomeBlock>
       ) : null}
 

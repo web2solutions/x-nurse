@@ -196,6 +196,16 @@ test('005/AC-053.3 a muscle shows its own exercises', async ({ page }) => {
   });
 });
 
+test('005/FR-053 007/FR-009 after the launch the training block keeps its exercises', async ({ page }) => {
+  await withLaunchState(true, async () => {
+    await page.goto(ptSite(site, '/'));
+    const block = page.locator('[data-home-block="train"]');
+    await expect(block).toBeVisible();
+    await block.locator('a[data-domain="exercise"]').click();
+    await expect(page).toHaveURL(/\/pt\/exercises/u);
+  });
+});
+
 test('005/AC-054.1 the search finds an exercise and opens it', async ({ page }) => {
   await page.goto(ptSite(site, '/'));
   const field = opening(page).getByRole('combobox');
