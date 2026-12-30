@@ -127,7 +127,7 @@ People who self-administer these substances, or who look after someone in their 
 
 - **AC-001.1** — Given a new account, when the person signs in with e-mail and password, then the session exposes their account and group.
 - **AC-001.2** — Given a person without an account, when they sign in with Google, then the account for that provider is created or reopened and the session identifies the account.
-- **AC-001.3** — Given a person without an account on the sign-up screen, when they continue with Google, then the screen says that this accepts the terms and the privacy policy, the account is created, and the person enters. When they came through an affiliate link, the affiliate gets the commission of FR-037 once.
+- **AC-001.3** — Given a person without an account on the sign-up screen, when they continue with Google, then the screen says that this accepts the terms and the privacy policy, the account is created, and the person enters. When they came through an affiliate link, the affiliate gets the commission of FR-037 once. While one sign-up waits for its answer, another one does not start.
 - **AC-002.1** — Given a profile, when the person saves weight, height, and health notes, then the next read returns those values and rejects goals over 500 characters or notes over 1000.
 - **AC-003.1** — Given manual mode, when a pending dose is not touched, then it stays pending and inventory does not change.
 - **AC-003.2** — Given assume-taken mode and a window that has already closed, when nobody rejected the dose, then it becomes taken, inventory goes down, and undo restores the pending dose and the inventory.

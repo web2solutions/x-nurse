@@ -49,9 +49,12 @@ function loadGis(): Promise<void> {
   });
 }
 
-/** Google Identity Services button (001/FR-001, decision 0038). Hidden without a client id. */
+/**
+ * Google Identity Services button (001/FR-001, decision 0038). Hidden without a client id.
+ * While `disabled`, the button of Google is inert and a credential that still arrives is dropped.
+ */
 export function GoogleSignIn({
-  onToken, onError, disabled,
+  onToken, onError, disabled = false,
 }: {
   onToken(idToken: string): void;
   onError?(): void;
@@ -62,9 +65,11 @@ export function GoogleSignIn({
   tokenHandler.current = onToken;
   const errorHandler = useRef(onError);
   errorHandler.current = onError;
+  const blocked = useRef(disabled);
+  blocked.current = disabled;
 
   useEffect(() => {
-    if (clientId === '' || disabled) {
+    if (clientId === '') {
       return undefined;
     }
     let cancelled = false;
@@ -76,7 +81,7 @@ export function GoogleSignIn({
       window.google.accounts.id.initialize({
         client_id: clientId,
         callback: (response) => {
-          if (response.credential) {
+          if (response.credential && !cancelled && !blocked.current) {
             tokenHandler.current(response.credential);
           }
         },
@@ -94,10 +99,10 @@ export function GoogleSignIn({
     return () => {
       cancelled = true;
     };
-  }, [disabled]);
+  }, []);
 
   if (clientId === '') {
     return null;
   }
-  return <div ref={host} className="flex justify-center" />;
+  return <div ref={host} inert={disabled} className={`${'flex justify-center'}${disabled ? ' opacity-50' : ''}`} />;
 }

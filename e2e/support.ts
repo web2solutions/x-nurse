@@ -224,3 +224,11 @@ export async function expectSecurityAlert(
     return result.messages.map((message) => message.Subject);
   }).toEqual([subject]);
 }
+
+/** The Google person of one page, apart from the shared identity of the stub (decision 0038). */
+export async function googlePerson(page: Page, email: string): Promise<void> {
+  const identity = Buffer.from(JSON.stringify({ email, subject: `google-${email}` })).toString('base64url');
+  await page.addInitScript((credential) => {
+    Object.assign(window, { __e2eGoogleCredential: credential });
+  }, `e2e-google-id-token.${identity}`);
+}
