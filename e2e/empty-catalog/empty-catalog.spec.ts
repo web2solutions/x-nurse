@@ -1,6 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import { origins, ptPublicPath, ptSite } from '../origins';
-import { publishProduct, signUpCustomer } from '../support';
+import { operatorSession, publishProduct, signUpCustomer } from '../support';
 import { db, seedExercise } from '../training-support';
 
 // XNU-112: the empty-catalog states, proven on the isolated database of
@@ -151,5 +153,67 @@ test('005/AC-052.2 the map omits an empty catalog, and the other groups keep the
     await client.query('DELETE FROM library_exercises WHERE id = $1', [exercise]);
     await client.end();
     await supplement.archive();
+  }
+});
+
+/** Creates a food through the admin API; `retire` takes it off the public list the same way. */
+async function publishFood(request: APIRequestContext, namePt: string) {
+  const headers = await operatorSession(request, 'catalog editor');
+  const foods = `${api}/v1/admin/nutrition/foods`;
+  const created = await request.post(foods, {
+    headers,
+    data: {
+      namePt,
+      nameEn: null,
+      category: 'Frutos do Mar',
+      servingUnit: 'g',
+      servingSizeGrams: 100,
+      nutrients: {
+        calories: 208, protein: 20, carbohydrate: 0, fat: 13,
+      },
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id } = await created.json() as { id: string };
+  return async () => {
+    const retired = await request.post(`${foods}/${id}/retire`, { headers, data: {} });
+    expect(retired.status(), await retired.text()).toBe(200);
+  };
+}
+
+test('005/FR-034 the plate link to the foods follows the last food out and the next one in', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const publicFoods = '**/v1/public/alimentos';
+  const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const retireFirst = await publishFood(request, 'Truta do prato');
+  let retireSecond: (() => Promise<void>) | undefined;
+  try {
+    await page.goto(ptSite(site, '/'));
+    const link = page.locator('[data-home-block="eat"] a[data-domain="food"]');
+    await expect(link).toHaveText(/Ver os\s+1 alimento$/u);
+
+    await retireFirst();
+    // A read that fails proves nothing about the catalog, so the link stays (005/AC-034.2).
+    await page.route(publicFoods, (route) => route.abort());
+    const failed = page.waitForEvent('requestfailed', (asked) => asked.url().endsWith('/v1/public/alimentos'));
+    await refresh();
+    await failed;
+    await expect(link).toHaveText(/Ver os\s+1 alimento$/u);
+    await page.unroute(publicFoods);
+
+    await expect(async () => {
+      await refresh();
+      await expect(link).toBeHidden({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+
+    retireSecond = await publishFood(request, 'Sardinha do prato');
+    await expect(async () => {
+      await refresh();
+      await expect(link).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(link).toHaveText(/Ver os\s+1 alimento$/u);
+  } finally {
+    await retireFirst();
+    await retireSecond?.();
   }
 });

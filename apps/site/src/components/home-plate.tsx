@@ -92,7 +92,7 @@ export function HomePlate({ foods, total, href }: {
             );
           })}
         </ul>
-        <Link href={href} data-domain="food" className="mt-6 inline-flex items-center gap-2 font-semibold text-[var(--act)] hover:underline">
+        <Link href={href} data-domain="food" data-live-section="food" className="mt-6 inline-flex items-center gap-2 font-semibold text-[var(--act)] hover:underline">
           {say('Ver os')}{' '}<span data-live-count="food">{`${number(total)} ${say(total === 1 ? 'alimento' : 'alimentos')}`}</span>
           <ArrowRight className="size-4" aria-hidden />
         </Link>
