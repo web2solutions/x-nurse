@@ -124,9 +124,23 @@ export default class PostgresMemberProfileStore implements ProfileStore {
     });
     if (!waits) return;
     try {
-      await custody.withLease((lease) => withAccount(this.#sequelize, accountId, (transaction) => (
-        LocalCustomerCustody.bind(this.#sequelize, lease.authority.identity, transaction)
-      )), { initialize: true });
+      await custody.withLease(async (lease) => {
+        try {
+          await withAccount(this.#sequelize, accountId, async (transaction) => {
+            // A withdrawal or a close can commit before the lease. Both take it, so the consent
+            // that is read here stays until the binding commits.
+            const [rows] = await this.#sequelize.query(
+              'SELECT 1 FROM profiles WHERE member_id = :memberId AND lake_consent FOR SHARE',
+              { replacements: { memberId }, transaction },
+            );
+            if (rows.length === 0) return;
+            await LocalCustomerCustody.bind(this.#sequelize, lease.authority.identity, transaction);
+          });
+        } catch {
+          // Expected: the binding rolled back and no file changed. An error that leaves the lease
+          // blocks the authority, and a later save could not bind any more.
+        }
+      }, { initialize: true });
     } catch (error) {
       // Expected: a custody that is busy or blocked. The export refuses until a later save binds.
       if (!(error instanceof BackendError && error.code.startsWith('lake_custody.'))) throw error;
