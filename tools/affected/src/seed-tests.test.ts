@@ -19,6 +19,8 @@ test('026/AC-014.1 the verification leaves out the seed tests and nothing else',
     'packages/adapters/src/peptide-guide-seed.test.ts',
     'packages/adapters/src/sourced-nutrient-fill-migration.test.ts',
   ]);
+  const globs = SeedTests.bunArguments().map((item) => new Bun.Glob(item.replace('--path-ignore-patterns=', '')));
+  expect(all.filter((file) => globs.some((glob) => glob.match(file)))).toEqual(left);
   // The rules of the product about a catalog stay.
   expect(selection.verified()).toContain('packages/adapters/src/catalog-flow.test.ts');
   expect(selection.verified()).toContain('packages/adapters/src/diet-catalog-import.test.ts');

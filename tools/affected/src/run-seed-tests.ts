@@ -29,7 +29,9 @@ export default class RunSeedTests {
     const environment = { ...this.environment, XNU_SEED_TESTS: '1' };
     Object.entries(SeedTests.suites).forEach(([suite, files]) => {
       const command = COMMANDS[suite as keyof typeof COMMANDS];
-      this.tooling.step(['run', command, ...(suite === 'main' ? ['--project=chromium'] : []), ...files], environment);
+      // Each test loads a catalog, and a development site compiles each page on its first visit.
+      const options = suite === 'main' ? ['--project=chromium', '--workers=1'] : [];
+      this.tooling.step(['run', command, ...options, ...files], environment);
     });
   }
 }

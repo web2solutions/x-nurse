@@ -1,6 +1,8 @@
+const TOOL = 'tools/seed/';
 const UNIT = [
-  /^tools\/seed\/.+\.test\.tsx?$/u,
-  /^packages\/adapters\/src\/(?:food-catalog-corrections|peptide-guide-seed|sourced-nutrient-fill-migration)\.test\.ts$/u,
+  'packages/adapters/src/food-catalog-corrections.test.ts',
+  'packages/adapters/src/peptide-guide-seed.test.ts',
+  'packages/adapters/src/sourced-nutrient-fill-migration.test.ts',
 ];
 const BROWSER = {
   main: [
@@ -19,7 +21,12 @@ export default class SeedTests {
   static readonly suites = BROWSER;
 
   static unit(file: string): boolean {
-    return UNIT.some((pattern) => pattern.test(file));
+    return UNIT.includes(file) || (file.startsWith(TOOL) && /\.test\.tsx?$/u.test(file));
+  }
+
+  /** The same files for a run that lets Bun discover its tests. */
+  static bunArguments(): string[] {
+    return [`${TOOL}**`, ...UNIT].map((pattern) => `--path-ignore-patterns=${pattern}`);
   }
 
   static browser(file: string): boolean {

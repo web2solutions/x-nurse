@@ -471,6 +471,11 @@ describe('the same files are verified once (026/FR-015, XNU-562)', () => {
     expect(await ask(own('verification (0)', 'failure'))).toEqual(['none', 'none']);
     expect(await ask(own('verification (0)', 'timed_out'))).toEqual(['none', 'none']);
     expect(await ask({ statuses: { checks: 'failure' } })).toEqual(['none', 'none']);
+    // A newer run of the same branch, still in progress, does not cover the failure before it.
+    expect(await ask({
+      runs: [{ id: 11, status: 'in_progress', conclusion: null }, { ...reused, conclusion: 'failure' }],
+      jobs: { ...own('verification (0)', 'failure').jobs, 11: [waitingJob] },
+    })).toEqual(['none', 'none']);
     expect(await ask(own('sync-dev', 'failure'))).toEqual([tested, 'actions']);
   });
 

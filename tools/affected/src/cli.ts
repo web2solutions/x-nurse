@@ -33,7 +33,7 @@ export default class TestCommand {
   }
 
   private coverage(): number {
-    const status = this.run(coverageArgs);
+    const status = this.run([...coverageArgs, ...SeedTests.bunArguments()]);
     if (status === 0) this.log(CoverageCli.execute(this.root));
     return status;
   }

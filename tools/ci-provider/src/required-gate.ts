@@ -42,11 +42,17 @@ export default class RequiredGate {
     return await this.verifiedBy(merged, REQUIRED, 'actions') ? merged : undefined;
   }
 
-  /** Another proof never hides a failure of this commit. `sync-dev` runs after the gates. */
+  /**
+   * Another proof never hides a failure of this commit, in any of its runs: a newer run can still
+   * be in progress. `sync-dev` runs after the gates.
+   */
   private async failed(sha: string): Promise<boolean> {
     const statuses = await this.repository.statuses(sha);
     if (REQUIRED.some((gate) => ['failure', 'error'].includes(statuses.get(`ci/circleci: ${gate}`) ?? ''))) return true;
-    return (await this.jobsOf(sha, ['main', 'dev'])).flat().some(({ name, conclusion }) => (
+    const runs = (await this.repository.runs(sha))
+      .filter((run) => run.conclusion !== 'skipped' && ['main', 'dev'].includes(run.branch));
+    const jobs = await Promise.all(runs.map((run) => this.repository.jobs(run.id)));
+    return jobs.flat().some(({ name, conclusion }) => (
       name !== 'sync-dev' && (conclusion === 'failure' || conclusion === 'timed_out')));
   }
 
