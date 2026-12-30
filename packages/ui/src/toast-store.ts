@@ -8,7 +8,7 @@ export type Toast = {
   tone: ToastTone;
   title: string;
   description: string;
-  /** Epoch ms when the toast leaves on its own; 0 keeps it until dismissed. */
+  /** Clock reading when the toast leaves on its own; 0 keeps it until dismissed. */
   expiresAt: number;
   action: ToastAction | null;
 };
@@ -94,7 +94,7 @@ export default class Toasts {
     return true;
   }
 
-  /** Epoch ms of the next self-dismissal, or null when nothing leaves on its own. */
+  /** Clock reading of the next self-dismissal, or null when nothing leaves on its own. */
   nextExpiry(): number | null {
     const times = this.#toasts.map((toast) => toast.expiresAt).filter((time) => time > 0);
     return times.length === 0 ? null : Math.min(...times);

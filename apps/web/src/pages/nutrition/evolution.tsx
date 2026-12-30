@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { evolutionPresets, type EvolutionView } from '@x-nurse/contracts';
 import {
-  Button, Card, Tabs, ToastViewport, Toasts, buttonVariants, cn,
+  Button, Card, Tabs, ToastViewport, Toasts, activeNow, buttonVariants, cn,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { formatKg, formatNumber } from '../../format';
@@ -311,7 +311,7 @@ export function NutritionEvolutionPage() {
   const part = beside && asked === 'marcas' ? 'corpo' : asked;
   const query = useEvolution(range, compare);
   const { progress, labs } = useHealthBooks();
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const [dating, setDating] = useState('from' in range);
 

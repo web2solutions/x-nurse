@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Check, Circle, Shuffle } from 'lucide-react';
 import { mealSlots, type DietPageView, type MealSlot } from '@x-nurse/contracts';
 import {
-  Button, ToastViewport, Toasts, cn,
+  Button, ToastViewport, Toasts, activeNow, cn,
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
@@ -54,7 +54,7 @@ export function PlateGame({
   onJogo: (jogo: Jogo) => void;
   onLogged: () => void;
 }) {
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const preferences = useFoodShelf();
   const shelf = preferences.data;

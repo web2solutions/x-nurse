@@ -7,7 +7,7 @@ import {
   type RecipeSummaryView,
 } from '@x-nurse/contracts';
 import {
-  Button, Card, Dialog, ToastViewport, Toasts, cn,
+  Button, Card, Dialog, ToastViewport, Toasts, activeNow, cn,
 } from '@x-nurse/ui';
 import { DishPlate } from '@x-nurse/ui/dish';
 import { api } from '../../api';
@@ -255,7 +255,7 @@ function DayPlate({
 /** The ten diet pages, the active diet, and the suggestion (020/FR-001, FR-007, FR-008). */
 export function NutritionDietsPage() {
   const token = useToken();
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const [view, setView] = useState<DietListView | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -369,7 +369,7 @@ export function NutritionDietPage() {
   const token = useToken();
   const { slug = '' } = useParams();
   const { params, live, setParams } = useAddress();
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const [page, setPage] = useState<DietPageView | null>(null);
   const [scaled, setScaled] = useState<DietDayView | null>(null);

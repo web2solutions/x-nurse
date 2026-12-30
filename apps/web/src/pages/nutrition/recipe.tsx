@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { mealSlots, type DietRecipeView, type MealSlot } from '@x-nurse/contracts';
 import {
-  Button, ToastViewport, Toasts, cn,
+  Button, ToastViewport, Toasts, activeNow, cn,
 } from '@x-nurse/ui';
 import { FoodDrawing } from '@x-nurse/ui/dish';
 import { api } from '../../api';
@@ -261,7 +261,7 @@ function RecipeHero({
 export function NutritionCatalogRecipePage() {
   const token = useToken();
   const { id = '' } = useParams();
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const query = useQuery({
     queryKey: ['nutrition-diet-recipe', token, id],
