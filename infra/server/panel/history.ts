@@ -54,6 +54,9 @@ CREATE TABLE IF NOT EXISTS mark (at INTEGER, kind TEXT, text TEXT, PRIMARY KEY (
  * 10).
  */
 export function openKept(file: string, now: number): Database {
+  // The panel uses more than the twenty statements that Bun keeps, so each reading prepared them
+  // again. Their number is fixed by the code.
+  Database.MAX_QUERY_CACHE_SIZE = 300;
   const open = () => {
     const found = new Database(file, { create: true, strict: true });
     const [check] = found.query<{ quick_check: string }, []>('PRAGMA quick_check').all();

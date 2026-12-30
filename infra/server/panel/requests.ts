@@ -7,6 +7,7 @@ import RequestPrivacy from './request-privacy.ts';
 import type { ReplayBatch, ReplayCheckpoint } from './request-replay.ts';
 import PanelSchema from './schema.ts';
 import { DelegationPath, safeText } from './safe-text.ts';
+import Sparing from './sparing.ts';
 import {
   causeOf,
   engines,
@@ -113,6 +114,8 @@ export type OriginsView = {
   recovery: RecoveryView;
 };
 
+type DayTotals = Pick<OriginsView, 'kinds' | 'causes' | 'countries' | 'unknownRequests'>;
+
 const day = 24 * 60 * 60_000;
 const keptRequests = 180 * day;
 const keptOrigins = 90 * day;
@@ -165,6 +168,8 @@ export default class Requests {
   readonly #archive: RequestArchive;
 
   readonly #signs = new Map<string, { at: number; signs: Signs }>();
+
+  readonly #totals = new Sparing<DayTotals>();
 
   constructor(file: Database, ports: RequestPorts) {
     this.#file = file;
@@ -704,23 +709,7 @@ export default class Requests {
     const closed = [...new Map([...this.closed(now), ...banned]
       .map((each) => [each.network, each])).values()];
     return {
-      kinds: this.#file
-        .query<OriginsView['kinds'][number], [number]>(
-        `SELECT r.kind, count(DISTINCT r.network) AS origins, count(*) AS requests
-         FROM request r WHERE r.at >= ? AND r.kind IS NOT NULL GROUP BY 1`,
-      )
-        .all(since),
-      causes: this.#file
-        .query<OriginsView['causes'][number], [number]>(
-        'SELECT cause, count(*) AS count FROM request WHERE at >= ? GROUP BY 1 ORDER BY 2 DESC',
-      )
-        .all(since),
-      countries: this.#file
-        .query<OriginsView['countries'][number], [number]>(
-        `SELECT coalesce(r.country, '') AS country, count(*) AS requests
-         FROM request r WHERE r.at >= ? GROUP BY 1 ORDER BY 2 DESC`,
-      )
-        .all(since),
+      ...this.#totals.read(() => this.#day(since)),
       attacks: this.#file
         .query<Stored, []>(
         "SELECT * FROM origin WHERE kind = 'attack' ORDER BY lastAt DESC LIMIT 50",
@@ -741,10 +730,33 @@ export default class Requests {
       attacksTotal: this.#file.query<{ count: number }, []>("SELECT count(*) AS count FROM origin WHERE kind = 'attack'").get()?.count ?? 0,
       closedTotal: new Set(closed.map(({ network }) => network)).size,
       worst: this.#worst(since),
-      unknownRequests: this.#file.query<{ count: number }, [number]>(
-        'SELECT count(*) AS count FROM request WHERE at >= ? AND kind IS NULL',
-      ).get(since)?.count ?? 0,
       recovery: this.recovery(),
+    };
+  }
+
+  /** The totals of a day, from one reading of its requests. */
+  #day(since: number): DayTotals {
+    const groups = this.#file.query<{
+      kind: OriginKind | null; country: string; cause: Cause; count: number;
+    }, [number]>(`SELECT kind, coalesce(country, '') AS country, cause, count(*) AS count
+      FROM request WHERE at >= ? GROUP BY 1, 2, 3`).all(since);
+    const sums = <Key>(of: (group: typeof groups[number]) => Key): [Key, number][] => {
+      const found = new Map<Key, number>();
+      groups.forEach((group) => {
+        found.set(of(group), (found.get(of(group)) ?? 0) + group.count);
+      });
+      return [...found].sort(([, one], [, other]) => other - one);
+    };
+    const kinds = new Map(sums(({ kind }) => kind));
+    return {
+      kinds: this.#file.query<{ kind: OriginKind; origins: number }, [number]>(
+        `SELECT kind, count(*) AS origins FROM (
+          SELECT DISTINCT kind, network FROM request WHERE at >= ? AND kind IS NOT NULL) GROUP BY 1`,
+      ).all(since).map((row) => ({ ...row, requests: kinds.get(row.kind) ?? 0 })),
+      causes: sums(({ cause }) => cause).map(([cause, count]) => ({ cause, count })),
+      countries: sums(({ country }) => country)
+        .map(([country, requests]) => ({ country, requests })),
+      unknownRequests: kinds.get(null) ?? 0,
     };
   }
 

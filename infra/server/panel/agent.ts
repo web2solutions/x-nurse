@@ -6,7 +6,7 @@ import {
 import { createRequire } from 'node:module';
 import { Resolver } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { cpus, loadavg, networkInterfaces } from 'node:os';
+import { loadavg, networkInterfaces } from 'node:os';
 import path from 'node:path';
 import {
   administer,
@@ -40,7 +40,6 @@ import type { Live, ProblemsView, TopicName } from './live.ts';
 import Load, { follow, readKeys } from './load.ts';
 import Logs, { LogCursor } from './logs.ts';
 import {
-  coreUse,
   diskUse,
   memoryUse,
   networkUse,
@@ -77,6 +76,7 @@ import {
 } from './services.ts';
 import SiteNotice from './site-notice.ts';
 import { cacheView, pagesView } from './site.ts';
+import redisInfo from './redis-info.ts';
 import TailFile from './tail-file.ts';
 import Tickets, { type Issue, type IssueState } from './tickets.ts';
 import Topics, { type TopicRule } from './topics.ts';
@@ -100,7 +100,8 @@ const reader = [
   'PGOPTIONS=-c statement_timeout=2000 -c default_transaction_read_only=on',
   'PGCONNECT_TIMEOUT=3',
   'PGAPPNAME=xnurse-panel',
-  '/usr/bin/psql',
+  // The one in /usr/bin is a program in Perl that looks for this one, and costs far more.
+  '/usr/lib/postgresql/16/bin/psql',
   '--no-psqlrc',
   '-qtAX',
 ];
@@ -167,8 +168,6 @@ function run(
  * of `actions.ts`.
  */
 export default class Agent {
-  #cores = cpus();
-
   #busy = false;
 
   readonly #ports: AgentPorts;
@@ -295,11 +294,7 @@ export default class Agent {
   }
 
   async #readCache() {
-    const { text } = await run(
-      ['/usr/bin/redis-cli', '-s', '/run/redis/redis-server.sock', 'info'],
-      20_000,
-    );
-    const read = cacheView(text);
+    const read = cacheView(await redisInfo('/run/redis/redis-server.sock'));
     const now = Date.now();
     const before = this.#cacheBefore;
     this.#cacheBefore = read && { at: now, lookups: read.lookups };
@@ -869,10 +864,7 @@ export default class Agent {
   }
 
   async #host(): Promise<HostView> {
-    const now = cpus();
     const processes = this.#live('processes') ?? [];
-    const perCore = coreUse(this.#cores, now);
-    this.#cores = now;
     const disk = await statfs('/');
     const processBytes = processes.reduce((sum, { memoryBytes }) => sum + memoryBytes, 0);
     const used = { at: Date.now(), ...networkUse(await readFile('/proc/net/dev', 'utf8')) };
@@ -883,7 +875,8 @@ export default class Agent {
       Math.max(0, value - former) / ((used.at - before!.at) / 1000));
     const view: HostView = {
       cpuPercent: logical.average,
-      perCore,
+      perCore: logical.cpus.filter(({ endedAt }) => endedAt === null)
+        .map(({ percent }) => percent ?? 0),
       cpus: logical.cpus,
       load: loadavg(),
       memory: { ...memoryUse(await readFile('/proc/meminfo', 'utf8')), processBytes },
