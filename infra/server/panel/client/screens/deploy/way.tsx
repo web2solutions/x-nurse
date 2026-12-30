@@ -132,16 +132,25 @@ export default function Way({
   const running = tasks.filter(({ state }) => state === 'running');
   const task = tasks.find(({ key }) => key === pinned) ?? tasks.find(({ state }) => state === 'bad') ?? running.at(-1)
     ?? tasks.findLast(({ state }) => state === 'good') ?? tasks[0];
+  // Each part opens its own task: the one that fails or runs, or the first one.
+  type Place = readonly [string, string | (() => void)];
+  const places = Object.fromEntries(way.phases.flatMap(({ key, state }): readonly Place[] => {
+    const own = tasks.filter(({ lane }) => lane === key);
+    const first = own.find((each) => each.state === 'bad' || each.state === 'running') ?? own[0];
+    if (first) return [[key, () => setPinned(first.key)]];
+    if (key === 'code') return [[key, `https://github.com/web2solutions/x-nurse/commit/${way.commit}`]];
+    return key === 'live' && state === 'good' ? [[key, 'https://x-coach.app']] : [];
+  }));
   return (
     <div className={cn('flex min-w-0 flex-col', tall && 'min-h-0 flex-1')}>
-      <div className="shrink-0 border-b px-3"><Phases phases={way.phases} now={now} onChoose={(key) => setPinned((tasks.find((each) => each.lane === key && (each.state === 'running' || each.state === 'bad')) ?? tasks.find((each) => each.lane === key))?.key ?? null)} /></div>
-      <div className={cn('grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(320px,38%)]', tall && 'min-h-0 flex-1 lg:grid-rows-[minmax(0,1fr)]')}>
+      <div className="shrink-0 border-b px-3"><Phases phases={way.phases} now={now} places={places} /></div>
+      <div className={cn('grid min-w-0', tall ? 'min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,38%)] lg:grid-rows-[minmax(0,1fr)]' : '2xl:grid-cols-[minmax(0,1fr)_minmax(320px,38%)]')}>
         <div className={cn('min-w-0 p-3 sm:px-4', tall && 'lg:overflow-auto')}>
           {problem ? <p className="mb-2 text-[13px] text-warn">Sem os jobs do GitHub: {problem}</p> : null}
           {busy ? <Waiting rows={3} /> : null}
           {tasks.length > 0 ? <Lanes tasks={tasks} now={now} chosen={task?.key ?? null} onChoose={setPinned} /> : <Nothing title="As etapas desta versão não foram registradas" />}
         </div>
-        <div className={cn('min-w-0 border-t lg:border-t-0 lg:border-l', tall && 'lg:overflow-auto')}>{task ? <Inspector key={task.key} task={task} release={release} event={event} now={now} /> : null}</div>
+        <div className={cn('min-w-0 border-t', tall ? 'lg:overflow-auto lg:border-t-0 lg:border-l' : '2xl:border-t-0 2xl:border-l')}>{task ? <Inspector key={task.key} task={task} release={release} event={event} now={now} /> : null}</div>
       </div>
     </div>
   );

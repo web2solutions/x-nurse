@@ -21,6 +21,13 @@ export function hrefOf(
   return found.size === 0 ? `#${screen}` : `#${screen}?${found}`;
 }
 
+/** Whether a link leads to the place that is already open. */
+export function isHere(href: string, hash: string): boolean {
+  const [[one, own], [other, now]] = [href.split('?'), hash.split('?')] as [string[], string[]];
+  const text = (query: string | undefined) => [...new URLSearchParams(query)].map(String).sort().join('&');
+  return one === (other || '#geral') && text(own) === text(now);
+}
+
 /** One value of the address. An empty one leaves it. A filter makes no new entry in the history. */
 export function usePart(name: string, first = ''): [string, (value: string) => void] {
   const hash = useHash();

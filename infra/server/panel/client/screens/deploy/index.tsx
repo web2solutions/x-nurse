@@ -13,7 +13,7 @@ import { useTab } from '../../shell/route.ts';
 import { perform, useBusy } from '../../shell/toasts.tsx';
 import { Bar, Nothing, Waiting } from '../../shell/shells.tsx';
 import {
-  lasting, many, moment, short, spent,
+  lasting, many, moment, sameCommit, short, spent,
 } from '../../words.ts';
 import { Commits, plain, useCommits } from './commits.tsx';
 import Versions from './versions.tsx';
@@ -105,7 +105,8 @@ export default function Deploy() {
   const target = investigation.target?.kind === 'release' ? investigation.target : null;
   const chosen = useTab(['agora', 'mudancas', 'versoes']);
   if (!release) return <div className="p-4"><p role="status" className="mb-3 text-[13px] text-warn">A publicação está sem leitura.</p><Waiting rows={6} /></div>;
-  const known = target ? release.history.some(({ at, commit }) => at === target.at || commit === target.commit) : false;
+  const known = target ? release.history.some((each) => (
+    each.at === target.at || sameCommit(each.commit, target.commit))) : false;
   // A link to the version that waits is about what happens now, and not about the past.
   const asked = target && (known || target.commit !== followed(release))
     ? { at: target.at ?? null, commit: target.commit ?? null }

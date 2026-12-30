@@ -36,7 +36,7 @@ export default function Summary({ database, copies }: {
   return (
     <Board className="lg:grid-rows-[auto_minmax(260px,1fr)_minmax(260px,1fr)]">
       <Kpis>
-        <Kpi range={range} icon={<Cable />} label="Conexões" href={hrefOf('servidor', { aba: 'servicos', servico: 'database' })} value={whole(used)} note={`de ${whole(most)}`} top={most} spark={sparks['database.connections']} tone={used >= most * 0.8 ? 'warn' : 'calm'} />
+        <Kpi range={range} icon={<Cable />} label="Conexões" href={EvidenceLocation.href({ screen: 'servidor', kind: 'service', service: 'database' })} value={whole(used)} note={`de ${whole(most)}`} top={most} spark={sparks['database.connections']} tone={used >= most * 0.8 ? 'warn' : 'calm'} />
         <Kpi range={range} icon={<Repeat />} label="Transações por s" href={hrefOf('postgresql', { aba: 'consultas' })} value={database.commitsPerSecond === null ? '—' : decimal(database.commitsPerSecond)} note={database.rollbacksPerSecond ? `${decimal(database.rollbacksPerSecond)} desfeitas` : 'nenhuma desfeita'} spark={sparks['database.commits']} />
         <Kpi range={range} icon={<MemoryStick />} label="Lido da memória" href={hrefOf('postgresql', { aba: 'consultas' })} value={percent(database.cachePercent, 1)} note="resto: disco" top={100} spark={sparks['database.cache']} good="up" tone={cold ? 'warn' : 'calm'} />
         <Kpi range={range} icon={<HardDrive />} label="Tamanho" href={hrefOf('postgresql', { aba: 'tabelas' })} value={bytes(database.sizeBytes)} note={`+ ${bytes(database.walBytes)}`} spark={sparks['database.size']} />

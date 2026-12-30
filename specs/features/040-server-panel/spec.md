@@ -161,6 +161,8 @@ day: "build with hot reload in the local browser", and "a rich system of deploy,
 | FR-029 | Long lists filter, sort, and paginate inside their region, and never make the screen longer. | Must |
 | FR-030 | A command of the repository opens the panel of the working tree in the local browser, with hot reload, over a laboratory server with the real nginx, PostgreSQL, and systemd. The setup of the server installs none of it. | Should |
 | FR-031 | Deploy shows a version from its commit to its use: the checks and the package on GitHub, job by job and step by step while they run, and each part of the release on the server, with the usual time, the expected end, and the log of a job that failed. | Must |
+| FR-032 | Each control changes what is on the screen, or is not shown. The period of the header appears only where the numbers follow it, and it wins over the period of a link. A list with its own period has it beside the list. The firewall lists who was blocked, who gave signs, and all that happened, by period, with the history divided by day. A link carries only filters that its screen reads. A long period is counted hour by hour, so the other screens stay live meanwhile. | Must |
+| FR-033 | Every list says which filters are on, in words, each with its own way out, and has one that takes off all of them. The filters are in the address, so they stay after a window closes and after the page loads again. A list that the filters left empty says so, with the way back. | Must |
 
 - **AC-024.1** — Given each screen and tab at 1440 × 900, then the page does not scroll. Given 390 px, then nothing scrolls sideways.
 - **AC-025.1** — Given requests of known kinds in five minutes, then the drawing of the visits counts each in the part that answered it, and the sum of the parts is the number of lines of nginx. Requests of the panel itself are not counted.
@@ -175,6 +177,10 @@ day: "build with hot reload in the local browser", and "a rich system of deploy,
 - **AC-029.1** — Given 1,000 processes or 100,000 lines of log, then the lists filter and paginate, and the page keeps at most 1,000 lines.
 - **AC-031.1** — Given a commit of `main` in the checks, then Deploy shows its jobs and steps, updated while they run, and asks GitHub no more after they end.
 - **AC-031.2** — Given a release in progress, then Deploy shows its part in progress, with the pages that the trial made. Given one that failed, then it shows the part that failed and that the former version came back.
+- **AC-032.1** — Given blocks of several days, when the owner chooses one hour, one day, 7, 30, or 90 days in Firewall, then the lists and the history have only what is in the period, with the day of each, and "Agora" has who is blocked now.
+- **AC-032.2** — Given each tab, then the period of the header is there only if the tab follows it. Given a link that fixed a period, when the owner chooses another, then the list follows the choice.
+- **AC-032.3** — Given the numbers of Acessos, then they count the chosen period, and each opens the requests that it counts. Each origin counts once, whatever the length of the period.
+- **AC-033.1** — Given a filter or a search in any list, then "Filtrado por" names it with its value. When the owner takes it off, or presses "Limpar tudo", then the list is whole again. Given the page loaded again, then the filter is still on and named.
 
 Mitigations of what FR-027 gives up: a session ends after 30 minutes without use; the address of the owner cannot be
 blocked; the live connection accepts only the origin of the panel; the list of actions is closed; and every action is in
@@ -237,3 +243,5 @@ None. The Data screen reads only, and tables of accounts, health, and secrets st
 | 2026-12-29 | Owner approved the full ten-screen investigation and reliability amendment, FR-017–022 and added acceptance criteria, prioritising Access and Server (XNU-532–539). | Codex for Eduardo Almeida |
 | 2026-12-29 | FR-023 and AC-023.1–6: the original components of the reference template, in a kit that the product can use later, asked by the owner in place of a copy of the look (XNU-547) | Claude Code for Eduardo Almeida |
 | 2026-12-29 | FR-024 to FR-031: the owner approved the plan that turns the panel into a finished product, asked for D3 in the drawings, for a truthful drawing of the visits, and for a detailed Deploy (XNU-551). FR-023 and AC-023.5 amended | Claude Code for Eduardo Almeida |
+| 2026-12-30 | FR-032: the owner found filters and links without effect, and asked that every link, button, and filter works (XNU-560) | Claude Code for Eduardo Almeida |
+| 2026-12-30 | FR-033: the owner could not tell which filter was on, nor take it off (XNU-560) | Claude Code for Eduardo Almeida |

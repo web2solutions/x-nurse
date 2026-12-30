@@ -1,12 +1,12 @@
 import { logSources, type LogSource } from './log-sources.ts';
-import type { Cause } from './origins.ts';
+import type { Cause, CauseGroup } from './origins.ts';
 import { units, type ServiceKey } from './services.ts';
 
 export type PanelScreen = 'geral' | 'problemas' | 'acessos' | 'firewall' | 'logs' | 'servidor'
 | 'postgresql' | 'dados' | 'nginx' | 'deploy' | 'carga';
 export type EvidenceTarget =
   | { screen: 'acessos'; kind: 'requests'; host: string | null; path: string | null;
-    cause: Cause | 'errors' | null; from: number; to: number }
+    cause: Cause | CauseGroup | null; from: number; to: number }
   | { screen: 'acessos'; kind: 'request'; id: number }
   | { screen: 'acessos'; kind: 'origin'; network: string }
   | { screen: 'firewall'; kind: 'firewall' }
@@ -55,7 +55,7 @@ export type EvidenceMode = 'summary' | 'full';
 
 /** 040/FR-022: a read-only destination shared by stored incidents and browser links. */
 export default class EvidenceLocation {
-  static readonly #causes: readonly (Cause | 'errors')[] = ['errors', 'fine', 'probe', 'gave-up', 'broken-link', 'not-found', 'limited', 'refused', 'entry', 'too-large', 'late', 'failed'];
+  static readonly #causes: readonly (Cause | CauseGroup)[] = ['errors', 'ours', 'fine', 'probe', 'gave-up', 'broken-link', 'not-found', 'limited', 'refused', 'entry', 'too-large', 'late', 'failed'];
 
   static readonly #detailKeys = ['evidencia', 'visao', 'id', 'alvo', 'servico', 'pid', 'inicio', 'consulta', 'fonte', 'busca', 'instante', 'commit', 'execucao', 'medida', 'lista', 'tarefa', 'linha'];
 
@@ -113,7 +113,7 @@ export default class EvidenceLocation {
           && (cause === null || EvidenceLocation.#causes.some((known) => known === cause))
           && EvidenceLocation.#time(from) && EvidenceLocation.#time(to) && to > from
           ? {
-            screen, kind, host, path, cause: cause as Cause | 'errors' | null, from, to,
+            screen, kind, host, path, cause: cause as Cause | CauseGroup | null, from, to,
           } : null;
       }
       case 'request':

@@ -4,10 +4,11 @@ import type { OriginKind } from '../../../origins.ts';
 import type { OriginRow } from '../../../requests.ts';
 import Country from '../../components/UI/country.tsx';
 import { useInvestigation } from '../../components/UI/navigation.ts';
+import { searched } from '../../components/widgets/applied.tsx';
 import { ActionMenu, DeedButton } from '../../components/widgets/menu.tsx';
 import { State } from '../../components/widgets/state.tsx';
 import {
-  BarCell, DataTable, FacetMenu, Pager, SearchField, type Column,
+  BarCell, DataTable, FacetMenu, SearchField, type Column,
 } from '../../components/widgets/table.tsx';
 import { block, open } from '../../deeds.ts';
 import { Button } from '../../kit.ts';
@@ -15,7 +16,7 @@ import { useNow, usePages } from '../../live.ts';
 import { hrefOf, usePart } from '../../shell/route.ts';
 import { Nothing, Sheet, Waiting } from '../../shell/shells.tsx';
 import {
-  countryOf, kinds, lasting, many, whole,
+  countryOf, kinds, lasting, whole,
 } from '../../words.ts';
 import { BlockTools, useHappened } from './windows.tsx';
 
@@ -49,8 +50,8 @@ export default function AccessOrigins() {
   const investigation = useInvestigation();
   const now = useNow();
   const [who, setWho] = usePart('quem');
-  const [text, setText] = useState('');
-  const [asked, setAsked] = useState('');
+  const [text, setText] = usePart('procura');
+  const [asked, setAsked] = useState(text.trim().slice(0, 100));
   const [chosen, setChosen] = useState<string[]>([]);
   useEffect(() => {
     const timer = setTimeout(() => setAsked(text.trim().slice(0, 100)), 350);
@@ -82,10 +83,14 @@ export default function AccessOrigins() {
             {shut.length > 0 ? <DeedButton deed={open(shut)}>Desbloquear</DeedButton> : null}
           </>
         )}
+        applied={[
+          ...(origin ? [{ name: 'Quem', value: kinds[origin].more, onClear: () => setWho('') }] : []),
+          ...searched(text, () => setText('')),
+        ]}
         prefix={(
           <>
             <SearchField label="IP ou programa" value={text} onChange={setText} />
-            <FacetMenu name="Quem" chosen={origin ? [origin] : []} onChange={(list) => setWho(list.at(-1) ?? '')} options={(['person', 'robot', 'attack'] as const).map((value) => ({ value, name: kinds[value].more }))} />
+            <FacetMenu single name="Quem" chosen={origin ? [origin] : []} onChange={(list) => setWho(list.at(-1) ?? '')} options={(['person', 'robot', 'attack'] as const).map((value) => ({ value, name: kinds[value].more }))} />
           </>
         )}
         columns={[
@@ -109,7 +114,8 @@ export default function AccessOrigins() {
           originMenu,
         ]}
         empty={busy ? <div className="p-4"><Waiting rows={8} /></div> : <Nothing icon={<UserSearch />} title={problem ?? 'Ninguém assim'}>{problem ? null : 'O painel guarda cada origem por 90 dias.'}</Nothing>}
-        pager={<Pager words={total === null ? 'Lendo…' : `${whole(rows.length)} de ${many(total, 'origem', 'origens')}`} first last={more === null || busy} onBack={() => {}} onNext={() => more?.()}>{more ? <Button variant="outline" size="xs" disabled={busy} onClick={more}>Trazer mais 100</Button> : null}</Pager>}
+        order={{ key: 'last', down: true }}
+        tools={more ? <Button variant="outline" size="sm" disabled={busy} onClick={more}>Trazer mais 100 de {whole(total ?? 0)}</Button> : null}
       />
     </Sheet>
   );
