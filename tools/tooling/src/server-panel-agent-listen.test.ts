@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite';
-import { expect, it } from 'bun:test';
+import { expect, it, spyOn } from 'bun:test';
 import {
   appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
@@ -69,6 +69,7 @@ const world = (runner: ConstructorParameters<typeof Guard>[0] = forbidden) => {
     file,
     history,
     requests,
+    journal: ports.journal,
     filename,
     agent: new Agent(ports),
     tail: new TailFile(filename, 5_000_000, undefined, true),
@@ -198,4 +199,65 @@ it('040/AC-019.2 retries an aborted live batch once without restarting or retain
     expect(state.file.query('SELECT count(*) AS n, count(DISTINCT requestId) AS ids FROM request').get())
       .toEqual({ n: 10, ids: 10 });
   } finally { state.close(); }
+});
+
+it('040/FR-025 counts in the drawing what arrived while the agent was away, each request once', async () => {
+  const state = world();
+  const now = Date.now();
+  const total = () => Object.values(state.agent.passed()?.parts ?? {})
+    .reduce((sum, { requests }) => sum + requests, 0);
+  try {
+    // One is older than the five minutes of the drawing.
+    writeFileSync(
+      state.filename,
+      line(1, now - 400_000) + line(2, now - 30_000) + line(3, now - 20_000),
+    );
+    await state.agent.listen(state.tail, 'requests');
+    expect(state.agent.passed()).toBeNull();
+    appendFileSync(state.filename, line(4, now));
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(3);
+    appendFileSync(state.filename, line(5, now));
+    await state.agent.listen(state.tail, 'requests');
+    await state.agent.listen(state.tail, 'requests');
+    expect(total()).toBe(4);
+    state.agent.countPassing();
+    expect(total()).toBe(4);
+  } finally { state.close(); }
+});
+
+it('040/FR-027 says which addresses of many changed, so that this part has an undo', async () => {
+  const state = world(async () => ({ code: 0, text: '' }));
+  const shut = spyOn(state.requests, 'shut').mockImplementation(async (network) => (
+    network === '203.0.113.8' ? 'failed' : 'closed'));
+  const close = (...networks: string[]) => state.agent.act('origin-close', { networks, hours: 24 });
+  try {
+    expect(await close('203.0.113.7', '203.0.113.8', '203.0.113.9')).toEqual({
+      ok: false,
+      message: 'Feito em 2 de 3. 203.0.113.8: O firewall não aceitou o endereço.',
+      done: ['203.0.113.7', '203.0.113.9'],
+    });
+    expect(await close('203.0.113.8')).toEqual({
+      ok: false, message: '203.0.113.8: O firewall não aceitou o endereço.',
+    });
+    expect(await close('203.0.113.7', '203.0.113.9')).toEqual({ ok: true, message: '' });
+  } finally {
+    shut.mockRestore();
+    state.close();
+  }
+});
+
+it('040/FR-027 does not call a finished action a failure when its record fails', async () => {
+  const state = world(async () => ({ code: 0, text: '' }));
+  const shut = spyOn(state.requests, 'shut').mockImplementation(async () => 'closed');
+  const record = spyOn(state.journal, 'record').mockImplementation(() => { throw new Error('disk full'); });
+  try {
+    expect(await state.agent.act('origin-close', { network: '203.0.113.7', hours: 24 }))
+      .toEqual({ ok: true, message: '' });
+    expect(record).toHaveBeenCalledTimes(1);
+  } finally {
+    record.mockRestore();
+    shut.mockRestore();
+    state.close();
+  }
 });
