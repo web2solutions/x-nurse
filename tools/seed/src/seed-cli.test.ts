@@ -218,11 +218,14 @@ describe('seed command (006/FR-021, FR-022)', () => {
       const cli = new SeedCli(() => database, async () => {});
       const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
       const env = { DATABASE_URL: 'postgres://unused', HEALTH_FIELD_KEYS: key };
-      const first = await cli.run(
+      const seed = () => cli.run(
         env,
         new URL('../data/compounds.json', import.meta.url),
         new URL('../data/foods.json', import.meta.url),
       );
+      const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+      const firstDay = today();
+      const first = await seed();
       expect(first.code, first.out).toBe(0);
       const report = JSON.parse(first.out) as {
         compounds: { rejected: number; created: number };
@@ -251,11 +254,10 @@ describe('seed command (006/FR-021, FR-022)', () => {
            (SELECT count(*)::int FROM diet_pages) AS diets,
            (SELECT count(*)::int FROM catalog_recipes) AS recipes`,
       );
-      const second = await cli.run(
-        env,
-        new URL('../data/compounds.json', import.meta.url),
-        new URL('../data/foods.json', import.meta.url),
-      );
+      let second = await seed();
+      // The demo fills the days up to today in São Paulo. A midnight during the test rightly adds
+      // the meals of the new day, so the repetition is then judged inside that day.
+      if (today() !== firstDay) second = await seed();
       expect(second.code, second.out).toBe(0);
       expect(JSON.parse(second.out).demo).toMatchObject({
         accounts: 0, items: 0, routines: 0, meals: 0,
