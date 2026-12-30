@@ -8,6 +8,7 @@ const newMs = 10 * 60_000;
 const restMs = 250;
 const mostPaths = 200;
 const mostSlow = 100;
+const mostSpread = 300;
 const mostEdges = 24;
 
 type Group = {
@@ -24,6 +25,8 @@ export type HourPart = {
   /** The ones that got an answer: a connection that stays open is none. */
   answered: number;
   slow: readonly { id: number; ms: number }[];
+  /** Some of the answered ones, one after the same number of others. */
+  spread: readonly number[];
 };
 
 /**
@@ -81,6 +84,28 @@ export default class RequestHours {
     this.#edges.clear();
   }
 
+  /** Answered requests of all the parts, where a busy hour has more of them. */
+  sample(parts: readonly HourPart[], most: number): number[] {
+    const total = parts.reduce((sum, { answered }) => sum + answered, 0);
+    let passed = 0;
+    let given = 0;
+    return parts.flatMap((part) => {
+      passed += part.answered;
+      const share = Math.round((passed / Math.max(1, total)) * most) - given;
+      given += share;
+      const ids = share > part.spread.length ? this.#spread(part, share) : part.spread;
+      return Array.from({ length: Math.min(share, ids.length) }, (_, index) => (
+        ids[Math.floor((index * ids.length) / Math.min(share, ids.length))]!));
+    });
+  }
+
+  #spread({ from, to, answered }: Pick<HourPart, 'from' | 'to' | 'answered'>, most: number): number[] {
+    return this.#file.query<{ id: number }, [number, number, number]>(
+      `SELECT id FROM (SELECT id, row_number() OVER (ORDER BY at, id) AS place FROM request
+         WHERE at >= ? AND at < ? AND status <> 101) WHERE (place - 1) % ? = 0`,
+    ).all(from, to, Math.max(1, Math.floor(answered / most))).map(({ id }) => id);
+  }
+
   #part(from: number, to: number): { part: HourPart; isNew: boolean } {
     const now = this.#clock();
     const isWhole = to - from === hour && to <= now;
@@ -105,6 +130,9 @@ export default class RequestHours {
   }
 
   #take(from: number, to: number): HourPart {
+    const answered = this.#file.query<{ count: number }, [number, number]>(
+      'SELECT count(*) AS count FROM request WHERE at >= ? AND at < ? AND status <> 101',
+    ).get(from, to)?.count ?? 0;
     return {
       from,
       to,
@@ -120,9 +148,8 @@ export default class RequestHours {
          WHERE cause <> 'fine' AND cause NOT IN ('probe', 'entry', 'refused') AND at >= ? AND at < ?
          GROUP BY 1, 2, 3 ORDER BY 4 DESC LIMIT ${mostPaths}`,
       ).all(from, to),
-      answered: this.#file.query<{ count: number }, [number, number]>(
-        'SELECT count(*) AS count FROM request WHERE at >= ? AND at < ? AND status <> 101',
-      ).get(from, to)?.count ?? 0,
+      answered,
+      spread: this.#spread({ from, to, answered }, mostSpread),
       slow: this.#file.query<{ id: number; ms: number }, [number, number]>(
         `SELECT id, ms FROM request WHERE at >= ? AND at < ? AND status <> 101 ORDER BY ms DESC LIMIT ${mostSlow}`,
       ).all(from, to),

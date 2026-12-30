@@ -614,6 +614,34 @@ export default class Requests {
     this.#file.query('DELETE FROM country_lookup WHERE network NOT IN (SELECT network FROM origin)').run();
   }
 
+  /** A rule can name an address in another way than the list does. */
+  static #covers(rule: Closed, network: string, canonical: string): boolean {
+    return rule.network === network
+      || (rule.network.endsWith('/64')
+        && networkOf(rule.network.replace(/\/64$/u, '')) === canonical)
+      || (!rule.network.includes('/') && !network.includes('/')
+        && rule.network.includes(':') && network.includes(':')
+        && new URL(`http://[${rule.network}]`).hostname === new URL(`http://[${network}]`).hostname);
+  }
+
+  /** The addresses that open again within an hour, when the last of their rules ends. */
+  static #opening(closed: readonly Closed[], now: number): OriginsView['opening'] {
+    const canonicalOf = (network: string) => networkOf(network.replace(/\/64$/u, ''));
+    const near = new Map<string, Closed[]>();
+    closed.forEach((rule) => {
+      const canonical = canonicalOf(rule.network);
+      near.set(canonical, [...(near.get(canonical) ?? []), rule]);
+    });
+    const opening = [...new Set(closed.map(({ network }) => network))].flatMap((network) => {
+      const canonical = canonicalOf(network);
+      const until = Math.max(0, ...(near.get(canonical) ?? [])
+        .filter((rule) => Requests.#covers(rule, network, canonical) || (rule.by === 'painel' && rule.network === canonical))
+        .map((rule) => rule.until ?? 0));
+      return until > now && until - now <= 60 * 60_000 ? [{ network, until }] : [];
+    }).sort((one, other) => one.until - other.until);
+    return { total: opening.length, first: opening[0] ?? null };
+  }
+
   origin(network: string, banned: readonly Closed[] = []): OriginRow | null {
     const canonical = networkOf(network.replace(/\/64$/u, ''));
     let closeTarget: string | null = null;
@@ -621,12 +649,7 @@ export default class Requests {
     if (supportedTarget) closeTarget = network;
     else if (network.endsWith('/64') && isNetwork(canonical)) closeTarget = canonical;
     const found = this.#origin(network) ?? this.#origin(canonical);
-    const enforcement = banned.filter((each) => each.network === network
-      || (each.network.endsWith('/64')
-        && networkOf(each.network.replace(/\/64$/u, '')) === canonical)
-      || (!each.network.includes('/') && !network.includes('/')
-        && each.network.includes(':') && network.includes(':')
-        && new URL(`http://[${each.network}]`).hostname === new URL(`http://[${network}]`).hostname));
+    const enforcement = banned.filter((each) => Requests.#covers(each, network, canonical));
     if (found?.until && found.until > Date.now()) {
       enforcement.push({ network: found.network, until: found.until, by: 'painel' });
     }
@@ -811,11 +834,8 @@ export default class Requests {
     const since = now - day;
     const closed = [...new Map([...this.closed(now), ...banned]
       .map((each) => [each.network, each])).values()];
-    const opening = closed.flatMap(({ network, until }) => (
-      until !== null && until > now && until - now <= 60 * 60_000 ? [{ network, until }] : []))
-      .sort((one, other) => one.until - other.until);
     return {
-      opening: { total: opening.length, first: opening[0] ?? null },
+      opening: Requests.#opening([...this.closed(now), ...banned], now),
       ...this.#totals.read(() => this.#sums(since)),
       attacks: this.#file
         .query<Stored, []>(
@@ -913,19 +933,10 @@ export default class Requests {
     const parts = await this.#hours.read(from, to);
     const total = parts.reduce((sum, { answered }) => sum + answered, 0);
     const fields = 'id, at, ms, host, path, status, cause';
-    const some = this.#file.query<PointRow, [number, number]>(
-      `SELECT ${fields} FROM request WHERE at >= ? AND at < ? AND status <> 101 ORDER BY at LIMIT 1`,
-    );
     const one = this.#file.query<PointRow, [number]>(`SELECT ${fields} FROM request WHERE id = ?`);
     const rows = total <= mostPoints ? this.#file.query<PointRow, [number, number]>(
       `SELECT ${fields} FROM request WHERE at >= ? AND at < ? AND status <> 101`,
-    ).all(from, to) : parts.flatMap((part) => {
-      // A busy hour has more of them, each from its own moment.
-      const share = Math.ceil((part.answered / total) * mostPoints);
-      const step = (part.to - part.from) / Math.max(1, share);
-      return Array.from({ length: share }, (_, index) => (
-        some.get(Math.floor(part.from + index * step), part.to))).flatMap((row) => row ?? []);
-    });
+    ).all(from, to) : this.#hours.sample(parts, mostPoints).flatMap((id) => one.get(id) ?? []);
     const slow = total <= mostPoints ? [] : parts.flatMap((part) => part.slow)
       .sort((first, other) => other.ms - first.ms).slice(0, 100)
       .flatMap(({ id }) => one.get(id) ?? []);

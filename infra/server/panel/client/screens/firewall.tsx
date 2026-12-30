@@ -56,14 +56,15 @@ function Decided() {
 
 const lengthOf = (period: string): number | null => (
   listPeriods.some(({ value }) => value === period) ? Number(period) * minute : null);
-/** The start of a period, which moves once a minute and starts the list again only then. */
+const step = 10 * minute;
+/**
+ * The start of a period, by the clock of the server. It moves every ten minutes and is the same for
+ * a number and for the list that the number opens.
+ */
 function useSince(period: string): number | null {
-  const length = lengthOf(period);
   const now = useNow();
-  const [start, setStart] = useState({ period, at: now });
-  // The list stays still while it is read, so only a new choice moves it.
-  if (start.period !== period) setStart({ period, at: now });
-  return length === null ? null : (start.period === period ? start.at : now) - length;
+  const length = lengthOf(period);
+  return length === null ? null : Math.floor(now / step) * step - length;
 }
 
 /** One press does or undoes it, and it is recorded (040/FR-027). */
@@ -331,9 +332,9 @@ export default function Firewall() {
   const [origin, setOrigin] = usePart('origem');
   const unit = units?.find(({ key }) => key === 'firewall');
   const on = unit?.state === 'active' && origins?.guarded !== false;
-  const hour = Math.floor(now / (10 * minute)) * 10 * minute;
+  const today = useSince('1440')!;
   const { value: past } = useAsk<OriginListView>({
-    kind: 'origin-list', mode: 'closed', from: hour - day, before: null,
+    kind: 'origin-list', mode: 'closed', from: today, before: null,
   }, useHappened());
   const recent = past?.total ?? 0;
   const soon = origins?.opening;

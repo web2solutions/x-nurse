@@ -164,6 +164,41 @@ describe('the numbers of a period (040/FR-032, AC-032.3)', () => {
     });
   });
 
+  it('waits for the last rule of an address that two of them block', () => {
+    const { file, requests } = world();
+    file.query(`INSERT INTO origin
+      (network,address,kind,agent,firstAt,lastAt,requests,errors,score,reasons,times,until)
+      VALUES ('203.0.113.9','203.0.113.9','attack','',?1,?1,0,0,0,'[]',1,?2)`).run(now, now + day);
+    const banned = [
+      { network: '203.0.113.9', until: now + 600_000, by: 'sshd' },
+      { network: '203.0.113.8', until: now + 900_000, by: 'sshd' },
+      { network: '203.0.113.8', until: null, by: 'recidive' },
+    ];
+    const { opening } = requests.view(now, banned, true);
+    const listed = requests.listOrigins('closed', null, banned).rows
+      .filter(({ enforcement }) => {
+        const until = Math.max(0, ...enforcement.map((rule) => rule.until ?? 0));
+        return until > now && until - now <= hour;
+      }).map(({ network }) => network);
+    expect(opening).toEqual({ total: 1, first: { network: '203.0.113.8', until: now + 900_000 } });
+    expect(listed).toEqual(['203.0.113.8']);
+  });
+
+  it('draws as many requests of a busy moment as of a calm one of the same size', async () => {
+    const { file, requests } = world();
+    const start = Math.floor(now / hour) * hour - 3 * hour;
+    const insert = file.query(`INSERT INTO request (at, network, address, host, method, path, status,
+      bytes, ms, agent, source, odd, code, cause)
+      VALUES (?, '203.0.113.7', '203.0.113.7', 'example.test', 'GET', '/', 200, 1, 5, '', '', 0, '', 'fine')`);
+    file.transaction(() => Array.from({ length: 4000 }, (_, index) => (
+      insert.run(index < 2000 ? start + 1000 + (index % 50) : start + hour + index * 900))))();
+    const points = await requests.points(start, start + 3 * hour);
+    const busy = points.filter(({ at }) => at < start + hour).length;
+    expect(points.length).toBeGreaterThanOrEqual(900);
+    expect(busy).toBeGreaterThan(400);
+    expect(points.length - busy).toBeGreaterThan(400);
+  });
+
   it('reads the first part of a period again, when its requests got a country later', async () => {
     const { file, take } = world();
     const start = Math.floor(now / hour) * hour - 5 * hour;
