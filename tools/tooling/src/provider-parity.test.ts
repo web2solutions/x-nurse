@@ -279,17 +279,30 @@ describe('workflow supply chain (026/NFR-002)', () => {
   it('026/FR-007 keeps the mirror off until the owner names a provider', () => {
     const { jobs } = actionsFile();
     const active = "vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'";
-    Object.values(wholeActionsFile().jobs).filter((job) => !job.needs)
-      .forEach((job) => expect(job.if).toBe(active));
+    const whole = wholeActionsFile().jobs;
+    const first = Object.entries(whole).filter(([, job]) => !job.needs);
+    expect(first.map(([name, job]) => [name, job.if])).toEqual([[CHOICE, active]]);
     // 026/FR-012: only these jobs may be left out, and only by the choice of the files.
     const chosen = Object.entries(jobs)
       .filter(([, job]) => job.needs?.includes(CHOICE) && job.needs.length === 1);
     expect(chosen.map(([name, job]) => [name, job.if])).toEqual([
-      ['e2e-main', 'product'], ['e2e-isolated', 'product'], ['panel-e2e', 'panel'], ['zap-baseline', 'product'],
-    ].map(([name, area]) => [name!, `(${active}) && needs.scope.outputs.${area} == 'true'`]));
+      ['coverage-order', `(${active}) && needs.scope.outputs.proven == ''`],
+      ...[['e2e-main', 'product'], ['e2e-isolated', 'product'], ['panel-e2e', 'panel'], ['zap-baseline', 'product']]
+        .map(([name, area]) => [name!, `(${active}) && needs.scope.outputs.${area} == 'true'`]),
+    ]);
     expect(jobs.e2e!.if).toContain("needs.scope.outputs.product == 'true'");
     expect(jobs.e2e!.if).toContain("(needs.panel-e2e.result == 'skipped' && needs.scope.outputs.panel == 'false')");
-    expect(jobs['sync-dev']!.if).toBe("vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'");
+    // 026/AC-015.1: the dev sync waits for the three gates, or for the proof that stands for them.
+    expect(jobs['sync-dev']!.if).toBe("!cancelled() && vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main' "
+      + "&& (needs.scope.outputs.proven != '' || (needs.checks.result == 'success' "
+      + "&& needs.e2e.result == 'success' && needs.zap-baseline.result == 'success'))");
+    const choice = whole[CHOICE]!;
+    expect(choice.permissions).toEqual({ contents: 'read', actions: 'read', statuses: 'read' });
+    const proof = choice.steps.find(({ run }) => run?.includes('cli.ts proof'))!;
+    // A person who starts the workflow and the hosted refresh always get the whole run.
+    expect(proof.if).toBe("github.event_name == 'push' && vars.HOSTED_DATABASE_REFRESH != 'on' "
+      + "&& (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')");
+    expect(proof.run).toContain('|| commit=none');
     // 019/FR-011: only the owner's variable lets the pipeline write to the hosted database.
     expect(jobs['hosted-catalog-seed']!.if).toBe(
       "vars.CI_PROVIDER == 'actions' && vars.HOSTED_DATABASE_REFRESH == 'on' && github.ref == 'refs/heads/main'",

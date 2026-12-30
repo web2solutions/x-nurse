@@ -67,8 +67,9 @@ imports the guides and the glossary (`bun run seed:guides`), and runs the API pl
 - Operator console — <http://127.0.0.1:5177> (create a test operator with `bun run operator:create`)
 - Public site — <http://127.0.0.1:3100>
 
-Useful extras: `bun run seed` (catalog, foods, guides and demo data; the API never writes a seed
-when it starts), `bun run model` (data-model canvas on <http://127.0.0.1:5175>), `bun run e2e`
+Useful extras: `bun run seed` (catalog, foods, guides and demo data; neither the API nor a release
+writes a seed), `bun run test:seed` and `bun run e2e:seed` (the tests of the seeds, which the verification
+leaves out), `bun run model` (data-model canvas on <http://127.0.0.1:5175>), `bun run e2e`
 (Playwright against the real screens and API; locally on PGlite, an in-process PostgreSQL engine, and on real Postgres in CI).
 
 ## Quality gates

@@ -4,6 +4,7 @@
 #
 #   xnurse-release COMMIT [--stop]   releases the package that release-package.yml built from COMMIT
 #   xnurse-release return [--stop]   goes back to the version that was in use before the present one
+#   xnurse-release seed              loads the seeds of the version in use. No release does it (019/FR-013)
 #
 # A version that needs another Bun cannot be reloaded without a stop of some seconds. The command
 # refuses it without --stop, so that the administrator chooses the hour.
@@ -167,7 +168,7 @@ finish() {
   trap - EXIT
   trap '' HUP INT TERM
   set +e
-  systemctl stop xnurse-release-migrate xnurse-release-backup 2>/dev/null
+  systemctl stop xnurse-release-migrate xnurse-release-seed xnurse-release-backup 2>/dev/null
   if [ -n "$migrating" ]; then
     say "THE DATABASE MAY HAVE CHANGED, and the version in use did not. ${copy:+The copy made before is $copy}"
   fi
@@ -273,13 +274,13 @@ back_up() {
   copy="$(find /var/lib/xnurse/backups -maxdepth 1 -name 'xnurse-*.dump.age' -printf '%f\n' | sort | tail -n 1)"
 }
 
-# The rights of the owner of the tables stay in this job, under a user that exists only while it runs.
-# The list of blocked names is readable by the group of the API, which needs it too.
-migrate() {
+# database NAME RELEASE COMMAND: the rights of the owner of the tables stay in this job, under a user that
+# exists only while it runs. The list of blocked names is readable by the group of the API, which needs it too.
+database() {
   migrating=yes
-  job migrate DynamicUser=yes SupplementaryGroups=xnurse-api EnvironmentFile=/etc/xnurse/migrate.env \
-    "WorkingDirectory=$release" -- /usr/bin/env "PATH=$(bun_of "$release"):/usr/bin:/bin" HOME=/tmp \
-    "NAME_GUARD_FILE=$name_guard" /bin/bash -c 'bun run db:migrate && bun run seed'
+  job "$1" DynamicUser=yes SupplementaryGroups=xnurse-api EnvironmentFile=/etc/xnurse/migrate.env \
+    "WorkingDirectory=$2" -- /usr/bin/env "PATH=$(bun_of "$2"):/usr/bin:/bin" HOME=/tmp \
+    "NAME_GUARD_FILE=$name_guard" bun run "$3"
   migrating=""
 }
 
@@ -318,7 +319,7 @@ cmd_release() {
   if [ "$(readlink -e "$current" || true)" = "$release" ]; then say "$commit is already in use"; return; fi
   announce "$commit"
   [ "$(df --output=avail -B1 "$root" | tail -n 1)" -ge "$free_bytes" ] || fail "less than 5 GB are free"
-  # Without it the seed writes nothing (constitution IX).
+  # The API reads the list of blocked names (constitution IX).
   [ -s "$name_guard" ] || fail "$name_guard is missing"
   rm -rf "$work"
   mkdir -m 700 "$work"
@@ -332,7 +333,7 @@ cmd_release() {
   stage backup
   back_up
   stage migrate
-  migrate
+  database migrate "$release" db:migrate
   say "the database is ready"
   prepare_pages "$release" || fail "the directory of the pages was not made"
   # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
@@ -365,11 +366,29 @@ cmd_return() {
   say "$(basename "$target") is in use again"
 }
 
-usage() { echo "usage: xnurse-release COMMIT [--stop] | return [--stop]" >&2; exit 2; }
+# 019/FR-013: only the administrator loads the seeds, and they come validated.
+cmd_seed() {
+  local release
+  release="$(readlink -e "$current")" || fail "no version is in use"
+  [ -s "$name_guard" ] || fail "$name_guard is missing"
+  back_up
+  database seed "$release" seed
+  prepare_pages "$release" || fail "the seeds are loaded, and the directory of the pages was not made"
+  # As after a release, every instance starts again and the site makes its pages from the new data.
+  keep_stopped
+  if ! { instances reload "${parts[@]}" && instances check "${parts[@]}"; }; then
+    fail "the seeds are loaded, and the services did not reload: xnurse-instances check"
+  fi
+  [ "${#parts[@]}" -gt 1 ] || instances pages || say "the pages were not all made: start the site in the panel"
+  say "the seeds of $(basename "$release") are loaded"
+}
+
+usage() { echo "usage: xnurse-release COMMIT [--stop] | return [--stop] | seed" >&2; exit 2; }
 
 [ $# -ge 1 ] && [ $# -le 2 ] || usage
 case "${2:-}" in '') ;; --stop) allow_stop=yes ;; *) usage ;; esac
-[[ "$1" =~ ^([a-f0-9]{40}|return)$ ]] || usage
+[[ "$1" =~ ^([a-f0-9]{40}|return|seed)$ ]] || usage
+[ "$1" != seed ] || [ $# -eq 1 ] || usage
 [ "$(id -u)" -eq 0 ] || fail "run it with sudo" 2
 kind=release
 [ "$1" != return ] || kind="return"
@@ -378,4 +397,4 @@ flock -n 9 || fail "another release is running" 75
 trap '' PIPE
 trap 'exit 1' HUP INT TERM
 trap finish EXIT
-if [ "$1" = return ]; then cmd_return; else cmd_release "$1"; fi
+case "$1" in return) cmd_return ;; seed) cmd_seed ;; *) cmd_release "$1" ;; esac

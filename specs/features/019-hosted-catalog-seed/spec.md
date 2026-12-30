@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-30
 - **Related:** 006 (seed and catalog import), 008 (nutrition), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031, 0035, 0041 and 0054, XNU-214, XNU-289, XNU-315, XNU-348
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
@@ -99,6 +99,7 @@ change would repeat that gap.
 | FR-010 | A migration added by a change must sort after every migration already on `origin/dev`, so a new database and the hosted one apply them in the same order. A check fails otherwise, and also fails when `origin/dev` cannot be read. | Must |
 | FR-011 | The pipeline must not migrate or seed the remote database unless the owner turned the refresh on. It is off by default, and only the exact value `on` of `HOSTED_DATABASE_REFRESH` turns it on. FR-001, FR-003 and FR-006 apply only while it is on. While it is off, FR-009 publishes nothing, even when another provider has an earlier successful refresh of the same commit. The deploy reads the switch from the repository variable, whichever provider ran the refresh. | Must |
 | FR-012 | The pipeline must not publish the hosted applications unless the owner turned the deploy on. It is off by default, and only the exact value `on` of the repository variable `VERCEL_DEPLOY` turns it on. FR-009 still applies while it is on. | Must |
+| FR-013 | No release and no pipeline loads the seeds by itself. A promotion to `main` applies only the committed migrations to the database of the server. The administrator loads the seeds with one command, which first copies the data. The seeds reach this repository already validated. | Must |
 
 **Committed seed inputs** are the files `bun run seed` reads, plus the migration inputs
 that publish catalog values those files need.
@@ -222,6 +223,10 @@ when the job exits.
   An earlier success of the other provider on the same commit does not change that.
 - **AC-012.1** — Given that the owner did not turn the deploy on, when every gate and the refresh
   succeed on `main`, then no hosted application is published.
+- **AC-013.1** — Given a merge into `main` whose gates passed, when the server takes the version, then
+  the migrations run, no seed runs, and the rows of the catalog and of the demo accounts stay as they were.
+- **AC-013.2** — Given a version in use, when the administrator runs `sudo xnurse-release seed`, then the
+  data is copied, the seeds of that version are loaded, and the public pages are made again.
 
 ## 7. Non-functional requirements
 
@@ -315,3 +320,4 @@ this amendment on 2026-12-25.
 | 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |
 | 2026-12-26 | The owner asked to disable the automatic change of the hosted database in CI. Added FR-011 and AC-011.1, off by default, decision 0054. The owner then asked the same for the automatic deploy: FR-012 and AC-012.1. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Review of pull request 327 (XNU-403, XNU-404): the deploy compares both switches exactly, and each provider authorizes a deploy only with its own refresh. FR-011 and AC-011.1 say so. | Claude Code for Eduardo Almeida |
+| 2026-12-30 | FR-013: the owner decided that CI/CD does not seed the database on a merge to `main`. The product is not officially in production, and the data of clients and users is test data (decision 0086, XNU-561) | Claude Code for Eduardo Almeida |

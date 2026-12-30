@@ -555,7 +555,7 @@ publishes: the web hosts alone would meet an older API.
 | State | With more than one instance |
 | --- | --- |
 | Attempt limits, alert limits, refresh queue | In the database: correct |
-| Import of guides at the start | Gone since step 5: `bun run seed`, of the release, does it once |
+| Import of guides at the start | Gone since step 5: `bun run seed` does it, and since decision 0086 only the administrator runs it |
 | Database connections | Setting `DATABASE_POOL_MAX`, 5 by default. At most 4 instances run during a reload: 20 of 40. The API refuses more than 8 (32 of 40), and T-020 chooses the number on the server |
 | Page cache of the site, and its marks of what changed | In each process. Since step 6 the API calls each instance |
 | Request log in a file | Lines of one write each. Production writes to the output, and PM2 keeps it |

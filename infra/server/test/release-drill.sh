@@ -41,8 +41,7 @@ make_settings
 wait "$build" || fail "the product was not built"
 # The other versions are the same product. `broken` ends when it starts. `late` works in the trial, and
 # not beside another instance. `other_bun` needs another Bun. `renamed` is `first` under another name. All
-# but these two share one copy of the dependencies and load no catalog: `first` proves both, and each
-# would add minutes.
+# but these two share one copy of the dependencies: `first` proves it, and each would add minutes.
 sums="$(curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$other_version/SHASUMS256.txt" \
   | sed -nE "s#^([a-f0-9]{64})  (bun-linux-(x64|aarch64)\.zip)\$#\1  bun-v$other_version/\2#p")"
 [ "$(wc -l <<< "$sums")" -eq 2 ] || fail "no checksums of Bun $other_version"
@@ -55,7 +54,6 @@ server bash -c 'set -e
   tar --zstd -C "$shared" -xf "/package/xnurse-$1.tar.zst"
   cd /opt/xnurse/versions && tar -C "$shared" --exclude=node_modules -cf - "$1" | tar -xf -
   (cd "$shared/$1" && find . -name node_modules -prune) | while read -r path; do ln -s "$shared/$1/$path" "$1/$path"; done
-  sed -i -E "s/^(    \"seed\": ).*/\1\"true\",/" "$1/package.json"; grep -q "\"seed\": \"true\"," "$1/package.json"
   pack() { echo "$2" > "$1/RELEASE"; mv "$1" "$2"; tar -cf - "$2" | zstd -q -T0 -1 -o "$store/xnurse-$2.tar.zst"; mv "$2" "$1"; (cd "$store" && finish "$2"); }
   serve="$1/apps/api/src/serve.ts"; cp "$serve" /var/tmp/serve.ts
   pack "$1" "$2"; pack "$1" "$9"
@@ -94,6 +92,11 @@ server bash -c 'set -e
   (umask 077; printf "%s\n" PGHOST=127.0.0.1 PGUSER=xnurse_backup "PGPASSWORD=$password" PGDATABASE=xnurse HOME=/var/lib/xnurse/backups \
     BACKUP_DIR=/var/lib/xnurse/backups "AGE_RECIPIENT=$key" RCLONE_TARGET=/var/lib/xnurse/backups/outside > /etc/xnurse/backup.env)'
 release 0 "$first is in use" "with a backup, the first version is in use" "$first"
+catalog() { server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select count(*) from products'"; }
+[ "$(catalog)" -eq 0 ] || fail "the release loaded a seed"
+pass "a release loads no seed (019/AC-013.1)"
+out="$(server xnurse-release seed 2>&1)" || { echo "$out" >&2; fail "the seeds were not loaded"; }
+expect "the seeds of $first are loaded" "$out" "the administrator loads the seeds with one command (019/AC-013.2)"
 state_of() { server jq -r "$2" "/opt/xnurse/releases/$1/pages/.state.json"; }
 # pages_ready COMMIT: the site made every public page of that version, and none failed (039/FR-001).
 pages_ready() {
@@ -113,7 +116,8 @@ pass "$(state_of "$first" '"\(.pages) pages in \(.last.seconds) s"') with the fi
 expect "xn:read:" "$(server redis-cli -s /run/redis/redis-server.sock --scan)" "the public reads are in the cache"
 expect ".dump.age" "$(server ls /var/lib/xnurse/backups/outside)" "the data was copied first"
 expect "--source-ref refs/heads/main --deny-self-hosted-runners" "$(server cat /var/tmp/asked)" "the attestation of main was asked for"
-expect "true" "$(server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select (count(*) > 300)::text from products'")" "the database has its catalog"
+[ "$(catalog)" -gt 300 ] || fail "the database has no catalog"
+pass "the database has its catalog"
 
 echo "== a release under load"
 server /opt/xnurse/bun/current/bun /repo/infra/server/test/load.mjs 420 20 > /tmp/"$name".load &

@@ -70,8 +70,10 @@ its description of verification no longer matches the repository.
 | FR-009 | The README shows the task board as an image kept on the branch `readme-status`. Every new commit on `main` refreshes it. It names its generation time and commit and is legible on light and dark pages. | Must |
 | FR-010 | Refreshing the board writes nothing but the image, and never to `main` or `dev`. When the task service fails, the previous image stays and the refresh job fails. | Must |
 | FR-011 | A verification stops at the first failure. A suite ends at the first test that still fails after its retries, a failed slice stops the other slices of its job, and a failed job stops the rest of the run. The failed job stays visible as failed, and a stopped run is never green (FR-006). Exception: CircleCI stops only the suite, because its jobs hold no credential that can stop a run. | Must |
-| FR-012 | On GitHub Actions, a branch other than `dev` and `main` runs only the browser jobs that its changed files can break: the product, the panel of the server, both, or none. Static checks, unit tests, and coverage always run. `dev` and `main` always run every job. When the choice is in doubt, every job runs. A run of such a branch never verifies a commit (FR-006). | Must |
+| FR-012 | On GitHub Actions, a branch other than `dev` and `main` runs only the browser jobs that its changed files can break: the product, the panel of the server, both, or none. Static checks, unit tests, and coverage always run. `dev` and `main` run every job, except for FR-015. When the choice is in doubt, every job runs. A run of such a branch never verifies a commit (FR-006). | Must |
 | FR-013 | The panel laboratory has two modes. A branch proves the functions. `dev` and `main` also prove the load, the time of the searches, the budget of the page, and the page open for ten minutes, and their evidence names the mode. | Must |
+| FR-014 | The verification does not test the integrity of the committed seeds. Those tests stay in the repository and run with their own commands, ready for the pipeline that will validate the seeds. The source of the seed tool leaves the 99% line gate with them. Every other test stays, also the tests of the importers and of the screens that read a catalog. | Must |
+| FR-015 | On GitHub Actions, a commit of `main` or `dev` that is a merge of a commit of `dev`, with exactly the same files, is not verified again when GitHub Actions already passed every gate of that commit of `dev`. That result counts as its verification (FR-006). In doubt, everything runs. CircleCI has no such choice and verifies the commit. | Must |
 
 ### Acceptance criteria
 
@@ -120,6 +122,14 @@ its description of verification no longer matches the repository.
   the run of `dev` or `main` counts.
 - **AC-013.1** — Given `dev` or `main`, when the panel laboratory ends without one of the measures of
   load and performance, then it fails.
+- **AC-014.1** — Given a push, when its unit and browser suites are listed, then no test of the seeds is
+  in them, and every other test is.
+- **AC-014.2** — Given the seed commands, when they run, then they run every test of the seeds and no other.
+- **AC-015.1** — Given a promotion whose files equal a commit of `dev` with every gate green, when `main`
+  receives it, then no gate runs again, `dev` is synchronized, and the package of the release is built.
+- **AC-015.2** — Given other files, a commit that is not a merge of two, a gate of `dev` that is red,
+  skipped or missing, a failure of the commit itself, an answer that fails, a run that a person started,
+  or the hosted refresh turned on, when the commit is evaluated, then the proof of `dev` is not used.
 
 ## 7. Non-functional requirements
 
@@ -187,3 +197,4 @@ state, never titles or people.
 | 2026-12-25 | Merge with XNU-315: the hosted deploy also waits for `hosted-catalog-seed` of the same provider (019/FR-009), so only `sync-dev` no longer stops it. Safe default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |
 | 2026-12-27 | The owner asked that a failure stops the verification at once: FR-011, AC-011.1, AC-011.2 (XNU-446). Default chosen by the author: retries stay, so an unstable test alone stops nothing | Claude Code for Eduardo Almeida |
 | 2026-12-29 | FR-012 and FR-013: a pull request tests only what it changes, and everything runs on `dev` before production, asked by the owner (decision 0081, XNU-548) | Claude Code for Eduardo Almeida |
+| 2026-12-30 | FR-014 and FR-015: the owner decided that the verification does not test the seeds, whose tests stay in the repository, and that `main` does not repeat what `dev` already tested (decision 0086, XNU-561, XNU-562) | Claude Code for Eduardo Almeida |

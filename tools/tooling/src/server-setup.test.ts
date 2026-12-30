@@ -52,6 +52,20 @@ describe('server setup (035/FR-002)', () => {
     expect(read('release.sh')).toContain('/var/lib/xnurse/refused');
   });
 
+  it('019/AC-013.1 AC-013.2 a release migrates and never seeds, and one command of the administrator seeds', () => {
+    const release = read('release.sh');
+    const body = (name: string) => new RegExp(`^${name}\\(\\) \\{\\n([\\s\\S]+?)^\\}`, 'mu').exec(release)![1]!;
+    expect(body('cmd_release')).toContain('database migrate "$release" db:migrate');
+    expect(body('cmd_release')).not.toMatch(/\bseed\b/u);
+    expect(body('cmd_seed')).toContain('database seed "$release" seed');
+    // The copy of the data comes before the seeds.
+    expect(body('cmd_seed').indexOf('back_up')).toBeLessThan(body('cmd_seed').indexOf('database seed'));
+    expect(read('update.sh')).not.toMatch(/\bseed\b/u);
+    const usage = spawnSync('bash', [path.join(directory, 'release.sh'), 'seed', '--stop'], { encoding: 'utf8' });
+    expect(usage.status).toBe(2);
+    expect(usage.stderr).toContain('| seed');
+  });
+
   it('035/NFR-004 prints no secret of the settings', () => {
     expect(read('settings.sh')).toContain('echo "set: $1 $2"');
     expect(read('secret.sh')).toContain('[ ! -t 0 ]');

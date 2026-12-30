@@ -22,13 +22,38 @@ export default class RequiredGate {
       if (gates.every((gate) => statuses.get(`ci/circleci: ${gate}`) === 'success')) return 'circleci';
       if (only === 'circleci') return undefined;
     }
-    const newest = await this.newestRuns(sha);
     // sync-dev can verify the same SHA but only main can refresh the hosted database.
     const hosted = gates.includes('hosted-catalog-seed');
-    // 026/FR-012: a branch leaves out what its files cannot break, and can have the SHA of dev.
-    const eligible = newest.filter((run) => run.branch === 'main' || (!hosted && run.branch === 'dev'));
-    const jobs = await Promise.all(eligible.map((run) => this.repository.jobs(run.id)));
+    const jobs = await this.jobsOf(sha, hosted ? ['main'] : ['main', 'dev']);
     return jobs.some((run) => RequiredGate.green(run, gates)) ? 'actions' : undefined;
+  }
+
+  /**
+   * 026/FR-015. The commit of `dev` that GitHub Actions verified with exactly the files of this
+   * one, when this one is a merge of it. Undefined is no proof, and the caller then runs or refuses
+   * everything.
+   */
+  async provenBy(sha: string): Promise<string | undefined> {
+    const { tree, parents } = await this.repository.commit(sha);
+    const [, merged] = parents;
+    if (parents.length !== 2 || !merged) return undefined;
+    if ((await this.repository.commit(merged)).tree !== tree) return undefined;
+    if (await this.failed(sha)) return undefined;
+    return await this.verifiedBy(merged, REQUIRED, 'actions') ? merged : undefined;
+  }
+
+  /** Another proof never hides a failure of this commit. `sync-dev` runs after the gates. */
+  private async failed(sha: string): Promise<boolean> {
+    const statuses = await this.repository.statuses(sha);
+    if (REQUIRED.some((gate) => ['failure', 'error'].includes(statuses.get(`ci/circleci: ${gate}`) ?? ''))) return true;
+    return (await this.jobsOf(sha, ['main', 'dev'])).flat().some(({ name, conclusion }) => (
+      name !== 'sync-dev' && (conclusion === 'failure' || conclusion === 'timed_out')));
+  }
+
+  /** 026/FR-012: a branch leaves out what its files cannot break, and can have the SHA of dev. */
+  private async jobsOf(sha: string, branches: string[]): Promise<Job[][]> {
+    const runs = (await this.newestRuns(sha)).filter((run) => branches.includes(run.branch));
+    return Promise.all(runs.map((run) => this.repository.jobs(run.id)));
   }
 
   /**

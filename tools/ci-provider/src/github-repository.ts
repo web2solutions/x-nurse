@@ -13,6 +13,8 @@ export type Job = {
   steps: number;
 };
 
+export type Commit = { tree: string; parents: string[] };
+
 const VARIABLE = 'CI_PROVIDER';
 const WORKFLOW = 'ci.yml';
 
@@ -49,6 +51,14 @@ export default class GitHubRepository {
   async workflowActive(): Promise<boolean> {
     const workflow = Shape.object(await this.api.get(this.route(`actions/workflows/${WORKFLOW}`)), 'workflow');
     return workflow.state === 'active';
+  }
+
+  async commit(sha: string): Promise<Commit> {
+    const answer = Shape.object(await this.api.get(this.route(`git/commits/${sha}`)), 'commit');
+    return {
+      tree: Shape.text(Shape.object(answer.tree, 'tree').sha, 'tree SHA'),
+      parents: Shape.list(answer.parents, 'parents').map((parent) => Shape.text(parent.sha, 'parent SHA')),
+    };
   }
 
   /** Branches whose newest commit is this one. An older commit is not verified again. */

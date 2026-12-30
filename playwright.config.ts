@@ -2,6 +2,7 @@ import './tools/tooling/optional-env.mjs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import SeedTests from './tools/affected/src/seed-tests';
 import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
@@ -122,6 +123,8 @@ assertProductionSiteStamp(origins);
 const isolatedSuites = [
   'empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**',
   '**/clinic-proof-capture.spec.ts',
+  // 026/FR-014: `bun run e2e:seed` runs these.
+  ...SeedTests.ignored(),
 ];
 export default defineConfig({
   testDir: 'e2e',

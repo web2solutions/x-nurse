@@ -44,6 +44,8 @@ export class SourceInventory {
     if (file.endsWith('.test.ts') || file.endsWith('.test.tsx')) return false;
     if (['packages/adapters/src/dry-run-database.ts', 'tools/name-guard/src/cli.ts',
       'apps/api/src/serve.ts'].includes(file)) return false;
+    // 026/FR-014: the tests of the seed tool are outside the verification.
+    if (file.startsWith('tools/seed/')) return false;
     return /^packages\/[^/]+\/src\/.+\.ts$/u.test(file)
       || /^apps\/(api|client|backoffice|model)\/src\/.+\.ts$/u.test(file)
       || /^apps\/(web|site|backoffice-web)\/src\/.+\.tsx?$/u.test(file)

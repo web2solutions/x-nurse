@@ -73,7 +73,7 @@ export default class Timings {
         cwd: root, stdio: 'ignore', timeout: 3000, env: cwdGitEnv(),
       });
       // The PR can change the test inventory. Only the measured dev tree proves completeness.
-      const inventory = new Set(new Selection(root, 3000).inventory(data.revision));
+      const inventory = new Set(new Selection(root, 3000).verified(data.revision));
       if (!Timings.complete(data.report, inventory)) return undefined;
       return { report: data.report, inventory };
     } catch {
