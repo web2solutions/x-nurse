@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { expect, it, spyOn } from 'bun:test';
 import {
-  appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -273,17 +273,90 @@ it('040/FR-027 says which addresses of many changed, so that this part has an un
   }
 });
 
-it('040/FR-027 does not call a finished action a failure when its record fails', async () => {
+/** The table refuses each new record, as a full or damaged file does. */
+const refuse = (file: Database) => file.exec(`CREATE TRIGGER refuse BEFORE INSERT ON action_event
+  BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+const actionsOf = (journal: ActionJournal) => journal.events([])
+  .filter(({ what }) => what === 'origin-close')
+  .map(({ id, ...row }) => row);
+
+it('040/FR-027 keeps a finished action that the record refused, over a restart, and stores it once', async () => {
   const state = world(async () => ({ code: 0, text: '' }));
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
   const shut = spyOn(state.requests, 'shut').mockImplementation(async () => 'closed');
-  const record = spyOn(state.journal, 'record').mockImplementation(() => { throw new Error('disk full'); });
   try {
-    expect(await state.agent.act('origin-close', { network: '203.0.113.7', hours: 24 }))
+    refuse(state.file);
+    const before = Date.now();
+    expect(await state.agent.act('origin-close', { network: '203.0.113.7', hours: 24 }, '198.51.100.4'))
       .toEqual({ ok: true, message: '' });
-    expect(record).toHaveBeenCalledTimes(1);
+    const [waiting] = actionsOf(state.journal);
+    expect(waiting).toMatchObject({
+      ok: true, by: '198.51.100.4', detail: 'network: 203.0.113.7 · hours: 24', waiting: true,
+    });
+    expect(waiting!.at).toBeGreaterThanOrEqual(before);
+    expect(statSync(beside).mode.toString(8)).toBe('100600');
+
+    // The agent starts again while the table still refuses.
+    const again = new ActionJournal(state.file);
+    expect(actionsOf(again)).toEqual([waiting!]);
+    const kept = readFileSync(beside, 'utf8');
+
+    state.file.exec('DROP TRIGGER refuse');
+    again.recover();
+    const stored = { ...waiting! };
+    delete stored.waiting;
+    expect(actionsOf(again)).toEqual([stored]);
+    expect(existsSync(beside)).toBe(false);
+
+    // It ended between the storing and the removal of the file: the action is not there twice.
+    writeFileSync(beside, kept);
+    expect(actionsOf(new ActionJournal(state.file))).toEqual([stored]);
+    expect(shut).toHaveBeenCalledTimes(1);
   } finally {
-    record.mockRestore();
     shut.mockRestore();
     state.close();
   }
+});
+
+it('040/FR-027 shows a refused action when the waiting file cannot be written either', () => {
+  const state = world();
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
+  try {
+    refuse(state.file);
+    mkdirSync(`${beside}.new`);
+    const at = Date.now();
+    state.journal.record('origin-close', { network: '203.0.113.7' }, { ok: false, message: 'O firewall não aceitou o endereço.' }, null, at);
+    state.journal.record('origin-close', { network: '203.0.113.8' }, { ok: true, message: '' }, null, at + 1);
+    expect(existsSync(beside)).toBe(false);
+    expect(actionsOf(state.journal)).toHaveLength(2);
+    // Each later try is silent while nothing new waits, and it still writes the file when it can.
+    const log = spyOn(process.stderr, 'write').mockImplementation(() => true);
+    state.journal.recover();
+    rmSync(`${beside}.new`, { recursive: true });
+    state.journal.recover();
+    const lines = log.mock.calls.length;
+    log.mockRestore();
+    expect(lines).toBe(0);
+    expect(JSON.parse(readFileSync(beside, 'utf8'))).toHaveLength(2);
+    state.file.exec('DROP TRIGGER refuse');
+    state.journal.recover();
+    expect(actionsOf(state.journal)).toEqual([
+      {
+        at: at + 1, kind: 'action', what: 'origin-close', detail: 'network: 203.0.113.8', ok: true, by: null,
+      },
+      {
+        at, kind: 'action', what: 'origin-close', detail: 'O firewall não aceitou o endereço.', ok: false, by: null,
+      },
+    ]);
+  } finally { state.close(); }
+});
+
+it('040/FR-027 keeps a damaged waiting file aside and goes on', () => {
+  const state = world();
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
+  try {
+    writeFileSync(beside, '[{"at":1');
+    expect(actionsOf(new ActionJournal(state.file))).toEqual([]);
+    expect(readFileSync(`${beside}.damaged`, 'utf8')).toBe('[{"at":1');
+  } finally { state.close(); }
 });

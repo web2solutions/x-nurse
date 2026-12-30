@@ -1,4 +1,8 @@
 import type { Database } from 'bun:sqlite';
+import {
+  closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
 import { networkOf } from './guard-address.ts';
 import { safeText } from './safe-text.ts';
 import type { ActionName } from './actions.ts';
@@ -14,15 +18,43 @@ export type EventRow = {
   detail: string;
   ok: boolean;
   by: string | null;
+  /** The file of the panel refused the record, which waits beside it. */
+  waiting?: true;
+};
+
+/** An action that ended, as the record keeps it. */
+type Ended = {
+  at: number;
+  action: string;
+  detail: string;
+  ok: number;
+  message: string;
+  by: string | null;
 };
 
 const day = 86_400_000;
 const kept = 90 * day;
 const shown = 60;
 
-/** 040/FR-027: every action of the owner, with its time, address, values, and result. */
+const failure = (error: unknown): string => safeText(error instanceof Error ? error.message : 'failed');
+
+/**
+ * 040/FR-027: every action of the owner, with its time, address, values, and result. When the
+ * database refuses a record, the record waits in a file beside it and in memory. It is shown while
+ * it waits, and `recover` stores it later as it was.
+ */
 export default class ActionJournal {
   readonly #file: Database;
+
+  /** Null for a database without a file. */
+  readonly #beside: string | null;
+
+  #waiting: Ended[] = [];
+
+  /** How many of them the log has told, and how many are in the file. */
+  #told = 0;
+
+  #saved = 0;
 
   constructor(file: Database) {
     this.#file = file;
@@ -30,8 +62,14 @@ export default class ActionJournal {
       action TEXT NOT NULL, detail TEXT NOT NULL, ok INTEGER NOT NULL, message TEXT NOT NULL, by TEXT);
       CREATE INDEX IF NOT EXISTS action_event_at ON action_event (at DESC);
       CREATE INDEX IF NOT EXISTS origin_event_at ON origin_event (at DESC);`);
+    this.#beside = path.isAbsolute(file.filename)
+      ? path.join(path.dirname(file.filename), 'action-waiting.json')
+      : null;
+    this.#load();
+    this.recover();
   }
 
+  /** The action has ended, so this never throws: a failure here must not deny the action. */
   record(
     action: ActionName,
     settings: unknown,
@@ -39,14 +77,71 @@ export default class ActionJournal {
     by: string | null,
     at: number,
   ): void {
-    this.#file.query('INSERT INTO action_event (at, action, detail, ok, message, by) VALUES (?, ?, ?, ?, ?, ?)').run(
+    this.#waiting.push({
       at,
       action,
-      safeText(ActionJournal.#words(settings), 400),
-      Number(reply.ok),
-      safeText(reply.message, 300),
-      by === null || by === '' ? null : networkOf(by),
-    );
+      detail: safeText(ActionJournal.#words(settings), 400),
+      ok: Number(reply.ok),
+      message: safeText(reply.message, 300),
+      by: by === null || by === '' ? null : networkOf(by),
+    });
+    this.recover();
+  }
+
+  /** Stores what waits, all or nothing. A record that is already there is not stored again. */
+  recover(): void {
+    if (this.#waiting.length === 0) return;
+    try {
+      const insert = this.#file.query(`INSERT INTO action_event (at, action, detail, ok, message, by)
+        SELECT $at, $action, $detail, $ok, $message, $by WHERE NOT EXISTS (SELECT 1 FROM action_event
+          WHERE at = $at AND action = $action AND detail = $detail AND by IS $by)`);
+      this.#file.transaction(() => { this.#waiting.forEach((ended) => insert.run(ended)); })();
+    } catch (error) {
+      const isNews = this.#told !== this.#waiting.length;
+      this.#told = this.#waiting.length;
+      if (isNews) process.stderr.write(`action record: ${this.#told} waiting: ${failure(error)}\n`);
+      if (this.#saved !== this.#waiting.length) this.#save(isNews);
+      return;
+    }
+    this.#waiting = [];
+    this.#told = 0;
+    this.#saved = 0;
+    try {
+      if (this.#beside) rmSync(this.#beside, { force: true });
+    } catch (error) {
+      process.stderr.write(`action record: the waiting file stays: ${failure(error)}\n`);
+    }
+  }
+
+  /** Replaces the file whole, so a full disk never leaves half of it. */
+  #save(isNews: boolean): void {
+    if (!this.#beside) return;
+    const next = `${this.#beside}.new`;
+    try {
+      const target = openSync(next, 'w', 0o600);
+      try {
+        writeFileSync(target, JSON.stringify(this.#waiting));
+        fsyncSync(target);
+      } finally {
+        closeSync(target);
+      }
+      renameSync(next, this.#beside);
+      this.#saved = this.#waiting.length;
+    } catch (error) {
+      // The last place that can keep it over a restart is the log of the system.
+      if (isNews) process.stderr.write(`action record: only in memory: ${failure(error)}: ${JSON.stringify(this.#waiting)}\n`);
+    }
+  }
+
+  #load(): void {
+    if (!this.#beside || !existsSync(this.#beside)) return;
+    try {
+      this.#waiting = JSON.parse(readFileSync(this.#beside, 'utf8')) as Ended[];
+      this.#saved = this.#waiting.length;
+    } catch (error) {
+      process.stderr.write(`action record: the waiting file is damaged and was kept aside: ${failure(error)}\n`);
+      renameSync(this.#beside, `${this.#beside}.damaged`);
+    }
   }
 
   /** Only plain values, each beside its name. */
@@ -75,6 +170,16 @@ export default class ActionJournal {
       ok: row.ok === 1,
       by: row.by,
     }));
+    const waiting = this.#waiting.map((ended): EventRow => ({
+      id: `action-waiting-${ended.at}-${ended.action}`,
+      at: ended.at,
+      kind: 'action',
+      what: ended.action,
+      detail: ended.ok === 1 ? ended.detail : ended.message,
+      ok: ended.ok === 1,
+      by: ended.by,
+      waiting: true,
+    }));
     const marks = this.#file.query<{ at: number; kind: 'release' | 'return' | 'incident'; text: string }, [number]>(
       'SELECT at, kind, text FROM mark ORDER BY at DESC LIMIT ?',
     ).all(shown).map((row): EventRow => ({
@@ -90,7 +195,7 @@ export default class ActionJournal {
     const copies = backups.slice(0, shown).map(({ at }): EventRow => ({
       id: `backup-${at}`, at, kind: 'backup', what: 'backup', detail: '', ok: true, by: null,
     }));
-    return [...actions, ...marks, ...origins, ...copies]
+    return [...waiting, ...actions, ...marks, ...origins, ...copies]
       .sort((one, other) => other.at - one.at || one.id.localeCompare(other.id)).slice(0, shown);
   }
 

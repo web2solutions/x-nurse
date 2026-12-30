@@ -793,12 +793,7 @@ export default class Agent {
       process.stderr.write(`action ${name}: ${safeText(error instanceof Error ? error.message : 'failed')}\n`);
       return { ok: false, message: 'A ação falhou no servidor. Consulte o log do painel.' };
     });
-    // The action has ended. A record that fails must not deny it, or it would be repeated.
-    try {
-      this.#ports.journal.record(name, settings, reply, by, at);
-    } catch (error) {
-      process.stderr.write(`action ${name}: not in the record: ${safeText(error instanceof Error ? error.message : 'failed')}\n`);
-    }
+    this.#ports.journal.record(name, settings, reply, by, at);
     this.topics.hurry('events');
     return reply;
   }
@@ -1193,6 +1188,7 @@ if (import.meta.main) {
   repeat(10_000, 'request-recovery', async () => {
     if (await replay.step()) agent.recount();
   });
+  repeat(10_000, 'action record', async () => journal.recover());
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());
   repeat(10_000, 'incident notice', () => incidents.see(faults.view(Date.now(), Infinity), Date.now()));

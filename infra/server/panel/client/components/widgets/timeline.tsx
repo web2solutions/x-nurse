@@ -66,6 +66,17 @@ function wordsOf(event: EventRow): { text: string; href: string } {
   }
 }
 
+/** When it happened, who did it, and whether its record still waits (040/FR-027). */
+export function aboutOf(event: EventRow, now: number, long: boolean): string {
+  const from = event.by && long ? `, de ${event.by}` : '';
+  return [
+    `há ${lasting(now - event.at)}`,
+    event.kind === 'action' ? `você${from}` : '',
+    event.detail && (long || !event.ok) ? detailOf(event.detail) : '',
+    event.waiting ? 'registro pendente, o painel tenta de novo' : '',
+  ].filter(Boolean).join(' · ');
+}
+
 /** What happened in the server and who did it, the newest first (040/FR-027). */
 export function Timeline({ events, long = false }: { events: readonly EventRow[]; long?: boolean }) {
   const now = useNow();
@@ -80,7 +91,7 @@ export function Timeline({ events, long = false }: { events: readonly EventRow[]
             <span aria-hidden="true" className={cn('z-10 grid size-6 place-items-center rounded-full bg-muted ring-4 ring-card', toneText[event.ok ? tone : 'bad'])}><Own className="size-3" /></span>
             <span className="grid min-w-0 gap-0.5 pt-0.5">
               {event.kind === 'action' ? <span className="text-[13px]">{text}</span> : <a href={href} className="truncate text-[13px] text-foreground no-underline hover:underline">{text}</a>}
-              <span className="line-clamp-3 text-xs text-muted-foreground" title={exact(event.at)}>há {lasting(now - event.at)}{event.kind === 'action' ? ` · você${event.by && long ? `, de ${event.by}` : ''}` : ''}{event.detail && (long || !event.ok) ? ` · ${detailOf(event.detail)}` : ''}</span>
+              <span className="line-clamp-3 text-xs text-muted-foreground" title={exact(event.at)}>{aboutOf(event, now, long)}</span>
             </span>
           </li>
         );
