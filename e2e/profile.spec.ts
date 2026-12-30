@@ -3,8 +3,8 @@ import {
   access, copyFile, mkdir, readFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
 import pg from 'pg';
+import { expect, test } from './lake-custody';
 import { member } from './nutrition-support';
 import { shareGroup } from './training-support';
 import { identity, projection } from './lake-projection';
@@ -217,8 +217,7 @@ test('materialized lake copies are erased on withdrawal and account deletion', a
   }
 });
 
-// 034/T-010 FR-012. The binding of the custody is one row for the whole database, so the journeys
-// that take it away stay in this file, after the ones that need it.
+// 034/T-010 FR-012. These journeys hold the custody alone (./lake-custody).
 test('034/T-010 an earlier lake consent is bound by the next save, also after a refused binding', async ({ page, request }) => {
   test.setTimeout(180_000);
   const root = process.env.LAKE_CUSTOMER_ROOT;
@@ -249,13 +248,15 @@ test('034/T-010 an earlier lake consent is bound by the next save, also after a 
 
     // The consent is older than the custody: the profile has it, and the database has no binding.
     await owner.query('DELETE FROM lake_customer_custody');
-    await owner.query("ALTER TABLE lake_customer_custody ADD CONSTRAINT e2e_refuses CHECK (identity::text = '') NOT VALID");
     try {
+      // An interrupted run can have left it.
+      await owner.query('ALTER TABLE lake_customer_custody DROP CONSTRAINT IF EXISTS e2e_refuses');
+      await owner.query("ALTER TABLE lake_customer_custody ADD CONSTRAINT e2e_refuses CHECK (identity::text = '') NOT VALID");
       await save('73,5');
       expect(await bound()).toEqual([]);
       expect((await authority()).blocked).toBe(false);
     } finally {
-      await owner.query('ALTER TABLE lake_customer_custody DROP CONSTRAINT e2e_refuses');
+      await owner.query('ALTER TABLE lake_customer_custody DROP CONSTRAINT IF EXISTS e2e_refuses');
     }
     await expect(consent).toBeChecked();
     await save('74,5');
