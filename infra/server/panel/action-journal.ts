@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import {
-  closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, rmSync, writeFileSync,
+  closeSync, copyFileSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, rmSync,
+  writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { networkOf } from './guard-address.ts';
@@ -36,14 +37,19 @@ const day = 86_400_000;
 const kept = 90 * day;
 const shown = 60;
 
-const isEnded = (value: unknown): value is Ended => {
-  if (value === null || typeof value !== 'object') return false;
+/** The record in a value of the waiting file, with its own fields only, or nothing. */
+const endedOf = (value: unknown): Ended[] => {
+  if (value === null || typeof value !== 'object') return [];
   const {
     at, action, detail, ok, message, by,
   } = value as Partial<Record<keyof Ended, unknown>>;
-  return Number.isSafeInteger(at) && (ok === 0 || ok === 1)
-    && [action, detail, message].every((each) => typeof each === 'string')
-    && (by === null || typeof by === 'string');
+  return typeof at === 'number' && Number.isSafeInteger(at) && (ok === 0 || ok === 1)
+    && typeof action === 'string' && typeof detail === 'string' && typeof message === 'string'
+    && (by === null || typeof by === 'string')
+    ? [{
+      at, action, detail, ok, message, by,
+    }]
+    : [];
 };
 
 const failure = (error: unknown): string => safeText(error instanceof Error ? error.message : 'failed');
@@ -143,14 +149,17 @@ export default class ActionJournal {
     }
   }
 
-  /** A file with anything else than whole records is kept aside, and its whole records go on. */
+  /**
+   * A file with anything else than whole records is kept aside, and its whole records go on. While
+   * it has any, the file itself also stays until they are stored or written again.
+   */
   #load(): void {
     if (!this.#beside || !existsSync(this.#beside)) return;
     let found: unknown = null;
     try {
       found = JSON.parse(readFileSync(this.#beside, 'utf8'));
     } catch { /* Not JSON: nothing of it can be read. */ }
-    const whole = Array.isArray(found) ? found.filter(isEnded) : [];
+    const whole = Array.isArray(found) ? found.flatMap(endedOf) : [];
     this.#waiting = whole;
     if (Array.isArray(found) && whole.length === found.length) {
       this.#saved = whole.length;
@@ -158,7 +167,7 @@ export default class ActionJournal {
     }
     process.stderr.write(`action record: the waiting file is damaged and was kept aside; ${whole.length} records go on\n`);
     try {
-      renameSync(this.#beside, `${this.#beside}.damaged`);
+      (whole.length > 0 ? copyFileSync : renameSync)(this.#beside, `${this.#beside}.damaged`);
     } catch (error) {
       process.stderr.write(`action record: the damaged file stays: ${failure(error)}\n`);
     }

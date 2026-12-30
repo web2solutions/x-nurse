@@ -351,12 +351,29 @@ it('040/FR-027 shows a refused action when the waiting file cannot be written ei
   } finally { state.close(); }
 });
 
+it('040/FR-027 keeps the whole records of a damaged file over a restart while nothing can store them', () => {
+  const state = world();
+  const beside = path.join(path.dirname(state.filename), 'action-waiting.json');
+  try {
+    refuse(state.file);
+    mkdirSync(`${beside}.new`);
+    writeFileSync(beside, JSON.stringify([null, {
+      at: 5, action: 'origin-close', detail: 'network: 203.0.113.7', ok: 1, message: '', by: null,
+    }]));
+    expect(actionsOf(new ActionJournal(state.file))).toHaveLength(1);
+    expect(actionsOf(new ActionJournal(state.file))).toHaveLength(1);
+    state.file.exec('DROP TRIGGER refuse');
+    expect(actionsOf(new ActionJournal(state.file))).toMatchObject([{ at: 5, ok: true }]);
+    expect(existsSync(beside)).toBe(false);
+  } finally { state.close(); }
+});
+
 it.each([
   ['half of a file', '[{"at":1', 0],
   ['null', 'null', 0],
   ['an object', '{"at":1}', 0],
   ['a whole record among others', JSON.stringify([null, { at: 1 }, {
-    at: 5, action: 'origin-close', detail: 'network: 203.0.113.7', ok: 1, message: '', by: null,
+    at: 5, action: 'origin-close', detail: 'network: 203.0.113.7', ok: 1, message: '', by: null, note: 'not a field of the record',
   }]), 1],
 ])('040/FR-027 keeps a damaged waiting file aside and records the next action: %s', (_name, text, whole) => {
   const state = world();
