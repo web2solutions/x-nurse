@@ -315,7 +315,7 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
     await expect(harmCatalog()).rejects.toThrow('offline');
   });
 
-  test('the live count of the home stays as it is while the sources cannot be read (023/AC-017.5)', async () => {
+  test('the live supply count of the home is hidden while its sources cannot be read (023/AC-017.5)', async () => {
     const { LiveCounts } = await import('./components/live-counts');
     const offline = async () => { throw new Error('offline'); };
     const known = spyOn(ApiClient.prototype, 'publicCollaterals').mockImplementation(offline);
@@ -331,16 +331,18 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
       'div',
       null,
       createElement(LiveCounts),
-      createElement('span', { 'data-live-count': 'supply' }, 'antes'),
+      createElement('span', { 'data-live-count': 'supply', 'data-live-section': 'supply' }, 'antes'),
       createElement('span', { 'data-live-count': 'steroid' }, 'antes'),
     ));
     try {
       await FrontEndCoverage.waitUntilText(home.host, act, /fichas?/u);
-      expect(home.find('[data-live-count="supply"]').textContent).toBe('antes');
+      expect(home.find('[data-live-count="supply"]').textContent).toBe('');
+      expect(home.find('[data-live-count="supply"]').hasAttribute('hidden')).toBe(true);
       known.mockImplementation(async () => knowledge);
       await act(async () => { window.dispatchEvent(new Event('focus')); });
       const count = harmItems(products, [], knowledge.evidence).length;
       await FrontEndCoverage.waitUntilText(home.host, act, new RegExp(`^${count} ficha`, 'u'));
+      expect(home.find('[data-live-count="supply"]').hasAttribute('hidden')).toBe(false);
     } finally {
       await home.close();
       live.forEach((read) => read.mockRestore());

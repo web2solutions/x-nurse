@@ -42,7 +42,8 @@ async function readCounts(say: (source: string) => string): Promise<Counts> {
     const items = kind === 'supply'
       ? listed && contexts && evidence && harmItems(listed, contexts, evidence)
       : listed?.filter((product) => product.type === kind);
-    // A count whose read failed stays as the page already shows it.
+    // Every failed read is unknown; only supply removes its old paint because its
+    // server proof requires omission (023/AC-017.5).
     if (!items) {
       counts[kind] = null;
       return;
@@ -66,10 +67,22 @@ function setHostHidden(host: Element | null, hidden: boolean): void {
 
 function paint(counts: Counts, format: (value: number) => string): void {
   Object.entries(counts).forEach(([kind, value]) => {
-    if (!value) {
+    if (value === null && kind !== 'supply') {
       return;
     }
     const nodes = Array.from(document.querySelectorAll(`[data-live-count="${kind}"]`));
+    if (value === null) {
+      nodes.forEach((_node, index) => {
+        const target = nodes[index];
+        if (!target) return;
+        target.textContent = '';
+        setHostHidden(target.closest('[data-live-section]'), true);
+      });
+      return;
+    }
+    if (!value) {
+      return;
+    }
     nodes.forEach((_node, index) => {
       const target = nodes[index];
       if (!target) {

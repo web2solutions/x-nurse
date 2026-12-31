@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-30
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -189,3 +189,79 @@ body refusal remain intact. A repeated upgrade is a no-op and a separate fresh
 database applies all 131. Both owned proof databases are removed afterwards.
 This newer proof supersedes the initial 127→130 count for the final candidate;
 no existing ledger or landed filename was changed.
+
+- [ ] T-034 (FR-003, FR-007, FR-010, FR-017, FR-018, FR-019, FR-022,
+  AC-003.6, AC-007.4, AC-010.2, AC-017.5, AC-018.1, AC-019.2, AC-022.2,
+  XNU-351): close the seven acceptance-evidence gaps with focused Playwright
+  proofs on the real screens, API and PostgreSQL. Prove WHO 55/56/69/70
+  boundaries for table, study and community; permanent peptide/supplement
+  redirects; Serenoa's catalog and DHT placement; failure rather than a false
+  empty collateral state, including no home count; every rendered product
+  fact's own source; stored and untranslated class labels; and sex-specific
+  effects without a selector for a single-sex record. Run the evidence before
+  changing runtime code, then record exact RED/GREEN results and regressions.
+
+Initial T-034 RED evidence, before runtime corrections: after the isolated
+`REVOKE SELECT ON collaterals FROM app_public`, the harm-control request returned
+500 but the home HTML still contained `data-live-count="supply"` (AC-017.5).
+The harm-control card rendered `Thiazide Diuretic` instead of the stored
+`Diurético tiazídico` (AC-019.2). AC-022.2 exposed no product defect: its partial
+accessible-name locator also matched the button `Efeito exclusivo em mulheres`;
+the corrected proof uses exact `Homem`/`Mulher` names. The other four browser
+proofs exercise existing behavior without runtime changes.
+
+Current local regression evidence after rebasing onto dev `b0d211f305e1`:
+the changed component/home suites pass 17/17 with 87 `expect()` calls;
+`site-gaps.test.ts` passes 18/18 with 145 `expect()` calls; and the unaffected
+`account-sessions.test.ts` passes 3/3 with 96 `expect()` calls. The complete
+`test:affected` run passes 4026/4026 with 112004 `expect()` calls across 715
+files in 1801.02s.
+`harm-map.test.ts` and `list-tools.test.ts` pass 17/17 with 67 `expect()` calls;
+product-fact, harm-control and collateral seeds pass 17/17 with 68 `expect()`
+calls. The previously timed-out exclusive catalog seed passes alone 2/2 with 27
+`expect()` calls in 441.77s using `--timeout=600000`.
+
+The first complete glycemic run finished with 2 passed and 3 failed in 8.5m. All
+three failures were 90 s `load` or 120 s overall timeouts while the expected HTML
+was already present. The mitigation uses `domcontentloaded`, bounded explicit
+search-token hydration before query-dependent assertions, and a 300 s overall
+budget; no functional assertion was removed. The complete repetition passes 5/5
+in 7.2m. The focused real Postgres/API/UI run passes 3/3 in 6.2m for AC-003.6,
+AC-019.2 and AC-022.2; the final focused repetition also passes 3/3 in 3.5m.
+
+The isolated guide-seed focus passes 4/4 in 1.3m for AC-007.4, AC-010.2,
+AC-018.1 and AC-017.5, including restoration of the public grant and of the home
+count after the failure proof. A later four-case repetition finished with 3
+passed and 1 failed in 8.6m: AC-010.2 looked for the DHT-scoped item while the
+hydrated page still showed every collateral, although the snapshot contained
+the correct Saw Palmetto link in the DHT region. The proof now waits for the
+collateral control to contain `dht` before preserving the same href and plant
+assertions. One isolated retry stalled in `seed:guide` for 15m without reaching
+Playwright; the same proof moved to a new isolated database and port offset, with
+no process killed. Reusing the already seeded real guide database without another
+seed run then passed the corrected AC-010.2 1/1 in 2.7m (the browser case took
+1.8m). After the rebase, AC-017.5 passed again in 49.0s and confirmed grant and
+home-count restoration. The other three guide cases initially failed only at
+`load` or overall timeouts (120 s, 120 s and 30 s) during cold compilation. With
+`domcontentloaded` and bounded hydration, the laptop case passed in 1.1m. The
+first case then reached its new 300 s budget while the liver filter was still
+unhydrated; it now waits for each selected filter and has a 600 s overall budget.
+The multi-collateral case had the correct selected filter but its DHT pin still
+awaited projection; the unchanged visibility assertion now has a 120 s bound.
+The next retry passed the first case in 3.8m and completed every assertion of
+the multi-collateral flow before its final cold sheet; that sheet took 2.9min,
+so its own navigation and overall limits are now 300 s and 600 s. Its final
+isolated repetition passed 1/1 in 7.5m (the browser case took 6.8m). Together
+with the other focused GREEN runs, all seven guide cases have real UI/API/Postgres
+evidence. No functional assertion was removed. The first complete harm-control run finished with
+3 passed, 2 failed and 9 not run in 10.0m: one 120 s overall timeout occurred
+while waiting for the SERM after client navigation, and a cold `beforeAll` then
+timed out after the worker restarted. The file and hook budgets are now 300 s.
+On the rebased code, the complete file finished with 13 passed and 1 failed in
+10.9m: the remaining steroid-sheet navigation used a 90 s default while the real
+response took 102 s. Its `domcontentloaded` navigation now has an explicit 180 s
+bound, and the isolated repetition passed 1/1 in 1.2m (the browser case took
+33.4s). All assertions remain unchanged. Full lint, typecheck, production/site
+typechecks, secrets and the 23/23 architecture suite are green. These are local
+proofs, not a substitute for the same-head provider gates and independent
+review.
