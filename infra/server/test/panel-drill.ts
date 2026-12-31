@@ -493,10 +493,11 @@ try {
   await expect(form.getByRole('status')).toContainText('Este é o seu endereço', patient);
   await expect(form.getByRole('button', { name: 'Bloquear', exact: true })).toBeDisabled();
   // 040/AC-032.1: each period lists what is in it, and "Agora" only who is blocked now.
+  // The agent writes the same database: the drill waits for the lock instead of failing on it.
   const past = (hours: number, address: string) => server(
     '/opt/xnurse/bun/current/bun',
     '-e',
-    `const {Database}=require('bun:sqlite');new Database('/var/lib/xnurse-panel-agent/panel.db').query("INSERT INTO origin_event (at, network, action, kind, reasons, until, by) VALUES (?, ?, 'closed', 'attack', '[]', null, 'painel')").run(Date.now()-${hours}*3600000,'${address}')`,
+    `const {Database}=require('bun:sqlite');const d=new Database('/var/lib/xnurse-panel-agent/panel.db');d.run('PRAGMA busy_timeout=10000');d.query("INSERT INTO origin_event (at, network, action, kind, reasons, until, by) VALUES (?, ?, 'closed', 'attack', '[]', null, 'painel')").run(Date.now()-${hours}*3600000,'${address}')`,
   );
   // Three neighbors of the laboratory, blocked today, this week, and this month.
   const [today, week, month] = [201, 202, 203].map((end) => client.replace(/\d+$/u, String(end))) as [string, string, string];
