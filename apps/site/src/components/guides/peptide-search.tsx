@@ -3,7 +3,7 @@
 import { openPage } from '../../lib/address';
 import type { CatalogQuery } from '../../lib/catalog-query';
 import {
-  peptideHref, peptideParams, suggestPeptides, type PeptideSuggestion,
+  peptideHref, suggestPeptides, type PeptideSuggestion,
 } from '../../lib/peptide-list';
 import SiteLocale from '../../lib/site-locale';
 import { useSiteLocale } from '../site-locale-provider';
@@ -17,11 +17,9 @@ export function PeptideSearch({ query, asked = '', peptides }: {
   const go = (href: string) => openPage(SiteLocale.publicHref(locale, href));
   return (
     <ListSearch
-      action={SiteLocale.publicPath(locale, '/peptideos')}
       noun="peptídeo"
       example="BPC-157"
       value={query.q}
-      hidden={peptideParams({ ...query, q: '' }, asked)}
       suggest={(text) => suggestPeptides(peptides, text)}
       onChoose={(item) => go(peptideHref(query, { item }, asked))}
       onText={(q) => go(peptideHref(query, { q }, asked))}

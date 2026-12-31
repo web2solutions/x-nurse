@@ -1,5 +1,7 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import type { Locale } from '@x-nurse/i18n';
-import { notFound } from 'next/navigation';
 import { ArrowLeft, Scale } from 'lucide-react';
 import {
   Badge, PageHeader, PublishedText, cn,
@@ -7,16 +9,15 @@ import {
 import Link from './page-link';
 import { siteNumber, siteSay } from '../lib/site-say';
 import {
-  catalog, categoryName, localText, publicProductHref, type Category, type Product,
+  categoryName, localText, publicProductHref, type Category, type Product,
 } from '../lib/catalog';
-import { requestLocale } from '../lib/site-request-locale';
+import { browserApi } from '../lib/browser-api';
+import { useSiteLocale } from './site-locale-provider';
 import SiteLocale from '../lib/site-locale';
 import { halfLifeHours, residueCount, routeLabel } from '../lib/catalog-query';
 import {
-  COMPARE_SEPARATOR, citedDoses, compareHref, compareSlugs, guideList, logAxis, massLabel,
-  scalarText,
+  citedDoses, compareSlugs, guideList, logAxis, massLabel, scalarText,
 } from '../lib/compare';
-import { sitePages } from '../lib/pages/site-pages';
 import { cardLead } from '../lib/card-copy';
 import { gradeVariant } from './product-card';
 
@@ -98,9 +99,7 @@ function rowsOf(products: Product[], categories: Category[], locale: Locale): Ro
   return rows.filter((row) => row.values.some(Boolean));
 }
 
-async function HalfLifeBars({ products }: { products: Product[] }) {
-  const locale = await requestLocale();
-
+function HalfLifeBars({ products, locale }: { products: Product[]; locale: Locale }) {
   const hours = products.map((p) => halfLifeHours(p.facts.halfLife));
   if (hours.filter((h) => h !== null).length < 2) return null;
   const axis = logAxis(hours.filter((h): h is number => h !== null).map((h) => h * 60));
@@ -128,9 +127,7 @@ async function HalfLifeBars({ products }: { products: Product[] }) {
   );
 }
 
-async function DoseAxis({ products }: { products: Product[] }) {
-  const locale = await requestLocale();
-
+function DoseAxis({ products, locale }: { products: Product[]; locale: Locale }) {
   const doses = products.map((p) => citedDoses(p.guide));
   const all = doses.flat().map((d) => d.mcg);
   if (!all.length) return null;
@@ -180,13 +177,11 @@ async function DoseAxis({ products }: { products: Product[] }) {
   );
 }
 
-async function ListColumns({
-  products, title, kind, tone,
+function ListColumns({
+  products, title, kind, tone, locale,
 }: {
-  products: Product[]; title: string; kind: string; tone: 'risk' | 'benefit';
+  products: Product[]; title: string; kind: string; tone: 'risk' | 'benefit'; locale: Locale;
 }) {
-  const locale = await requestLocale();
-
   const lists = products.map((p) => guideList(p.guide, kind));
   if (!lists.some((l) => l.length)) return null;
   return (
@@ -212,37 +207,33 @@ async function ListColumns({
   );
 }
 
-/** P1: published products side by side, read from the API on every request. */
-/** Tab title with the published names; an unknown slug stays as typed. */
-export async function compareTitle(pair: string): Promise<string> {
-  const locale = await requestLocale();
-  const slugs = compareSlugs(pair) ?? [];
-  const names = await Promise.all(slugs.map(async (slug) => (
-    (await catalog.publicProduct(slug).catch(() => null))?.name ?? slug)));
-  return `${siteSay(locale, 'Comparar produtos')} ${names.join(' × ')}`;
-}
+type Base = '/peptideos' | '/suplementos' | '/esteroides' | '/sarms' | '/controle-de-danos';
 
-export async function ComparePage({
-  pair, base,
-}: {
-  pair: string;
-  base: '/peptideos' | '/suplementos' | '/esteroides' | '/sarms' | '/controle-de-danos';
-}) {
-  const slugs = compareSlugs(pair);
-  if (!slugs) notFound();
+type Read =
+  | { state: 'loading' }
+  | { state: 'missing' }
+  | { state: 'failed' }
+  | { state: 'ready'; asked: number; products: Product[]; categories: Category[] };
+
+async function readComparison(slugs: string[]): Promise<Read> {
   const [found, categories] = await Promise.all([
-    Promise.all(slugs.map((slug) => catalog.publicProduct(slug))),
-    catalog.publicCategories(),
+    Promise.all(slugs.map((slug) => browserApi.publicProduct(slug))),
+    browserApi.publicCategories(),
   ]);
   const products = found.filter((p): p is Product => p !== null);
-  if (products.length < 2) notFound();
-  const locale = await requestLocale();
+  if (products.length < 2) return { state: 'missing' };
+  return {
+    state: 'ready', asked: slugs.length, products, categories,
+  };
+}
+
+function Comparison({
+  asked, products, categories, locale, base,
+}: {
+  asked: number; products: Product[]; categories: Category[]; locale: Locale; base: Base;
+}) {
+  const missing = asked - products.length;
   const rows = rowsOf(products, categories, locale);
-  const missing = slugs.length - products.length;
-  // One address for each comparison: another spelling of the same one gets no file of its own.
-  if (!missing && pair === slugs.join(COMPARE_SEPARATOR)) {
-    sitePages()?.keep(SiteLocale.publicPath(locale, compareHref(slugs, base)));
-  }
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-compare">
       <Link href={SiteLocale.publicPath(locale, base)} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{siteSay(locale, 'Voltar ao catálogo')}</Link>
@@ -281,16 +272,74 @@ export async function ComparePage({
         </div>
       </section>
       <div className="mt-8 grid gap-6">
-        <HalfLifeBars products={products} />
-        <DoseAxis products={products} />
-        <ListColumns products={products} title={siteSay(locale, 'Benefícios descritos')} kind="benefits" tone="benefit" />
-        <ListColumns products={products} title={siteSay(locale, 'Riscos descritos')} kind="risks" tone="risk" />
-        <ListColumns products={products} title={siteSay(locale, 'Contraindicações')} kind="contraindications" tone="risk" />
-        <ListColumns products={products} title={siteSay(locale, 'Interações descritas')} kind="drugInteractions" tone="risk" />
+        <HalfLifeBars products={products} locale={locale} />
+        <DoseAxis products={products} locale={locale} />
+        <ListColumns locale={locale} products={products} title={siteSay(locale, 'Benefícios descritos')} kind="benefits" tone="benefit" />
+        <ListColumns locale={locale} products={products} title={siteSay(locale, 'Riscos descritos')} kind="risks" tone="risk" />
+        <ListColumns locale={locale} products={products} title={siteSay(locale, 'Contraindicações')} kind="contraindications" tone="risk" />
+        <ListColumns locale={locale} products={products} title={siteSay(locale, 'Interações descritas')} kind="drugInteractions" tone="risk" />
       </div>
       <p className="mt-8 rounded-xl border border-border bg-surface p-4 text-xs leading-relaxed text-muted">
         {siteSay(locale, 'Comparar fichas não indica qual usar nem combinar. As faixas são citações da literatura e\n        da comunidade, com a classificação mostrada em cada ficha.')}
       </p>
     </main>
+  );
+}
+
+function Notice({
+  title, locale, base, retry,
+}: {
+  title: string; locale: Locale; base: Base; retry?: () => void;
+}) {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center px-4 py-24 text-center" data-design="public-empty">
+      <h1 className="public-display text-2xl font-semibold">{title}</h1>
+      <div className="mt-6 flex gap-3 text-sm">
+        {retry ? <button type="button" onClick={retry} className="rounded-full border border-border px-4 py-2">{siteSay(locale, 'Tentar de novo')}</button> : null}
+        <Link href={SiteLocale.publicPath(locale, base)} className="rounded-full border border-border px-4 py-2">{siteSay(locale, 'Voltar ao catálogo')}</Link>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * P1: published products side by side. One file answers every pair of a section, and the browser
+ * reads the pair from its address and the data from the public API (039/AC-001.2).
+ */
+export function ComparePage({ base }: { base: Base }) {
+  const locale = useSiteLocale();
+  const [read, setRead] = useState<Read>({ state: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let wanted = true;
+    const pair = window.location.pathname.split('/').filter(Boolean).at(-1) ?? '';
+    const slugs = compareSlugs(decodeURIComponent(pair));
+    setRead({ state: 'loading' });
+    (slugs ? readComparison(slugs) : Promise.resolve<Read>({ state: 'missing' }))
+      .then((next) => { if (wanted) setRead(next); })
+      .catch(() => { if (wanted) setRead({ state: 'failed' }); });
+    return () => { wanted = false; };
+  }, [attempt]);
+  const names = read.state === 'ready' ? read.products.map((p) => p.name).join(' × ') : '';
+  useEffect(() => {
+    if (names) document.title = `${siteSay(locale, 'Comparar produtos')} ${names}`;
+  }, [names, locale]);
+
+  if (read.state === 'ready') {
+    return <Comparison {...read} locale={locale} base={base} />;
+  }
+  if (read.state === 'loading') {
+    return <main className="flex-1 px-4 py-24 text-center text-muted" aria-busy="true">{siteSay(locale, 'Carregando a comparação')}</main>;
+  }
+  if (read.state === 'missing') {
+    return <Notice title={siteSay(locale, 'Comparação não encontrada')} locale={locale} base={base} />;
+  }
+  return (
+    <Notice
+      title={siteSay(locale, 'Não foi possível carregar a comparação')}
+      locale={locale}
+      base={base}
+      retry={() => setAttempt((n) => n + 1)}
+    />
   );
 }

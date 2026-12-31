@@ -41,8 +41,6 @@ export type StaticPagesOptions = {
   ask: (path: string) => Promise<Response>;
   clock?: Clock;
   workers?: number;
-  /** How many comparisons that no operator chose are kept (039/AC-001.2). */
-  comparisons?: number;
   retryMs?: number;
   /** A version on trial: no change reaches it, so the process after it makes the pages again. */
   trial?: boolean;
@@ -52,18 +50,18 @@ const nothing: PagesState = {
   complete: false, pages: 0, running: null, last: null, lastFullAt: null, failures: [],
 };
 
+/** The not-found page of each language, which the web server sends itself (039/FR-001). */
+const notFoundPages = locales.map((locale) => SiteLocale.publicPath(locale, '/404'));
+
 /** Files too, and no page lists them. `/sitemap.xml` and the search follow every group. */
 const always: PageAddress[] = [
   '/sitemap.xml',
   '/robots.txt',
+  ...notFoundPages,
   ...locales.flatMap((locale) => [
     SiteLocale.searchIndex(locale), SiteLocale.publicPath(locale, '/em-breve'),
   ]),
 ].map((path) => ({ path, groups: ['*'], version: null }));
-
-const isComparison = (path: string) => /^\/(?:en|pt)\/[a-z-]+\/compare\/[^/]+$/u.test(path);
-
-const day = 24 * 60 * 60 * 1000;
 
 const textOf = (error: unknown): string => (
   error instanceof Error ? error.message : 'unknown error'
@@ -86,8 +84,6 @@ export default class StaticPages {
 
   readonly #workers: number;
 
-  readonly #comparisons: number;
-
   readonly #retryMs: number;
 
   readonly #trial: boolean;
@@ -107,8 +103,6 @@ export default class StaticPages {
   readonly #waiting = new Map<string, Waiter[]>();
 
   readonly #failures = new Map<string, string>();
-
-  readonly #kept = new Set<string>();
 
   #known = new Map<string, PageAddress>();
 
@@ -142,12 +136,11 @@ export default class StaticPages {
     this.#ask = options.ask;
     this.#clock = options.clock ?? { now: () => new Date() };
     this.#workers = options.workers ?? 2;
-    this.#comparisons = options.comparisons ?? 300;
     this.#retryMs = options.retryMs ?? 60_000;
     this.#trial = options.trial ?? false;
   }
 
-  /** Reads what is on disk. Without a complete set, or after one day, every page is made. */
+  /** Reads what is on disk. Without a complete set, or its run of a release, all are made. */
   async start(): Promise<void> {
     await this.#load();
     const tick = () => { this.#turn().catch(() => {}); };
@@ -178,7 +171,6 @@ export default class StaticPages {
     }
     state?.failures.forEach(({ path, reason }) => this.#failures.set(path, reason));
     if (list) this.#learn(list);
-    (await this.#store.addresses()).filter(isComparison).forEach((path) => this.#kept.add(path));
   }
 
   /**
@@ -220,9 +212,8 @@ export default class StaticPages {
         version === null || (former.size > 0 && former.get(path)?.version !== version)));
       const gone = [...former.keys()].filter((path) => !this.#known.has(path));
       const rest = frame ? [...this.#known.values()] : affected;
-      const comparisons = groups.includes('catalog') || frame ? [...this.#kept] : [];
       const urgent = [...own.map(({ path }) => path), ...gone];
-      const later = [...rest.map(({ path }) => path), ...comparisons]
+      const later = rest.map(({ path }) => path)
         .filter((path) => !urgent.includes(path));
       this.#begin(groups.join(', '), false);
       const waiting = this.#wait(urgent);
@@ -242,10 +233,8 @@ export default class StaticPages {
     this.#beginning = true;
     return this.#announced(reason, async () => {
       await this.#read();
-      // The comparisons of a day ago leave their place to the ones that are asked now.
       const chosen = new Set(this.#known.keys());
       const orphans = (await this.#store.addresses()).filter((path) => !chosen.has(path));
-      this.#kept.clear();
       // Together, because a run without a page in line would end at once.
       this.#begin(reason, true);
       this.#put(this.#later, [...chosen]);
@@ -272,20 +261,6 @@ export default class StaticPages {
     }
   }
 
-  /** A visitor opened a comparison without a file. It is made, while there is room for it. */
-  keep(path: string): void {
-    if (!isComparison(path) || this.#known.has(path) || this.#kept.has(path)) return;
-    if (this.#kept.size >= this.#comparisons) return;
-    this.#kept.add(path);
-    this.#announced(path, async () => {
-      this.#begin(path, false);
-      this.#put(this.#later, [path]);
-    }).catch(() => {
-      // The disk did not keep it, so it is not made, and the next visitor asks for it again.
-      this.#kept.delete(path);
-    });
-  }
-
   /** The public addresses that have a page, for the choice in the backoffice. */
   async list(): Promise<string[]> {
     if (this.#known.size === 0) await this.#plan(() => this.#read());
@@ -305,10 +280,8 @@ export default class StaticPages {
 
   async #tick(): Promise<void> {
     const { complete, lastFullAt } = this.#state;
-    const now = this.#clock.now().getTime();
-    const old = lastFullAt === null || now - Date.parse(lastFullAt) >= day;
-    if (!complete || (!this.#trial && old)) {
-      await this.all((!complete && 'start') || (lastFullAt === null ? 'release' : 'daily'));
+    if (!complete || (!this.#trial && lastFullAt === null)) {
+      await this.all(complete ? 'release' : 'start');
       return;
     }
     if (this.#run || this.#failures.size === 0) return;
@@ -332,7 +305,6 @@ export default class StaticPages {
   #learn(list: PageList): void {
     this.#known = new Map([...list.pages, ...always].map((page) => [page.path, page]));
     this.#frame = list.frame;
-    list.pages.forEach(({ path }) => this.#kept.delete(path));
   }
 
   /**
@@ -455,12 +427,12 @@ export default class StaticPages {
       const content = Buffer.from(await answer.arrayBuffer());
       if (readFailures() !== before) return 'a read of the API failed';
       // Unpublished, or moved for good. Any other redirect says nothing about the content.
-      if ([404, 410, 301, 308].includes(answer.status)) {
-        this.#kept.delete(path);
+      const missing = notFoundPages.includes(path);
+      if (!missing && [404, 410, 301, 308].includes(answer.status)) {
         await this.#store.remove(path);
         return null;
       }
-      if (answer.status !== 200) return `the page answered ${answer.status}`;
+      if (answer.status !== (missing ? 404 : 200)) return `the page answered ${answer.status}`;
       if (content.length === 0) return 'the page is empty';
       await this.#store.write(path, content);
       return null;
@@ -476,7 +448,7 @@ export default class StaticPages {
     this.#state = {
       ...this.#state,
       complete: this.#state.complete || run.full,
-      pages: this.#known.size + this.#kept.size,
+      pages: this.#known.size,
       last: {
         reason: run.reason,
         pages: run.done,

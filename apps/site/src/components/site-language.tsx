@@ -1,7 +1,7 @@
 'use client';
 
 import { CopyBook, type Locale } from '@x-nurse/i18n';
-import { useAddressSuffix } from '../lib/address';
+import { useAddressPath, useAddressSuffix } from '../lib/address';
 import SiteLocale from '../lib/site-locale';
 
 /** Language selector of the public site header (032/FR-004, NFR-002). */
@@ -17,7 +17,7 @@ export function SiteLanguage({
   testId?: string;
 }) {
   const suffix = useAddressSuffix();
-  const publicBase = SiteLocale.publicPath(locale, internalPath);
+  const publicBase = useAddressPath(SiteLocale.publicPath(locale, internalPath));
   return (
     <div
       role="group"

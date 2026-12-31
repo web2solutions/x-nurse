@@ -403,8 +403,6 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     const purpose = host.querySelector('[aria-label="Objetivo"] a[href="/pt/peptides?via=pele"]');
     expect(purpose?.textContent).toContain('Pele e estética');
     expect(purpose?.textContent).toContain('1');
-    expect(host.querySelectorAll('[data-controls] input[type="hidden"][name="evidencia"]'))
-      .toHaveLength(4);
     const field = host.querySelector<HTMLInputElement>('input[role="combobox"]')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, 'pep');

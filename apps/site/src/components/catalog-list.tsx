@@ -212,7 +212,6 @@ function SuggestedPairs({
 
 /** What the server reads for one list; the selection of the address is made here. */
 export type CatalogData = {
-  selection?: Record<string, string>;
   type: ProductType;
   /** Harm control mixes types, so it has a domain of its own. */
   domain: HarmCatalog | null;
@@ -227,9 +226,9 @@ export const catalogBase = (type: ProductType): string | undefined => pages[type
 
 /** The static collection is selected in the browser (039/FR-005, 005/FR-029). */
 export function CatalogList({
-  type, domain, products: every, categories, stacks, pairs: curated, selection,
+  type, domain, products: every, categories, stacks, pairs: curated,
 }: CatalogData) {
-  const params = useAddress(selection);
+  const params = useAddress();
   const page = pages[type];
   if (!page) notFound();
   const locale = useSiteLocale();

@@ -1,14 +1,13 @@
 'use client';
 
 import { LayoutGrid, Table2 } from 'lucide-react';
-import { Button, cn } from '@x-nurse/ui';
+import { cn } from '@x-nurse/ui';
 import Link from '../page-link';
 import {
-  foodHref, foodParams, type ActiveFoodFilter, type FoodQuery,
+  foodHref, type ActiveFoodFilter, type FoodQuery,
 } from '../../lib/food-list';
 import SiteLocale from '../../lib/site-locale';
 import { useSiteLocale, useSiteSay } from '../site-locale-provider';
-import { applyNativeSelection } from '../../lib/native-list-selection';
 import { FilterTags } from './filter-tags';
 import { ListChoice, type Choice } from './list-choice';
 
@@ -18,25 +17,15 @@ const views = [['grade', 'Grade', LayoutGrid], ['tabela', 'Tabela', Table2]] as 
 export function FoodListBar({ query, choices }: { query: FoodQuery; choices: Choice[] }) {
   const locale = useSiteLocale();
   const say = useSiteSay();
-  const own = new Set<string>(choices.map(({ name }) => name));
   return (
     <form
-      action={applyNativeSelection}
+      onSubmit={(event) => event.preventDefault()}
       className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap"
       aria-label={say('Opções da lista')}
     >
-      <input
-        type="hidden"
-        name="native_fields"
-        value={choices.map(({ name }) => name).join(',')}
-      />
-      {foodParams(query).filter(([name]) => !own.has(name)).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
       {choices.map((choice) => (
         <ListChoice key={choice.name} {...choice} label={say(choice.label)} />
       ))}
-      <noscript><Button type="submit" variant="outline" className="h-11">{say('Aplicar')}</Button></noscript>
       <nav aria-label={say('Modo de exibição')} className="flex gap-1 sm:ml-auto">
         {views.map(([vista, label, Icon]) => (
           <Link
