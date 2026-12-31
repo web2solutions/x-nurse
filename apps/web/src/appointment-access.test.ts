@@ -558,7 +558,7 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     }
   });
 
-  test('009/FR-008 only the latest attendance attempt writes its alert and view state (XNU-440)', async () => {
+  test('009/FR-008 the latest attempt of an action still owns its state and a late failure announces itself (XNU-440, XNU-568)', async () => {
     const browser = new ApiClient(server.origin, fetch);
     const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
     await acceptTerms(accessToken);
@@ -613,11 +613,14 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
           'The release left a failure on screen.',
         );
 
-        // The older consent failure arrives now and cannot overwrite the success.
+        // The older consent failure arrives now. The release success stands, and
+        // the consent failure still announces itself: one attempt sequence per
+        // action, so a late failure of another action is never silent
+        // (009/FR-008, XNU-568).
         held.get('consent')?.resolve(Response.json({ code: 'unavailable', fields: [] }, { status: 503 }));
-        await page.act(async () => { await FrontEndCoverage.pause(300); });
-        expect(page.host.querySelector('[data-testid="attendance-action-error"]'))
-          .toBeNull();
+        const lateConsentAlert = await page.find('[data-testid="attendance-action-error"]');
+        expect(lateConsentAlert.textContent)
+          .toMatch(/The consent was not recorded|O consentimento não foi registrado/u);
         const view = await page.act(() => browser.readAttendance(accessToken, id));
         expect(view.recordReleased).toBe(true);
         expect(button('Consent to recording', 'Consentir gravação').disabled).toBe(false);
@@ -874,6 +877,150 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
       }
     } finally {
       read.mockRestore();
+      Object.defineProperty(globalThis, 'MediaRecorder', {
+        configurable: true, writable: true, value: RealRecorder,
+      });
+    }
+  });
+
+  test('009/FR-008 a failure that lands after another action still announces itself (XNU-568)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    // A fresh attendance keeps the consents and the released state deterministic.
+    const seeded = await browser.readAttendance(accessToken, server.attendanceId);
+    if (!seeded.patientAccountId) throw new Error('Missing patient account id.');
+    const fresh = await client.createOperatorAttendance(
+      server.operatorToken,
+      seeded.patientAccountId,
+      'kyc',
+    );
+    const { id } = fresh;
+    const base = `/v1/app/attendances/${id}`;
+    const live = globalThis.fetch;
+    const held = new Map<string, HeldRequest>();
+    globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const method = init?.method ?? 'GET';
+      if (method === 'POST' && url.endsWith(`${base}/consent`) && !held.has('consent')) {
+        return new Promise<Response>((resolve) => { held.set('consent', { input, init, resolve }); });
+      }
+      if (method === 'POST' && url.endsWith(`${base}/release`)) {
+        return new Promise<Response>((resolve) => { held.set('release', { input, init, resolve }); });
+      }
+      return live(input, init);
+    }, { preconnect: live.preconnect });
+    try {
+      const page = await mount(`/atendimento/${id}`);
+      try {
+        await page.text(/Consent to recording|Consentir gravação/u);
+        await press(page, 'Consent to recording', 'Consentir gravação');
+        await page.until(() => held.has('consent'), 'The consent request was not held.');
+        // Another action succeeds while the consent is open; its success stands
+        // and must not swallow the late consent failure (009/FR-008, XNU-568).
+        await press(page, 'Release record', 'Liberar registro');
+        const heldRelease = held.get('release');
+        if (!heldRelease) throw new Error('The release request was not held.');
+        heldRelease.resolve(live(heldRelease.input, heldRelease.init));
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return view.recordReleased;
+        }, 'The release was not stored.');
+        held.get('consent')?.resolve(Response.json({ code: 'unavailable', fields: [] }, { status: 503 }));
+        const consentAlert = await page.find('[data-testid="attendance-action-error"]');
+        expect(consentAlert.textContent)
+          .toMatch(/The consent was not recorded|O consentimento não foi registrado/u);
+        const failed = await page.act(() => browser.readAttendance(accessToken, id));
+        expect(failed).toMatchObject({ recordReleased: true, patientConsent: false });
+        // The announced failure is retryable.
+        await press(page, 'Consent to recording', 'Consentir gravação');
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return view.patientConsent;
+        }, 'The consent was not stored after the retry.');
+        await page.until(
+          () => page.host.querySelector('[data-testid="attendance-action-error"]') === null,
+          'The consent failure stayed on screen after the retry.',
+        );
+      } finally {
+        await page.close();
+      }
+    } finally {
+      globalThis.fetch = live;
+    }
+  });
+
+  test('009/FR-008 an unreadable take releases Record and announces that nothing was stored (XNU-568)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    // A fresh attendance starts with no recording, so a failed take has a
+    // deterministic stored state to compare against.
+    const seeded = await browser.readAttendance(accessToken, server.attendanceId);
+    if (!seeded.patientAccountId) throw new Error('Missing patient account id.');
+    const fresh = await client.createOperatorAttendance(
+      server.operatorToken,
+      seeded.patientAccountId,
+      'kyc',
+    );
+    const { id } = fresh;
+    await browser.consentAttendance(accessToken, id);
+    await client.consentOperatorAttendance(server.operatorToken, id);
+    const RealRecorder = globalThis.MediaRecorder;
+    let created = 0;
+    const CountingRecorder = function CountingRecorder(
+      this: unknown,
+      stream: MediaStream,
+      options?: MediaRecorderOptions,
+    ) {
+      created += 1;
+      return new RealRecorder(stream, options);
+    } as unknown as typeof MediaRecorder;
+    Object.defineProperty(globalThis, 'MediaRecorder', {
+      configurable: true, writable: true, value: CountingRecorder,
+    });
+    const failRead = spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(
+      function readAsDataURL(this: FileReader) {
+        this.dispatchEvent(new Event('error'));
+      },
+    );
+    const findButton = (...labels: string[]) => [...document.body.querySelectorAll('button')]
+      .find((node) => labels.includes(node.textContent?.trim() ?? '')) as HTMLButtonElement | undefined;
+    try {
+      const page = await mount(`/atendimento/${id}`);
+      try {
+        await page.text(/Consent to recording|Consentir gravação/u);
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return view.professionalConsent && view.patientConsent;
+        }, 'Both consents were not in force.');
+        await page.act(async () => { await FrontEndCoverage.pause(2_500); });
+        await press(page, 'Record', 'Gravar');
+        await page.text(/Recording\.|Gravando\./u);
+        await press(page, 'Stop', 'Parar');
+        const readAlert = await page.find('[data-testid="attendance-action-error"]');
+        expect(readAlert.textContent)
+          .toMatch(/The take could not be read|A gravação não pôde ser lida/u);
+        expect(await page.act(() => browser.readAttendance(accessToken, id)))
+          .toMatchObject({ recordingStored: false });
+        await page.until(
+          () => findButton('Record', 'Gravar')?.disabled === false,
+          'Record stayed locked after the unreadable take.',
+        );
+        expect(created).toBe(1);
+        // With the reader back, a new take stores normally.
+        failRead.mockRestore();
+        await press(page, 'Record', 'Gravar');
+        await page.text(/Recording\.|Gravando\./u);
+        await press(page, 'Stop', 'Parar');
+        await page.text(/Recording stored|Gravação guardada/u);
+        expect(await page.act(() => browser.readAttendance(accessToken, id)))
+          .toMatchObject({ recordingStored: true });
+      } finally {
+        await page.close();
+      }
+    } finally {
+      failRead.mockRestore();
       Object.defineProperty(globalThis, 'MediaRecorder', {
         configurable: true, writable: true, value: RealRecorder,
       });

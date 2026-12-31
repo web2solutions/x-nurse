@@ -26,6 +26,7 @@ type AttendanceCopy = {
   saveFailed: string;
   deleteFailed: string;
   storeAgain: string;
+  takeUnreadable: string;
 };
 
 const attendanceCopySource: AttendanceCopy = spoken({
@@ -45,6 +46,7 @@ const attendanceCopySource: AttendanceCopy = spoken({
   saveFailed: 'A gravação não foi guardada. Tente de novo.',
   deleteFailed: 'A gravação não foi apagada. Tente de novo.',
   storeAgain: 'Guardar de novo',
+  takeUnreadable: 'A gravação não pôde ser lida e nada foi guardado. Grave de novo.',
 });
 
 function spokenCopy(copy: AttendanceCopy): AttendanceCopy {
@@ -65,6 +67,7 @@ function spokenCopy(copy: AttendanceCopy): AttendanceCopy {
     saveFailed: say(copy.saveFailed),
     deleteFailed: say(copy.deleteFailed),
     storeAgain: say(copy.storeAgain),
+    takeUnreadable: say(copy.takeUnreadable),
   };
 }
 
@@ -98,10 +101,14 @@ function AttendanceScreen({
   const pendingRecording = useRef<string | null>(null);
   const takePending = useRef(false);
   const storing = useRef(false);
-  // Concurrent attempts share one sequence so a late answer from an older
-  // request can never overwrite the alert or the view state of a newer one
-  // (009/FR-008, XNU-440 review).
-  const actionAttempt = useRef(0);
+  // Concurrent attempts of one action share its sequence so a late answer from an
+  // older request of that action can never overwrite the alert or the view state
+  // of a newer one of the same action (009/FR-008, XNU-440 review). Each action
+  // keeps its own sequence: a failure that lands after another action succeeded
+  // or started must still announce itself (009/FR-008, XNU-568).
+  const consentAttempt = useRef(0);
+  const releaseAttempt = useRef(0);
+  const deleteAttempt = useRef(0);
   const storeAttempt = useRef(0);
 
   useEffect(() => {
@@ -282,19 +289,19 @@ function AttendanceScreen({
 
   const consent = async () => {
     if (consentBusy) return;
-    actionAttempt.current += 1;
-    const mine = actionAttempt.current;
+    consentAttempt.current += 1;
+    const mine = consentAttempt.current;
     setConsentBusy(true);
     try {
       const view = professional
         ? await api.consentProfessionalAttendance(token, id)
         : await api.consentAttendance(token, id);
-      if (actionAttempt.current !== mine) return;
+      if (consentAttempt.current !== mine) return;
       setActionError(null);
       setBoth(view.professionalConsent && view.patientConsent);
       setReleased(view.recordReleased);
     } catch {
-      if (actionAttempt.current !== mine) return;
+      if (consentAttempt.current !== mine) return;
       setActionError(copy.consentFailed);
     } finally {
       setConsentBusy(false);
@@ -303,16 +310,16 @@ function AttendanceScreen({
 
   const release = async () => {
     if (releaseBusy) return;
-    actionAttempt.current += 1;
-    const mine = actionAttempt.current;
+    releaseAttempt.current += 1;
+    const mine = releaseAttempt.current;
     setReleaseBusy(true);
     try {
       const view = await api.releaseAttendanceRecord(token, id);
-      if (actionAttempt.current !== mine) return;
+      if (releaseAttempt.current !== mine) return;
       setActionError(null);
       setReleased(view.recordReleased);
     } catch {
-      if (actionAttempt.current !== mine) return;
+      if (releaseAttempt.current !== mine) return;
       setActionError(copy.releaseFailed);
     } finally {
       setReleaseBusy(false);
@@ -359,17 +366,17 @@ function AttendanceScreen({
   const removeRecording = async () => {
     // A delete must never overtake an active take or its replacement store.
     if (deleteBusy || storing.current || takePending.current || recorder.current) return;
-    actionAttempt.current += 1;
-    const mine = actionAttempt.current;
+    deleteAttempt.current += 1;
+    const mine = deleteAttempt.current;
     setDeleteBusy(true);
     try {
       const view = await api.deleteAttendanceRecording(token, id);
-      if (actionAttempt.current !== mine) return;
+      if (deleteAttempt.current !== mine) return;
       setActionError(null);
       setStored(view.recordingStored);
       setStatus(copy.waiting);
     } catch {
-      if (actionAttempt.current !== mine) return;
+      if (deleteAttempt.current !== mine) return;
       setActionError(copy.deleteFailed);
     } finally {
       setDeleteBusy(false);
@@ -413,6 +420,17 @@ function AttendanceScreen({
         setPreparing(false);
         setStorePending(true);
         void storeRecording(result, storeAttempt.current);
+      };
+      // A take the browser cannot read releases the record flow instead of
+      // leaving takePending and preparing on, which disabled Record until the
+      // page was loaded again (009/FR-008, XNU-568). Nothing was stored.
+      reader.onerror = () => {
+        takePending.current = false;
+        pendingRecording.current = null;
+        setPreparing(false);
+        setStorePending(false);
+        setStatus(copy.waiting);
+        setActionError(copy.takeUnreadable);
       };
       reader.readAsDataURL(blob);
     };
