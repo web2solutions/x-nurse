@@ -14,6 +14,7 @@ import {
 import { browserApi } from '../lib/browser-api';
 import { useSiteLocale } from './site-locale-provider';
 import SiteLocale from '../lib/site-locale';
+import { useAddressPath } from '../lib/address';
 import { halfLifeHours, residueCount, routeLabel } from '../lib/catalog-query';
 import {
   citedDoses, compareSlugs, guideList, logAxis, massLabel, scalarText,
@@ -310,16 +311,18 @@ export function ComparePage({ base }: { base: Base }) {
   const locale = useSiteLocale();
   const [read, setRead] = useState<Read>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  // back and forward keep the component: the pair is read again when the address changes
+  const path = useAddressPath('');
   useEffect(() => {
     let wanted = true;
     const pair = window.location.pathname.split('/').filter(Boolean).at(-1) ?? '';
-    const slugs = compareSlugs(decodeURIComponent(pair));
+    const slugs = compareSlugs(pair);
     setRead({ state: 'loading' });
     (slugs ? readComparison(slugs) : Promise.resolve<Read>({ state: 'missing' }))
       .then((next) => { if (wanted) setRead(next); })
       .catch(() => { if (wanted) setRead({ state: 'failed' }); });
     return () => { wanted = false; };
-  }, [attempt]);
+  }, [attempt, path]);
   const names = read.state === 'ready' ? read.products.map((p) => p.name).join(' × ') : '';
   useEffect(() => {
     if (names) document.title = `${siteSay(locale, 'Comparar produtos')} ${names}`;
