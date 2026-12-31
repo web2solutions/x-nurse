@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-31
 - **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 026 (verification providers), decisions 0055, 0057 and 0058, XNU-366, XNU-364, XNU-346
 
 > The owner decided on 2026-12-26 that the product leaves its hosting provider and its
@@ -95,6 +95,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
 | FR-016 | The API and the site run in more than one instance when needed, and a release or the failure of one instance does not stop the product. | Must |
 | FR-017 | The owner watches the server and controls its services from a public address, with an account of their own. Spec 040 replaces its screens. | Must |
+| FR-018 | **Proposed** (decision 0088): each promotion reaches the server also when the repository is private. CircleCI builds and signs the package, and the server reads it with a credential that can only read. | Must |
 
 ### Acceptance criteria
 
@@ -230,6 +231,21 @@ mail records, and its present policy sends unsigned mail to quarantine.
   ten, with the requests, times, failures, processor, and memory of each step, how many visitors at once the
   server holds, and what limits it. The requests of the load are not counted as visitors in the other screens.
 
+**Proposed, waiting for the owner (FR-018):**
+
+- **AC-018.1** — Given a private repository and a promotion whose gates passed on CircleCI, when the server
+  looks for a release, then it installs that commit without a command.
+- **AC-018.2** — Given a package without a valid signature of the release key, or signed for another commit,
+  when the server receives it, then it refuses it and keeps the version in use.
+- **AC-018.3** — Given a branch other than `main`, when its pipeline runs, then it cannot use the signing key
+  or the credential that publishes.
+- **AC-018.4** — Given the credential of the server, when it is used to write to the repository, then it is
+  refused.
+- **AC-018.5** — Given a credential that is missing, refused, or expires within 14 days, when the server looks
+  for a release, then the product keeps answering and the owner is told.
+- **AC-018.6** — Given the credential and the key, when the repository, the logs, the panel, and the process
+  list of the server are read, then neither appears (NFR-004).
+
 ## 7. Non-functional requirements
 
 | ID | Requirement | Measure |
@@ -294,6 +310,22 @@ mail service, and 4 GB of memory.
 - [PROPOSAL: the off-server backup goes to storage of a company other than the server's, so
   that losing one account does not lose both. Backblaze B2 has 10 GB without cost.]
 
+For FR-018 (decision 0088). Each default applies when the owner approves without changing it.
+
+- [PROPOSAL: the package is signed with an SSH key made for this use (`ssh-keygen -Y sign`). The private
+  part lives only in a CircleCI context limited to `main`. The administrator puts the public part on the
+  server.]
+- [PROPOSAL: the package stays a release of this repository. The server reads it with a fine-grained token
+  of this repository with read access to contents only, which the owner creates and puts on the server.]
+- [PROPOSAL: the GitHub workflow of the package stays in the repository while the repository can be public,
+  and the server accepts only the CircleCI signature once FR-018 is proven.]
+- [NEEDS CLARIFICATION: does the CircleCI plan of the owner allow a context to be limited to `main`? Without
+  it, a branch that changes the pipeline could sign a package, and FR-018 must not be turned on.]
+- [NEEDS CLARIFICATION: does the GitHub plan of the owner enforce the ruleset of `main` on a private
+  repository? Without it, only the hooks and the agents protect `main` (026, decision 0087).]
+- [NEEDS CLARIFICATION: the order of a stress test is signed by GitHub for a workflow (AC-017.17). Does it
+  stay on GitHub Actions, move to CircleCI, or stop while the repository is private?]
+
 ## 12. Changelog
 
 | Date | Change | Author |
@@ -314,3 +346,4 @@ mail service, and 4 GB of memory.
 | 2026-12-28 | AC-016.5: a release started a site that the owner had stopped in the panel, and skipped the trial. The owner asked for the release to keep that choice | Claude Code for Eduardo Almeida |
 | 2026-12-29 | AC-017.3: inside an open session an action no longer asks for a new code. It waits five seconds, with a cancel, and is recorded (040/FR-027, decision 0082). A release also records when each of its parts began (040/FR-031) | Claude Code for Eduardo Almeida |
 | 2026-12-30 | FR-004: a release loads the seeds only when they changed, and the administrator can load them with one command (019/FR-013, decision 0086, XNU-561) | Claude Code for Eduardo Almeida |
+| 2026-12-31 | FR-018 **Proposed**: releases from a private repository, built and signed on CircleCI, asked by the owner (decision 0088, XNU-570). Not approved | Claude Code for Eduardo Almeida |
