@@ -1,9 +1,8 @@
 import type { ContentGroup } from '@x-nurse/contracts';
 import { locales } from '@x-nurse/i18n';
 import { catalog, productHref, sectionOf } from '../catalog';
-import { compareHref } from '../compare';
 import { publishedDomains } from '../domain-guides';
-import { publishedArticles, suggestedPairs } from '../editorial';
+import { publishedArticles } from '../editorial';
 import { loadFrame } from '../frame';
 import SiteLocale from '../site-locale';
 import { bodyExercises } from '../training-scenes';
@@ -22,6 +21,12 @@ const fixed: Record<string, string[]> = {
   '/glossario': ['editorial:term'],
   '/termos': ['legal:terms'],
   '/privacidade': ['legal:privacy'],
+  // One file for every pair of a section; the browser reads the data (039/AC-001.2).
+  '/peptideos/comparar': [],
+  '/suplementos/comparar': [],
+  '/esteroides/comparar': [],
+  '/sarms/comparar': [],
+  '/controle-de-danos/comparar': [],
 };
 
 /** Changes whenever a published value that the lists carry changes. */
@@ -38,10 +43,9 @@ const list = (path: string, groups: string[]): PageAddress => ({ path, groups, v
 
 /** Every public page with what it shows (039/FR-001). A failed read fails the whole list. */
 export default async function readPageList(): Promise<PageList> {
-  const [products, categories, stacks, foods, exercises, programs, articles, domains, frame] = (
+  const [products, stacks, foods, exercises, programs, articles, domains, frame] = (
     await Promise.all([
       catalog.publicProducts(),
-      catalog.publicCategories(),
       catalog.publicStacks(),
       catalog.publicFoods(),
       catalog.publicExerciseCatalog(),
@@ -51,13 +55,6 @@ export default async function readPageList(): Promise<PageList> {
       loadFrame(),
     ]));
   const listed = products.filter(({ type }) => sectionOf(type));
-  const curated = await Promise.all(categories.map(async ({ id, slug }) => {
-    const own = listed.find(({ categoryId }) => categoryId === id);
-    if (!own) return [];
-    const base = sectionOf(own.type)!.href;
-    return (await suggestedPairs(slug))
-      .map(({ first, second }) => compareHref([first.slug, second.slug], base));
-  }));
   const pages: PageAddress[] = [
     ...Object.entries(fixed).map(([path, groups]) => list(path, groups)),
     ...frame.catalogs.map(({ href }) => list(
@@ -77,9 +74,6 @@ export default async function readPageList(): Promise<PageList> {
       path: `/peptideos/texto/${encodeURIComponent(product.slug)}.json`,
       groups: ['catalog'],
       version: versionOf(product),
-    })),
-    ...curated.flat().map((path) => ({
-      path, groups: ['catalog', 'pairs'], version: versionOf(path),
     })),
     ...stacks.map((stack) => ({
       path: `/stacks/${stack.slug}`, groups: ['stacks', 'catalog'], version: versionOf(stack),

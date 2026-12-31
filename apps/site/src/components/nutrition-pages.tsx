@@ -7,7 +7,6 @@ import {
 } from '@x-nurse/ui';
 import type { FoodMacros, FoodPage, PublicFoodSummary } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
-import { AddressSelection } from '../lib/address';
 import Link from './page-link';
 import { siteLower, siteNumber, siteSay } from '../lib/site-say';
 import { catalog } from '../lib/catalog';
@@ -217,10 +216,9 @@ export async function NutritionFoodPage({ id }: { id: string }) {
 }
 
 /** Reads the published foods; the browser selects from them (039/FR-005). */
-export async function NutritionFoodIndex({ selection = {} }: {
-  selection?: Record<string, string>;
-} = {}) {
-  const [bank, notes] = await Promise.all([
+export async function NutritionFoodIndex() {
+  const [locale, bank, notes] = await Promise.all([
+    requestLocale(),
     catalog.publicFoods(),
     catalog.publicDiets().then(
       (value) => ({ value, failed: false }),
@@ -229,9 +227,10 @@ export async function NutritionFoodIndex({ selection = {} }: {
   ]);
   if (bank.length === 0) notFound();
   return (
-    <AddressSelection selection={selection}>
-      <FoodList selection={selection} bank={bank} notes={notes.value} notesFailed={notes.failed} />
-    </AddressSelection>
+    <>
+      <noscript><p className="px-4 py-2 text-sm text-muted">{siteSay(locale, 'Filtrar e buscar precisa de JavaScript.')}</p></noscript>
+      <FoodList bank={bank} notes={notes.value} notesFailed={notes.failed} />
+    </>
   );
 }
 

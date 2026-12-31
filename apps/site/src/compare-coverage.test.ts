@@ -82,14 +82,12 @@ describe('024/FR-006 public compare page', () => {
     };
     await publish('bpc-157', '4 h');
     await publish('tb-500', '8 h');
-    const view = await FrontEndCoverage.resolveServerTree(
-      await ComparePage({ pair: 'bpc-157-vs-tb-500', base: '/peptideos' }),
-    );
+    window.location.href = 'http://site.test/pt/peptides/compare/bpc-157-vs-tb-500';
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => {
-      root.render(inPortuguese(view));
+      root.render(inPortuguese(createElement(ComparePage, { base: '/peptideos' })));
     });
     await FrontEndCoverage.waitUntilSettled(host, act);
     expect(host.textContent).toContain('BPC-157');

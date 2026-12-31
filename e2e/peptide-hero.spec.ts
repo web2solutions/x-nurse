@@ -170,7 +170,7 @@ test('005/AC-029.7 the search suggests a peptide with its purpose, focuses it, a
   });
 });
 
-test('005/AC-029.8 each option says how many peptides its click lists, and a filter with no choice is shown', async ({ page, request, browser }) => {
+test('005/AC-029.8 each option says how many peptides its click lists, and a filter with no choice is shown', async ({ page, request }) => {
   await withPeptides(request, [
     { facts: { primaryRoute: 'oral', evidenceGrade: 'A' } },
     { facts: { primaryRoute: 'nasal', evidenceGrade: 'B' } },
@@ -201,24 +201,6 @@ test('005/AC-029.8 each option says how many peptides its click lists, and a fil
     await page.getByRole('link', { name: 'Remover filtro: Evidência B' }).click();
     await expect(page).not.toHaveURL(/evidencia/u);
     await expect(named(page, oral!.name)).toBeVisible();
-
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    try {
-      const plain = await context.newPage();
-      await plain.goto(`${site}/pt/peptides?categoria=${category}`);
-      const filters = plain.locator('[data-controls="desktop"]').getByRole('form', { name: 'Via e situação' });
-      await filters.locator('select[name="via"]').selectOption('Nasal');
-      const [response] = await Promise.all([
-        plain.waitForNavigation(),
-        filters.getByRole('button', { name: 'Aplicar' }).click(),
-      ]);
-      expect(response?.headers()['cache-control']).toContain('no-store');
-      await expect(plain).toHaveURL(new RegExp(`categoria=${category}`, 'u'));
-      await expect(named(plain, nasal!.name)).toBeVisible();
-      await expect(named(plain, oral!.name)).toHaveCount(0);
-    } finally {
-      await context.close();
-    }
   });
 });
 
@@ -423,30 +405,6 @@ test('005/AC-029.8, 032/FR-003 English ordering and opening chrome retain publis
   });
 });
 
-test('039/AC-005.2, 005/AC-029.9 native peptide state reaches the opening and its controls', async ({ browser, request }) => {
-  await withPeptides(request, Array.from({ length: 12 }, () => ({})), async (items) => {
-    const category = await together(items);
-    const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    try {
-      const page = await context.newPage();
-      const base = `${site}/pt/peptides?sem_scripts=1&categoria=${category}&ordem=nome`;
-      await page.goto(`${base}&inicio=11&frente=${sorted[10]!.slug}&palco=evidencia`);
-      await expect(places(page).getByRole('listitem')).toHaveCount(2);
-      await expect(board(page).locator(`[data-front="${sorted[10]!.slug}"]`)).toContainText(sorted[10]!.name);
-      await expect(page.locator('[data-controls="desktop"]').getByRole('navigation', {
-        name: 'Objetivo', exact: true,
-      }).getByRole('link').first()).toHaveAttribute('href', /palco=evidencia/u);
-      await page.goto(`${base}&item=${sorted[5]!.slug}&palco=evidencia`);
-      await expect(root(page)).toHaveAttribute('data-focused', 'true');
-      await expect(board(page).locator('[data-name-strip] [aria-current="true"]'))
-        .toHaveText(sorted[5]!.name);
-    } finally {
-      await context.close();
-    }
-  });
-});
-
 test('005/AC-029.9 long focus names remain complete before an empty peptide result', async ({ page, request }) => {
   await withPeptides(request, [{}], async ([one]) => {
     const name = `Peptídeo com o nome publicado completo e qualificador que distingue a apresentação e a finalidade documentadas ${one!.slug}`;
@@ -483,29 +441,13 @@ test('005/AC-029.9 long focus names remain complete before an empty peptide resu
 });
 
 // 005/T-063: page/address identity owns the published reading, including repeated sentences.
-test('005/T-063 the active peptide page owns its reading through paging, resize and history', async ({ page, request, browser }) => {
+test('005/T-063 the active peptide page owns its reading through paging, resize and history', async ({ page, request }) => {
   const inputs = Array.from({ length: 12 }, (_, index) => ({
     benefits: `Sinal publicado ${index}.\nSinal publicado ${index}.\nOutro sinal ${index}.`,
   }));
   await withPeptides(request, inputs, async (products) => {
     const sorted = [...products].sort((left, right) => left.name.localeCompare(right.name, 'pt'));
     const category = await together(products);
-    const nativeContext = await browser.newContext({ javaScriptEnabled: false, viewport: wide });
-    try {
-      const native = await nativeContext.newPage();
-      const nativeReads: string[] = [];
-      native.on('request', (sent) => {
-        if (sent.resourceType() === 'fetch' && sent.url().includes('/texto/')) nativeReads.push(sent.url());
-      });
-      const openedNative = await native.goto(`${site}/pt/peptides?sem_scripts=1&categoria=${category}&inicio=1&frente=${sorted[6]!.slug}`);
-      expect(openedNative?.status()).toBe(200);
-      await expect(board(native).locator('[data-front]')).toHaveAttribute('data-front', sorted[6]!.slug);
-      await native.setViewportSize(phone);
-      await expect(board(native, 'phone').locator('[data-front]')).toHaveAttribute('data-front', sorted[0]!.slug);
-      expect(nativeReads).toEqual([]);
-    } finally {
-      await nativeContext.close();
-    }
     const effect = (one: Peptide) => `Sinal publicado ${products.indexOf(one)}.`;
     const reading = (version: 'desktop' | 'phone') => board(page, version).getByTestId('peptide-front');
     const expectFront = async (one: Peptide, version: 'desktop' | 'phone') => {
@@ -567,36 +509,6 @@ test('005/T-063 the active peptide page owns its reading through paging, resize 
     await expectFront(sorted[11]!, 'desktop');
     await page.goBack();
     await expectFront(sorted[6]!, 'desktop');
-  });
-});
-
-test('005/T-067 native filtering resets a previous valid peptide front', async ({ request, browser }) => {
-  await withPeptides(request, Array.from({ length: 8 }, () => ({})), async (products) => {
-    const sorted = [...products].sort((left, right) => left.name.localeCompare(right.name, 'pt'));
-    const category = await together(products);
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: wide });
-    try {
-      const native = await context.newPage();
-      const opened = await native.goto(`${site}/pt/peptides?sem_scripts=1&categoria=${category}&inicio=1&frente=${sorted[6]!.slug}&palco=efeitos`);
-      expect(opened?.status()).toBe(200);
-      await expect(board(native).locator('[data-front]')).toHaveAttribute('data-front', sorted[6]!.slug);
-      const field = native.getByRole('combobox', { name: 'Buscar peptídeo', exact: true });
-      await field.fill('');
-      const [response] = await Promise.all([
-        native.waitForNavigation(), field.press('Enter'),
-      ]);
-      expect(response?.status()).toBe(200);
-      expect(response?.headers()['cache-control']).toContain('no-store');
-      const selected = new URL(native.url()).searchParams;
-      expect(selected.get('categoria')).toBe(category);
-      expect(selected.get('sem_scripts')).toBe('1');
-      expect(selected.get('frente')).toBeNull();
-      expect(selected.get('inicio')).toBeNull();
-      expect(selected.get('item')).toBeNull();
-      await expect(board(native).locator('[data-front]')).toHaveAttribute('data-front', sorted[0]!.slug);
-    } finally {
-      await context.close();
-    }
   });
 });
 

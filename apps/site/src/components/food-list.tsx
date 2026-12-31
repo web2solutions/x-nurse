@@ -167,13 +167,13 @@ function FoodTable({ list, locale }: { list: PublicFoodSummary[]; locale: Locale
 
 /** The public food bank: the opening narrows and ranks it, and each card opens a food. */
 export function FoodList({
-  bank, notes, notesFailed, selection,
+  bank, notes, notesFailed,
 }: {
-  selection?: Record<string, string>; bank: PublicFoodSummary[];
+  bank: PublicFoodSummary[];
   notes: DietNote[]; notesFailed: boolean;
 }) {
   const locale = useSiteLocale();
-  const params = useAddress(selection);
+  const params = useAddress();
   const query = readFoodQuery(params);
   const matched = searchFoods(bank, query.q);
   const list = narrowFoods(matched, query, locale);

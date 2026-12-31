@@ -8,7 +8,13 @@ export const COMPARE_SEPARATOR = '-vs-';
 
 /** The slugs in a comparison address, de-duplicated, at most four; null when fewer than two. */
 export function compareSlugs(path: string): string[] | null {
-  const slugs = Array.from(new Set(decodeURIComponent(path).split(COMPARE_SEPARATOR)
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return null; // a `%` typed by hand: the address names no pair
+  }
+  const slugs = Array.from(new Set(decoded.split(COMPARE_SEPARATOR)
     .map((slug) => slug.trim().toLowerCase())
     .filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)*$/u.test(slug))));
   return slugs.length >= 2 ? slugs.slice(0, COMPARE_MAX) : null;

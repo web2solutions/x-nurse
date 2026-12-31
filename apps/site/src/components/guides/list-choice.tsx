@@ -4,7 +4,7 @@ import {
   useEffect, useId, useRef, useState, useTransition, type KeyboardEvent,
 } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
-import { Select, cn } from '@x-nurse/ui';
+import { cn } from '@x-nurse/ui';
 import { openPage } from '../../lib/address';
 import { fold } from '../../lib/search';
 import type { FoodOption } from '../../lib/food-list';
@@ -152,19 +152,6 @@ export function ListChoice({
           </li>
         ))}
       </ul>
-      <noscript>
-        <Select name={name} defaultValue={current?.value} aria-label={label} className="h-11">
-          {options.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-              disabled={option.count === 0 && !option.chosen}
-            >
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </noscript>
     </div>
   );
 }

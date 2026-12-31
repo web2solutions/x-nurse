@@ -115,9 +115,12 @@ test('AC-004.1 AC-006.1 the site switch keeps the catalog page and declares the 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/peptides$/u);
     await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/peptides$/u);
+    // One file answers every pair: it is not indexed, and the switch keeps the pair (AC-001.2).
     await page.goto(`${site}/en/peptides/compare/5-amino-1mq-vs-ace-031`);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/peptides\/compare\/5-amino-1mq-vs-ace-031$/u);
-    await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/peptides\/compare\/5-amino-1mq-vs-ace-031$/u);
+    const robots = page.locator('meta[name="robots"]');
+    await expect(robots).toHaveAttribute('content', /noindex/u);
+    await expect(page.getByTestId('language-selector').getByRole('link', { name: 'PT' }))
+      .toHaveAttribute('href', '/pt/peptides/compare/5-amino-1mq-vs-ace-031');
     await page.goto(`${site}/en/stacks/aesthetic-lean-bulk-sarm`);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/stacks\/aesthetic-lean-bulk-sarm$/u);
     await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveAttribute('href', /\/pt\/stacks\/aesthetic-lean-bulk-sarm$/u);

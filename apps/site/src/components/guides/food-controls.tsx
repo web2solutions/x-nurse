@@ -1,9 +1,8 @@
 'use client';
 
-import { Button, cn } from '@x-nurse/ui';
-import { applyNativeSelection } from '../../lib/native-list-selection';
+import { cn } from '@x-nurse/ui';
 import {
-  foodHref, foodOrders, foodParams, type FoodOption, type FoodQuery,
+  foodHref, foodOrders, type FoodOption, type FoodQuery,
 } from '../../lib/food-list';
 import type { FoodSuggestion } from '../../lib/food-suggestions';
 import { useSiteLocale, useSiteSay } from '../site-locale-provider';
@@ -56,19 +55,14 @@ export function FoodControls({
       })),
     },
   ].filter(({ options }) => options.length > 1);
-  const own = new Set<string>(rows.map(({ name }) => name));
   return (
     <div className="grid gap-3 px-4 pb-4 md:flex md:items-end md:px-8 md:pb-3">
       <FoodSearch query={query} foods={foods} />
       <form
-        action={applyNativeSelection}
+        onSubmit={(event) => event.preventDefault()}
         aria-label={say('Grupo, dieta e ordem')}
         className="grid grid-cols-2 items-end gap-3 md:w-[34rem] md:grid-cols-3"
       >
-        <input type="hidden" name="native_fields" value={rows.map(({ name }) => name).join(',')} />
-        {foodParams(query).filter(([name]) => !own.has(name)).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
         {rows.map((row) => (
           <div key={row.name} className={cn('relative min-w-0', row.name === 'ordem' && 'max-md:col-span-2')}>
             <ListChoice {...row} />
@@ -80,7 +74,6 @@ export function FoodControls({
             ) : null}
           </div>
         ))}
-        <noscript><Button type="submit" variant="outline" className="h-11">{say('Aplicar')}</Button></noscript>
       </form>
     </div>
   );

@@ -117,7 +117,8 @@ describe('039/FR-001 the pages of the site, from the live API to the files', () 
           ready = pathname === '/robots.txt';
           return new Response(null, { status: 503 });
         }
-        return pathname === '/internal/addresses' ? addresses() : new Response(`page ${pathname}`);
+        if (pathname === '/internal/addresses') return addresses();
+        return new Response(`page ${pathname}`, { status: pathname.endsWith('/404') ? 404 : 200 });
       },
     });
     // The site asks itself for its pages; every other request goes to the API.

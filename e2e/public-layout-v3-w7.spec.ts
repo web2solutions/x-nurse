@@ -48,8 +48,8 @@ test('the compare tray collects published products and opens the side-by-side pa
     await page.goBack();
     await page.getByRole('complementary', { name: 'Comparação' }).getByRole('button', { name: 'Limpar' }).click();
     await expect(page.getByRole('complementary', { name: 'Comparação' })).toHaveCount(0);
-    const missing = await page.goto(`${ptSite(site, '/peptideos')}/comparar/${first.slug}-vs-nao-existe`);
-    expect(missing?.status()).toBe(404);
+    await page.goto(`${ptSite(site, '/peptideos')}/comparar/${first.slug}-vs-nao-existe`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comparação não encontrada');
   } finally {
     await first.archive();
     await second.archive();
