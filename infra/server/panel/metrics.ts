@@ -1,3 +1,4 @@
+import type { MailSummary } from './mail-stats.ts';
 import type { ReleaseView } from './release.ts';
 import type { LogicalCpuView } from './cpus.ts';
 import type {
@@ -54,6 +55,8 @@ export type Snapshot = {
   jobs: JobsView;
   /** Messages of the server that wait for the relay. */
   mailWaiting: number;
+  /** 048/FR-019: the mail of the last 24 hours. */
+  mail?: MailSummary;
 };
 /** Only fresh successful topic readings belong to rule evaluation. Missing keys are unknown. */
 export type PartialSnapshot = Pick<Snapshot, 'at'> & Partial<Omit<Snapshot, 'at'>>;

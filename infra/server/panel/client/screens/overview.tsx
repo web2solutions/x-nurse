@@ -1,5 +1,6 @@
 import {
-  Activity, ArrowRight, CircleCheck, Cpu, HeartPulse, History, MemoryStick, Route, Server, Timer, TriangleAlert, Users,
+  Activity, ArrowRight, CircleCheck, Cpu, HeartPulse, History, Mail, MemoryStick, Route, Server, Timer,
+  TriangleAlert, Users,
 } from 'lucide-react';
 import EvidenceLocation from '../../evidence.ts';
 import type { TicketView } from '../../tickets.ts';
@@ -76,12 +77,14 @@ function Causes({ tickets }: { tickets: readonly TicketView[] }) {
 
 /** 040/FR-025: whether the server is well, what changed, and what to do, in one look. */
 export default function Overview() {
-  const state = useLive('host', 'nginx', 'uptime', 'release', 'processes', 'services', 'database', 'cache', 'pages', 'backup', 'jobs', 'mailWaiting', 'problems', 'units', 'origins', 'events');
+  const state = useLive('host', 'nginx', 'uptime', 'release', 'processes', 'services', 'database', 'cache', 'pages', 'backup', 'jobs', 'mailWaiting', 'mail', 'problems', 'units', 'origins', 'events');
   const now = useNow();
   const trail = useTrail();
   const [range] = useRange();
   const sparks = useSparks(['asked.all', 'asked.errors', 'asked.p95', 'cpu', 'memory'], range);
-  const { host, uptime, events } = state;
+  const {
+    host, uptime, events, mail,
+  } = state;
   const cards = [...appsOf(state, now), ...servicesOf(state, now)];
   const down = cards.filter(({ state: [, tone] }) => tone === 'bad');
   const partial = cards.some(({ state: [label] }) => label === 'Sem leitura');
@@ -112,6 +115,9 @@ export default function Overview() {
           <span className="mt-auto grid h-7 grid-flow-col gap-2">{active.slice(0, 4).map((cpu) => <span key={cpu.historyKey} title={`CPU ${cpu.id.replace('cpu', '')}: ${percent(cpu.percent)}`} className="min-w-0"><Spark className="h-7" top={100} values={trail.flatMap(({ cpus }) => cpus[cpu.historyKey] ?? [])} /></span>)}</span>
         </Kpi>
         <Kpi range={range} icon={<MemoryStick />} label="Memória" href={EvidenceLocation.href({ screen: 'servidor', kind: 'host', measure: 'memory' })} value={percent(host ? memory : null)} note={host ? `${bytes(host.memory.usedBytes)}` : undefined} top={100} spark={sparks.memory} good="down" tone={memory >= 90 ? 'bad' : 'calm'} />
+        <Kpi range={range} icon={<Mail />} label="E-mails em 24 h" href={hrefOf('email', { aba: 'indicadores' })} value={mail ? whole(mail.received) : '—'} note={(mail?.receiver?.answers === false && 'não está recebendo') || (mail ? many(mail.unread, 'não lida', 'não lidas') : undefined)} tone={(mail?.receiver?.answers === false && 'bad') || (mail && mail.stuck > 0 ? 'warn' : 'calm')}>
+          {mail ? <span className="mt-auto flex h-7 items-end truncate text-xs text-muted-foreground">{whole(mail.spam)} spam · {many(mail.refused, 'recusa', 'recusas')} · fila {whole(mail.waiting)}</span> : null}
+        </Kpi>
       </Kpis>
       <Panel title="Caminho das visitas" icon={<Route />} className="lg:col-span-8" topics={['nginx', 'uptime']} note={passing === null ? undefined : `${many(passing, 'pedido', 'pedidos')} em 5 min`} help="Conta cada pedido dos últimos 5 minutos, pelo registro do nginx. O painel e as checagens do servidor não entram. As partes somam o total do nginx. Amarela: houve falha. Vermelha: tudo falhou, ou a parte está fora do ar. O que o firewall descarta não chega ao nginx e não é contado. As transações do PostgreSQL incluem as leituras do painel."><TrafficMap state={state} /></Panel>
       <Panel title="Servidor" icon={<Server />} className="lg:col-span-4" topics={['host']} note={host ? `ligado há ${lasting(now - host.bootedAt)}` : undefined}>{host ? <Rack host={host} units={state.units} /> : <Waiting />}</Panel>

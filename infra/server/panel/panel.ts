@@ -121,7 +121,8 @@ export default class Panel {
   }
 
   readonly websocket = {
-    maxPayloadLength: 40_000,
+    // 048/FR-014: a message can carry 5 MB of files.
+    maxPayloadLength: 8_000_000,
     perMessageDeflate: true,
     open: (socket: ServerWebSocket<Client>) => {
       this.#pages.set(socket, { tail: null, awake: true });

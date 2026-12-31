@@ -6,7 +6,7 @@
 @import "../../../../packages/ui/src/components/kit/theme.css";
 @source "./";
 @source not "./node_modules";
-@source "../../../../packages/ui/src/components/kit/{alert,badge,button,button-group,card,checkbox,dialog,dropdown-menu,empty,input,native-select,popover,separator,sidebar,skeleton,slider,spinner,switch,table}.tsx";
+@source "../../../../packages/ui/src/components/kit/{alert,avatar,badge,button,button-group,card,checkbox,collapsible,dialog,dropdown-menu,empty,input,input-group,native-select,popover,separator,sidebar,skeleton,slider,spinner,switch,table,textarea,tooltip}.tsx";
 
 @layer components {
   html { scroll-padding-top: 60px; }

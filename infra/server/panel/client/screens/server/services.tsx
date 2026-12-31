@@ -1,5 +1,6 @@
 import {
-  Bell, FileText, Globe, KeyRound, Mail, MonitorCog, PlugZap, ShieldCheck, Table2, Users, type LucideIcon,
+  Bell, ChartColumn, FileText, Globe, KeyRound, ListOrdered, Mail, MonitorCog, PlugZap, ShieldCheck,
+  Table2, Users, type LucideIcon,
 } from 'lucide-react';
 import { logSources, type LogSource } from '../../../log-sources.ts';
 import type { ServiceKey, UnitView } from '../../../services.ts';
@@ -32,7 +33,7 @@ const icons: Readonly<Partial<Record<ServiceKey, LucideIcon>>> = {
   mail: Mail, guard: KeyRound, firewall: ShieldCheck, panel: MonitorCog, agent: PlugZap, data: Table2,
 };
 const what: Readonly<Record<ServiceKey, string>> = {
-  api: 'Conta, dados e regras', site: 'Páginas públicas', database: 'Banco do produto', nginx: 'Porta de entrada', cache: 'Respostas prontas da API', mail: 'Fila de saída', guard: 'Bloqueia quem erra a senha', firewall: 'Fecha o que não é do site', panel: 'Este painel', agent: 'Mede e executa as ações', outside: 'Fala com Linear e GitHub', data: 'Tela Dados',
+  api: 'Conta, dados e regras', site: 'Páginas públicas', database: 'Banco do produto', nginx: 'Porta de entrada', cache: 'Respostas prontas da API', mail: 'Envia e recebe', guard: 'Bloqueia quem erra a senha', firewall: 'Fecha o que não é do site', panel: 'Este painel', agent: 'Mede e executa as ações', outside: 'Fala com Linear e GitHub', data: 'Tela Dados',
 };
 const stateOf = (state: string): readonly [string, Tone] => ({
   active: ['No ar', 'good'], activating: ['Iniciando', 'warn'], reloading: ['Recarregando', 'warn'], deactivating: ['Parando', 'warn'], failed: ['Falhou', 'bad'], inactive: ['Parado', 'bad'],
@@ -57,6 +58,12 @@ function Mark({ service }: { service: ServiceKey }) {
 const waysOf = (key: ServiceKey): Way[] => [
   { name: `Log de ${logSources[logOf[key]].name}`, href: hrefOf('logs', { aba: 'linhas', de: logOf[key] }), icon: FileText },
   ...(key === 'api' || key === 'site' ? [{ name: 'Pedidos dos visitantes', href: hrefOf('acessos', { aba: 'pedidos', host: key === 'api' ? 'api.x-coach.app' : 'x-coach.app' }), icon: Users }] : []),
+  ...(key === 'mail' ? [
+    { name: 'Mensagens', href: hrefOf('email'), icon: Mail },
+    { name: 'Indicadores', href: hrefOf('email', { aba: 'indicadores' }), icon: ChartColumn },
+    { name: 'Contas', href: hrefOf('email', { aba: 'contas' }), icon: Users },
+    { name: 'Fila do servidor', href: hrefOf('email', { aba: 'servidor' }), icon: ListOrdered },
+  ] : []),
   ...(key === 'nginx' ? [{ name: 'Limites e endereços', href: hrefOf('nginx', { aba: 'limites' }), icon: Globe }] : []),
   ...(key === 'guard' || key === 'firewall' ? [{ name: 'Endereços bloqueados', href: hrefOf('firewall'), icon: ShieldCheck }] : []),
 ];

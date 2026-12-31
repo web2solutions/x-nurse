@@ -19,11 +19,12 @@ bash infra/server/test/request-path-drill.sh 2>&1 | bun infra/server/test/redact
 bash infra/server/test/delegation-path-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/delegation-path.log
 bash infra/server/test/panel-limits-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/panel-limits.log
 bash infra/server/test/panel-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/panel.log
+bash infra/server/test/panel-mail-drill.sh 2>&1 | bun infra/server/test/redact-drill.ts panel-reports/panel-mail.log
 # The complete mode counts only with the results that the functional one does not have.
 if [ "$PANEL_MODE" = complete ]; then
   for proof in 'the job orders the load, follows it' 'one million requests in' 'five live pages; agent CPU' 'a page open for 1[0-9] minutes'; do
     grep -q "^ok: .*$proof" panel-reports/panel.log || { echo "FAILED: no proof of: $proof" >&2; exit 1; }
   done
 fi
-bun -e 'const sha=Bun.spawnSync(["git","rev-parse","HEAD"]).stdout.toString().trim(); if(!/^[a-f0-9]{40}$/.test(sha)) throw Error("Missing tested SHA"); await Bun.write("panel-reports/result.json",JSON.stringify({sha,mode:process.env.PANEL_MODE,passed:["source-state","request-path","delegation-path","panel-limits","panel"],externalProviderProof:false,productRuntimeProof:false})+"\n")'
+bun -e 'const sha=Bun.spawnSync(["git","rev-parse","HEAD"]).stdout.toString().trim(); if(!/^[a-f0-9]{40}$/.test(sha)) throw Error("Missing tested SHA"); await Bun.write("panel-reports/result.json",JSON.stringify({sha,mode:process.env.PANEL_MODE,passed:["source-state","request-path","delegation-path","panel-limits","panel","panel-mail"],externalProviderProof:false,productRuntimeProof:false})+"\n")'
 test -s panel-reports/result.json

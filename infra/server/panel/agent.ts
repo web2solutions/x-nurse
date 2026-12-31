@@ -19,6 +19,13 @@ import {
 import {
   askOf, isSource, type Ask, type Told,
 } from './asks.ts';
+import Webmail from './webmail.ts';
+import MailAdmin, { queueOf } from './mail-admin.ts';
+import {
+  closedOf, refusalsOf, summaryOf, spanDays, statsOf, type MailStats, type MailSummary,
+} from './mail-stats.ts';
+import { greets, listenerOf, processesOf } from './mail-receiver.ts';
+import type { Receiver } from './mail-receiver.ts';
 import {
   databaseView, prepareReader, readBackups, query, type Reading,
 } from './database.ts';
@@ -110,7 +117,7 @@ const shownEvents = 20;
 const mostNetworks = 100;
 const snapshotNames = [
   'host', 'processes', 'services', 'release', 'database', 'backup', 'backups',
-  'nginx', 'load', 'cache', 'pages', 'jobs', 'mailWaiting',
+  'nginx', 'load', 'cache', 'pages', 'jobs', 'mailWaiting', 'mail',
 ] as const;
 
 /** `done` names what changed when only a part of many did. */
@@ -173,6 +180,72 @@ export default class Agent {
   #busy = false;
 
   readonly #ports: AgentPorts;
+
+  readonly #webmail = new Webmail();
+
+  async #mailStats(): Promise<MailStats> {
+    // The list files what is spam first, so the numbers are the ones of the folders.
+    await this.#webmail.list();
+    const [{ boxes, seen }, log, rules] = await Promise.all([
+      this.#webmail.seen(),
+      run(['/usr/bin/journalctl', '-u', 'postfix@-', '--since', `${spanDays} days ago`, '-o', 'short-unix', '--no-pager', '-q'], 2_000_000),
+      // What the panel closed is in its own table of the firewall.
+      run(['/usr/sbin/nft', 'list', 'table', 'inet', 'xnurse_guard'], 200_000),
+    ]);
+    const closed = new Set([
+      ...this.#banned.map(({ network }) => network), ...closedOf(rules.text),
+    ]);
+    return statsOf(seen, refusalsOf(log.text), closed, boxes, Date.now());
+  }
+
+  async #mailSummary(): Promise<MailSummary> {
+    const [{ boxes, seen }, log, queue] = await Promise.all([
+      this.#webmail.seen(),
+      run(['/usr/bin/journalctl', '-u', 'postfix@-', '--since', '24 hours ago', '-o', 'short-unix', '--no-pager', '-q'], 2_000_000),
+      run(['/usr/sbin/postqueue', '-j'], 200_000),
+    ]);
+    // Without the server's mail directory there is nothing to tell.
+    if (boxes.length === 0) throw new Error('A recepção de e-mail não está configurada.');
+    const summary = summaryOf(
+      seen,
+      refusalsOf(log.text),
+      queueOf(queue.text),
+      boxes.length,
+      Date.now(),
+    );
+    const last = Math.max(0, ...seen.filter(({ folder }) => folder !== 'sent').map(({ at }) => at));
+    return { ...summary, receiver: await this.#receiver(last || null) };
+  }
+
+  /** When the program last greeted: it is not asked again for 5 minutes, to keep its log clean. */
+  #greetedAt = 0;
+
+  async #receiver(last: number | null): Promise<Receiver> {
+    const [port, open, table] = await Promise.all([
+      run(['/usr/bin/ss', '-Hltnp', 'sport = :25']),
+      run(['/usr/bin/ss', '-Hnt', 'state', 'established', 'sport = :25']),
+      run(['/usr/bin/ps', '-eo', 'pid=,ppid=,comm=,rss=,etimes='], 200_000),
+    ]);
+    const { listening, open: reachable, pid } = listenerOf(port.text);
+    let answers = listening && Date.now() - this.#greetedAt < 5 * 60_000;
+    if (listening && !answers) {
+      answers = await greets();
+      this.#greetedAt = answers ? Date.now() : 0;
+    }
+    return {
+      listening,
+      open: reachable,
+      answers,
+      connections: open.text.split('\n').filter((line) => line.trim()).length,
+      processes: processesOf(table.text, pid),
+      last,
+    };
+  }
+
+  // The list of the queue is longer than what a command usually keeps.
+  #mailAdmin(): MailAdmin {
+    return new MailAdmin(this.#webmail, (command) => run(command, 200_000));
+  }
 
   readonly #nginx = new Nginx();
 
@@ -239,6 +312,7 @@ export default class Agent {
       pages: rule(3 * seconds, 30 * seconds, () => readFile(`${root}/current/pages/.state.json`, 'utf8').then(pagesView, () => null), measured),
       jobs: rule(15 * seconds, 60 * seconds, () => Agent.#jobs()),
       mailWaiting: rule(15 * seconds, 60 * seconds, () => Agent.#mailWaiting()),
+      mail: rule(30 * seconds, 120 * seconds, () => this.#mailSummary()),
       release: rule(3 * seconds, 30 * seconds, () => this.#readRelease()),
       uptime: rule(10 * seconds, 15 * seconds, () => this.#readUptime(), { dependsOn: ['units'] }),
       marks: rule(30 * seconds, null, async () => {
@@ -557,6 +631,16 @@ export default class Agent {
     const found = (value: unknown, words: string): Told => (
       value === null ? { ok: false, message: words } : { ok: true, value });
     switch (ask.kind) {
+      case 'mail-list':
+        return { ok: true, value: await this.#webmail.list() };
+      case 'mail-read':
+        return found(await this.#webmail.open(ask.id), 'Esta mensagem não existe mais.');
+      case 'mail-stats':
+        return { ok: true, value: await this.#mailStats() };
+      case 'mail-server':
+        return { ok: true, value: await this.#mailAdmin().read() };
+      case 'mail-file':
+        return found(await this.#webmail.file(ask.id, ask.at), 'Este anexo não existe mais.');
       case 'history':
         history.flush();
         return { ok: true, value: history.read(ask.keys, ask.from, ask.to) };
@@ -732,6 +816,18 @@ export default class Agent {
     const {
       network, networks, hours, reason,
     } = Object(settings) as Readonly<Record<'network' | 'networks' | 'hours' | 'reason', unknown>>;
+    if (name === 'mail-reply') {
+      const {
+        id, text, all, html, files,
+      } = Object(settings) as Readonly<Record<'id' | 'text' | 'all' | 'html' | 'files', unknown>>;
+      return this.#webmail.reply(id, text, all, { html, files });
+    }
+    if (name === 'mail-admin') return this.#mailAdmin().act(settings);
+    if (name === 'mail-send') return this.#webmail.send(settings);
+    if (name === 'mail-change') {
+      const { ids, what } = Object(settings) as Readonly<Record<'ids' | 'what', unknown>>;
+      return this.#webmail.change(ids, what);
+    }
     if (name === 'load-start') {
       const { status, message } = load.begin(settings);
       return { ok: status === 202, message: status === 202 ? '' : message };
@@ -807,7 +903,15 @@ export default class Agent {
       process.stderr.write(`action ${name}: ${safeText(error instanceof Error ? error.message : 'failed')}\n`);
       return { ok: false, message: 'A ação falhou no servidor. Consulte o log do painel.' };
     });
-    this.#ports.journal.record(name, settings, reply, by, at);
+    // 048/NFR-002: the record keeps that a reply left, and nothing of it.
+    // Reading and filing mail is no event of the server.
+    if (name !== 'mail-change') {
+      // Of the mail, only what was done to the server is kept, and never an address or a text.
+      const { what } = Object(settings) as { what?: unknown };
+      let kept = settings;
+      if (name.startsWith('mail-')) kept = name === 'mail-admin' ? { what } : null;
+      this.#ports.journal.record(name, kept, reply, by, at);
+    }
     this.topics.hurry('events');
     return reply;
   }

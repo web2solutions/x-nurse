@@ -144,7 +144,7 @@ try {
   await expect(page.getByRole('list', { name: 'Uso de cada CPU' }).getByRole('listitem'))
     .toHaveCount(processors, patient);
   // 040/AC-023.2: the groups, with the screens that they always had. Firewall is new.
-  const groups = { Acompanhar: 4, Servidor: 5, Publicação: 2 };
+  const groups = { Acompanhar: 5, Servidor: 5, Publicação: 2 };
   // eslint-disable-next-line no-restricted-syntax
   for (const [name, count] of Object.entries(groups)) {
     const links = page.getByRole('navigation', { name: 'Telas' }).getByRole('list', { name, exact: true }).getByRole('link');

@@ -146,7 +146,7 @@ export const Board = ({ children, className }: { children: ReactNode; className?
   <div className={cn('grid grid-cols-1 content-start gap-3 p-3 sm:p-4 lg:min-h-[690px] lg:flex-1 lg:grid-cols-12 lg:content-stretch', className)}>{children}</div>
 );
 export const Kpis = ({ children, label = 'Números principais' }: { children: ReactNode; label?: string }) => (
-  <div role="group" aria-label={label} className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:col-span-12 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">{children}</div>
+  <div role="group" aria-label={label} className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:col-span-12 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none max-md:[&>*:last-child:nth-child(odd)]:col-span-2 md:max-lg:[&>*:last-child:nth-child(3n+1)]:col-span-3">{children}</div>
 );
 
 /** A list beside what it opens. On a phone only one of them is on the screen. */
