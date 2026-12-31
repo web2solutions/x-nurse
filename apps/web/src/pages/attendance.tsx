@@ -93,8 +93,10 @@ function AttendanceScreen({
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [storeBusy, setStoreBusy] = useState(false);
   const pendingRecording = useRef<string | null>(null);
+  const takePending = useRef(false);
   const storing = useRef(false);
   // Concurrent attempts share one sequence so a late answer from an older
   // request can never overwrite the alert or the view state of a newer one
@@ -330,7 +332,9 @@ function AttendanceScreen({
       await save;
       if (storeAttempt.current !== attempt) return;
       pendingRecording.current = null;
+      takePending.current = false;
       setStorePending(false);
+      setPreparing(false);
       setActionError(null);
       setStatus(copy.saved);
       setStored(true);
@@ -353,7 +357,8 @@ function AttendanceScreen({
   };
 
   const removeRecording = async () => {
-    if (deleteBusy) return;
+    // A delete must never overtake an active take or its replacement store.
+    if (deleteBusy || storing.current || takePending.current || recorder.current) return;
     actionAttempt.current += 1;
     const mine = actionAttempt.current;
     setDeleteBusy(true);
@@ -372,7 +377,8 @@ function AttendanceScreen({
   };
 
   const record = async () => {
-    if (storePending) return; // a pending take stores before a new take starts
+    // This ref closes the FileReader window before React paints storePending.
+    if (takePending.current) return; // a pending take stores before a new take starts
     if (recorder.current) return; // one recorder at a time; a repeated Gravar cannot orphan one
     if (!both) {
       setStatus(copy.consentWait);
@@ -395,6 +401,8 @@ function AttendanceScreen({
       if (recorder.current === media) {
         recorder.current = null;
         setRecording(false);
+        takePending.current = true;
+        setPreparing(true);
       }
       const blob = new Blob(chunks, { type: 'video/webm' });
       const reader = new FileReader();
@@ -402,6 +410,7 @@ function AttendanceScreen({
         const result = typeof reader.result === 'string' ? reader.result : '';
         storeAttempt.current += 1;
         pendingRecording.current = result;
+        setPreparing(false);
         setStorePending(true);
         void storeRecording(result, storeAttempt.current);
       };
@@ -462,7 +471,7 @@ function AttendanceScreen({
         <button
           type="button"
           className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
-          disabled={storePending || recording}
+          disabled={storePending || preparing || recording}
           onClick={() => { void record(); }}
         >
           {copy.record}
@@ -498,7 +507,7 @@ function AttendanceScreen({
           <button
             type="button"
             className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
-            disabled={deleteBusy}
+            disabled={deleteBusy || storeBusy || storePending || preparing || recording}
             onClick={() => { void removeRecording(); }}
           >
             {copy.deleteRecording}

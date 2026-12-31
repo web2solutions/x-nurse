@@ -672,6 +672,11 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
           () => findButton('Record', 'Gravar')?.disabled === true,
           'A new take could start while its store was still open.',
         );
+        // Gravar now locks during FileReader, before the store request begins.
+        await page.until(
+          () => held.has('recording'),
+          'The recording store did not start.',
+        );
         held.get('recording')?.(Response.json({ code: 'unavailable', fields: [] }, { status: 503 }));
         const saveAlert = await page.find('[data-testid="attendance-action-error"]');
         expect(saveAlert.textContent)
@@ -806,6 +811,137 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
         expect(await page.act(() => browser.readAttendance(accessToken, id)))
           .toMatchObject({ recordingStored: true });
         expect(findButton('Record', 'Gravar')?.disabled).toBe(false);
+      } finally {
+        await page.close();
+      }
+    } finally {
+      globalThis.fetch = live;
+    }
+  });
+
+  test('009/FR-008 a new take cannot start while the stopped blob is still being read (XNU-440 review)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    const id = server.attendanceId;
+    await browser.consentAttendance(accessToken, id);
+    await client.consentOperatorAttendance(server.operatorToken, id);
+    const RealRecorder = globalThis.MediaRecorder;
+    let created = 0;
+    const CountingRecorder = function CountingRecorder(
+      this: unknown,
+      stream: MediaStream,
+      options?: MediaRecorderOptions,
+    ) {
+      created += 1;
+      return new RealRecorder(stream, options);
+    } as unknown as typeof MediaRecorder;
+    Object.defineProperty(globalThis, 'MediaRecorder', {
+      configurable: true, writable: true, value: CountingRecorder,
+    });
+    const originalRead = FileReader.prototype.readAsDataURL;
+    let releaseRead: (() => void) | undefined;
+    const read = spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function readAsDataURL(this: FileReader, blob: Blob) {
+      releaseRead = () => { originalRead.call(this, blob); };
+    });
+    const findButton = (...labels: string[]) => [...document.body.querySelectorAll('button')]
+      .find((node) => labels.includes(node.textContent?.trim() ?? '')) as HTMLButtonElement | undefined;
+    try {
+      const page = await mount(`/atendimento/${id}`);
+      try {
+        await page.text(/Consent to recording|Consentir gravação/u);
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return view.professionalConsent && view.patientConsent;
+        }, 'Both consents were not in force.');
+        await page.act(async () => { await FrontEndCoverage.pause(2_500); });
+        await press(page, 'Record', 'Gravar');
+        await page.text(/Recording\.|Gravando\./u);
+        await press(page, 'Stop', 'Parar');
+        await page.until(() => releaseRead !== undefined, 'The stopped blob was not read.');
+        expect(findButton('Record', 'Gravar')?.disabled).toBe(true);
+        // Even a synthetic click that bypasses the disabled control cannot create
+        // a second recorder or let the older FileReader replace its take.
+        await page.act(async () => { findButton('Record', 'Gravar')?.click(); });
+        expect(created).toBe(1);
+        releaseRead?.();
+        await page.text(/Recording stored|Gravação guardada/u);
+        expect(created).toBe(1);
+        expect(await page.act(() => browser.readAttendance(accessToken, id)))
+          .toMatchObject({ recordingStored: true });
+      } finally {
+        await page.close();
+      }
+    } finally {
+      read.mockRestore();
+      Object.defineProperty(globalThis, 'MediaRecorder', {
+        configurable: true, writable: true, value: RealRecorder,
+      });
+    }
+  });
+
+  test('009/FR-008 delete cannot race a replacement store (XNU-440 review)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    const id = server.attendanceId;
+    const base = `/v1/app/attendances/${id}`;
+    await browser.consentAttendance(accessToken, id);
+    await client.consentOperatorAttendance(server.operatorToken, id);
+    const live = globalThis.fetch;
+    const held = new Map<string, HeldRequest>();
+    let storePosts = 0;
+    let deleteCalls = 0;
+    globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const method = init?.method ?? 'GET';
+      if (method === 'POST' && url.endsWith(`${base}/recording`)) {
+        storePosts += 1;
+        if (storePosts === 2) {
+          return new Promise<Response>((resolve) => { held.set('recording', { input, init, resolve }); });
+        }
+      }
+      if (method === 'DELETE' && url.endsWith(`${base}/recording`)) deleteCalls += 1;
+      return live(input, init);
+    }, { preconnect: live.preconnect });
+    const findButton = (...labels: string[]) => [...document.body.querySelectorAll('button')]
+      .find((node) => labels.includes(node.textContent?.trim() ?? '')) as HTMLButtonElement | undefined;
+    try {
+      const page = await mount(`/atendimento/${id}`);
+      try {
+        await page.text(/Consent to recording|Consentir gravação/u);
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return view.professionalConsent && view.patientConsent;
+        }, 'Both consents were not in force.');
+        await page.act(async () => { await FrontEndCoverage.pause(2_500); });
+        await press(page, 'Record', 'Gravar');
+        await page.text(/Recording\.|Gravando\./u);
+        await press(page, 'Stop', 'Parar');
+        await page.text(/Recording stored|Gravação guardada/u);
+
+        // Keep the previous stored recording on screen, then hold its replacement.
+        await press(page, 'Record', 'Gravar');
+        await page.text(/Recording\.|Gravando\./u);
+        await press(page, 'Stop', 'Parar');
+        await page.until(() => held.has('recording'), 'The replacement store was not held.');
+        expect(findButton('Delete recording', 'Apagar gravação')?.disabled).toBe(true);
+        await page.act(async () => { findButton('Delete recording', 'Apagar gravação')?.click(); });
+        expect(deleteCalls).toBe(0);
+
+        const replacement = held.get('recording');
+        if (!replacement) throw new Error('Missing held replacement.');
+        replacement.resolve(live(replacement.input, replacement.init));
+        await page.until(
+          () => findButton('Delete recording', 'Apagar gravação')?.disabled === false,
+          'Delete stayed disabled after the replacement store.',
+        );
+        await press(page, 'Delete recording', 'Apagar gravação');
+        await page.until(async () => {
+          const view = await page.act(() => browser.readAttendance(accessToken, id));
+          return !view.recordingStored;
+        }, 'The recording was not deleted after the replacement finished.');
+        expect(deleteCalls).toBe(1);
       } finally {
         await page.close();
       }
