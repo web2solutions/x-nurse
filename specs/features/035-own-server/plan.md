@@ -732,6 +732,43 @@ use.
 | The new script refuses a good package and releases stop | `xnurse-release return` and the former script from the setup copy; the release drill signs with a test key |
 | CircleCI has no credits | No package is published, and the version in use stays |
 
+### 2.15 The site runs only to make pages (XNU-571, decision 0089)
+
+This replaces what 2.12 says about PM2, ports, and trials of the site. The API does not change.
+
+**Services.** `xnurse-site.socket` listens on `127.0.0.1:3100`. It starts `xnurse-site-proxy.service`
+(`systemd-socket-proxyd 127.0.0.1:3101`, `BindsTo=` and `After=` the site) and with it `xnurse-site.service`: the
+launcher `infra/server/pm2/site.cjs` run by Bun without PM2, on 3101. The path of the launcher stays, so that the
+unit also starts a former release. `ExecStartPost` waits until the port answers. The launcher ends the process with
+code 0 when no request is open, none came for two minutes, and `StaticPages.busy()` is false. `Restart=on-failure`.
+
+**Catch-up.** A state made on trial or copied from the former version has `lastFullAt = null`. The first start of
+the program in use then reads the list and makes only the lists, the pages whose content version differs, and every
+page when header or footer differ; pages that are gone leave. It covers a publication made during a release. A state
+with a run that did not end is not complete, and all pages are made. The release wakes the program after the change.
+
+**Release.** `package.sh` writes `PAGES_FINGERPRINT`: a hash of `apps/site`, `apps/api`, `packages`, `bun.lock`, the
+migrations, and the seeds. It is also the build id of Next, so equal sources give equal asset names. When the
+fingerprint equals the one in use, and no migration and no seed ran, the release copies pages and state with
+`cp -al` and sets `lastFullAt` to null; the store replaces files by rename, so the former pages stay as they are.
+Otherwise a temporary unit (`xnurse-site-trial`, the limits of `xnurse-site.service`, port 4100) makes all pages with
+the API on trial, `wait_pages` checks them, and the unit ends. A failure changes nothing in use. `instances reload
+site` stops the service; `check site` asks that the socket is active.
+
+**Stopped** means that the socket and the service are inactive. `release.sh` reads the socket. The panel reads the
+state of the socket and never asks port 3100, which would start the program.
+
+**nginx.** No location passes to the site. Comparisons: any pair gets `/pages/{xx}/{section}/compare.html`. Private
+links: `/p/protocolo/{token}` and `/p/agenda/{token}` answer 302 to `/app/…`, without a log, with `noindex` and
+`no-referrer`. `/convite/{code}` answers 307 to `/app/criar-conta?ref={code}`. The redirects of `next.config.mjs`
+and the addresses without a language are maps; a test compares them with `SiteLocale`. `/v1/` goes to the API with
+the limits of `api.x-coach.app`. Not found: `404.html` of the language, by `error_page`. A script of a former release
+that is not there is 404. The 8081 listener sends `robots.txt` from the pages of the version in use.
+
+**Transition.** `setup.sh` of this version installs the units, stops the former PM2 site, and enables the socket;
+the release that follows has the comparison and not-found files that nginx expects. A return to a version from before
+this one needs the `setup.sh` of that version.
+
 ## 3. Requirement coverage
 
 | Requirement | Design element(s) | Test strategy |
