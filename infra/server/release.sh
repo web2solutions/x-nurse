@@ -254,18 +254,16 @@ job() {
     || fail "$name failed, and the version in use did not change: journalctl -u $name"
 }
 
-# ask SQL: as the administrator of PostgreSQL, in the database of the product.
-ask() {
-  local database
-  database="$(sed -nE 's#^MIGRATION_DATABASE_URL=.*/([a-z_][a-z0-9_]*)(\?.*)?$#\1#p' /etc/xnurse/migrate.env)"
-  [ -n "$database" ] || fail "/etc/xnurse/migrate.env names no database"
-  (cd / && runuser -u postgres -- psql --no-psqlrc -qtAX -v ON_ERROR_STOP=1 -d "$database" -c "$1")
-}
+# ask SQL: as the administrator of PostgreSQL, in the database of the product, which has_data names first.
+product_database=""
+ask() { (cd / && runuser -u postgres -- psql --no-psqlrc -qtAX -v ON_ERROR_STOP=1 -d "$product_database" -c "$1"); }
 
 # Only a database that no migration ever touched has nothing to copy. The version in use does not answer
 # that: a first release that failed leaves none, and leaves its data.
 has_data() {
   local answer
+  product_database="$(sed -nE 's#^MIGRATION_DATABASE_URL=.*/([a-z_][a-z0-9_]*)(\?.*)?$#\1#p' /etc/xnurse/migrate.env)"
+  [ -n "$product_database" ] || fail "/etc/xnurse/migrate.env names no database"
   answer="$(ask "SELECT to_regclass('public.\"SequelizeMeta\"') IS NOT NULL")" || fail "the database does not answer"
   [ "$answer" = t ]
 }
@@ -300,6 +298,7 @@ load_seeds() {
   if grep -q '"seed:release":' "$release/package.json"; then
     database seed "$release" seed:release "$@"
   else
+    migrating=yes
     ask 'COMMENT ON TABLE public."SequelizeMeta" IS NULL' || fail "the database does not answer"
     database seed "$release" seed
   fi

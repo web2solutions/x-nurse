@@ -61,7 +61,7 @@ describe('server setup (035/FR-002)', () => {
     expect(steps).toEqual(steps.toSorted((one, other) => one - other));
     expect(body('cmd_seed')).toMatch(/back_up\n[\s\S]*load_seeds "\$release" --always/u);
     // A package from before the check loads its own seeds, after the mark of the others is gone.
-    expect(body('load_seeds')).toMatch(/seed:release "\$@"\n {2}else\n[\s\S]+IS NULL'[\s\S]+database seed "\$release" seed\n/u);
+    expect(body('load_seeds')).toMatch(/seed:release "\$@"\n {2}else\n {4}migrating=yes\n[\s\S]+IS NULL'[\s\S]+database seed "\$release" seed\n/u);
     // The updater only starts a release.
     expect(read('update.sh')).not.toMatch(/\bseed\b/u);
     const usage = spawnSync('bash', [path.join(directory, 'release.sh'), 'seed', '--stop'], { encoding: 'utf8' });
