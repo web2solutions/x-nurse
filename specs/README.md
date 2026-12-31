@@ -112,7 +112,7 @@ Only `Approved` (or later) specs may be implemented.
 | 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497, XNU-571) | Eduardo Almeida |
 | 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539; finished product, FR-024 to FR-031, XNU-551) | Eduardo Almeida |
 | 047 | [Entry to the server panel by face](features/047-panel-face-entry/spec.md) | Done (XNU-553) | Eduardo Almeida |
-| 048 | [Webmail of the server panel](features/048-server-webmail/spec.md) | Implementing (XNU-576; local first) | Eduardo Almeida |
+| 048 | [Webmail of the server panel](features/048-server-webmail/spec.md) | Implementing (XNU-576; reception in production, T-005) | Eduardo Almeida |
 
 005 has a [home page amendment](features/005-public-site/amendment-home-editorial.md) approved on 2026-12-30, with FR-050 to
 FR-055 (XNU-555), in implementation.

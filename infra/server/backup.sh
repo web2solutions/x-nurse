@@ -7,6 +7,8 @@
 #   backup.sh backup                  dump, encrypt, send, and record the success
 #   backup.sh status                  fail when the last success is older than MAX_AGE_HOURS
 #   backup.sh restore FILE DATABASE   open FILE into a new database, and check it
+#   backup.sh mail                    048/FR-023: the received mail, encrypted and sent the same way
+#   backup.sh mail-restore FILE DIRECTORY   open a mail copy into a new directory
 #
 # Connection: the PG* variables of libpq (PGHOST, PGUSER, PGPASSWORD or PGPASSFILE, PGDATABASE),
 # never an argument, because arguments are visible to every user of the machine.
@@ -82,13 +84,14 @@ counts_query="SELECT 'migrations ' || (SELECT count(*) FROM \"SequelizeMeta\") |
 
 partial=""
 recording=""
+failure="last-failure"
 session=""
 cleanup() {
   local code=$?
   if [ -n "$session" ]; then kill "$session" 2>/dev/null || true; fi
   if [ -n "$partial" ]; then rm -f "$partial".*; fi
   # An attempt that failed stays visible until one succeeds, however fresh the last copy is.
-  if [ -n "$recording" ] && [ "$code" -ne 0 ]; then date -u +%s > "$BACKUP_DIR/last-failure" || true; fi
+  if [ -n "$recording" ] && [ "$code" -ne 0 ]; then date -u +%s > "$BACKUP_DIR/$failure" || true; fi
 }
 trap cleanup EXIT
 # A signal ends the shell with code 0 in `cleanup`, and the failed attempt would not be recorded. A session
@@ -176,6 +179,50 @@ cmd_backup() {
   echo "backup: $name sent ($found)"
 }
 
+# The mail has its own lock and records, so a copy of the database never stands for one of the mail.
+cmd_mail() {
+  need BACKUP_DIR
+  mkdir -p "$BACKUP_DIR"
+  exec 9>"$BACKUP_DIR/.mail-lock"
+  flock -n 9 || fail "another mail backup is running" 75
+  recording=yes failure="mail-last-failure"
+  need AGE_RECIPIENT RCLONE_TARGET
+  local source="${MAIL_DIR:-/var/mail/xnurse}" keep="${KEEP_LOCAL:-7}" stamp name kept=0 file
+  positive KEEP_LOCAL "$keep"
+  [ -d "$source" ] || fail "there is no mail to copy" 2
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  name="xnurse-mail-$stamp"
+  partial="$BACKUP_DIR/.partial-mail-$stamp"
+  # A message that is filed or removed while the copy is made ends tar with 1: the copy is good.
+  { tar -C "$source" --warning=no-file-removed --warning=no-file-changed -cf - . || [ $? -eq 1 ]; } \
+    | age -r "$AGE_RECIPIENT" -o "$partial.tar.age"
+  if [ "$RCLONE_TARGET" != none ]; then rclone copyto --immutable "$partial.tar.age" "$RCLONE_TARGET/$name.tar.age"; fi
+  mv "$partial.tar.age" "$BACKUP_DIR/$name.tar.age"
+  if [ "$RCLONE_TARGET" != none ]; then
+    date -u +%s > "$partial.success"
+    mv "$partial.success" "$BACKUP_DIR/mail-last-success"
+    rm -f "$BACKUP_DIR/mail-last-failure"
+  fi
+  while IFS= read -r file; do
+    kept=$((kept + 1))
+    if [ "$kept" -gt "$keep" ]; then rm -f "$file"; fi
+  done < <(find "$BACKUP_DIR" -maxdepth 1 -name 'xnurse-mail-*.tar.age' | sort -r)
+  if [ "$RCLONE_TARGET" = none ]; then echo "backup: $name kept on this server only"; return; fi
+  echo "backup: $name sent"
+}
+
+cmd_mail_restore() {
+  local file="${1:-}" target="${2:-}"
+  if [ -z "$file" ] || [ -z "$target" ]; then fail "usage: backup.sh mail-restore FILE DIRECTORY" 2; fi
+  need AGE_IDENTITY_FILE
+  [ -r "$file" ] || fail "FILE cannot be read" 2
+  [ ! -e "$target" ] || fail "$target already exists; choose a new name"
+  mkdir -m 700 "$target"
+  age -d -i "$AGE_IDENTITY_FILE" "$file" | tar -C "$target" --no-same-owner -xf - \
+    || fail "the restore stopped; $target is incomplete"
+  echo "restore: the mail is in $target"
+}
+
 cmd_status() {
   need BACKUP_DIR
   local limit="${MAX_AGE_HOURS:-26}" last age
@@ -225,5 +272,7 @@ case "${1:-}" in
   backup) cmd_backup ;;
   status) cmd_status ;;
   restore) shift; cmd_restore "$@" ;;
-  *) fail "usage: backup.sh backup | status | restore FILE DATABASE" 2 ;;
+  mail) cmd_mail ;;
+  mail-restore) shift; cmd_mail_restore "$@" ;;
+  *) fail "usage: backup.sh backup | status | restore FILE DATABASE | mail | mail-restore FILE DIRECTORY" 2 ;;
 esac

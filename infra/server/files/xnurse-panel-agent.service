@@ -20,6 +20,8 @@ TasksMax=128
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
+# 048: it files, marks, and removes the received mail, and writes the accounts.
+ReadWritePaths=-/var/mail/xnurse
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes

@@ -1,9 +1,10 @@
 # 035/FR-009, FR-015 (plan 2.6, T-010), written by infra/server/setup.sh. The API gives its messages to
 # this queue, which holds the password of the relay (`xnurse-secret RESEND_API_KEY`).
+# 048/FR-005 (T-005): it also receives for the named addresses of the domain, and relays for nobody outside.
 compatibility_level = 3.6
 myhostname = mail.x-coach.app
 myorigin = x-coach.app
-inet_interfaces = loopback-only
+inet_interfaces = all
 mydestination =
 mynetworks = 127.0.0.0/8 [::1]/128
 # The demo accounts have addresses that cannot exist: their messages stop here.
@@ -15,7 +16,25 @@ smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
 smtp_sasl_auth_enable = yes
 smtp_sasl_security_options = noanonymous
 smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
-smtpd_relay_restrictions = permit_mynetworks, reject
+smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination
+# The accounts are the lines of this list: setup.sh makes the first ones, and the panel writes it (048/FR-015).
+# The two numbers are of the user of the mail, put here by setup.sh.
+virtual_mailbox_domains = x-coach.app
+virtual_mailbox_base = /var/mail/xnurse
+virtual_mailbox_maps = texthash:/var/mail/xnurse/virtual
+virtual_uid_maps = static:@UID@
+virtual_gid_maps = static:@GID@
+# 048/FR-021: what a sender outside may ask of the server.
+smtpd_recipient_restrictions = permit_mynetworks, reject_non_fqdn_sender, reject_non_fqdn_recipient
+smtpd_helo_required = yes
+disable_vrfy_command = yes
+message_size_limit = 10485760
+smtpd_recipient_limit = 20
+smtpd_client_connection_count_limit = 5
+smtpd_client_connection_rate_limit = 30
+smtpd_client_message_rate_limit = 30
+smtpd_hard_error_limit = 5
+queue_minfree = 500000000
 minimal_backoff_time = 60s
 maximal_backoff_time = 600s
 queue_run_delay = 60s

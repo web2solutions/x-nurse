@@ -39,7 +39,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - Changing the verification gates. They stay as they are, because there is no other machine.
 - More than one product server, automatic scaling, or a separate staging server.
 - Copying accounts or health records from the former database or from a local one.
-- Mailboxes on the server, or a mail server open to the internet.
+- Mailboxes for users of the product. The server receives the mail of the named addresses of the domain
+  (spec 048, decision 0092).
 - Hosting other products of the owner on this server.
 
 ## 4. Users and roles
@@ -80,7 +81,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | --- | --- | --- |
 | FR-001 | The four parts of the product answer from the owner's server over HTTPS on the product domain. | Must |
 | FR-002 | The server is set up by a repeatable procedure kept in the repository. | Must |
-| FR-003 | Only web traffic and key-based administration reach the server from the internet. | Must |
+| FR-003 | Only web traffic, the mail of the domain (048/FR-005), and key-based administration reach the server from the internet. | Must |
 | FR-004 | The product uses its own PostgreSQL on this server. A release applies the committed migrations, and loads the committed catalog, the demo data, and one demo account of every user type when they changed. One command of the administrator loads them again (019/FR-013). | Must |
 | FR-005 | Each promotion to `main` whose gates passed reaches the server by itself: the server takes the new version, installs only what it lacks, and restarts each service when its open requests have ended. | Must |
 | FR-006 | A failed release restores the previous version without manual repair. | Must |
@@ -111,7 +112,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-002.1** — Given an empty Ubuntu 24.04, when the procedure runs twice, then the
   product answers after the first run and the second run changes nothing.
 - **AC-003.1** — Given the server is ready, when its public ports are tested from outside,
-  then only 22, 80, and 443 answer, on IPv4 and on IPv6, and 22 accepts only a known key.
+  then only 22, 25, 80, and 443 answer, on IPv4 and on IPv6, and 22 accepts only a known key.
 - **AC-003.2** — Given an administrator without the key, when they try a password or the
   root account, then the server refuses.
 - **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
@@ -350,3 +351,4 @@ Decided by the owner on 2026-12-31, when they approved FR-018 (decision 0088):
 | 2026-12-31 | FR-018: releases from a private repository, built and signed on CircleCI. Proposed and approved by the owner on the same day, with the defaults of section 11 (decision 0088, XNU-570) | Claude Code for Eduardo Almeida |
 | 2026-12-31 | FR-016, AC-016.3, AC-016.5: no program of the public site answers a visitor; it runs only to make pages. Plan approved by the owner (decision 0089, XNU-571) | Claude Code for Eduardo Almeida |
 | 2026-12-31 | FR-018: the package is built and signed by the selected provider, so that GitHub Actions keeps working and CircleCI is ready (owner, XNU-570) | Claude Code for Eduardo Almeida |
+| 2026-12-31 | FR-003 and AC-003.1: port 25 opens for the mail of the domain (048/T-005). Approved by the owner | Claude Code for Eduardo Almeida |

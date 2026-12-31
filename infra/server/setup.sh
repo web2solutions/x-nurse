@@ -87,7 +87,7 @@ install_packages() {
 
 create_users() {
   local name
-  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup xnurse-panel xnurse-viewer; do
+  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup xnurse-panel xnurse-viewer xnurse-mail; do
     if ! id "$name" >/dev/null 2>&1; then
       useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$name"
       changed "user $name"
@@ -422,20 +422,47 @@ set_nginx() {
   activate nginx "${targets[@]}" -- reload_nginx
 }
 
+# 048/FR-005, FR-015 (T-005): the accounts of the domain. They are the directories of the list that
+# Postfix reads, which the panel writes again. A removed account stays removed: only a server without
+# the list gets the first ones.
+set_mailboxes() {
+  local root=/var/mail/xnurse domain=x-coach.app box part
+  # /var/mail passes its group bit to what is made in it, so the modes name it.
+  # Postfix reads the list as its own user, so it passes this directory and sees no mail.
+  directory "$root" 2711 xnurse-mail:xnurse-mail
+  directory "$root/$domain" 2700 xnurse-mail:xnurse-mail
+  if [ -e "$root/virtual" ]; then return; fi
+  for box in contato postmaster abuse dmarc eduardo no-reply; do
+    directory "$root/$domain/$box" 2700 xnurse-mail:xnurse-mail
+    for part in new cur tmp; do directory "$root/$domain/$box/$part" 2700 xnurse-mail:xnurse-mail; done
+    printf '%s@%s %s/%s/\n' "$box" "$domain" "$domain" "$box" >> "$work/virtual"
+  done
+  put "$work/virtual" "$root/virtual"
+}
+
 # Without the password of the relay (secret.sh) a message waits in the queue, and then comes back.
 set_mail() {
+  local certificate=/etc/letsencrypt/live/mail.x-coach.app
   if [ ! -e /etc/postfix/sasl_passwd ]; then
     install -m 600 /dev/null /etc/postfix/sasl_passwd
     postmap /etc/postfix/sasl_passwd
     changed /etc/postfix/sasl_passwd
   fi
-  put "$files/postfix.cf" /etc/postfix/main.cf
+  set_mailboxes
+  sed -e "s/@UID@/$(id -u xnurse-mail)/" -e "s/@GID@/$(id -g xnurse-mail)/" "$files/postfix.cf" > "$work/main.cf"
+  # Senders encrypt once the certificate exists (certificate.sh): run setup.sh again after it.
+  if [ -e "$certificate/fullchain.pem" ]; then
+    printf 'smtpd_tls_security_level = may\nsmtpd_tls_chain_files = %s/privkey.pem, %s/fullchain.pem\n' \
+      "$certificate" "$certificate" >> "$work/main.cf"
+  fi
+  put "$work/main.cf" /etc/postfix/main.cf
   activate postfix /etc/postfix/main.cf -- systemctl restart postfix
 }
 
 set_jobs() {
   local unit timers=() targets=()
-  for unit in "$files"/jobs/* "$files"/xnurse-update.* "$files"/xnurse-backup.* "$files"/xnurse-github-keys.*; do
+  for unit in "$files"/jobs/* "$files"/xnurse-update.* "$files"/xnurse-backup.* "$files"/xnurse-github-keys.* \
+    "$files"/xnurse-mail-*; do
     put "$unit" "/etc/systemd/system/${unit##*/}"
     targets+=("/etc/systemd/system/${unit##*/}")
     case "$unit" in *.timer) timers+=("${unit##*/}") ;; esac
