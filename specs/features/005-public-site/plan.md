@@ -1,5 +1,31 @@
 # Plan 005: Public website
 
+## XNU-552 review mitigation: published system views and source reading
+
+The retained human integration must preserve 005/FR-057 and AC-057.3: selecting a
+published internal effect still opens its stored anatomical system and place, while
+returning to an external effect restores the retained character state. Timeline
+sources required by 005/FR-040 remain available on demand beside the selected
+channel, including the exact source link, formulation/route, population and source
+context. Internal review administration remains absent. The real API/PostgreSQL
+browser suite first reproduces the disconnected system selector and missing source
+reading, then verifies the repaired selection, reset and source context.
+
+This preservation slice deliberately retains the existing anatomical atlas for an
+internal-system view. The V39 renderer remains mounted with its independent pose
+and effect state and returns when the visitor selects an external effect or the
+timeline. Seamless anatomical organs attached to the posing V39 skeleton remain
+within the open 005/FR-042 transformation review; the abstract tissue illustrations
+are not presented as restored anatomical organs. The disclosure lists only the
+selected channel's retained sources.
+
+The V39 character is the default, including when the first published sentence names
+an internal system. Only a deliberate effect selection opens the retained atlas.
+While the atlas is visible, a validated same-origin `active: false` command suspends
+V39 animation ticks and renderer calls without unmounting it or advancing its pose
+clock. Returning resumes the same frame and state. The browser regression checks the
+actual render-sequence receipt stays unchanged while the atlas becomes live.
+
 ## PR 351 completion (XNU-522, XNU-448)
 
 The approved 005/FR-019, FR-029 and FR-036 remain the behavior contract. The
@@ -160,7 +186,7 @@ Each class lives in `packages/domain` and has unit tests.
 | FR-022 | `not-found.tsx` with search and catalog links | e2e |
 | FR-023 | `PublishPolicy` in every publish use case; error lists the missing texts | Unit; API test of AC-023.1 |
 | FR-024 | The site sets no cookie of its own and writes no browser storage; the browser may send the API session cookie on a credentialed call | e2e of AC-024.1 on every page type |
-| FR-025 | Product references render 001/FR-051. Sitemap excludes 007 and 008 pages while the launch switch is off | e2e of AC-025.1, AC-025.2, and AC-025.3 |
+| FR-025 | Product references render 001/FR-059. Sitemap excludes 007 and 008 pages while the launch switch is off | e2e of AC-025.1, AC-025.2, and AC-025.3 |
 | NFR-001 | Server rendering | Fetch without scripts; main content present |
 | NFR-002 | Cached data, image optimization, self-hosted fonts, client JavaScript only for the header menu and calculators | Lighthouse CI budget: LCP < 1.8 s, CLS < 0.05 on mobile; field data after launch |
 | NFR-003 | Metadata, sitemap, and structured data | Lighthouse CI SEO = 100 on home, catalog, and product |
@@ -529,3 +555,150 @@ Implementation follows controlled REDs for native expansion and conflicting dupl
 ### T-071: food reading ownership during address hydration (023/AC-002.5/.8, 039/FR-005)
 
 The complete food/peptide browser run exposed a real additional request before the expected three own food reads in food-hero AC-002.5. The food board started useAmounts from the unfiltered first paint before the browser address selected the real collection. Preserve the original exact request assertion. Gate that read against the food family's normalized q/categoria/dieta/glicemia/ordem (vista remains presentation) and the board's own address selectors before asking for amounts. Use the same first-value projection, retain same-result focus/history/expansion and unknown-address fallback behavior. Prove the stale-collection boundary in a focused unit and the original real full browser file; no runtime mock, timeout or request filtering.
+
+
+## XNU-552: provisionally approved V39 integration (005/FR-057)
+
+T-075 camera repair (2026-12-31, AC-057.2): the normal product skips the optional
+inspection field, so its hand meshes miss the inspector's animated-bounds safeguard.
+Move that rendering safeguard into normal character loading. Prove the hand mesh is
+submitted in the actual rendered frame, rather than checking only the requested view.
+Track a cached sample of the corrected skinned hand surface after pose/composition
+updates, fit its bounds in camera space and follow it during motion. Preserve the
+character, materials, existing orbit/zoom controls and reduced-motion behavior. Test
+both sides in all five poses through the real API/PostgreSQL screen; retain full-cycle
+local hot-reload recordings and inspected transition samples before acceptance.
+
+The owner approved this integration slice on 2026-12-31. Preserve the complete reviewed
+asset bundle and its native Three.js renderer, built into local static resources. A small
+typed React boundary embeds that renderer in the actual peptide hero and provides localized,
+accessible product controls. The embedded document isolates the reviewed runtime's existing
+DOM bindings from the two responsive heroes. It exposes only validated same-origin commands
+for pose, play/pause, view and zoom; inspection controls and debug metrics stay out of the UI.
+The bundle uses the project's pinned Three.js and includes no runtime CDN request.
+
+Use IntersectionObserver to mount only the visible stage. On visibility loss stop its
+render loop, and dispose the embedded document on unmount. On a failed resource keep the
+real published reading available with retry. Preserve the existing API-backed reading,
+Gantt, selection/history and internal anatomy path. Do not infer peptide transformations.
+Keep a portrait stage large enough for the human in each responsive composition.
+
+Traceability: AC-057.1 and AC-057.3 use a Playwright fixture published through the real API
+and verified in PostgreSQL; AC-057.2 exercises all five actual poses and reduced motion;
+AC-057.4 verifies retry and inactive-layout requests. The asset manifest pins the approved
+source and a local checkpoint archive preserves correction source plus visual evidence
+(AC-057.5). Browser inspection covers desktop and phone after integration. Existing PGlite
+unit suites and the repository's isolated PostgreSQL browser harness remain authoritative.
+
+No database migration, new data service, clinical association or deployment. Hot reload uses
+Next development mode in an owned worktree from origin/dev. The owner subsequently
+authorized a PR to dev on 2026-12-31. Historical artifacts stay local only. Decision 0090 records the renderer boundary and its mitigation.
+
+
+### Unified chronology phase
+
+Reuse the real published guide insights (onset area, effect, weeks and sources) and existing parsed time spans as the chronology input. A typed presentation model preserves each peptide identity and independent effect timings. It selects supported physical or explanatory scene channels, never numerical effect scores or synergy multipliers. The human stays visible in both effects and timeline states. Its composition, hair and local skin channels advance reversibly with the selected published station, independently of posing. A transparent, same-origin renderer occupies center/right; title, peptide navigation and time controls occupy the left. Attribution moves to a collapsible credits section outside the hero. Test distinct catalog onsets, missing time, resets and multiple timelines before wiring the renderer.
+
+### Viewport containment (AC-057.6)
+
+Bound the opening to the small viewport height minus the existing header and page spacing.
+Use a shrinking flex chain at every breakpoint and a min-zero grid for the scene. The
+left column owns vertical overflow; the character canvas never determines the hero height.
+The focused reading has its own internal scroll. Reframe the body after a renderer resize.
+Synchronize the embedded document's color scheme with the host so Chromium preserves
+transparent composition in both appearances. Prove bounds at desktop, laptop, phone and
+short landscape sizes with the real API/PostgreSQL browser fixture, then inspect captures.
+
+## XNU-552: published per-compound body timelines (FR-038–049, FR-056 and FR-058–063)
+
+Source-integrity repair: validate retained-reference and identity integrity on both public
+and stored shapes. Remove the unsupported GHK-Cu tissue-repair association and its unrelated
+tesamorelin citation, retaining the separately sourced skin association. Pin the ipamorelin
+source to PMID 10496658. Versioned curation is corrected first; shared database state is not
+changed by this review. A subsequent explicit local patch must back up the owned insights key.
+
+The owner explicitly instructed implementation to continue after the viewport slice, with
+visual review of every pose and transition and hot reload. The subsequent explicit request
+authorizes a PR to dev without merge or deployment. Keep the approved V39
+source immutable; extend only the retained product renderer and its typed command boundary.
+
+Store curated `bodyTimeline` documents inside each real product guide's existing insights
+JSONB. Each document names the exact compound, reviewed sources and route/population,
+independent appearance or mechanism channels, and ordered bilingual frames. A frame keeps
+its actual published span or no span. Channel values are qualitative illustration states,
+not body measurements, effect scores, synergy multipliers or a modeled clinical curve.
+The public contract validates references and projects only published associations, omitting
+review administration. Unknown, withheld, mismatched and ancillary documents contribute no
+transformation. Publication never guesses a scene from a product name or category.
+
+A presentation class resolves frames from the document from the beginning for every seek,
+so reverse playback and compound changes cannot retain another frame's channel state.
+Rendering can ease between those authored illustration states; the UI displays the selected
+published station, not an invented medical time between measured observations. Untimed
+experimental illustrations retain their context and acquire no clinical treatment duration.
+
+The existing API-backed reading carries the projected document to both responsive heroes.
+One effect transport owns play, pause, previous/next, selected station and keyboard scrubbing;
+it is independent of the native pose clock. Typed scene messages include the compound identity,
+active channels and resolved values, and are reapplied after renderer readiness/retry. Changing
+compound resets the complete scene immediately and rejects late old-identity messages.
+
+Reuse the corrected body-composition and rooted hair runtime. Add coherent skin/line/repair
+surface channels without replacing textures, face or skin identity. An internal effect has a
+localized explanatory view in the same body; it does not manufacture a change in organ size.
+Keep references internal except concise effect context and a source available through the
+reading. Attribution remains outside the hero. Compact control rails preserve the existing
+viewport bound, including short landscape; never increase the hero to fit controls.
+
+Curated seed input is versioned data, loaded into local PostgreSQL by an explicit patch tool
+that backs up and changes only the owned guide insights key. It does not change schemas,
+repair the unrelated shared migration conflict, or write a hosted database. Reconcile the
+then-current catalog before claiming all-record coverage. Every disposition has a mitigation:
+supported appearance, supported mechanism, ancillary, or neutral until a completed source
+association is available. Neutral entries are not counted as completed transformation work.
+
+Tests precede implementation: source/projection withholding, identity mismatch, per-channel
+timing, reverse/seek, missing time, score independence and catalog reconciliation; then a real
+API/PostgreSQL browser path for distinct compounds, pose/effect clock independence, resource
+recovery, reduced motion, phone parity and viewport containment. Visually inspect each distinct
+channel's endpoints, middle states and reversal crossed with all five poses, plus all curated
+compound sequences and pose bridges. Save exact state and image hashes. A failed visual review
+is corrected and repeated before delivery. Decision 0091 records the publication boundary.
+
+The owner's follow-up explicitly requires visual records for later character refinement.
+Save original captures and continuous recordings, not only a written pass/fail summary.
+Each accepted capture records the loaded renderer build, original GLB hash, compound,
+channel, authored position, actually rendered feature values, pose time, camera, viewport,
+reduced-motion state and browser errors. Preserve initial failures as reference and keep
+them separate from the final corrected acceptance set. Recordings retain sampled-frame
+inspection logs; never equate a recorded file with every frame having been inspected.
+
+The first crossed review exposed stale reduced-motion mechanism frames: the still-render
+signature omitted mechanism channel values. T-079/T-093 include a regression assertion on
+the actually rendered canvas before changing focus, followed by signature invalidation and
+a separate re-recording of all affected mechanism channels. The original failing images
+remain part of the character reference archive. Character-quality observations requested
+for later refinement stay explicitly open on XNU-552 rather than becoming final acceptance.
+
+The source review also found that surface-channel amounts currently discard their reviewed
+region. The shared skin shader can affect the trunk, neck and hands for an association
+limited to the face. T-079 must retain a region for each feature and restrict its shader
+masks accordingly, preserving the independent age reference. T-094 then proves source/state
+integrity and actual shader output at endpoints, middle states and reversal across all five
+poses and interacting age/composition states. Retain failed originals and repeat the
+corrected crossed visual audit. This blocks delivery, a ready PR and merge; the source-only
+draft preserves the unfinished work and makes no regional surface-fidelity claim.
+
+### Local artifact continuity and pre-PR reconciliation
+
+Retain every historical candidate, source generator, material, mesh, checkpoint and visual
+receipt in its original local directory. The stable entry point at
+`/Users/eduardoalmeida/apps/XpertMinds/local-artifacts/xnu-552-peptide-hero/` links both
+sessions and the source worktree. Inventory every file and hash authored/source artifacts
+without copying large files, relaxing permissions, or uploading history. Record the absolute
+paths and access procedure in Linear XNU-552 for other agents on the same Mac.
+
+Reconcile colliding unmerged identifiers through the amendment retired-alias table; preserve
+accepted home identifiers and ADRs. Rebase the owned feature branch on origin/dev, run the
+relevant real API/PostgreSQL and source gates, then open the PR with dev as base. A merge
+and deployment are outside this request.

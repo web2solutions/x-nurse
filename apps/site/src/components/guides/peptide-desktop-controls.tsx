@@ -36,7 +36,7 @@ export function PeptideDesktopControls({
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [query.categoria]);
   return (
-    <div data-controls="desktop" className="hidden shrink-0 gap-2 px-8 pb-2 md:grid">
+    <div data-controls="desktop" className="hidden min-w-0 shrink-0 gap-2 pb-2 md:grid">
       <nav
         ref={band}
         aria-label={say('Objetivo')}
@@ -46,13 +46,13 @@ export function PeptideDesktopControls({
           <PeptidePurpose key={goal.value || 'todos'} option={goal} chip={chip} />
         ))}
       </nav>
-      <div className="grid grid-cols-[minmax(0,16rem)_auto] items-end gap-2">
+      <div className="grid min-w-0 items-end gap-2">
         <PeptideSearch query={query} asked={asked} peptides={peptides} />
         {rows.length ? (
           <form
             action={applyNativeSelection}
             aria-label={say('Via e situação')}
-            className="flex w-max items-center gap-2"
+            className="flex flex-wrap items-center gap-2"
           >
             <input type="hidden" name="native_fields" value={rows.map(({ name }) => name).join(',')} />
             {peptideParams(query, asked).filter(([name]) => !own.has(name)).map(([name, value]) => (

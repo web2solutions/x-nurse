@@ -1,3 +1,4 @@
+import { publicBodyTimelineSchema } from '@x-nurse/contracts';
 import type {
   PeptideEffect, PeptideMoment, PeptideReading,
 } from '../../lib/peptide-reading';
@@ -37,6 +38,7 @@ export const readPeptide = async (slug: string): Promise<PeptideReading | null> 
   if (!response.ok) throw new Error('texto');
   const body = await response.json() as Partial<PeptideReading> & { effects?: unknown };
   const what = body.what ?? '';
+  const timeline = publicBodyTimelineSchema.safeParse(body.bodyTimeline);
   const effects = Array.isArray(body.effects)
     ? body.effects.flatMap((item) => {
       const effect = effectOf(item);
@@ -55,6 +57,8 @@ export const readPeptide = async (slug: string): Promise<PeptideReading | null> 
       }))
       : [],
     expectation: body.expectation ?? '',
+    ...(timeline.success && timeline.data.compoundSlug === slug
+      ? { bodyTimeline: timeline.data } : {}),
   };
 };
 

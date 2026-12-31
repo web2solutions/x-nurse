@@ -1,5 +1,12 @@
 # Tasks 005: Public website
 
+XNU-552 review mitigation for T-074/T-093 (005/FR-057, AC-057.3, FR-040): restore
+published internal-system/place selection and the source reading for each reviewed
+timeline channel. Add the real screen/API/PostgreSQL regression before the repair;
+verify switching back clears the internal view and retains the human pose/time.
+The source disclosure must retain the source URL, formulation/route, population
+and context while excluding internal review fields.
+
 ## PR 351 completion (XNU-522, XNU-448)
 
 - [x] T-061 — Integrate the purpose opening with the static site's browser list,
@@ -417,3 +424,92 @@ a later provider head; both review threads close only after exact remote review.
 T-069/T-070/T-071 technical evidence: the old runtime failed the real native mostrar reset and duplicate first-value reading cases. A separate controlled post-hydration URL-notification gap (resize before popstate) emitted two previous-product reads for each of explicit nome, meia-vida, objetivo=forca and faixa=longos. Natural explicit-name loading passed before the fix; no natural openPage interleaving is attributed. The first complete relevant run was 31/32: the unchanged food AC-002.5 exact-three-request assertion exposed an unrelated unfiltered first-paint read. T-071's focused stale-collection unit reproduced it without prefetched amounts. Final source gates the family's collection and own address selectors, preserving that browser assertion.
 
 Final canonical unit run: 29/29, 202 assertions, four files, 654 ms. Final real production food/peptide browser run: 32/32 in 59.5 s with two workers, including first-value frente/item/inicio, Back/Forward, native POST/GET/no-store, same-result expansion, selected-front ownership, language, keyboard, accessibility and the exact food read array. Canonical types, focal lint and production Site build exit 0. These are local technical receipts, not provider verification or global owner acceptance. The previous b7 automatic provider run was deliberately canceled because a new candidate was necessary; the next automatic run is held for completed Bugbot review before full dispatch on the same SHA.
+
+
+## XNU-552: V39 product integration
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-072 | Preserve the approved V39 checkpoint and its provenance; record provisional scope | FR-057 / AC-057.5 | — | Archive checksum and recovery manifest |
+| T-073 | Add the real API/Postgres browser proof before the implementation | FR-057 / AC-057.1–4 | T-072 | Fails before integration |
+| T-074 | Integrate the complete local renderer and typed responsive product controls | FR-057 / AC-057.1–4 | T-073 | Types, focused tests and browser proof |
+| T-075 | Inspect product desktop/phone poses, retry, reduced motion and published navigation | FR-057 / AC-057.1–4 | T-074 | Saved actual product screenshots and browser results |
+
+- [x] T-072 — Checkpoint archive preserved outside the repository; exact hashes recorded with the asset.
+- [x] T-073 — The real API/PostgreSQL browser fixture failed before integration and passes
+  after it. Publication, stored guide reading, all five poses, motion, responsive mounting,
+  published timeline and failed-resource retry are covered.
+- [ ] T-074
+- [ ] T-075
+
+T-075 visual regression found during the 2026-12-31 continuation: the requested hand
+cameras show shorts at rest, the abdomen in side chest, and miss the lowered right hand
+in the classic pose. Preserve corrected-pass captures 0111/0112/0115/0116/0120 as RED
+visual evidence. Before closing T-075, add the real-product regression, fit the view to
+the corrected hand surface with torso-occlusion handling, and inspect both hands in
+all five poses and the connecting motion. The existing transport assertions do not
+prove that the named hand is visible.
+
+T-075 hand-camera correction is locally verified: the new actual-draw regression first
+failed for the resting left hand, then passed for both sides in all five poses and during
+movement. The complete real API/PostgreSQL file passed 4/4 in 1.6m; the final focused case
+passed 1/1 in 49.2s. The hot-reload browser audit retains 46 inspected originals, six
+transition sheets and timed 38.187s/38.180s cycles. See [hand-camera-audit.md](hand-camera-audit.md).
+The camera regression is closed; the broader T-075 owner review and T-079/T-094 character
+refinement remain open. The owner subsequently authorized a pull request to `dev`.
+
+The issue remains In Progress until the product verification and owner review are complete.
+The explicit owner approval on 2026-12-31 permits opening the pull request to `dev`.
+Historical artifacts stay local only; Linear records their absolute Mac paths.
+
+- [x] T-076 (FR-057 / AC-057.6): contain the hero and canvas within the viewport at all
+  breakpoints, keep internal navigation scroll and transparent host composition, and verify
+  the real product bounds and all five poses visually on desktop and phone.
+
+Local viewport verification: `e2e/peptide-human.spec.ts`, Chromium, isolated PostgreSQL
+database `xnurse_e2e_1600`: 2 passed (3.1m). Bounds are asserted at 1440×1000,
+1280×800, 390×844 and 568×320. The actual 101-record local catalog was separately
+inspected through Playwright: all five poses on desktop and phone, light/dark transparent
+composition, long left-column scrolling and focused-mode containment. Desktop bounds were
+89–977 at height 1000; laptop 89–777 at height 800; phone 105–837 at height 844;
+short landscape 105–313 at height 320. Site types, focused lint and diff whitespace pass.
+This is local proof for the integration/viewport slice, not provider verification, a new
+performance benchmark or completion of compound-specific transformations. T-074/T-075
+remain open for the wider integration and transformation review; XNU-552 remains held.
+
+| ID | Task | Covers | Verification |
+| --- | --- | --- | --- |
+| T-077 | Validate and project sourced per-compound timeline documents; resolve independent channels and reversible authored frames | FR-038–046, FR-056 and FR-061–063 | Contract and presentation RED/GREEN tests, including withheld sources, mismatched identity and no score inference |
+| T-078 | Review and reconcile live catalog associations; seed only the owned insights key with rollback data | FR-040, FR-043–045, FR-061, FR-063 | Live API/SQL reconciliation and source inventory |
+| T-079 | Add typed independent scene transport, corrected composition/hair and coherent surface/functional channels | FR-039, FR-042, FR-047–049 and FR-058–060, FR-062 | Numerical state checks and crossed visual review |
+| T-093 | Connect the real published station/effect transport to the human while preserving viewport and responsive parity | FR-038, FR-043, FR-045–046, FR-058, FR-056, FR-057 | Real API/PostgreSQL Playwright with independent clocks, reverse, selection reset, reduced motion and bounds |
+| T-094 | Inspect every curated sequence and all five poses crossed with supported transition families, including intermediate/reversal states and pose bridges | AC-041.2, AC-047.3, AC-048.3–4, AC-058.1–4, AC-059.1–2, AC-060.1–3, AC-062.1 | Saved exact build/state captures, read log, corrected findings and complete browser proof |
+
+- [ ] T-077
+- [ ] T-078
+
+T-077/T-078 source-integrity repair: add RED/GREEN public-shape reference and identity
+regressions; withhold only the GHK-Cu repair channel whose retained citation is a tesamorelin
+trial; retain the supported skin channel; pin the ipamorelin study to PMID 10496658. Reconcile
+the current curated totals after withholding. Do not patch the shared database from this
+review; any later authorized local patch retains a rollback copy of the owned insights key.
+
+- [ ] T-079
+- [ ] T-093
+- [ ] T-094
+
+**T-079/T-094 acceptance blocker: reviewed regions are not yet enforced by the surface
+shader.** The current skin and expression feature transport discards the channel region;
+the shared shader can therefore apply a facial association to the trunk, neck or hands.
+Preserve a reviewed region for each feature, restrict its masks to that region, and keep
+the independent age reference unchanged. Before delivery, add source/state integrity
+regressions and inspect actual shader output at endpoints, middle states and reversal,
+crossed with all five poses and the existing composition/age states. Preserve RED evidence
+and repeat the corrected audit. This is a must-fix before marking the PR ready or merging;
+the source-only draft does not claim regional surface fidelity or character acceptance.
+
+Owner delivery override on 2026-12-31: stop further tests, force the commit and push, and
+open the PR as a draft. The in-progress final browser run is canceled; it is not a passing
+final-candidate receipt. Commit and push hooks are skipped for this explicit request.
+All open acceptance tasks remain unchecked, all generated artifacts remain local, and the
+draft cannot merge or deploy.

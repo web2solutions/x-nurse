@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bodyTimelineSchema } from './body-timeline';
 
 /*
  * Curated guide insights (guide v4). Structured facts only: numbers with units, short Portuguese
@@ -163,6 +164,7 @@ const classificationSchema = z.object({
 
 /** Optional; a bad block drops only the insights, never the guide (see peptide-guide.ts). */
 export const guideInsightsSchema = z.object({
+  bodyTimeline: bodyTimelineSchema.nullable().optional().catch(undefined),
   bestFor: z.array(label(60)).max(6).default([]),
   pk: pkSchema.nullable().default(null),
   effects: z.array(effectSchema).max(12).default([]),

@@ -9,7 +9,7 @@ import type { PeptideRow } from '../../lib/peptide-list';
 import { CompareToggle } from '../compare-tray';
 import { NameStrip } from './name-strip';
 import {
-  formLabel, noteOf, packOf, pageOf, sceneLabel, type PeptideHero,
+  formLabel, packOf, pageOf, sceneLabel, type PeptideHero,
 } from './peptide-hero';
 import { PeptideFront } from './peptide-front';
 import { PeptideTexts } from './peptide-texts';
@@ -30,7 +30,7 @@ const openChip = [
 function Actions({ row, open }: { row: PeptideRow; open?: () => void }) {
   const say = useSiteSay();
   return (
-    <div className="grid justify-items-start gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       {open ? (
         <button type="button" onClick={open} className={openChip}>
           {say('Abrir')}
@@ -66,12 +66,6 @@ function Title({ row }: { row: PeptideRow }) {
     <div aria-live="polite" data-front={row.id}>
       <p className="text-xs font-semibold" style={{ color: row.goal.color }}>{say(row.goal.label)}</p>
       <p className="public-display text-xl leading-tight">{row.name}</p>
-      {row.status ? <p className="mt-1 text-sm font-semibold leading-snug">{row.status}</p> : null}
-      {row.life ? <p className="text-sm leading-snug">{row.life.text}</p> : null}
-      {row.storage ? <p className="text-sm leading-snug">{row.storage}</p> : null}
-      <p className="mt-1 text-sm leading-snug">
-        {[row.formLabel, row.route, row.amount].filter(Boolean).join(' · ')}
-      </p>
     </div>
   );
 }
@@ -100,7 +94,7 @@ function Pages({
           </span>
         ) : null}
       </div>
-      <ol start={first + 1} className="mt-1 grid w-full min-w-0 grid-cols-5 gap-1" aria-label={say('Peptídeos')}>
+      <ol start={first + 1} className="mt-1 grid w-full min-w-0 grid-cols-2 gap-1" aria-label={say('Peptídeos')}>
         {rows.slice(first, last).map((one) => {
           const active = one.id === row.id;
           return (
@@ -120,7 +114,7 @@ function Pages({
                   <span className="text-sm font-semibold">{one.name}</span>
                   {one.life ? <span className="text-sm font-semibold">{one.life.text}</span> : null}
                 </span>
-                <span className="text-xs leading-snug text-muted whitespace-normal">{noteOf(one)}</span>
+                <span className="text-xs leading-snug text-muted whitespace-normal">{one.goal.label}</span>
                 <span className="h-1 w-24 overflow-hidden rounded-full" aria-hidden>
                   {one.life?.share == null ? null : <span className="block h-full rounded-full bg-border"><span className="block h-full rounded-full bg-[var(--domain)]" style={{ width: `${one.life.share * 100}%` }} /></span>}
                 </span>
@@ -155,8 +149,28 @@ export function PeptideDesktopHero(board: PeptideHero) {
     ? { page: [board.row], row: board.row }
     : pageOf(board.rows, board.start, 10, board.row.id);
   const { row, focused } = { row: view.row, focused: board.focused };
+  if (!focused) {
+    return (
+    <div data-board="desktop" className="hidden min-h-0 min-w-0 flex-1 px-8 pb-4 md:block">
+      <PeptideFront
+        slug={board.readingSlug ?? row.id}
+        compound={row.id}
+        filters={board.filtersDesktop}
+        color={row.goal.color}
+        introduction={<>
+          <Title row={row} />
+          <Actions row={row} open={() => board.focus(row.id)} />
+        </>}
+        navigation={<Pages {...board} row={row} />}
+      />
+    </div>
+    );
+  }
   return (
-    <div data-board="desktop" className={cn('hidden min-w-0 gap-x-6 gap-y-2 px-8 pb-2 md:grid', focused ? 'items-start grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto]')}>
+    <div data-board="desktop" className="hidden min-h-0 min-w-0 flex-1 items-start gap-x-6 gap-y-2 overflow-auto px-8 pb-2 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <details data-peptide-filters className="col-span-2 text-sm"><summary>
+        {locale === 'en' ? 'Choose a peptide' : 'Escolher peptídeo'}</summary>
+        {board.filtersDesktop}</details>
       {focused ? <FocusBar {...board} row={row} /> : null}
       <div className={cn('grid min-h-0 gap-3', focused ? '' : 'h-full grid-cols-[minmax(11rem,13rem)_minmax(0,1fr)]')}>
         <div className={cn('min-w-0', focused ? '' : 'min-h-0 overflow-hidden')} data-packs={focused ? 1 : view.page.length}>

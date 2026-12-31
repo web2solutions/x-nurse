@@ -1,22 +1,65 @@
 'use client';
 
 import { Button, cn } from '@x-nurse/ui';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import {
-  AtlasCredit, DomainStage, PropArt, ganttOf, type Look, type SceneSpec,
+  DomainStage, PropArt, ganttOf, type SceneSpec,
 } from '@x-nurse/ui/scenes';
-import { useEffect, useMemo, useState } from 'react';
-import { useSiteSay } from '../site-locale-provider';
+import {
+  useEffect, useMemo, useState, type ReactNode,
+} from 'react';
+import { useSiteLocale, useSiteSay } from '../site-locale-provider';
 import {
   emptyReading, readPeptide, textOf, type PeptideEffect, type PeptideMoment,
 } from './peptide-reading';
 import { useOnDemand } from './use-on-demand';
+import { PeptideHuman } from './peptide-human';
+import { PeptideEvolution, usePeptideEvolution } from './peptide-evolution';
 
 const known: Record<string, typeof emptyReading> = {};
-const person: readonly Look[] = ['skin'];
-const plain: readonly Look[] = [];
-
 type Tab = 'efeitos' | 'linha';
+
+/** Preserve the published anatomical view while the character keeps its pose for the return. */
+function InternalEffectStage({
+  effects, chosen, color, onPick,
+}: {
+  effects: PeptideEffect[];
+  chosen: number;
+  color: string;
+  onPick: (index: number | null) => void;
+}) {
+  const say = useSiteSay();
+  const system = effects[chosen]?.system ?? null;
+  const spec = useMemo<SceneSpec>(() => ({
+    kind: 'effects',
+    color,
+    places: effects.map((effect) => effect.place),
+    labels: effects.map((effect) => effect.text),
+  }), [color, effects]);
+  return (
+    <div className="absolute inset-0" data-internal-effect data-system={system}>
+      <DomainStage
+        spec={spec}
+        label={say('Efeitos esperados')}
+        selected={chosen}
+        onPick={onPick}
+        nameOf={() => ''}
+        system={system}
+        framed
+        fade={false}
+        controls="below"
+        className="h-full min-h-0"
+        poster={<PropArt
+          prop={{
+            kind: 'signals', color, places: effects.map((effect) => effect.place), lit: chosen, wide: true,
+          }}
+          system={system}
+          className="size-full p-2"
+        />}
+      />
+    </div>
+  );
+}
 
 const stationsOf = (
   timeline: PeptideMoment[],
@@ -26,153 +69,6 @@ const stationsOf = (
   if (expectation) return [{ label: '', text: expectation, span: null }];
   return [];
 };
-
-const viewOf = (effect: PeptideEffect | undefined, chosen: number | null) => {
-  if (chosen === null || !effect) {
-    return { system: null, framed: false, looks: person };
-  }
-  if (effect.system) return { system: effect.system, framed: true, looks: plain };
-  return { system: null, framed: false, looks: person };
-};
-
-function EffectsPoster({
-  color, effects, chosen,
-}: {
-  color: string;
-  effects: PeptideEffect[];
-  chosen: number | null;
-}) {
-  const view = viewOf(effects[chosen ?? -1], chosen);
-  return (
-    <PropArt
-      prop={{
-        kind: 'signals',
-        color,
-        places: effects.map((effect) => effect.place),
-        lit: chosen !== null && effects[chosen]?.place ? chosen : null,
-        wide: true,
-      }}
-      system={view.system}
-      looks={view.looks}
-      className="size-full p-2"
-    />
-  );
-}
-
-function EffectsStage({
-  effects, color, compact, chosen, onPick,
-}: {
-  effects: PeptideEffect[];
-  color: string;
-  compact: boolean;
-  chosen: number | null;
-  onPick: (index: number | null) => void;
-}) {
-  const say = useSiteSay();
-  const spec = useMemo<SceneSpec>(() => ({
-    kind: 'effects',
-    color,
-    places: effects.map((effect) => effect.place),
-    labels: effects.map((effect) => effect.text),
-  }), [color, effects]);
-  if (!effects.length) {
-    return <p className="mt-2 text-sm text-muted">{say('Efeitos esperados não publicados.')}</p>;
-  }
-  const at = chosen;
-  const view = viewOf(at === null ? undefined : effects[at], at);
-  const last = effects.length - 1;
-  const step = compact ? 'size-11' : 'size-9';
-  const stage = (
-    <DomainStage
-      spec={spec}
-      label={say('Efeitos esperados')}
-      selected={at}
-      onPick={onPick}
-      nameOf={() => ''}
-      system={view.system}
-      framed={view.framed}
-      looks={view.looks}
-      fade={false}
-      controls="below"
-      className={compact ? 'h-[28rem]' : 'h-full min-h-0'}
-      poster={(
-        <EffectsPoster color={color} effects={effects} chosen={chosen} />
-      )}
-    />
-  );
-  const sentence = at === null ? null : (
-    <p className={cn('leading-relaxed', compact ? 'text-base' : 'text-sm')} aria-live="polite">{effects[at]?.text}</p>
-  );
-  const pager = effects.length > 1 ? (
-    <div
-      className="flex flex-wrap items-center justify-center gap-1"
-      role="group"
-      tabIndex={0}
-      aria-label={say('Efeitos publicados')}
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowLeft' && at !== null && at > 0) onPick(at - 1);
-        if (event.key === 'ArrowRight' && (at === null || at < last)) onPick(at === null ? 0 : at + 1);
-      }}
-    >
-      <button
-        type="button"
-        className={cn('grid place-items-center rounded-full border border-border', step)}
-        aria-label={say('Efeito anterior')}
-        disabled={at === null || at === 0}
-        onClick={() => { if (at !== null) onPick(at - 1); }}
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-      </button>
-      {effects.map((effect, index) => (
-        <button
-          key={`${index}-${effect.text}`}
-          type="button"
-          className={cn('grid place-items-center rounded-full', step)}
-          aria-label={`${say('Efeito')} ${index + 1} ${say('de')} ${effects.length}`}
-          aria-current={index === chosen ? 'true' : undefined}
-          onClick={() => onPick(index)}
-        >
-          <span
-            className={cn(
-              'size-2 rounded-full',
-              index === at ? 'bg-[var(--domain)]' : 'bg-border',
-            )}
-          />
-        </button>
-      ))}
-      <button
-        type="button"
-        className={cn('grid place-items-center rounded-full border border-border', step)}
-        aria-label={say('Próximo efeito')}
-        disabled={at === last}
-        onClick={() => onPick(at === null ? 0 : at + 1)}
-      >
-        <ChevronRight className="size-4" aria-hidden />
-      </button>
-    </div>
-  ) : null;
-  const credit = <AtlasCredit />;
-  if (compact) {
-    return (
-      <div className="mt-1 grid gap-2">
-        {stage}
-        {sentence}
-        {pager}
-        {credit}
-      </div>
-    );
-  }
-  return (
-    <div className="mt-1 grid h-full min-h-0 flex-1 grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)] gap-3">
-      {stage}
-      <div className="grid min-w-0 content-start gap-3">
-        {sentence}
-        {pager}
-        {credit}
-      </div>
-    </div>
-  );
-}
 
 function SpanTip({
   label, text, color, className, left,
@@ -376,113 +272,184 @@ function TimelineStage({
 }
 
 function LoadedFront({
-  value, color, compact, tab, onTab,
+  slug, value, color, compact, tab, onTab, introduction, navigation, status, filters,
 }: {
+  slug: string;
   value: typeof emptyReading;
   color: string;
   compact: boolean;
   tab: Tab;
   onTab: (tab: Tab) => void;
+  introduction?: ReactNode;
+  navigation?: ReactNode;
+  status?: ReactNode;
+  filters?: ReactNode;
 }) {
   const say = useSiteSay();
-  const stations = stationsOf(value.timeline, value.expectation);
   const [effectAt, setEffectAt] = useState<number | null>(0);
+  const [effectChosen, setEffectChosen] = useState(false);
   const [stationAt, setStationAt] = useState<number | null>(null);
-  useEffect(() => { setEffectAt(0); setStationAt(null); }, [value]);
-  const unpublished = !value.effects.length && !stations.length;
+  const [controls, setControls] = useState<HTMLDivElement | null>(null);
+  const evolution = usePeptideEvolution(slug, value.bodyTimeline, compact);
+  const locale = useSiteLocale();
+  const selectedEffect = effectAt === null ? undefined : value.effects[effectAt];
+  const internal = effectChosen && tab === 'efeitos' && selectedEffect?.system && effectAt !== null;
+  const selectEffect = (index: number | null) => {
+    setEffectAt(index);
+    setEffectChosen(index !== null);
+  };
+  const stepEffect = (by: -1 | 1) => {
+    if (!value.effects.length) return;
+    const from = effectAt ?? (by === 1 ? -1 : 0);
+    selectEffect((from + by + value.effects.length) % value.effects.length);
+  };
+  const stations = evolution.selected
+    ? evolution.selected.frames.map((item) => ({
+      label: item.label[locale],
+      text: item.text[locale],
+      span: item.span,
+    }))
+    : stationsOf(value.timeline, value.expectation);
+  useEffect(() => { setEffectAt(0); setEffectChosen(false); setStationAt(null); }, [value]);
   return (
-    <div className={cn('grid min-w-0', compact ? 'gap-1' : 'h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2')} data-testid="peptide-front">
-      {unpublished ? (
-        <>
-          <p className="text-sm text-muted">{say('Efeitos esperados não publicados.')}</p>
-          <p className="text-sm text-muted">{say('Linha do tempo não publicada.')}</p>
-        </>
-      ) : (
-        <>
-          <div role="tablist" aria-label={say('Leitura publicada')} className="flex gap-2">
-            {([
-              ['efeitos', 'Efeitos esperados'],
-              ['linha', 'Linha do tempo'],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                className={cn(
-                  'inline-flex items-center rounded-full border px-3 text-sm font-semibold',
-                  compact ? 'min-h-11' : '!min-h-9',
-                  tab === id ? 'border-[var(--domain)]' : 'border-border',
-                )}
-                onClick={() => onTab(id)}
-              >
-                {say(label)}
-              </button>
-            ))}
-          </div>
-          {tab === 'efeitos' ? (
-            <section
-              className={cn(
-                'min-w-0 rounded-2xl border border-border bg-background/40',
-                compact ? 'p-1.5' : 'flex min-h-0 flex-col p-2',
-              )}
-              data-view="efeitos"
-            >
-              <EffectsStage
-                effects={value.effects}
-                color={color}
-                compact={compact}
-                chosen={effectAt}
-                onPick={setEffectAt}
-              />
-            </section>
-          ) : (
-            <section
-              className={cn(
-                'min-w-0 rounded-2xl border border-border bg-background/40',
-                compact ? 'p-1.5' : 'p-3',
-              )}
-              data-view="linha"
-            >
-              <TimelineStage
-                stations={stations}
-                color={color}
-                compact={compact}
-                chosen={stationAt}
-                onPick={setStationAt}
-              />
-            </section>
-          )}
-          <p className="text-xs leading-relaxed text-muted">
-            {say('O catálogo descreve estes efeitos. Não é uma previsão individual.')}
-          </p>
-        </>
+    <div
+      className={cn(
+        'grid h-full min-h-0 min-w-0',
+        compact
+          ? 'grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)] gap-3'
+          : 'grid-cols-[minmax(16rem,.8fr)_minmax(0,1.8fr)] gap-5',
       )}
+      data-testid="peptide-front"
+    >
+      <div className="relative z-10 grid min-h-0 min-w-0 content-start gap-4 overflow-y-auto pr-2">
+        {filters ? <details data-peptide-filters className="min-w-0 text-sm">
+          <summary className="w-fit cursor-pointer py-2 font-semibold">
+            {locale === 'en' ? 'Choose a peptide' : 'Escolher peptídeo'}
+          </summary>
+          <div className="mt-2 min-w-0">{filters}</div>
+        </details> : null}
+        {introduction}
+        {status}
+        <PeptideEvolution evolution={evolution} />
+        <div ref={setControls} data-human-controls hidden={Boolean(internal)} />
+        {navigation}
+        <div role="tablist" aria-label={say('Leitura publicada')} className="flex flex-wrap gap-2">
+          {([
+            ['efeitos', 'Efeitos esperados'], ['linha', 'Linha do tempo'],
+          ] as const).map(([id, label]) => <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={cn('min-h-10 rounded-full border px-4 text-sm font-semibold', tab === id ? 'border-[var(--domain)]' : 'border-border')}
+            onClick={() => onTab(id)}
+          >{say(label)}</button>)}
+        </div>
+        {tab === 'efeitos' ? <div className="grid gap-1" data-view="efeitos"
+          role="group" tabIndex={0} aria-label={say('Efeitos publicados')}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget
+              || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+              event.preventDefault();
+              stepEffect(event.key === 'ArrowLeft' ? -1 : 1);
+            }
+          }}>
+          {value.effects.map((effect, index) => <button
+            key={`${index}-${effect.text}`}
+            type="button"
+            aria-label={`${say('Efeito')} ${index + 1} ${say('de')} ${value.effects.length}`}
+            aria-current={effectAt === index ? 'true' : undefined}
+            className={cn('min-h-11 border-l-2 py-2 pl-3 text-left text-sm leading-snug', effectAt === index ? 'border-[var(--domain)] text-foreground' : 'border-transparent text-muted')}
+            onClick={() => selectEffect(index)}
+          >{effect.text}</button>)}
+          {selectedEffect ? <p className="sr-only" aria-live="polite">
+            {selectedEffect.text}
+          </p> : null}
+        </div> : <TimelineStage
+          stations={stations}
+          color={color}
+          compact={compact}
+          chosen={evolution.selected ? Math.round(evolution.position) : stationAt}
+          onPick={(at) => {
+            if (evolution.selected) evolution.seek(at ?? 0);
+            else setStationAt(at);
+          }}
+        />}
+        {evolution.selected && (value.timeline.length > 0 || value.expectation) ? (
+          <details className="min-w-0 text-sm" data-published-timeline>
+            <summary className="w-fit cursor-pointer py-2 font-semibold">
+              {locale === 'en' ? 'Published timeline' : 'Linha do tempo publicada'}
+            </summary>
+            <ol className="grid gap-3 pt-2">
+              {stationsOf(value.timeline, value.expectation).map((item, index) => (
+                <li key={`${index}-${item.label}`} className="grid gap-1">
+                  {item.label ? <p className="font-semibold">{item.label}</p> : null}
+                  <p className="text-muted">{item.text}</p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
+      </div>
+      <div className="relative h-full min-h-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--domain)]"
+        role={internal ? undefined : 'application'} tabIndex={internal ? undefined : 0}
+        aria-label={internal ? undefined : `${say('Efeitos esperados')}. ${say('Setas escolhem e aproximam, Esc volta.')}`}
+        onKeyDown={(event) => {
+          if (internal || event.target !== event.currentTarget
+            || event.ctrlKey || event.metaKey || event.altKey) return;
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            stepEffect(event.key === 'ArrowLeft' ? -1 : 1);
+          } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            event.currentTarget.querySelector('iframe')?.contentWindow?.postMessage({
+              type: 'peptide-human-command', command: 'zoom', value: event.key === 'ArrowUp' ? 1 : -1,
+            }, window.location.origin);
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            selectEffect(null);
+            event.currentTarget.querySelector('iframe')?.contentWindow?.postMessage({
+              type: 'peptide-human-command', command: 'view', value: 'body',
+            }, window.location.origin);
+          }
+        }}>
+        <PeptideHuman controlsTarget={controls}
+          active={!internal}
+          className={cn('h-full min-h-0', internal && 'invisible pointer-events-none')}
+          scene={evolution.scene} age={evolution.age} onAgeChange={evolution.setAge} />
+        {internal ? <InternalEffectStage effects={value.effects} chosen={effectAt}
+          color={color} onPick={selectEffect} /> : null}
+      </div>
     </div>
   );
 }
 
 /** The open tab of the published effects or of the published timeline. */
 export function PeptideFront({
-  slug, color, compact = false,
+  slug, compound, color, compact = false, introduction, navigation, filters,
 }: {
   slug: string;
+  compound?: string;
   color: string;
   compact?: boolean;
+  introduction?: ReactNode;
+  navigation?: ReactNode;
+  filters?: ReactNode;
 }) {
   const say = useSiteSay();
   const { value, failed, retry } = useOnDemand(slug, readPeptide, known);
   const [tab, setTab] = useState<Tab>('efeitos');
+  let status: ReactNode = null;
   if (failed) {
-    return (
+    status = (
       <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-muted">
         <p>{say('Não foi possível carregar o texto deste peptídeo.')}</p>
         <Button variant="outline" className="h-11" onClick={retry}>{say('Tentar de novo')}</Button>
       </div>
     );
-  }
-  if (!value) {
-    return (
+  } else if (!value) {
+    status = (
       <div
         aria-busy="true"
         className={cn(
@@ -494,11 +461,16 @@ export function PeptideFront({
   }
   return (
     <LoadedFront
-      value={value}
+      slug={compound ?? slug}
+      value={value ?? emptyReading}
       color={color}
       compact={compact}
       tab={tab}
       onTab={setTab}
+      status={status}
+      filters={filters}
+      {...(introduction ? { introduction } : {})}
+      {...(navigation ? { navigation } : {})}
     />
   );
 }

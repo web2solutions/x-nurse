@@ -17,3 +17,5 @@ export type { ResidueClass } from './residues';
 export { readableChain, residueInfo, residueLegend } from './residues';
 export { PropArt, PropRow } from './components/UI/scenes/prop-art';
 export type { Prop } from './scene-layout';
+export { BodyTimelinePlayback } from './components/UI/scenes/body-timeline';
+export type { BodySceneState, BodySceneChannel } from './components/UI/scenes/body-timeline';

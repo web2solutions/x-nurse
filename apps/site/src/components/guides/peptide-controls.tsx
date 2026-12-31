@@ -18,12 +18,13 @@ const kept = (href: string, palco: string) => peptideStageHref(href, peptideStag
  * (005/FR-029).
  */
 export function PeptideControls({
-  query, asked = '', peptides, goals, routes, statuses,
+  query, asked = '', peptides, goals, routes, statuses, compact,
 }: {
   query: CatalogQuery;
   asked?: string;
   peptides: PeptideSuggestion[];
   goals: FoodOption[]; routes: FoodOption[]; statuses: FoodOption[];
+  compact?: boolean;
 }) {
   const palco = useAddress().palco ?? '';
   const locale = useSiteLocale();
@@ -47,6 +48,8 @@ export function PeptideControls({
       })),
     })),
   };
+  if (compact === true) return <PeptidePhoneControls {...shared} />;
+  if (compact === false) return <PeptideDesktopControls {...shared} />;
   return (
     <>
       <PeptideDesktopControls {...shared} />

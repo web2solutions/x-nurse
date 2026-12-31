@@ -9,7 +9,7 @@ import type { PeptideRow } from '../../lib/peptide-list';
 import { CompareToggle } from '../compare-tray';
 import { NameStrip } from './name-strip';
 import {
-  formLabel, noteOf, packOf, pageOf, sceneLabel, type PeptideHero,
+  formLabel, packOf, pageOf, sceneLabel, type PeptideHero,
 } from './peptide-hero';
 import { PeptideFront } from './peptide-front';
 import { PeptideTexts } from './peptide-texts';
@@ -18,12 +18,13 @@ import { PublishedPack } from './published-pack';
 const round = 'grid size-11 shrink-0 place-items-center rounded-full border border-border bg-background/60 hover:border-[var(--domain)] disabled:pointer-events-none disabled:opacity-40';
 const openChip = [
   'inline-flex min-h-11 items-center justify-center rounded-full',
-  'border border-[var(--domain)] px-4 text-sm font-semibold',
+  'border border-[var(--domain)] px-3 text-xs font-semibold',
   'hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]',
 ].join(' ');
 
 function Actions({ row, open }: { row: PeptideRow; open?: () => void }) {
   const say = useSiteSay();
+  const locale = useSiteLocale();
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {open ? (
@@ -31,11 +32,11 @@ function Actions({ row, open }: { row: PeptideRow; open?: () => void }) {
           {say('Abrir')}
         </button>
       ) : null}
-      <Link href={row.href} className={cn(openChip, 'gap-2')}>
-        {say('Abrir ficha completa')}
-        <ArrowRight className="size-4" aria-hidden />
+      <Link href={row.href} aria-label={say('Abrir ficha completa')} className={cn(openChip, 'gap-1')}>
+        {locale === 'en' ? 'Details' : 'Ficha'}
+        <ArrowRight className="size-3" aria-hidden />
       </Link>
-      <CompareToggle scope="peptide" slug={row.id} name={row.name} className="min-h-11 px-5 text-sm" />
+      <CompareToggle scope="peptide" slug={row.id} name={row.name} className="min-h-11 px-2 text-xs" />
     </div>
   );
 }
@@ -59,8 +60,8 @@ function Facts({ row }: { row: PeptideRow }) {
   const say = useSiteSay();
   return (
     <div className="text-center" aria-live="polite" data-front={row.id}>
-      <p className="text-sm font-semibold" style={{ color: row.goal.color }}>{say(row.goal.label)}</p>
-      <p className="public-display text-2xl leading-tight">{row.name}</p>
+      <p className="text-xs font-semibold" style={{ color: row.goal.color }}>{say(row.goal.label)}</p>
+      <p className="public-display break-words text-base leading-tight">{row.name}</p>
     </div>
   );
 }
@@ -88,8 +89,8 @@ function Pages({
   const last = Math.min(first + 5, rows.length);
   return (
     <div className="min-w-0">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold" aria-live="polite">{`${first + 1}–${last} ${say('de')} ${rows.length}`}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="whitespace-nowrap text-xs font-semibold" aria-live="polite">{`${first + 1}–${last} ${say('de')} ${rows.length}`}</p>
         {rows.length > 5 ? (
           <span className="flex gap-2">
             <button type="button" className={round} aria-label={say('Peptídeos anteriores')} disabled={first === 0} onClick={() => turn(first - 5)}>
@@ -117,12 +118,12 @@ function Pages({
                 )}
                 style={{ borderColor: one.goal.color }}
               >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-semibold">{one.name}</span>
-                  {one.life ? <span className="text-sm font-semibold">{one.life.text}</span> : null}
+                <span className="grid min-w-0 gap-1 break-words">
+                  <span className="text-xs font-semibold">{one.name}</span>
+                  {one.life ? <span className="text-xs">{one.life.text}</span> : null}
                 </span>
-                <span className="text-xs leading-snug text-muted whitespace-normal">{noteOf(one)}</span>
-                <span className="h-1 w-24 overflow-hidden rounded-full" aria-hidden>
+                <span className="text-xs leading-snug text-muted whitespace-normal">{one.goal.label}</span>
+                <span className="h-1 w-full max-w-24 overflow-hidden rounded-full" aria-hidden>
                   {one.life?.share == null ? null : <span className="block h-full rounded-full bg-border"><span className="block h-full rounded-full bg-[var(--domain)]" style={{ width: `${one.life.share * 100}%` }} /></span>}
                 </span>
               </button>
@@ -156,8 +157,29 @@ export function PeptidePhoneHero(board: PeptideHero) {
     ? { page: [board.row], row: board.row }
     : pageOf(board.rows, board.start, 5, board.row.id);
   const { row, focused } = { row: view.row, focused: board.focused };
+  if (!focused) {
+    return (
+    <div data-board="phone" className="grid min-h-0 min-w-0 flex-1 px-3 pb-3 md:hidden">
+      <PeptideFront
+        slug={board.readingSlug ?? row.id}
+        compound={row.id}
+        filters={board.filtersPhone}
+        color={row.goal.color}
+        compact
+        introduction={<>
+          <Facts row={row} />
+          <Actions row={row} open={() => board.focus(row.id)} />
+        </>}
+        navigation={<Pages {...board} row={row} />}
+      />
+    </div>
+    );
+  }
   return (
-    <div data-board="phone" className="grid min-w-0 gap-3 overflow-x-hidden px-4 pb-4 md:hidden">
+    <div data-board="phone" className="grid min-h-0 min-w-0 flex-1 content-start gap-3 overflow-auto px-4 pb-4 md:hidden">
+      <details data-peptide-filters className="text-sm"><summary>
+        {locale === 'en' ? 'Choose a peptide' : 'Escolher peptídeo'}</summary>
+        {board.filtersPhone}</details>
       {focused ? <FocusBar {...board} row={row} /> : null}
       {focused ? (
         <div className="min-w-0" data-packs={1}>

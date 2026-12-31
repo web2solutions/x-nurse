@@ -1,0 +1,2282 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-31",
+  "records": [
+    {
+      "version": 1,
+      "compoundSlug": "semaglutide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "step",
+          "title": "Semaglutide prescribing information — STEP studies",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee06186f-2aa3-4990-a760-757579d8f77b",
+          "basis": "clinical",
+          "route": "Subcutaneous semaglutide in the cited weight-management studies",
+          "population": "Adults with obesity or overweight; study-specific eligibility and lifestyle intervention",
+          "context": {
+            "pt": "Observações de estudos de controle de peso; formulação e população da fonte.",
+            "en": "Weight-management study observations; source formulation and population."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "step"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "68 semanas",
+                "en": "68 weeks"
+              },
+              "text": {
+                "pt": "Redução de peso observada nos estudos STEP.",
+                "en": "Weight reduction observed in the STEP studies."
+              },
+              "span": {
+                "from": 68,
+                "to": 68,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Apetite e saciedade",
+            "en": "Appetite and satiety"
+          },
+          "sourceIds": [
+            "step"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        },
+        {
+          "id": "glucose",
+          "feature": "metabolic",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Controle glicêmico",
+            "en": "Glycemic control"
+          },
+          "sourceIds": [
+            "step"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Controle glicêmico",
+                "en": "Glycemic control"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Controle glicêmico",
+                "en": "Glycemic control"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "tirzepatide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "surmount",
+          "title": "Tirzepatide weight-management trials",
+          "url": "https://www.fda.gov/news-events/press-announcements/fda-approves-new-medication-chronic-weight-management",
+          "basis": "clinical",
+          "route": "Subcutaneous tirzepatide in the cited trials",
+          "population": "Adults meeting the obesity or overweight trial criteria",
+          "context": {
+            "pt": "Avaliação de peso em 72 semanas, no contexto dos ensaios.",
+            "en": "Weight assessment at 72 weeks in the trial context."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "surmount"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "72 semanas",
+                "en": "72 weeks"
+              },
+              "text": {
+                "pt": "Redução de peso na avaliação dos ensaios.",
+                "en": "Weight reduction at the trial assessment."
+              },
+              "span": {
+                "from": 72,
+                "to": 72,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Saciedade · GIP/GLP-1",
+            "en": "Satiety · GIP/GLP-1"
+          },
+          "sourceIds": [
+            "surmount"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Saciedade · GIP/GLP-1",
+                "en": "Satiety · GIP/GLP-1"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Saciedade · GIP/GLP-1",
+                "en": "Satiety · GIP/GLP-1"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "tesamorelin",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "egrifta",
+          "title": "Tesamorelin prescribing information",
+          "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022505s020lbl.pdf",
+          "basis": "clinical",
+          "route": "Subcutaneous tesamorelin; cited EGRIFTA study formulations",
+          "population": "Adults with HIV-associated lipodystrophy and excess abdominal fat",
+          "context": {
+            "pt": "Gordura visceral em lipodistrofia associada ao HIV; não equivale a perda global de peso.",
+            "en": "Visceral fat in HIV-associated lipodystrophy; distinct from overall weight loss."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "visceral-fat",
+          "feature": "visceral",
+          "mode": "appearance",
+          "region": "abdomen",
+          "label": {
+            "pt": "Gordura visceral",
+            "en": "Visceral fat"
+          },
+          "sourceIds": [
+            "egrifta"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "26 semanas",
+                "en": "26 weeks"
+              },
+              "text": {
+                "pt": "Mudança na gordura visceral avaliada ao fim da fase principal.",
+                "en": "Visceral-fat change assessed at the end of the main phase."
+              },
+              "span": {
+                "from": 26,
+                "to": 26,
+                "unit": "semana"
+              },
+              "value": 1
+            },
+            {
+              "label": {
+                "pt": "52 semanas",
+                "en": "52 weeks"
+              },
+              "text": {
+                "pt": "Acompanhamento da manutenção no estudo de extensão.",
+                "en": "Maintenance follow-up in the extension study."
+              },
+              "span": {
+                "from": 52,
+                "to": 52,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Referência abdominal ilustrativa · população da fonte na ficha.",
+            "en": "Illustrative abdominal reference · source population in the reading."
+          }
+        },
+        {
+          "id": "gh-axis",
+          "feature": "endocrine",
+          "mode": "mechanism",
+          "region": "head",
+          "label": {
+            "pt": "Eixo GH–IGF-1",
+            "en": "GH–IGF-1 axis"
+          },
+          "sourceIds": [
+            "egrifta"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Eixo GH–IGF-1",
+                "en": "GH–IGF-1 axis"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Eixo GH–IGF-1",
+                "en": "GH–IGF-1 axis"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "somatropina",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "adult-ghd",
+          "title": "Somatropin prescribing information — adult GHD",
+          "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ffebf88b-d257-4542-9808-74d9b7167765",
+          "basis": "clinical",
+          "route": "Subcutaneous somatropin replacement in adult GHD",
+          "population": "Adults with growth hormone deficiency in the cited studies",
+          "context": {
+            "pt": "Reposição em deficiência de GH; composição corporal avaliada em seis meses.",
+            "en": "GH-deficiency replacement; body composition assessed at six months."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "lean-tissue",
+          "feature": "lean",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Massa magra",
+            "en": "Lean tissue"
+          },
+          "sourceIds": [
+            "adult-ghd"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "6 meses",
+                "en": "6 months"
+              },
+              "text": {
+                "pt": "Mudança de massa magra na população estudada.",
+                "en": "Lean-tissue change in the study population."
+              },
+              "span": {
+                "from": 6,
+                "to": 6,
+                "unit": "mes"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Ilustração de reposição em deficiência de GH.",
+            "en": "Illustration of replacement in GH deficiency."
+          }
+        },
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Gordura corporal",
+            "en": "Body fat"
+          },
+          "sourceIds": [
+            "adult-ghd"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "6 meses",
+                "en": "6 months"
+              },
+              "text": {
+                "pt": "Redução de gordura na população estudada.",
+                "en": "Fat reduction in the study population."
+              },
+              "span": {
+                "from": 6,
+                "to": 6,
+                "unit": "mes"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Ilustração de reposição em deficiência de GH.",
+            "en": "Illustration of replacement in GH deficiency."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "ahk-cu",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "follicle",
+          "title": "AHK-Cu and human hair follicles ex vivo",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/17703734/",
+          "basis": "experimental",
+          "route": "Ex vivo follicle culture and in vitro cells",
+          "population": "Human follicles and cultured dermal papilla cells; not a clinical restoration trial",
+          "context": {
+            "pt": "Folículos em cultura; o estudo não determina prazo de restauração capilar em pessoas.",
+            "en": "Cultured follicles; this study does not establish a clinical hair-restoration duration."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "hair-coverage",
+          "feature": "hair",
+          "mode": "appearance",
+          "region": "scalp",
+          "label": {
+            "pt": "Cobertura capilar",
+            "en": "Hair coverage"
+          },
+          "sourceIds": [
+            "follicle"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Densidade intermediária",
+                "en": "Intermediate density"
+              },
+              "text": {
+                "pt": "Variação ilustrativa da densidade e do comprimento dos fios.",
+                "en": "Illustrated variation in fiber density and length."
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Cobertura restaurada · ilustração",
+                "en": "Restored coverage · illustration"
+              },
+              "text": {
+                "pt": "Referência visual do cabelo; sem duração clínica atribuída.",
+                "en": "Visual hair reference without an assigned clinical duration."
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Folículos em cultura · evolução capilar ilustrativa, sem prazo clínico.",
+            "en": "Cultured follicles · illustrative hair evolution without a clinical duration."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "ghk-cu",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Retain the independently sourced topical skin association. Tissue-repair association withheld: its retained PMC4363137 citation concerns tesamorelin, not GHK-Cu. A reviewed exact GHK repair source is required before republication."
+      },
+      "sources": [
+        {
+          "id": "skin-trial",
+          "title": "GHK-Cu topical facial-wrinkle study",
+          "url": "https://doi.org/10.4172/2329-8847.1000166",
+          "basis": "clinical",
+          "route": "Topical lipid nano-carrier serum",
+          "population": "40 women aged 40–65; eight-week formulation study",
+          "context": {
+            "pt": "Estudo da formulação tópica em oito semanas; não representa reversão da idade biológica.",
+            "en": "Eight-week topical-formulation study; not a reversal of biological age."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "skin-surface",
+          "feature": "skin",
+          "mode": "appearance",
+          "region": "face",
+          "label": {
+            "pt": "Pele e textura",
+            "en": "Skin and texture"
+          },
+          "sourceIds": [
+            "skin-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "8 semanas",
+                "en": "8 weeks"
+              },
+              "text": {
+                "pt": "Aspecto das linhas e da superfície na formulação estudada.",
+                "en": "Line and surface appearance in the studied formulation."
+              },
+              "span": {
+                "from": 8,
+                "to": 8,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Aplicação tópica · evolução ilustrativa da superfície.",
+            "en": "Topical use · illustrated surface evolution."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "matrixyl",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "pal-kttks",
+          "title": "Topical palmitoyl pentapeptide facial-skin study",
+          "url": "https://doi.org/10.1111/j.1467-2494.2005.00261.x",
+          "basis": "clinical",
+          "route": "Topical pal-KTTKS moisturizer",
+          "population": "93 women aged 35–55; randomized split-face study",
+          "context": {
+            "pt": "Pal-KTTKS na formulação tópica estudada; não generalizar para outros complexos.",
+            "en": "Pal-KTTKS in the studied topical formulation; distinct from other complexes."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "fine-lines",
+          "feature": "expression",
+          "mode": "appearance",
+          "region": "face",
+          "label": {
+            "pt": "Linhas finas",
+            "en": "Fine lines"
+          },
+          "sourceIds": [
+            "pal-kttks"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "8 semanas",
+                "en": "8 weeks"
+              },
+              "text": {
+                "pt": "Avaliação das linhas na formulação estudada.",
+                "en": "Line assessment with the studied formulation."
+              },
+              "span": {
+                "from": 8,
+                "to": 8,
+                "unit": "semana"
+              },
+              "value": 0.65
+            },
+            {
+              "label": {
+                "pt": "12 semanas",
+                "en": "12 weeks"
+              },
+              "text": {
+                "pt": "Avaliação final da aparência das linhas finas.",
+                "en": "Final fine-line appearance assessment."
+              },
+              "span": {
+                "from": 12,
+                "to": 12,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Pal-KTTKS tópico · linhas de expressão ilustrativas.",
+            "en": "Topical pal-KTTKS · illustrated expression lines."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "snap-8",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "patch",
+          "title": "Acetyl octapeptide-3 in a multi-active microneedle patch",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11291098/",
+          "basis": "clinical",
+          "route": "Dissolving multi-active microneedle patch",
+          "population": "Adults in a combination-formulation study; not isolated injected SNAP-8",
+          "context": {
+            "pt": "Estudo de formulação combinada; não isola o efeito do SNAP-8.",
+            "en": "Combination-formulation study; it does not isolate the SNAP-8 effect."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "expression-pathway",
+          "feature": "neural",
+          "mode": "mechanism",
+          "region": "face",
+          "label": {
+            "pt": "Via das linhas de expressão",
+            "en": "Expression-line pathway"
+          },
+          "sourceIds": [
+            "patch"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Via das linhas de expressão",
+                "en": "Expression-line pathway"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Via das linhas de expressão",
+                "en": "Expression-line pathway"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Ilustração da via de ação; estudo de formulação combinada.",
+            "en": "Mechanism illustration; combination-formulation study."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "bpc-157",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "bpc-review",
+          "title": "BPC-157 musculoskeletal evidence review",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/42937313/",
+          "basis": "experimental",
+          "route": "Study-specific experimental administration",
+          "population": "Predominantly small-animal tendon, ligament, muscle and joint studies",
+          "context": {
+            "pt": "Mecanismos de reparo em modelos experimentais; sem prazo clínico de cicatrização atribuído.",
+            "en": "Repair mechanisms in experimental models without an assigned clinical healing duration."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "repair-pathway",
+          "feature": "repair",
+          "mode": "mechanism",
+          "region": "joint",
+          "label": {
+            "pt": "Reparo de tecidos",
+            "en": "Tissue repair"
+          },
+          "sourceIds": [
+            "bpc-review"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Reparo de tecidos",
+                "en": "Tissue repair"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Reparo de tecidos",
+                "en": "Tissue repair"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Organização de fibras · ilustração do mecanismo de reparo.",
+            "en": "Fiber organization · repair-mechanism illustration."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "kpv",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "pept1",
+          "title": "PepT1-mediated KPV uptake and intestinal inflammation",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/18061177/",
+          "basis": "experimental",
+          "route": "Cell models and experimental colitis",
+          "population": "Intestinal cells and mouse colitis models",
+          "context": {
+            "pt": "Via intestinal estudada em células e modelos animais.",
+            "en": "Intestinal pathway studied in cells and animal models."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "inflammatory-signaling",
+          "feature": "inflammation",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Sinalização inflamatória",
+            "en": "Inflammatory signaling"
+          },
+          "sourceIds": [
+            "pept1"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Sinalização inflamatória",
+                "en": "Inflammatory signaling"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Sinalização inflamatória",
+                "en": "Inflammatory signaling"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Via intestinal · ilustração do mecanismo anti-inflamatório.",
+            "en": "Intestinal pathway · anti-inflammatory mechanism illustration."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "liraglutide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "weight-trial",
+          "title": "SCALE weight-management trial",
+          "url": "https://doi.org/10.1056/NEJMoa1411892",
+          "basis": "clinical",
+          "route": "Subcutaneous study formulation",
+          "population": "Adults with obesity or overweight without diabetes at baseline",
+          "context": {
+            "pt": "Observações do ensaio com a formulação estudada.",
+            "en": "Trial observations with the studied formulation."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "56 semanas",
+                "en": "56 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 56,
+                "to": 56,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Apetite e saciedade",
+            "en": "Appetite and satiety"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "cagrilintide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "weight-trial",
+          "title": "Cagrilintide phase 2 weight-management trial",
+          "url": "https://doi.org/10.1016/S0140-6736(21)01751-7",
+          "basis": "clinical",
+          "route": "Subcutaneous study formulation",
+          "population": "Adults with overweight or obesity",
+          "context": {
+            "pt": "Observações do ensaio com a formulação estudada.",
+            "en": "Trial observations with the studied formulation."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "26 semanas",
+                "en": "26 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 26,
+                "to": 26,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Apetite e saciedade",
+            "en": "Appetite and satiety"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "cagrilintide-semaglutide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "weight-trial",
+          "title": "REDEFINE 1 combination trial",
+          "url": "https://doi.org/10.1056/NEJMoa2502081",
+          "basis": "clinical",
+          "route": "Subcutaneous study formulation",
+          "population": "Adults without diabetes meeting the REDEFINE 1 criteria",
+          "context": {
+            "pt": "Observações do ensaio com a formulação estudada.",
+            "en": "Trial observations with the studied formulation."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "68 semanas",
+                "en": "68 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 68,
+                "to": 68,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Apetite e saciedade",
+            "en": "Appetite and satiety"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "retatrutide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "weight-trial",
+          "title": "Retatrutide phase 2 obesity trial",
+          "url": "https://doi.org/10.1056/NEJMoa2301972",
+          "basis": "clinical",
+          "route": "Subcutaneous study formulation",
+          "population": "Adults with obesity or overweight in the phase 2 trial",
+          "context": {
+            "pt": "Observações do ensaio com a formulação estudada.",
+            "en": "Trial observations with the studied formulation."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "24 semanas",
+                "en": "24 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 24,
+                "to": 24,
+                "unit": "semana"
+              },
+              "value": 0.65
+            },
+            {
+              "label": {
+                "pt": "48 semanas",
+                "en": "48 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 48,
+                "to": 48,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Apetite e saciedade",
+            "en": "Appetite and satiety"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "survodutide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "weight-trial",
+          "title": "Survodutide phase 2 weight-management trial",
+          "url": "https://doi.org/10.1016/S2213-8587(23)00356-X",
+          "basis": "clinical",
+          "route": "Subcutaneous study formulation",
+          "population": "Adults meeting the phase 2 obesity trial criteria",
+          "context": {
+            "pt": "Observações do ensaio com a formulação estudada.",
+            "en": "Trial observations with the studied formulation."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "46 semanas",
+                "en": "46 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 46,
+                "to": 46,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Apetite e saciedade",
+            "en": "Appetite and satiety"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "mazdutide",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "weight-trial",
+          "title": "Mazdutide phase 3 weight-management trial",
+          "url": "https://doi.org/10.1056/NEJMoa2411528",
+          "basis": "clinical",
+          "route": "Subcutaneous study formulation",
+          "population": "Chinese adults meeting the phase 3 trial criteria",
+          "context": {
+            "pt": "Observações do ensaio com a formulação estudada.",
+            "en": "Trial observations with the studied formulation."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "body-fat",
+          "feature": "adiposity",
+          "mode": "appearance",
+          "region": "body",
+          "label": {
+            "pt": "Composição corporal",
+            "en": "Body composition"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "32 semanas",
+                "en": "32 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 32,
+                "to": 32,
+                "unit": "semana"
+              },
+              "value": 0.65
+            },
+            {
+              "label": {
+                "pt": "48 semanas",
+                "en": "48 weeks"
+              },
+              "text": {
+                "pt": "Avaliação de peso no ensaio citado.",
+                "en": "Weight assessment in the cited trial."
+              },
+              "span": {
+                "from": 48,
+                "to": 48,
+                "unit": "semana"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução ilustrativa em contexto de sobrepeso/obesidade.",
+            "en": "Illustrated evolution in the context of overweight/obesity."
+          }
+        },
+        {
+          "id": "appetite",
+          "feature": "appetite",
+          "mode": "mechanism",
+          "region": "abdomen",
+          "label": {
+            "pt": "Apetite e saciedade",
+            "en": "Appetite and satiety"
+          },
+          "sourceIds": [
+            "weight-trial"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Apetite e saciedade",
+                "en": "Appetite and satiety"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Evolução corporal ilustrativa; referências do estudo na ficha.",
+            "en": "Illustrative body evolution; study context is available in the reading."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "cjc-1295-with-dac",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "cjc-human",
+          "title": "CJC-1295 GH and IGF-I secretion study",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16352683/",
+          "basis": "clinical",
+          "route": "Subcutaneous long-acting CJC-1295 with DAC",
+          "population": "Healthy adults in short randomized dose-escalation studies",
+          "context": {
+            "pt": "Secreção hormonal medida no estudo de CJC-1295 com DAC.",
+            "en": "Hormone secretion measured with long-acting CJC-1295 with DAC."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "gh-release",
+          "feature": "endocrine",
+          "mode": "mechanism",
+          "region": "head",
+          "label": {
+            "pt": "Secreção de GH",
+            "en": "GH secretion"
+          },
+          "sourceIds": [
+            "cjc-human"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "6 dias ou mais",
+                "en": "6 days or more"
+              },
+              "text": {
+                "pt": "Elevação de GH observada após a administração estudada.",
+                "en": "GH elevation observed after the studied administration."
+              },
+              "span": {
+                "from": 6,
+                "to": 6,
+                "unit": "dia"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "CJC-1295 com DAC · secreção hormonal, sem converter em ganho muscular.",
+            "en": "CJC-1295 with DAC · hormone secretion without inferring muscle gain."
+          }
+        },
+        {
+          "id": "igf-response",
+          "feature": "endocrine",
+          "mode": "mechanism",
+          "region": "chest",
+          "label": {
+            "pt": "Resposta de IGF-1",
+            "en": "IGF-1 response"
+          },
+          "sourceIds": [
+            "cjc-human"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "9–11 dias",
+                "en": "9–11 days"
+              },
+              "text": {
+                "pt": "Elevação de IGF-1 observada no estudo.",
+                "en": "IGF-1 elevation observed in the study."
+              },
+              "span": {
+                "from": 9,
+                "to": 11,
+                "unit": "dia"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Resposta hormonal ilustrada no contexto do estudo com DAC.",
+            "en": "Illustrated hormonal response in the DAC study context."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "ghrp-2-acetate",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "ghrp-review",
+          "title": "Growth hormone-releasing peptides: mechanistic review",
+          "url": "https://doi.org/10.1177/1179546817694558",
+          "basis": "clinical",
+          "route": "Study-specific human and experimental GHRP administration",
+          "population": "Human acute hormone studies and separate experimental cytoprotection models",
+          "context": {
+            "pt": "Vias de GHRP e achados hormonais; sem inferência de hipertrofia.",
+            "en": "GHRP pathways and hormonal findings without inferring hypertrophy."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "gh-axis",
+          "feature": "endocrine",
+          "mode": "mechanism",
+          "region": "head",
+          "label": {
+            "pt": "Via de liberação de GH",
+            "en": "GH-release pathway"
+          },
+          "sourceIds": [
+            "ghrp-review"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Via de liberação de GH",
+                "en": "GH-release pathway"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Via de liberação de GH",
+                "en": "GH-release pathway"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Ativação do eixo hormonal · etapas do mecanismo.",
+            "en": "Hormonal-axis activation · mechanism stages."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "ghrp-6-acetate",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "ghrp-review",
+          "title": "Growth hormone-releasing peptides: mechanistic review",
+          "url": "https://doi.org/10.1177/1179546817694558",
+          "basis": "clinical",
+          "route": "Study-specific human and experimental GHRP administration",
+          "population": "Human acute hormone studies and separate experimental cytoprotection models",
+          "context": {
+            "pt": "Vias de GHRP e achados hormonais; sem inferência de hipertrofia.",
+            "en": "GHRP pathways and hormonal findings without inferring hypertrophy."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "gh-axis",
+          "feature": "endocrine",
+          "mode": "mechanism",
+          "region": "head",
+          "label": {
+            "pt": "Via de liberação de GH",
+            "en": "GH-release pathway"
+          },
+          "sourceIds": [
+            "ghrp-review"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Via de liberação de GH",
+                "en": "GH-release pathway"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Via de liberação de GH",
+                "en": "GH-release pathway"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Ativação do eixo hormonal · etapas do mecanismo.",
+            "en": "Hormonal-axis activation · mechanism stages."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "hexarelin-acetate",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "ghrp-review",
+          "title": "Growth hormone-releasing peptides: mechanistic review",
+          "url": "https://doi.org/10.1177/1179546817694558",
+          "basis": "clinical",
+          "route": "Study-specific human and experimental GHRP administration",
+          "population": "Human acute hormone studies and separate experimental cytoprotection models",
+          "context": {
+            "pt": "Vias de GHRP e achados hormonais; sem inferência de hipertrofia.",
+            "en": "GHRP pathways and hormonal findings without inferring hypertrophy."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "gh-axis",
+          "feature": "endocrine",
+          "mode": "mechanism",
+          "region": "head",
+          "label": {
+            "pt": "Via de liberação de GH",
+            "en": "GH-release pathway"
+          },
+          "sourceIds": [
+            "ghrp-review"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "Via em ação",
+                "en": "Pathway in action"
+              },
+              "text": {
+                "pt": "Via de liberação de GH",
+                "en": "GH-release pathway"
+              },
+              "span": null,
+              "value": 0.5
+            },
+            {
+              "label": {
+                "pt": "Efeito associado",
+                "en": "Associated effect"
+              },
+              "text": {
+                "pt": "Via de liberação de GH",
+                "en": "GH-release pathway"
+              },
+              "span": null,
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Ativação do eixo hormonal · etapas do mecanismo.",
+            "en": "Hormonal-axis activation · mechanism stages."
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "compoundSlug": "ipamorelin",
+      "review": {
+        "status": "published",
+        "checkedAt": "2026-12-31",
+        "note": "Compound, source context and timeline reviewed for this qualitative illustration."
+      },
+      "sources": [
+        {
+          "id": "ipamorelin-human",
+          "title": "Pharmacokinetic-pharmacodynamic modeling of ipamorelin, a growth hormone releasing peptide, in human volunteers",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10496658/",
+          "basis": "clinical",
+          "route": "Intravenous infusion in the cited pharmacology study",
+          "population": "Healthy male volunteers; acute GH response, not a body-composition trial",
+          "context": {
+            "pt": "Resposta de GH à infusão IV estudada; não define uma curva de resposta subcutânea.",
+            "en": "GH response to the studied IV infusion; not a subcutaneous response curve."
+          }
+        }
+      ],
+      "channels": [
+        {
+          "id": "gh-pulse",
+          "feature": "endocrine",
+          "mode": "mechanism",
+          "region": "head",
+          "label": {
+            "pt": "Pulso de GH",
+            "en": "GH pulse"
+          },
+          "sourceIds": [
+            "ipamorelin-human"
+          ],
+          "frames": [
+            {
+              "label": {
+                "pt": "Referência inicial",
+                "en": "Initial reference"
+              },
+              "text": {
+                "pt": "Mesmo humano, antes da evolução ilustrada.",
+                "en": "The same human before the illustrated evolution."
+              },
+              "span": null,
+              "value": 0
+            },
+            {
+              "label": {
+                "pt": "0,67 hora · estudo IV",
+                "en": "0.67 hour · IV study"
+              },
+              "text": {
+                "pt": "Pico de GH no estudo farmacológico por infusão IV.",
+                "en": "GH peak in the IV pharmacology study."
+              },
+              "span": {
+                "from": 0.67,
+                "to": 0.67,
+                "unit": "hora"
+              },
+              "value": 1
+            }
+          ],
+          "context": {
+            "pt": "Via IV estudada · pulso hormonal ilustrativo.",
+            "en": "Studied IV route · illustrated hormonal pulse."
+          }
+        }
+      ]
+    }
+  ]
+}

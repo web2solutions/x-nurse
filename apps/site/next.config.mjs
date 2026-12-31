@@ -2,6 +2,8 @@
 export default {
   transpilePackages: ['@x-nurse/ui', '@x-nurse/contracts', '@x-nurse/i18n'],
   poweredByHeader: false,
+  // Keep the owner's hot-reload preview independent of the isolated browser-test build.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // Next writes `localhost` in place of the 127.0.0.1 it listens on, takes the page of a language
   // for another server, and asks itself over the network: behind nginx that is a call over HTTPS to
   // a port without it, and every page answers 500. The address stays as it came (032/FR-004,

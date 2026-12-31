@@ -33,6 +33,7 @@ __pycache__/
 
 # Next.js
 .next/
+.next-human-dev/
 next-env.d.ts
 .vitest/
 
@@ -60,3 +61,9 @@ tools/e2e/.e2e-receipts/
 tools/e2e/.e2e-slices/
 tools/e2e/.legal-site/
 browser-junit/
+
+# XNU-552: owner requires all generated human assets to stay local.
+/apps/site/public/peptide-human/
+/tools/peptide-human/source/candidate/fitted-scalp-profile.mjs
+# Reproducible local hot-reload and browser-test builds.
+.next-*/
