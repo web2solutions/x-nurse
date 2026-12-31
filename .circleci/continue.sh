@@ -15,9 +15,16 @@ case "$(cat "${1:?decision file is required}")" in
     ;;
 esac
 : "${CIRCLE_CONTINUATION_KEY:?This job must run in a setup workflow}"
+# 026/FR-016. A job is left out only by an exact line of choose-jobs.sh.
+scope=${2:-}
+chosen() {
+  if [ -n "$scope" ] && grep -qx "$1=false" "$scope"; then echo false; else echo true; fi
+}
 # The key goes through standard input, never through an argument list.
 jq --null-input --rawfile configuration .circleci/pipeline.yml \
-  '{"continuation-key": env.CIRCLE_CONTINUATION_KEY, configuration: $configuration, parameters: {}}' \
+  --argjson product "$(chosen product)" --argjson panel "$(chosen panel)" \
+  '{"continuation-key": env.CIRCLE_CONTINUATION_KEY, configuration: $configuration,
+    parameters: {product: $product, panel: $panel}}' \
   | curl --fail-with-body --silent --show-error --request POST \
     --header 'Content-Type: application/json' --data-binary @- \
     https://circleci.com/api/v2/pipeline/continue

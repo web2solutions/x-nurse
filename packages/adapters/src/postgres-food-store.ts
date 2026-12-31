@@ -292,6 +292,12 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
   /**
    * The public food bank. Names and category only, so a source key never leaves the store.
    * Retired rows stay hidden by the public policy.
+   *
+   * The statement is set-based end to end: macros, aliases, the launch qualification, and
+   * the leftover-source exclusion are each computed once over the whole catalog and hash-
+   * joined by food id. A per-row shape (correlated lateral subqueries, per-row EXISTS)
+   * made Postgres plan millions of cost units, fire JIT on every call, and read about ten
+   * thousand buffers for a few hundred rows (XNU-528, 008/FR-014 behavior unchanged).
    */
   async listPublic(query = '', launched = false): Promise<{
     id: string;
@@ -319,39 +325,52 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     return this.#as('app_public', async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT id, name_pt, name_en, category, scientific_name, m.macros,
-           CASE WHEN :launched = false OR gi.food_id IS NOT NULL THEN glycemic_index END AS glycemic_index,
-           glycemic_rank, 'duplicate-name' = ANY(f.flags) AS duplicate_name,
-                diets,
-                (SELECT array_agg(a.name ORDER BY a.name) FROM food_aliases a
-                  WHERE a.food_id = f.id) AS aliases
+        `SELECT f.id, f.name_pt, f.name_en, f.category, f.scientific_name, m.macros,
+           CASE WHEN :launched = false OR gi.food_id IS NOT NULL THEN f.glycemic_index END
+             AS glycemic_index,
+           f.glycemic_rank, 'duplicate-name' = ANY(f.flags) AS duplicate_name,
+           f.diets, a.aliases
          FROM foods f
-         LEFT JOIN food_confirmations gi ON gi.food_id = f.id AND gi.field = 'glycemicIndex'
-         LEFT JOIN LATERAL (
-           SELECT jsonb_object_agg(n.nutrient, n.working) AS macros
+         LEFT JOIN food_confirmations gi
+           ON gi.food_id = f.id AND gi.field = 'glycemicIndex'
+         LEFT JOIN (
+           SELECT n.food_id, jsonb_object_agg(n.nutrient, n.working) AS macros
            FROM food_nutrients n
-           WHERE n.food_id = f.id AND n.working IS NOT NULL
+           LEFT JOIN food_confirmations c
+             ON c.food_id = n.food_id AND c.field = n.nutrient
+           WHERE n.working IS NOT NULL
              AND n.nutrient IN ('calories', 'protein', 'carbohydrate', 'fat')
-             AND CASE WHEN :launched THEN EXISTS (
-               SELECT 1 FROM food_confirmations c
-               WHERE c.food_id = f.id AND c.field = n.nutrient
-             ) ELSE n.snapshot IS NULL OR n.snapshot = n.working END
+             AND CASE WHEN :launched THEN c.field IS NOT NULL
+                      ELSE n.snapshot IS NULL OR n.snapshot = n.working END
+           GROUP BY n.food_id
            HAVING count(*) = 4
-         ) m ON TRUE
+         ) m ON m.food_id = f.id
+         LEFT JOIN (
+           SELECT x.food_id, array_agg(x.name ORDER BY x.name) AS aliases
+           FROM food_aliases x
+           GROUP BY x.food_id
+         ) a ON a.food_id = f.id
+         LEFT JOIN (
+           SELECT DISTINCT c.food_id
+           FROM food_confirmations c
+           JOIN food_nutrients n
+             ON n.food_id = c.food_id AND n.nutrient = c.field
+           WHERE n.working IS NOT NULL
+         ) confirmed_nutrient ON confirmed_nutrient.food_id = f.id
+         LEFT JOIN (
+           SELECT DISTINCT leftover.food_id
+           FROM food_source_ids leftover
+           WHERE starts_with(leftover.source_id, :leftoverPrefix)
+              OR leftover.source_id IN (SELECT source_id FROM supplement_source_ids)
+         ) leftover_ids ON leftover_ids.food_id = f.id
          WHERE TRUE ${named}
-           AND ${leftoverFoodSql('f')}
+           AND leftover_ids.food_id IS NULL
            AND (
              :launched = false
              OR (gi.food_id IS NOT NULL AND f.glycemic_index IS NOT NULL)
-             OR EXISTS (
-               SELECT 1
-               FROM food_confirmations c
-               JOIN food_nutrients n
-                 ON n.food_id = c.food_id AND n.nutrient = c.field
-               WHERE c.food_id = f.id AND n.working IS NOT NULL
-             )
+             OR confirmed_nutrient.food_id IS NOT NULL
            )
-         ORDER BY name_pt, name_en`,
+         ORDER BY f.name_pt, f.name_en`,
         { needle, launched, leftoverPrefix },
       ) as unknown as {
         id: string;

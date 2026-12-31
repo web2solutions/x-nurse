@@ -2,6 +2,14 @@
 # The decision job of config.yml continues into this file. .github/workflows/ci.yml carries
 # the same jobs and commands; tools/tooling/src/provider-parity.test.ts compares the two.
 version: '2.1'
+# 026/FR-016: the setup job passes them. Without a choice, every job runs.
+parameters:
+  product:
+    type: boolean
+    default: true
+  panel:
+    type: boolean
+    default: true
 executors:
   linux:
     machine:
@@ -9,6 +17,23 @@ executors:
     resource_class: large
     working_directory: ~/project
 jobs:
+  # 026/FR-017: the two checks that the ruleset of main requires. Both run on dev alone.
+  only-dev:
+    docker:
+      - image: cimg/base:2026.11-24.04
+    resource_class: small
+    steps:
+      - run:
+          name: The commit is one of dev
+          command: test "$CIRCLE_BRANCH" = dev
+  dev-verified:
+    docker:
+      - image: cimg/base:2026.11-24.04
+    resource_class: small
+    steps:
+      - run:
+          name: All three gates passed for this commit
+          command: echo "checks, e2e and zap-baseline passed for $CIRCLE_SHA1"
   coverage-order:
     executor: linux
     environment:
@@ -933,15 +958,29 @@ workflows:
       - checks:
           requires:
             - verification
-      - e2e-main
-      - e2e-isolated
-      - panel-e2e
+      - e2e-main:
+          filters: pipeline.parameters.product
+      - e2e-isolated:
+          filters: pipeline.parameters.product
+      - panel-e2e:
+          filters: pipeline.parameters.panel
       - e2e:
           requires:
             - e2e-main
             - e2e-isolated
             - panel-e2e
-      - zap-baseline
+          # CircleCI ignores a dependency that a filter left out, so this gate has its own.
+          filters: pipeline.parameters.product
+      - zap-baseline:
+          filters: pipeline.parameters.product
+      - only-dev:
+          filters: pipeline.git.branch == "dev"
+      - dev-verified:
+          requires:
+            - checks
+            - e2e
+            - zap-baseline
+          filters: pipeline.git.branch == "dev" and pipeline.parameters.product and pipeline.parameters.panel
       - hosted-catalog-seed:
           context: x-nurse-hosted-catalog
           requires:
