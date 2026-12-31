@@ -41,7 +41,7 @@ export function CatalogShelf({ domains, act }: { domains: readonly HomeDomain[];
               {shown.map(({
                 kind, href, label, count, unit,
               }) => (
-                <li key={kind} className="min-w-0 lg:flex-auto">
+                <li key={kind} data-live-item={kind} className="min-w-0 lg:flex-auto">
                   <Link
                     href={href}
                     data-live-section={kind}

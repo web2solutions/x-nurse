@@ -76,7 +76,10 @@ function paint(counts: Counts, format: (value: number) => string): void {
         const target = nodes[index];
         if (!target) return;
         target.textContent = '';
-        setHostHidden(target.closest('[data-live-section]'), true);
+        setHostHidden(
+          target.closest('[data-live-item]') ?? target.closest('[data-live-section]'),
+          true,
+        );
       });
       return;
     }
@@ -88,7 +91,8 @@ function paint(counts: Counts, format: (value: number) => string): void {
       if (!target) {
         return;
       }
-      const host = target.closest('[data-live-section]');
+      const section = target.closest('[data-live-section]');
+      const host = target.closest('[data-live-item]') ?? section;
       const label = `${format(value.count)} ${value.unit}`;
       if (value.count < 1) {
         target.textContent = '';
@@ -98,9 +102,9 @@ function paint(counts: Counts, format: (value: number) => string): void {
       setHostHidden(host, false);
       // The map shows the number large and names the catalog itself (005/FR-052).
       target.textContent = target.getAttribute('data-live-form') === 'number' ? format(value.count) : label;
-      if (host?.hasAttribute('aria-label')) {
-        const name = host.getAttribute('aria-label')?.split(':')[0] ?? '';
-        host.setAttribute('aria-label', `${name}: ${label}`);
+      if (section?.hasAttribute('aria-label')) {
+        const name = section.getAttribute('aria-label')?.split(':')[0] ?? '';
+        section.setAttribute('aria-label', `${name}: ${label}`);
       }
     });
   });
@@ -112,9 +116,14 @@ export function LiveCounts() {
   const format = useSiteNumber();
   useEffect(() => {
     let cancelled = false;
+    let generation = 0;
     const refresh = () => {
+      generation += 1;
+      const mine = generation;
       readCounts(say).then((counts) => {
-        if (!cancelled) paint(counts, format);
+        // Focus and interval reads can overlap. Only the newest response may
+        // change the visible supply state (023/AC-017.5, PR 392 review).
+        if (!cancelled && mine === generation) paint(counts, format);
       }).catch(() => undefined);
     };
     refresh();
