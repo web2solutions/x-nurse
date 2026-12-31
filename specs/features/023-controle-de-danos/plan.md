@@ -20,7 +20,7 @@ AC-002.10, AC-002.11). Extend `food-list.test.ts`, `food-hero.test.ts` and
 - **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
 - **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-30
 
 ## 1. Constitution check
 
@@ -262,3 +262,34 @@ suggestion path as it already does for board navigation. Preserve the existing
 focus address contract: inicio is omitted while focused, and explore computes
 the page containing the selected food. Verify expansion, focus/return and
 Back/Forward; do not invent a new preserved-inicio semantic.
+
+## T-034 — close acceptance evidence gaps (XNU-351)
+
+Add focused real-screen/API/PostgreSQL proofs for AC-003.6, AC-007.4,
+AC-010.2, AC-017.5, AC-018.1, AC-019.2 and AC-022.2. Exercise the WHO
+55/56/69/70 boundaries for every stored source rank without letting community
+values create another cutoff; inspect permanent redirect responses before
+following them; trace Serenoa, product-fact sources, stored class labels and
+single-sex effects through the public UI.
+
+For AC-017.5, revoke only the public role's collateral read inside the
+single-worker, isolated guide-seed database and restore it in `finally`. Require
+the harm-control request to fail without a missing-record message and the home
+HTML to omit its supply count. Write the browser proof before any runtime
+correction. If it exposes a failure, make the smallest approved change: the
+server and live home counts must both omit supply when a required collateral
+read fails, while successful reads retain the stored harm-item count. Do not
+mock the product or weaken another catalog's failure handling.
+
+For AC-019.2, the harm-control product card maps its `Classe` fact through the
+already stored `domain.classes` with `classLabel`; an unknown class remains
+literal. Other catalogs retain their existing `itemFacts` behavior. The
+single-sex proof locates only exact `Homem`/`Mulher` button names so the effect
+button's descriptive text cannot masquerade as a sex choice. The cutoff proof
+waits for the search input to contain its unique address token before counting
+cards, so the static first paint cannot be mistaken for applied filters.
+Cold-start hook and navigation waits may be bounded for local compilation
+without weakening any functional assertion. The three long glycemic flows use
+`domcontentloaded`, explicit search-token hydration where cards are counted,
+and a 300 s overall budget after isolated runs showed `load` and 120 s timeouts
+with the correct HTML already rendered.

@@ -60,16 +60,20 @@ function runCommittedFoodSeed(): void {
 test('023/FR-003 the public banana sheet shows the published glycemic index', async ({
   page, request,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   if (banana === undefined || bananaIndex === undefined) {
     throw new Error('Banana has no published glycemic index');
   }
   expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile([banana])))).toContain('"upserts":1');
   await withFoodCatalogWrite(runCommittedFoodSeed);
   // 023/AC-011.3, AC-012.2. This Chinese entry has a GCMTI identifier.
-  await page.goto(`${ptSite(site, '/suplementos')}?q=Ginseng`);
+  await page.goto(`${ptSite(site, '/suplementos')}?q=Ginseng`, {
+    waitUntil: 'domcontentloaded', timeout: 180_000,
+  });
   await expect(page.locator(`a[href*="${ptPublicPath('/suplementos/panax-ginseng')}"]`).first()).toBeVisible();
-  await page.goto(`${ptSite(site, '/suplementos')}/espinheira-santa`);
+  await page.goto(`${ptSite(site, '/suplementos')}/espinheira-santa`, {
+    waitUntil: 'domcontentloaded', timeout: 180_000,
+  });
   await expect(page.getByText('Maytenus ilicifolia', { exact: true })).toBeVisible();
   await expect(page.getByTestId('product-summary')).toContainText('Comunidade');
   await expect(page.locator('main')).not.toContainText('Farmacopeia Brasileira');
@@ -77,8 +81,12 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     const search = await request.get(`${api}/v1/public/alimentos?q=Ginseng`);
     expect(search.status()).toBe(200);
     expect(await search.text()).not.toContain('Ginseng (raiz)');
-    await page.goto(`${ptSite(site, '/alimentos')}?q=Ginseng`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=Ginseng`, {
+      waitUntil: 'domcontentloaded', timeout: 180_000,
+    });
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Buscar alimento', exact: true }))
+      .toHaveValue('Ginseng', { timeout: 120_000 });
     const cards = page.locator('[data-design="food-card"]');
     await expect(cards.filter({ hasText: 'Ginseng (raiz)' })).toHaveCount(0);
   });
@@ -115,10 +123,16 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     expect(html).not.toContain('PMC2584181');
     expect(html).not.toContain('Atkinson');
 
-    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`, {
+      waitUntil: 'domcontentloaded', timeout: 180_000,
+    });
     await expect(page.getByTestId('food-glycemic')).toHaveText('Índice glicêmico 51');
 
-    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Banana')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Banana')}`, {
+      waitUntil: 'domcontentloaded', timeout: 180_000,
+    });
+    await expect(page.getByRole('combobox', { name: 'Buscar alimento', exact: true }))
+      .toHaveValue('Banana', { timeout: 120_000 });
     await expect(page.getByRole('combobox', { name: /^Índice glicêmico/u })).toBeVisible();
     await expect(page.getByTestId('food-glycemic').first()).toContainText('51');
   });
@@ -183,10 +197,99 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
   });
 });
 
+test('023/AC-003.6 the stored WHO cutoffs include 55 and 70, never 56 or 69, for every source rank', async ({
+  page, request,
+}) => {
+  test.setTimeout(300_000);
+  const query = `CutoffIg${randomUUID().slice(0, 8)}`;
+  const variants = (['table', 'study', 'community'] as const).flatMap((rank) => (
+    [55, 56, 69, 70].map((value) => ({
+      rank, value, name: `${query} ${rank} ${value}`, source: `private-${query}-${rank}-${value}`,
+    }))
+  ));
+  await withLaunchState(false, async () => {
+    await withFoodCatalogWrite(async (client) => {
+      const ids = new Map<string, string>();
+      try {
+        await variants.reduce(async (previous, variant) => {
+          await previous;
+          const id = await seedFood(client, {
+            namePt: variant.name,
+            nutrients: { calories: 42 },
+            confirmedFields: ['calories'],
+          });
+          ids.set(variant.name, id);
+          await client.query(
+            `UPDATE foods
+             SET glycemic_index = $2, glycemic_rank = $3, glycemic_source = $4
+             WHERE id = $1`,
+            [id, variant.value, variant.rank, variant.source],
+          );
+        }, Promise.resolve());
+
+        const stored = await client.query<{
+          id: string; glycemic_index: string; glycemic_rank: string; glycemic_source: string;
+        }>(
+          `SELECT id, glycemic_index, glycemic_rank, glycemic_source
+           FROM foods WHERE id = ANY($1) ORDER BY name_pt`,
+          [[...ids.values()]],
+        );
+        expect(stored.rows).toHaveLength(12);
+        variants.forEach((variant) => {
+          expect(stored.rows.find(({ id }) => id === ids.get(variant.name))).toMatchObject({
+            glycemic_index: String(variant.value),
+            glycemic_rank: variant.rank,
+            glycemic_source: variant.source,
+          });
+        });
+
+        const response = await request.get(`${api}/v1/public/alimentos?q=${query}`);
+        expect(response.status()).toBe(200);
+        const bank = publicFoodListSchema.parse(await response.json());
+        expect(bank.foods.filter(({ namePt }) => namePt?.startsWith(query))).toHaveLength(12);
+        variants.forEach((variant) => {
+          expect(bank.foods.find(({ id }) => id === ids.get(variant.name))).toMatchObject({
+            glycemicIndex: variant.value,
+            glycemicCommunity: variant.rank === 'community',
+          });
+        });
+        expect(await response.text()).not.toContain(`private-${query}`);
+
+        await page.goto(`${ptSite(site, '/alimentos')}?q=${query}&mostrar=48`, {
+          waitUntil: 'domcontentloaded', timeout: 180_000,
+        });
+        const cards = page.locator('[data-design="food-card"]');
+        // The static first paint can precede React catching up with this test's address.
+        await expect(page.getByRole('combobox', { name: 'Buscar alimento', exact: true }))
+          .toHaveValue(query, { timeout: 120_000 });
+        await expect(cards).toHaveCount(12);
+        await expect(cards.getByText('Comunidade', { exact: true })).toHaveCount(4);
+        expect(await page.content()).not.toContain(`private-${query}`);
+
+        await chooseFood(page, 'Índice glicêmico', /^Baixo \(até 55\)/u, /glicemia=baixo/u);
+        await expect(cards).toHaveCount(3);
+        await expect(cards.getByText('Comunidade', { exact: true })).toHaveCount(1);
+        await Promise.all(variants.map((variant) => (
+          expect(cards.filter({ hasText: variant.name })).toHaveCount(variant.value === 55 ? 1 : 0)
+        )));
+
+        await chooseFood(page, 'Índice glicêmico', /^Alto \(70 ou mais\)/u, /glicemia=alto/u);
+        await expect(cards).toHaveCount(3);
+        await expect(cards.getByText('Comunidade', { exact: true })).toHaveCount(1);
+        await Promise.all(variants.map((variant) => (
+          expect(cards.filter({ hasText: variant.name })).toHaveCount(variant.value === 70 ? 1 : 0)
+        )));
+      } finally {
+        await client.query('DELETE FROM foods WHERE id = ANY($1)', [[...ids.values()]]);
+      }
+    });
+  });
+});
+
 test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical values across replay', async ({
   page, request,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const sourceId = randomUUID();
   const name = `Índice de teste ${sourceId.slice(0, 8)}`;
   await withLaunchState(true, async () => {
@@ -214,7 +317,9 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
           [id],
         );
         await importIndices(reports);
-        await page.goto(`${ptSite(site, '/alimentos')}/${id}`);
+        await page.goto(`${ptSite(site, '/alimentos')}/${id}`, {
+          waitUntil: 'domcontentloaded', timeout: 180_000,
+        });
         await expect(page.getByTestId('food-glycemic')).toHaveCount(0);
         await importIndices([{ val: 88, rank: 'table', source: 'test-source-D' }]);
         await signInCatalogEditorUi(page, createOperator('catalog editor'));
@@ -263,7 +368,9 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
         ).toContainText(reports[index]!.source)));
         const persisted = await client.query<{ glycemic_source: string }>('SELECT glycemic_source FROM foods WHERE id = $1', [id]);
         expect(persisted.rows[0]?.glycemic_source).toBe('test-source-B');
-        await page.goto(`${ptSite(site, '/alimentos')}/${id}`);
+        await page.goto(`${ptSite(site, '/alimentos')}/${id}`, {
+          waitUntil: 'domcontentloaded', timeout: 180_000,
+        });
         await expect(page.getByTestId('food-glycemic')).toContainText('47');
         await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
         const detail = await request.get(`${api}/v1/public/alimentos/${id}`);
@@ -271,7 +378,11 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
         const listing = await request.get(`${api}/v1/public/alimentos?q=${encodeURIComponent(name)}`);
         expect(listing.ok()).toBe(true);
         const html = await page.content();
-        await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(name)}`);
+        await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(name)}`, {
+          waitUntil: 'domcontentloaded', timeout: 180_000,
+        });
+        await expect(page.getByRole('combobox', { name: 'Buscar alimento', exact: true }))
+          .toHaveValue(name, { timeout: 120_000 });
         await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
         [html, await page.content(), await detail.text(), await listing.text()].forEach((body) => {
           expect(body).not.toContain('test-source-');
@@ -290,7 +401,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
 test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirmed indices', async ({
   page, request,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const query = `TesteIg${randomUUID().slice(0, 8)}`;
   const variants = [
     { rank: 'community', value: 49 },
@@ -318,7 +429,9 @@ test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirm
         }, Promise.resolve());
         const url = `${ptSite(site, '/alimentos')}?q=${query}`;
         const cards = page.locator('[data-design="food-card"]');
-        await page.goto(url);
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+        await expect(page.getByRole('combobox', { name: 'Buscar alimento', exact: true }))
+          .toHaveValue(query, { timeout: 120_000 });
         await expect(cards).toHaveCount(6);
         await expect(cards.getByTestId('food-glycemic')).toHaveCount(3);
         await expect(cards.getByText('Comunidade', { exact: true })).toHaveCount(1);
@@ -332,7 +445,9 @@ test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirm
         expect(await response.text()).not.toContain('private-gi-source');
         await variants.reduce(async (previous, variant) => {
           await previous;
-          await page.goto(`${ptSite(site, '/alimentos')}/${ids.get(variant.name)}`);
+          await page.goto(`${ptSite(site, '/alimentos')}/${ids.get(variant.name)}`, {
+            waitUntil: 'domcontentloaded', timeout: 180_000,
+          });
           await expect(page.getByRole('heading', { level: 1 })).toContainText(variant.name);
           const fact = page.getByTestId('food-glycemic');
           if (!variant.confirmed) {

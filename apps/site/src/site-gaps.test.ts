@@ -785,7 +785,7 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     await empty.close();
   }, 90_000);
 
-  test('024/T-007 024/AC-006.2 hides an archived category and preserves counts on read failure', async () => {
+  test('024/T-007 024/AC-006.2, 023/AC-017.5 hides archived and unreadable supply counts', async () => {
     const { ApiClient } = await import('@x-nurse/contracts');
     const { LiveCounts } = await import('./components/live-counts');
     const client = new ApiClient(api.origin, fetch);
@@ -813,7 +813,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
         window.dispatchEvent(new Event('focus'));
         await FrontEndCoverage.pause(100);
       });
-      expect(host.querySelector('section')?.textContent).toBe('1 ficha');
+      expect(host.querySelector('section')?.hasAttribute('hidden')).toBe(true);
+      expect(host.querySelector('section')?.textContent).toBe('');
       api.connectBrowser();
       await client.adminArchive(token, supply.id);
       await act(async () => { window.dispatchEvent(new Event('focus')); });
