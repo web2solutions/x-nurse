@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
-  mkdir, open, readdir, rename, stat, unlink, writeFile,
+  chown, mkdir, open, readdir, rename, stat, unlink, writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -47,6 +47,8 @@ type Told = { ok: boolean; message: string };
 
 const listed = 200;
 const readBytes = 12_000_000;
+/** The most HTML that is written again for one message. */
+const htmlBytes = 500_000;
 export const longestFiles = 5_000_000;
 const mostFiles = 10;
 const blockedName = '.blocked';
@@ -154,15 +156,74 @@ const unescaped = (text: string): string => text
 export const escaped = (text: string): string => text
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-const hidden = (html: string): string => html
-  .replace(/<(script|style|head|title|template|svg|math|iframe|object|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/giu, ' ')
-  .replace(/<!--[\s\S]*?-->/gu, ' ');
+/** Elements whose content is never shown. */
+const unshown = new Set([
+  'script', 'style', 'head', 'title', 'template', 'svg', 'math', 'iframe', 'object', 'noscript',
+]);
+
+type Token = { text: string } | { name: string; closing: boolean; rest: string };
+
+/**
+ * The text and the marks of HTML, read once from the start to the end. A sender chooses these
+ * bytes, so no step looks again at what it has passed, whatever they are.
+ */
+function tokens(html: string): Token[] {
+  const found: Token[] = [];
+  const opening = /^<(\/?)([a-z][a-z\d]*)\b/iu;
+  let at = 0;
+  let close = -1;
+  const text = (to: number) => { if (to > at) found.push({ text: html.slice(at, to) }); at = to; };
+  let from = 0;
+  while (at < html.length) {
+    const mark = html.indexOf('<', from);
+    if (mark === -1) break;
+    from = mark + 1;
+    if (html.startsWith('<!--', mark)) {
+      const end = html.indexOf('-->', mark + 4);
+      text(mark);
+      // A comment that never ends hides the rest, as a browser does.
+      at = end === -1 ? html.length : end + 3;
+      from = at;
+    } else {
+      if (close !== html.length && close <= mark) {
+        const next = html.indexOf('>', mark + 1);
+        close = next === -1 ? html.length : next;
+      }
+      const nested = html.indexOf('<', mark + 1);
+      const whole = close < html.length && (nested === -1 || nested > close);
+      const tag = whole ? opening.exec(html.slice(mark, mark + 40)) : null;
+      if (whole && (tag || html[mark + 1] === '!')) {
+        text(mark);
+        at = close + 1;
+        from = at;
+        if (tag) {
+          const name = tag[2]!.toLowerCase();
+          const closing = tag[1] === '/';
+          if (!closing && unshown.has(name)) {
+            const end = new RegExp(`</${name}\\s*>`, 'giu');
+            end.lastIndex = at;
+            at = end.exec(html) ? end.lastIndex : html.length;
+            from = at;
+            found.push({ text: ' ' });
+          } else {
+            found.push({ name, closing, rest: html.slice(mark + tag[0].length, close) });
+          }
+        }
+      }
+    }
+  }
+  text(html.length);
+  return found;
+}
+
+const breaks = new Set(['br', 'p', 'div', 'tr', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote']);
 
 /** The words of an HTML message, without its marks. */
 export function textOfHtml(html: string): string {
-  return unescaped(hidden(html)
-    .replace(/<(br|\/p|\/div|\/tr|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/giu, '\n')
-    .replace(/<[^>]*>/gu, ' '))
+  return unescaped(tokens(html).map((token) => {
+    if ('text' in token) return token.text;
+    return breaks.has(token.name) && (token.closing || token.name === 'br') ? '\n' : ' ';
+  }).join(''))
     .replace(/[ \t]+/gu, ' ')
     .replace(/ ?\n ?/gu, '\n')
     .replace(/\n{3,}/gu, '\n\n')
@@ -179,15 +240,13 @@ const allowed = new Set([
  * with no attribute but the address of a link, and every other character is text.
  */
 export function cleanHtml(html: string): string {
-  return (hidden(html).match(/<\/?[a-z][^<>]*>|<![^<>]*>|[^<]+|</giu) ?? []).map((token) => {
-    const tag = /^<(\/?)([a-z][a-z\d]*)\b([^<>]*)>$/iu.exec(token);
-    if (!tag) return token.startsWith('<!') ? '' : escaped(unescaped(token));
-    const [, closing, written, rest] = tag;
-    const name = written!.toLowerCase();
+  return tokens(html).map((token) => {
+    if ('text' in token) return escaped(unescaped(token.text));
+    const { name, closing, rest } = token;
     if (!allowed.has(name)) return '';
     if (closing) return `</${name}>`;
     if (name !== 'a') return `<${name}>`;
-    const link = /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/iu.exec(rest!);
+    const link = /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/iu.exec(rest);
     const to = unescaped(link?.[1] ?? link?.[2] ?? link?.[3] ?? '').trim();
     return /^(https?:\/\/|mailto:)/iu.test(to)
       ? `<a href="${escaped(to)}" target="_blank" rel="noopener noreferrer">` : '<a>';
@@ -229,14 +288,23 @@ export function addressOf(header: string): string | null {
     .test(address) ? address : null;
 }
 
-export function messageOf(raw: string, id: string, received: number, cut = false): MailMessage {
+export function messageOf(
+  raw: string,
+  id: string,
+  received: number,
+  cut = false,
+  marks = true,
+): MailMessage {
   const place = placeOf(id)!;
   const part = split(raw);
   const found: Found = {
     plain: [], html: [], files: [], parts: 0,
   };
   walk(part, found, 0);
-  const text = (found.plain.join('\n').trim() || textOfHtml(found.html.join('\n')))
+  const marked = found.html.join('\n');
+  const long = marked.length > htmlBytes;
+  const html = marked.slice(0, htmlBytes);
+  const text = (found.plain.join('\n').trim() || textOfHtml(html))
     .replaceAll('\r\n', '\n');
   const header = (name: string) => words(part.headers.get(name) ?? '');
   const written = Date.parse(header('date'));
@@ -252,25 +320,32 @@ export function messageOf(raw: string, id: string, received: number, cut = false
     cc: header('cc'),
     sender: addressOf(header('from')),
     marked: /^\s*yes/iu.test(header('x-spam-flag') || header('x-spam')),
-    html: found.html.length > 0 ? cleanHtml(found.html.join('\n')) : null,
+    // A row of the list shows no HTML.
+    html: marks && found.html.length > 0 ? cleanHtml(html) : null,
     subject: header('subject'),
     // The date of the sender can lie. One in the future gives way to the arrival.
     at: Number.isNaN(written) || written > received ? received : written,
     start: text.replace(/\s+/gu, ' ').slice(0, 160),
     text,
     replyTo: addressOf(header('reply-to') || header('from')),
-    cut,
+    cut: cut || long,
     files: found.files.map(({ name, type, data }) => ({ name, type, bytes: data.length })),
   };
 }
 
-async function read(root: string, id: string, most: number): Promise<MailMessage> {
+async function read(
+  root: string,
+  id: string,
+  most: number,
+  marks = true,
+): Promise<MailMessage> {
   const file = await open(path.join(root, id), 'r');
   try {
     const { size, mtimeMs } = await file.stat();
     const buffer = Buffer.alloc(Math.min(size, most));
     const { bytesRead } = await file.read(buffer, 0, buffer.length, 0);
-    return messageOf(buffer.toString('latin1', 0, bytesRead), id, Math.round(mtimeMs), size > most);
+    const raw = buffer.toString('latin1', 0, bytesRead);
+    return messageOf(raw, id, Math.round(mtimeMs), size > most, marks);
   } finally {
     await file.close();
   }
@@ -388,7 +463,7 @@ export default class Webmail {
     const blocked = await this.blocked();
     await Promise.all(places.filter((place) => place.folder === 'inbox' && place.state === 'new')
       .map(async (place) => {
-        const found = await read(this.#root, idOf(place), headBytes).catch(() => null);
+        const found = await read(this.#root, idOf(place), headBytes, false).catch(() => null);
         if (found && (found.marked || blocked.has(found.sender?.toLowerCase() ?? ''))) {
           const to = await this.#changeOne(place, 'spam').catch(() => null);
           if (to) Object.assign(place, to);
@@ -399,16 +474,16 @@ export default class Webmail {
       unread: places.filter((place) => place.box === box && place.folder === 'inbox'
         && !marksOf(place.file).includes('S')).length,
     }));
-    const dated = await Promise.all(places.map(async (place) => {
-      const id = idOf(place);
-      return { id, at: (await stat(path.join(this.#root, id)).catch(() => null))?.mtimeMs ?? 0 };
-    }));
+    const dated = await this.#newest(places);
+    // The newest of each folder, so that a flood of spam hides no other mail.
+    const kept = folders.flatMap((folder) => dated
+      .filter((each) => each.place.folder === folder).slice(0, listed));
     const messages: MailRow[] = [];
     // One at a time: a full mailbox costs time, and not memory.
     // eslint-disable-next-line no-restricted-syntax
-    for (const { id } of dated.sort((a, b) => b.at - a.at).slice(0, listed)) {
+    for (const { place } of kept) {
       // eslint-disable-next-line no-await-in-loop
-      const found = await read(this.#root, id, headBytes).catch(() => null);
+      const found = await read(this.#root, idOf(place), headBytes, false).catch(() => null);
       if (found) {
         const {
           text, html, cc, replyTo, cut, files, sender, marked, ...row
@@ -427,10 +502,12 @@ export default class Webmail {
   /** What the numbers need of each message, from its first lines. */
   async seen(most = 5000): Promise<{ boxes: string[]; seen: (Seen & { read: boolean })[] }> {
     const boxes = await this.#boxes() ?? [];
-    const places = await this.#places(boxes);
+    const all = await this.#places(boxes);
+    const places = all.length > most
+      ? (await this.#newest(all)).map(({ place }) => place) : all;
     const seen: (Seen & { read: boolean })[] = [];
     // eslint-disable-next-line no-restricted-syntax
-    for (const place of places.slice(-most)) {
+    for (const place of places.slice(0, most)) {
       // eslint-disable-next-line no-await-in-loop
       const found = await headOf(this.#root, idOf(place)).catch(() => null);
       if (found) {
@@ -440,6 +517,14 @@ export default class Webmail {
       }
     }
     return { boxes: boxes.map((box) => `${box}@${domain}`), seen };
+  }
+
+  async #newest(places: readonly Place[]): Promise<{ place: Place; at: number }[]> {
+    const dated = await Promise.all(places.map(async (place) => {
+      const found = await stat(path.join(this.#root, idOf(place))).catch(() => null);
+      return { place, at: found?.mtimeMs ?? 0 };
+    }));
+    return dated.sort((a, b) => b.at - a.at);
   }
 
   async #places(boxes: readonly string[]): Promise<Place[]> {
@@ -540,10 +625,15 @@ export default class Webmail {
 
   /** Makes a folder with the owner of the mailbox, so that delivery goes on. */
   async #folder(box: string, folder: Folder): Promise<void> {
-    await Promise.all((['new', 'cur', 'tmp'] as const).map((state) => mkdir(
-      path.join(this.#root, box, directories[folder], state),
-      { recursive: true, mode: 0o700 },
-    )));
+    const owner = await stat(path.join(this.#root, box));
+    const base = path.join(this.#root, box, directories[folder]);
+    // eslint-disable-next-line no-restricted-syntax
+    for (const state of ['', 'new', 'cur', 'tmp']) {
+      // eslint-disable-next-line no-await-in-loop
+      await mkdir(path.join(base, state), { recursive: true, mode: 0o700 });
+      // eslint-disable-next-line no-await-in-loop
+      await chown(path.join(base, state), owner.uid, owner.gid);
+    }
   }
 
   /** Sends one message from an account, and keeps a copy of it. */

@@ -17,7 +17,7 @@ PANEL_PORT="$port" PANEL_PIN="$pin" PANEL_LINK="$link" PANEL_PASSWORD="$password
 log="$(server journalctl -u xnurse-panel -u xnurse-panel-agent --no-pager -o cat)"
 # 048/NFR-002: no address, subject, or text of a message in the log of the panel or in its record.
 case "$log" in *ana@example.test* | *"Dúvida sobre"* | *resposta_do_ensaio*) fail "the journal has mail" ;; esac
-if server grep -rqa -e 'resposta_do_ensaio' -e 'ana@example.test' /var/lib/xnurse-panel /var/lib/xnurse-panel-agent; then
+if server grep -rqa -e 'resposta_do_ensaio' -e 'ana@example.test' -e 'ensaio@x-coach' /var/lib/xnurse-panel /var/lib/xnurse-panel-agent; then
   fail "the panel keeps mail"
 fi
 pass "the log and the record of the panel have no mail"

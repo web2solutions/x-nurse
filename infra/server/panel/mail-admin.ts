@@ -155,7 +155,7 @@ export default class MailAdmin {
     if (what === 'delete' && typeof id === 'string' && queueId.test(id) && id !== 'ALL') {
       const { code } = await this.#run([...outside, '/usr/sbin/postsuper', '-d', id]);
       return code === 0
-        ? { ok: true, message: 'A fila está sendo enviada de novo.' }
+        ? { ok: true, message: 'A mensagem saiu da fila.' }
         : { ok: false, message: 'O programa de e-mail não respondeu.' };
     }
     return { ok: false, message: 'O pedido não é válido.' };
