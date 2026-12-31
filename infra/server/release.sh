@@ -32,6 +32,8 @@ work="$releases/.new"
 pages=/var/lib/xnurse-site/pages
 name_guard=/etc/xnurse/name-guard
 repository=web2solutions/x-nurse
+# shellcheck source=infra/server/release-source.sh
+. "$lib/release-source.sh"
 free_bytes=$((5 * 1024 * 1024 * 1024))
 kept=3
 allow_stop=""
@@ -199,10 +201,9 @@ require_hour() {
 # A file that is already there is used, because every one is verified below.
 download() {
   local name
-  for name in "$package" "$package.sha256" "$package.sigstore.json"; do
+  for name in "$package" "$package.sha256" "$package.$(package_proof)"; do
     [ ! -s "$downloads/$name" ] || continue
-    curl --fail --silent --show-error --location --retry 3 --proto '=https' --max-time 900 \
-      "https://github.com/$repository/releases/download/package-$commit/$name" -o "$downloads/$name.part" \
+    fetch_asset "$repository" "$commit" "$name" "$downloads/$name.part" \
       || fail "$name was not downloaded: did release-package.yml run for this commit?"
     mv "$downloads/$name.part" "$downloads/$name"
   done
@@ -210,14 +211,19 @@ download() {
 
 forget_downloads() { rm -f "$downloads/$package" "$downloads/$package".*; }
 
-# The attestation says that release-package.yml of main made these bytes, on a machine of GitHub. That
-# workflow refuses a commit without its gates (AC-005.1). No token is needed, and none is here.
+# With a key of the releases, only its signature counts (035/AC-018.2). Without one, the attestation says
+# that release-package.yml of main made these bytes, on a machine of GitHub. That workflow refuses a commit
+# without its gates (AC-005.1). Neither check needs the token.
 verify() {
   local home="$work/gh"
-  [ -x "$root/gh/current/gh" ] || fail "gh is missing: run setup.sh again"
-  mkdir -p "$home"
   (cd "$downloads" && sha256sum --check --strict --status "$package.sha256") \
     || { forget_downloads; fail "the checksum does not match"; }
+  if [ "$(package_proof)" = sig ]; then
+    signed_package "$downloads/$package" || { forget_downloads; fail "the signature does not match: the package was refused"; }
+    return
+  fi
+  [ -x "$root/gh/current/gh" ] || fail "gh is missing: run setup.sh again"
+  mkdir -p "$home"
   env -i PATH=/usr/bin:/bin "HOME=$home" GH_NO_UPDATE_NOTIFIER=1 GH_TELEMETRY=false \
     "$root/gh/current/gh" attestation verify "$downloads/$package" --bundle "$downloads/$package.sigstore.json" \
     --repo "$repository" --signer-workflow "$repository/.github/workflows/release-package.yml" \
@@ -229,7 +235,7 @@ verify() {
 unpack() {
   tar --zstd --no-same-owner -C "$work" -xf "$downloads/$package" || fail "the package does not open"
   [ "$(ls -A "$work")" = "$commit" ] || fail "the package holds another directory"
-  # The attestation covers the content, and the content names its commit.
+  # The proof covers the content, and the content names its commit.
   grep -qx "$commit" "$work/$commit/RELEASE" || fail "the package is of another commit"
   local page
   for page in apps/web apps/backoffice-web; do

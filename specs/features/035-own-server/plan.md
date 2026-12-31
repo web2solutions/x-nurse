@@ -705,7 +705,7 @@ checksum, and `<package>.sig`. The signing key and the token that publishes live
 `main` can use.
 
 **Credential of the server.** `xnurse-settings github-token` reads the token from standard input and keeps it
-in `/etc/xnurse/github.token`, mode 600, root. `update.sh` and `release.sh` give it to `git` and `curl` through
+in `/etc/xnurse/github.curl`, a `curl` config of mode 600, root. `update.sh` and `release.sh` give it to `git` and `curl` through
 a file or the environment, never as an argument, so that the process list does not show it. A private
 repository is read through `api.github.com`: the release by its tag, then each asset.
 

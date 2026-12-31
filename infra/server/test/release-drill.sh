@@ -78,6 +78,25 @@ release 1 "bundle version" "GitHub's own program refuses a package that nobody a
 [ -z "$(server ls -A /opt/xnurse/releases)" ] || fail "a refused package was opened"
 [ -z "$(server ls -A /var/lib/xnurse/downloads)" ] || fail "a refused package was kept"
 pass "they are neither opened nor kept"
+# 035/AC-018.2: with a key of the releases, only its signature counts, and GitHub's program is not asked.
+server bash -c 'ssh-keygen -q -t ed25519 -N "" -f /tmp/release && ssh-keygen -q -t ed25519 -N "" -f /tmp/other \
+  && xnurse-settings release-key < /tmp/release.pub'
+# signed_by KEY COMMIT: offers the package with a signature of that key.
+signed_by() {
+  offer "$2"
+  server bash -c 'cd /var/lib/xnurse/downloads && ssh-keygen -q -Y sign -n xnurse-package -f "$1" "xnurse-$2.tar.zst"' _ "$1" "$2"
+}
+offer "$first"
+release 1 "was not downloaded" "a package without a signature is refused" "$first"
+signed_by /tmp/other "$first"
+out="$(server xnurse-release "$first" 2>&1 || true)"
+expect "the signature does not match" "$out" "a package signed with another key is refused"
+signed_by /tmp/release "$renamed"
+out="$(server xnurse-release "$renamed" 2>&1 || true)"
+expect "holds another directory" "$out" "a signed package is opened, and one of another commit is refused"
+[ -z "$(server ls -A /opt/xnurse/releases)" ] || fail "a refused package was opened"
+server bash -c 'rm /etc/xnurse/release.signers /var/lib/xnurse/downloads/*'
+pass "only the release key signs a package"
 # No package of this drill can have a real attestation. From here a stand-in answers for that program,
 # and it keeps what it was asked.
 server bash -c 'mkdir /opt/xnurse/gh/stand-in && printf "#!/bin/sh\necho \"\$*\" >> /var/tmp/asked\n" > /opt/xnurse/gh/stand-in/gh \
