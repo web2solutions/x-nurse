@@ -95,7 +95,9 @@ describe('workflow of the package (035/FR-005, AC-005.2)', () => {
     ['.tar.zst', '.tar.zst.sha256', '.tar.zst.sigstore.json'].forEach((ending) => {
       expect(publish).toContain(`"package/xnurse-$COMMIT${ending}"`);
     });
-    expect(server).toContain('"$package" "$package.sha256" "$package.sigstore.json"');
+    // Without a key of the releases on the server, the proof is the attestation (035/FR-018).
+    expect(server).toContain('"$package" "$package.sha256" "$package.$(package_proof)"');
+    expect(readFileSync('infra/server/release-source.sh', 'utf8')).toContain('else echo sigstore.json; fi');
     expect(server).toContain('--signer-workflow "$repository/.github/workflows/release-package.yml"');
     expect(server).toContain('--source-ref refs/heads/main --deny-self-hosted-runners');
   });

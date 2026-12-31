@@ -167,7 +167,7 @@ install_gh() {
 # that a package cannot change how it is checked.
 install_commands() {
   local name
-  for name in release instances backup bun settings secret certificate update panel-link; do
+  for name in release release-source instances backup bun settings secret certificate update panel-link; do
     put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755
   done
   for name in release settings secret certificate update panel-link; do

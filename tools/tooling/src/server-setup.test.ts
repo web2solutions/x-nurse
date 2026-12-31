@@ -45,8 +45,9 @@ describe('server setup (035/FR-002)', () => {
 
   it('035/AC-005.2 releases by itself only what GitHub published, and never cuts a request for it', () => {
     const update = read('update.sh');
-    expect(update.indexOf('sigstore.json')).toBeLessThan(update.indexOf('"$lib/release.sh"'));
-    expect(update).toContain('refs/heads/main');
+    expect(update.indexOf('published "$repository"')).toBeGreaterThan(0);
+    expect(update.indexOf('published "$repository"')).toBeLessThan(update.indexOf('"$lib/release.sh"'));
+    expect(read('release-source.sh')).toContain('refs/heads/main');
     // A stop is accepted only in the quiet hour. Any other version changes one instance at a time.
     expect(update).toContain('[ "$(date -u +%H)" = 07 ]; then arguments+=(--stop)');
     expect(read('release.sh')).toContain('/var/lib/xnurse/refused');

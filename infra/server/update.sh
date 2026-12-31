@@ -18,7 +18,9 @@ export LC_ALL=C
 lib="$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)"
 state=/var/lib/xnurse
 refused="$state/refused"
-repository=https://github.com/web2solutions/x-nurse
+repository=web2solutions/x-nurse
+# shellcheck source=infra/server/release-source.sh
+. "$lib/release-source.sh"
 tries=3
 
 [ "$(id -u)" -eq 0 ] || { echo "update.sh: run it with sudo" >&2; exit 2; }
@@ -40,15 +42,15 @@ leave() {
 }
 waits_for_hour() { grep -q "\"$commit\",\"state\":\"hour\"" "$state/update.json" 2>/dev/null; }
 
-commit="$(timeout 20 git ls-remote "$repository.git" refs/heads/main | cut -f 1 || true)"
+commit="$(main_commit "$repository" || true)"
 [[ "$commit" =~ ^[a-f0-9]{40}$ ]] || { commit=""; echo "update.sh: GitHub did not answer" >&2; leave unreachable 1; }
 [ "$(basename "$(readlink -e /opt/xnurse/current || true)")" != "$commit" ] || leave current 0 "$commit is already in use"
 # Before the first refusal there is no file, and then grep prints nothing.
 failed="$(grep -cx "$commit" "$refused" 2>/dev/null || true)"
 [ -n "$now" ] || [ "${failed:-0}" -lt "$tries" ] || leave refused 0
-# The attestation is the last file that the workflow publishes, and the last one that is read here.
-curl --fail --silent --location --head --max-time 20 --output /dev/null \
-  "$repository/releases/download/package-$commit/xnurse-$commit.tar.zst.sigstore.json" || leave building 0 "GitHub has not published the package of $commit yet"
+# The proof is the last file that the workflow publishes, and the last one that is read here.
+published "$repository" "$commit" "xnurse-$commit.tar.zst.$(package_proof)" \
+  || leave building 0 "GitHub has not published the package of $commit yet"
 [ -n "$now" ] || [ ! -e "$state/update-off" ] || leave ready 0
 
 # Another Bun stops the product for some seconds, so it waits for the quiet hour, 04:00 in Brasília.

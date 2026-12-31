@@ -52,6 +52,13 @@
 | T-042 | The stress test: the workflow, the order, the load, and its screen (plan 2.13, decision 0065) | FR-017, NFR-001 / AC-017.16 to AC-017.19 | T-038 | XNU-496 | `server-load.test.ts`; `panel-drill.sh` with a browser and a signed order |
 | T-043 | A release and a return keep a stopped site, and try the new one all the same (plan 2.8) | FR-016 / AC-016.5 | T-018, T-037 | XNU-500 | `release-drill.sh` stops the site, releases, returns, and fails the site by force |
 | T-028 | **Owner:** approve the removal of the old server | — | T-025 | XNU-386 | Panel shows one server |
+| T-044 | **Owner:** make the CircleCI context limited to `main`, and prove that a branch cannot read it | FR-018 / AC-018.3 | pull request 396 | XNU-570 | A branch run that asks for the context is refused |
+| T-045 | Signature check in `release.sh`, and `xnurse-settings release-key` | FR-018 / AC-018.2 | — | XNU-570 | Tests first; `release-drill.sh` with a good, a changed, and an unsigned package |
+| T-046 | Token of the server: `xnurse-settings github-token`, and its use in `update.sh` and `release.sh` | FR-018 / AC-018.1, AC-018.6 | T-045 | XNU-570 | Tests first; no token in arguments or output |
+| T-047 | Warnings for a token that is missing, refused, or near its end, also for the key of the panel | FR-018, FR-011 / AC-018.5 | T-046 | XNU-570 | `server-panel.test.ts` and the alert drill |
+| T-048 | Job `release-package` on CircleCI: gate, package, signature, release | FR-018 / AC-018.1, AC-018.3 | T-044, T-045 | XNU-570 | `provider-parity.test.ts`; the first run on `main` |
+| T-049 | **Owner:** make the signing key, the token that publishes, and the token of the server, and put them in place | FR-018 / AC-018.4 | T-044, T-046 | XNU-570 | A write with the token of the server is refused |
+| T-050 | First signed promotion with the repository private | FR-018 / AC-018.1 | T-047, T-048, T-049 | XNU-570 | The server installs the commit without a command |
 
 ## Progress
 
