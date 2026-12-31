@@ -40,7 +40,7 @@ out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; 
 make_settings
 wait "$build" || fail "the product was not built"
 # The other versions are the same product. `broken` ends when it starts. `late` works in the trial, and
-# not beside another instance. `other_bun` needs another Bun and brings other seeds.
+# not beside another instance, and it is from before `seed:release`. `other_bun` needs another Bun and brings other seeds.
 # `renamed` is `first` under another name. All but these two share one copy of the dependencies: `first` proves it, and each would add minutes.
 sums="$(curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$other_version/SHASUMS256.txt" \
   | sed -nE "s#^([a-f0-9]{64})  (bun-linux-(x64|aarch64)\.zip)\$#\1  bun-v$other_version/\2#p")"
@@ -58,7 +58,9 @@ server bash -c 'set -e
   serve="$1/apps/api/src/serve.ts"; cp "$serve" /var/tmp/serve.ts
   pack "$1" "$2"; pack "$1" "$9"
   echo "throw new Error(\"broken on purpose\");" > "$serve"; pack "$1" "$3"
-  { echo "if (process.env.API_SHARED_PORT === \"on\") throw new Error(\"late on purpose\");"; cat /var/tmp/serve.ts; } > "$serve"; pack "$1" "$4"
+  { echo "if (process.env.API_SHARED_PORT === \"on\") throw new Error(\"late on purpose\");"; cat /var/tmp/serve.ts; } > "$serve"
+  cp "$1/package.json" /var/tmp/package.json; sed -i "/\"seed:release\":/d" "$1/package.json"; pack "$1" "$4"
+  cp /var/tmp/package.json "$1/package.json"
   cp /var/tmp/serve.ts "$serve"; echo "changed on purpose" > "$1/seed/drill.txt"
   sed -i "s/$(cat "$1/.bun-version")/$7/g" "$1/package.json" "$1/.bun-version"; echo "$8" > "$1/infra/server/bun.sha256"; pack "$1" "$5"
   rm -rf /opt/xnurse/versions
@@ -194,6 +196,9 @@ before="$(ids)"
 release 1 "the trial failed, and nothing in use changed" "the trial refuses a version that ends when it starts" "$broken"
 [ "$before" = "$(ids)" ] && [ "$(in_use)" = "$second" ] || fail "the refused version changed something"
 release 3 "the former version is back in" "a version that fails after the trial is replaced by the former one" "$late"
+mark="$(server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c \"select coalesce(obj_description('public.\\\"SequelizeMeta\\\"'::regclass), 'none')\"")"
+[ "$mark" = none ] || fail "an older package left the mark of other seeds: $mark"
+pass "a package from before the mark loads its seeds, and leaves none"
 back_in_time() {
   local seconds
   seconds="$(server journalctl -t xnurse-release -o cat | sed -nE 's/.*is back in ([0-9]+) s.*/\1/p' | tail -n 1)"
