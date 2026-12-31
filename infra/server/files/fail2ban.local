@@ -29,3 +29,12 @@ port = http,https
 maxretry = 10
 findtime = 15m
 bantime = 1h
+
+# 048/FR-021: an address that the mail program refused ten times in ten minutes is closed for an hour.
+[postfix]
+enabled = true
+mode = more
+port = smtp
+maxretry = 10
+findtime = 10m
+bantime = 1h

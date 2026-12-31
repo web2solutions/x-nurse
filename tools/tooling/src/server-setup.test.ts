@@ -78,12 +78,30 @@ describe('server setup (035/FR-002)', () => {
     expect(read('secret.sh')).not.toMatch(/echo[^\n]*\$value/u);
   });
 
-  it('035/AC-003.1 opens 22, 80 and 443 only, and refuses the rest', () => {
+  it('035/AC-003.1 048/FR-021 opens 22, 25, 80 and 443 only, and refuses the rest', () => {
     const rules = read('files/nftables.conf');
     expect(rules).toContain('hook input priority filter; policy drop;');
-    expect([...rules.matchAll(/dport (\{[^}]+\}|\S+)/gu)].map(([, ports]) => ports)).toEqual(['22', '{ 80, 443 }']);
+    expect([...rules.matchAll(/dport (\{[^}]+\}|\S+)/gu)].map(([, ports]) => ports)).toEqual(['22', '{ 80, 443 }', '25']);
     // `flush ruleset` would also open the addresses that fail2ban closed.
     expect(rules.replace(/^\s*#.*$/gmu, '')).not.toContain('flush ruleset');
+  });
+
+  it('048/FR-005, FR-021 receives for the listed accounts only, relays for nobody outside, and has limits', () => {
+    const postfix = read('files/postfix.cf');
+    expect(postfix).toMatch(/^smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination$/mu);
+    expect(postfix).toMatch(/^virtual_mailbox_maps = texthash:\/var\/mail\/xnurse\/virtual$/mu);
+    expect(postfix).toMatch(/^mydestination =$/mu);
+    expect(postfix).toMatch(/^mynetworks = 127\.0\.0\.0\/8 \[::1\]\/128$/mu);
+    expect(postfix).toMatch(/^message_size_limit = \d+$/mu);
+    expect(postfix).toMatch(/^smtpd_client_message_rate_limit = \d+$/mu);
+    expect(read('files/fail2ban.local')).toMatch(/\[postfix\]\nenabled = true/u);
+  });
+
+  it('048/FR-022, FR-023 removes old mail and copies it encrypted', () => {
+    expect(read('files/xnurse-mail-retention.service')).toContain('-mtime +89 -delete');
+    expect(read('files/xnurse-mail-backup.service')).toContain('ExecStart=/usr/local/lib/xnurse/backup.sh mail');
+    expect(read('backup.sh')).toContain('age -r "$AGE_RECIPIENT" -o "$partial.tar.age"');
+    expect(read('setup.sh')).toContain('"$files"/xnurse-mail-*');
   });
 
   it('039/FR-006 keeps the cache on a local socket, with a limit, and nothing of it on disk', () => {

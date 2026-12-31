@@ -1,0 +1,16 @@
+# 048/FR-022 (T-005), written by infra/server/setup.sh: a message is removed 90 days after it arrived.
+[Unit]
+Description=X-Nurse removal of old mail
+ConditionPathExists=/var/mail/xnurse
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/find /var/mail/xnurse -type f ( -path */new/* -o -path */cur/* ) -mtime +89 -delete
+ReadWritePaths=/var/mail/xnurse
+CapabilityBoundingSet=CAP_DAC_OVERRIDE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes

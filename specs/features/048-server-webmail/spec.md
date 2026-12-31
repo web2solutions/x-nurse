@@ -58,6 +58,9 @@ answer as `@x-coach.app`, in the panel of the server.
 | FR-016 | The owner sees whether the mail program runs and what waits in its queue, sends the queue again, removes one message of it, restarts the program, unblocks a sender, and opens its log. | Must |
 | FR-017 | The owner sees who sends spam or is refused by the mail program, with the address of the connection, and closes it in the firewall of the panel with one press, for the mail and the pages. | Must |
 | FR-018 | Indicators with drawings: received, spam, sent, and refused by day; the space and the messages of each account; who sends most. | Must |
+| FR-021 | The server that receives limits what a sender outside may ask: the size of a message, the connections, messages and recipients of one address, and closes for a time who is refused many times. Senders can encrypt once the certificate of `mail.x-coach.app` exists. | Must |
+| FR-022 | A message is removed from the server 90 days after it arrived, in every folder. | Must |
+| FR-023 | The received mail is copied every day, encrypted before it leaves the server, as the database is, and can be restored into a directory. | Must |
 | FR-007 | Every account of the domain is listed with its number of messages, also an empty one, and the list can be narrowed to one. | Must |
 - **FR-019** The rest of the panel watches the mail service. Visão geral shows the mail of the
   last 24 hours (received, spam, refused connections, queue). Servidor shows the same on the mail
@@ -86,6 +89,9 @@ answer as `@x-coach.app`, in the panel of the server.
 - **AC-016.1** — Given a message that cannot be delivered, when the server tab opens, then it is listed with its reason, and can be removed.
 - **AC-017.1** — Given a connection that the mail program refused, when the protection tab opens, then its address is listed with the count and the reason, and one press closes it.
 - **AC-018.1** — Given mail of several days, when the indicators open, then each day shows its counts, and the same numbers are in words.
+- **AC-021.1** — Given the server is ready, when a sender outside writes to a named address, then it arrives; to another address or domain, it is refused.
+- **AC-022.1** — Given a message that arrived 91 days ago and one of today, when the daily removal runs, then only the old one leaves.
+- **AC-023.1** — Given a copy of the mail, when it is restored with the key of the owner, then the messages are there.
 - **AC-006.1** — Given a server without a mailbox, when the screen opens, then it says that reception is not set up.
 
 ## 7. Non-functional requirements
@@ -107,7 +113,9 @@ answer as `@x-coach.app`, in the panel of the server.
 
 - **Data involved:** whatever a sender writes, which can include health data.
 - **Who can see it:** the owner, signed in to the panel.
-- **Retention and deletion:** a message is removed after 90 days. It is not copied to another place.
+- **Retention and deletion:** a message is removed after 90 days. A daily copy, encrypted with a key that
+  the server cannot open, leaves the server and is kept 30 days, so a removed message can stay in a
+  copy for that long.
   The contact page, when it exists, says not to send health data by e-mail (decision 0057).
 
 ## 10. Edge cases and errors
@@ -118,7 +126,7 @@ answer as `@x-coach.app`, in the panel of the server.
 
 ## 11. Open questions
 
-None. Production reception (port 25, MX records, removal of ImprovMX) has its own approval.
+None. The release, the records of the domain, and the removal of ImprovMX have their own approval.
 
 ## 12. Changelog
 
@@ -130,3 +138,4 @@ None. Production reception (port 25, MX records, removal of ImprovMX) has its ow
 | 2026-12-31 | FR-012 to FR-014: the owner asked for spam control, rich text, and attachments | Claude Code for Eduardo Almeida |
 | 2026-12-31 | FR-008 to FR-011: the owner asked for a rich webmail with the components of the reference template | Claude Code for Eduardo Almeida |
 | 2026-12-31 | FR-007: the owner asked to see all the mail accounts | Claude Code for Eduardo Almeida |
+| 2026-12-31 | FR-021 to FR-023: reception in production, with the daily encrypted copy of the mail, which reverses "not copied to another place". The owner approved the list (T-005) | Claude Code for Eduardo Almeida |

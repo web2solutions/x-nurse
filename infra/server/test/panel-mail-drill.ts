@@ -82,9 +82,12 @@ try {
   await expect(page.locator('#stream')).toHaveText('Ao vivo');
 
   const go = (hash: string) => page.evaluate((next) => { window.location.hash = next; }, hash);
+  // setup.sh makes the accounts (T-005), so they are set aside to see a server that never had them.
+  server('mv', '/var/mail/xnurse', '/var/mail/xnurse.aside');
   await go('email');
   await expect(page.getByText('Este servidor ainda não recebe e-mail')).toBeVisible();
   pass('a server without a mailbox says that reception is not set up (AC-006.1)');
+  server('mv', '/var/mail/xnurse.aside', '/var/mail/xnurse');
 
   server('bash', '/repo/infra/server/panel/dev/mail-lab.sh');
   await go('geral');
@@ -198,7 +201,8 @@ try {
   await go('email?aba=servidor');
   const waiting = page.getByRole('row', { name: /carla@slow\.example\.test/u });
   await expect(waiting).toContainText('laboratory');
-  await expect(page.getByText(/mas só dentro do servidor/u)).toBeVisible({ timeout: 60_000 });
+  // T-005: the server receives from outside.
+  await expect(page.getByText(/Escutando na porta 25 e respondendo/u)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('cell', { name: 'master', exact: true })).toBeVisible();
   await accessible(page, 'server');
   await waiting.getByRole('button', { name: /Apagar da fila/u }).click();

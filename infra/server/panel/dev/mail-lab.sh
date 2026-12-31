@@ -5,30 +5,14 @@ set -euo pipefail
 
 domain=x-coach.app
 root=/var/mail/xnurse
-boxes=(contato postmaster abuse dmarc eduardo no-reply)
 
-id xnurse-mail >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin xnurse-mail
-# Postfix reads the list of addresses as its own user, so it passes this directory and sees no mail.
-install -d -m 711 -o xnurse-mail -g xnurse-mail "$root"
-install -d -m 700 -o xnurse-mail -g xnurse-mail "$root/$domain"
-for box in "${boxes[@]}"; do
-  # An account without mail yet is listed too (FR-007). A removed one stays removed.
-  [ -e "$root/virtual" ] || install -d -m 700 -o xnurse-mail -g xnurse-mail "$root/$domain/$box" "$root/$domain/$box"/{new,cur,tmp}
-done
-# The panel writes this list again when an account is created or removed (FR-015).
-[ -e "$root/virtual" ] || for box in "${boxes[@]}"; do echo "$box@$domain $domain/$box/"; done > "$root/virtual"
-postconf -e "virtual_mailbox_domains=$domain" "virtual_mailbox_base=$root" \
-  "virtual_mailbox_maps=texthash:$root/virtual" \
-  "virtual_uid_maps=static:$(id -u xnurse-mail)" "virtual_gid_maps=static:$(id -g xnurse-mail)" \
-  "default_transport=discard:laboratory" "relayhost=" \
+# setup.sh made the accounts and the reception. What keeps the mail of the laboratory here changes, and the
+# limits by address: the sample traffic sends a fortnight from a few addresses in one minute.
+postconf -e "default_transport=discard:laboratory" "relayhost=" \
   "transport_maps=inline:{ { slow.example.test = retry:laboratory } }" \
   "smtpd_authorized_xclient_hosts=127.0.0.1" \
-  "smtpd_relay_restrictions=permit_mynetworks, reject_unauth_destination"
+  "smtpd_client_event_limit_exceptions=static:all"
 systemctl restart postfix
-# The agent files and marks messages. Production gets this line in its own step (plan 048).
-install -d /etc/systemd/system/xnurse-panel-agent.service.d
-printf '[Service]\nReadWritePaths=%s\n' "$root" > /etc/systemd/system/xnurse-panel-agent.service.d/90-mail-lab.conf
-systemctl daemon-reload && systemctl restart xnurse-panel-agent
 
 # One message that waits in the queue, for the server tab (FR-016).
 if ! postqueue -j | grep -q slow.example.test; then

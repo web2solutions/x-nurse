@@ -35,7 +35,8 @@ snapshot() {
     done'
 }
 
-start_server
+# Docker leaves this capability out, and a real server has it: the copy of the mail reads with it (048/FR-023).
+start_server --cap-add DAC_READ_SEARCH
 docker run -d --name "$name-client" --network "$name" "$image" sleep infinity >/dev/null
 
 server shellcheck -S warning -x --source-path=/repo /repo/infra/server/{setup,backup,bun,instances,package,release,release-gate}.sh /repo/infra/server/test/{lab,setup-drill,instances-drill,release-drill}.sh
@@ -109,7 +110,6 @@ expect "$(cat "$root/.bun-version")" "$(server bash -c '/opt/xnurse/bun/current/
 expect "$(sed -nE 's/.*gh_([0-9.]+)_linux_amd64.*/gh version \1 /p' "$root/infra/server/gh.sha256")" "$(server /opt/xnurse/gh/current/gh --version)" "gh of gh.sha256"
 expect "usage: xnurse-release" "$(server xnurse-release 2>&1 || true)" "the release command is installed"
 expect "localhost|1GB|40|8MB" "$(server bash -c "cd / && sudo -u postgres psql -qtAX -F '|' -c \"select current_setting('listen_addresses'), current_setting('shared_buffers'), current_setting('max_connections'), current_setting('work_mem')\"")" "PostgreSQL has its limits"
-expect "loopback-only" "$(server postconf -h inet_interfaces)" "Postfix listens on the machine only"
 expect "Currently banned" "$(server fail2ban-client status sshd)" "fail2ban watches sshd"
 expect "86400" "$(server fail2ban-client get sshd bantime)" "fail2ban closes for a day"
 expect 'Automatic-Reboot-Time "07:00"' "$(server apt-config dump)" "automatic restart at 07:00"
@@ -125,6 +125,45 @@ done
 expect "enabled" "$(server systemctl is-enabled xnurse-site.socket)" "the site waits for a question (035/FR-016)"
 [ "$(server systemctl is-active xnurse-site || true)" = inactive ] || fail "the program of the site runs before a release"
 pass "no program of the site runs"
+
+echo "== the mail (048/T-005)"
+domain=x-coach.app
+# talk ADDRESS LINE...: one line of the conversation at a time, from outside the server.
+talk() {
+  client bash -c 'exec 3<>"/dev/tcp/$1/25"; shift
+    answer() { local line; while IFS= read -r -t 10 line <&3; do echo "$line"; case "$line" in ???-*) ;; *) break ;; esac; done; }
+    answer; for line; do printf "%s\r\n" "$line" >&3; case "$line" in Subject:*|"") ;; *) answer ;; esac; done' _ "$@" 2>&1
+}
+letter() { talk "$address4" "EHLO outside.example.test" "MAIL FROM:<ana@example.test>" "RCPT TO:<$1>" DATA "Subject: drill" "" . QUIT; }
+letters() { server bash -c 'find /var/mail/xnurse -path "*/contato/new/*" -type f | wc -l'; }
+expect "all" "$(server postconf -h inet_interfaces)" "Postfix receives from outside"
+letter "contato@$domain" > /dev/null
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ "$(letters)" = 1 ] && break; sleep 1; done
+[ "$(letters)" = 1 ] || fail "a message to a named address arrives (AC-021.1)"
+pass "a message to a named address arrives"
+expect "User unknown" "$(letter "nobody@$domain")" "another address of the domain is refused"
+expect "Relay access denied" "$(letter someone@elsewhere.example.test)" "the server relays for nobody outside"
+if talk "$address4" "EHLO outside.example.test" QUIT | grep -q STARTTLS; then fail "no TLS without a certificate"; fi
+server bash -c 'live=/etc/letsencrypt/live/mail.x-coach.app; mkdir -p "$live"
+  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=mail.x-coach.app -keyout "$live/privkey.pem" -out "$live/fullchain.pem" 2>/dev/null'
+expect "postfix uses its settings" "$(setup)" "the setup takes the certificate"
+expect "STARTTLS" "$(talk "$address4" "EHLO outside.example.test" QUIT)" "and senders can encrypt"
+server rm -rf /etc/letsencrypt/live
+setup > /dev/null
+expect "Currently banned" "$(server fail2ban-client status postfix)" "fail2ban watches the mail"
+expect "xnurse-mail-retention.timer" "$(server systemctl list-timers --all --no-legend)" "old mail is removed every day"
+server bash -c 'box=/var/mail/xnurse/x-coach.app/contato/cur; printf x > "$box/old:2,S"; touch -d "91 days ago" "$box/old:2,S"'
+server systemctl start xnurse-mail-retention.service
+server test ! -e "/var/mail/xnurse/x-coach.app/contato/cur/old:2,S" || fail "a message of 91 days is removed (AC-022.1)"
+[ "$(letters)" = 1 ] || fail "a new message stays"
+pass "only the old message left"
+server bash -c 'age-keygen -o /root/mail.key 2>/dev/null
+  printf "BACKUP_DIR=/var/lib/xnurse/backups\nRCLONE_TARGET=none\nPGDATABASE=xnurse\nAGE_RECIPIENT=%s\n" "$(age-keygen -y /root/mail.key)" > /etc/xnurse/backup.env'
+server systemctl start xnurse-mail-backup.service || { server journalctl -u xnurse-mail-backup --no-pager | tail -n 20; fail "the mail copy"; }
+server bash -c 'AGE_IDENTITY_FILE=/root/mail.key /usr/local/lib/xnurse/backup.sh mail-restore /var/lib/xnurse/backups/xnurse-mail-*.tar.age /root/restored' >/dev/null
+expect "Subject: drill" "$(server bash -c 'grep -rh "^Subject:" /root/restored')" "the copy of the mail can be restored (AC-023.1)"
+server rm -rf /root/restored /root/mail.key /etc/xnurse/backup.env
+server bash -c 'rm -f /var/lib/xnurse/backups/xnurse-mail-* /var/lib/xnurse/backups/.mail-lock'
 
 echo "== the cache (039/FR-006)"
 cache() { server runuser -u "$1" -- redis-cli -s /run/redis/redis-server.sock "${@:2}" 2>&1 || true; }
