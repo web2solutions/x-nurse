@@ -710,13 +710,16 @@ a file or the environment, never as an argument, so that the process list does n
 repository is read through `api.github.com`: the release by its tag, then each asset.
 
 **Check.** `xnurse-settings release-key` puts the public key in `/etc/xnurse/release.signers`. `release.sh`
-runs `ssh-keygen -Y verify` with the identity `xnurse-release` and that namespace, before it opens the
-package. The package already names its commit, and the script compares it. While both signatures exist, a
+runs `ssh-keygen -Y verify -I xnurse-release -n xnurse-package` before it opens the package. The package already names its commit, and the script compares it. While both signatures exist, a
 server with a signers file accepts only the SSH one.
 
-**Warnings.** `update.sh` records `unreachable` for a token that is missing or refused, and the date that
-GitHub returns for the end of the token. The panel and the alert of FR-011 tell the owner 14 days before.
-The key of the panel is a separate one, and it also needs read access to the private repository.
+**Warnings.** `update.sh` records `unreachable` for a token that is missing or refused. The date of the end of
+the token comes from the header `GitHub-Authentication-Token-Expiration` of an answer
+([changelog](https://github.blog/changelog/2021-07-26-expiration-options-for-personal-access-tokens/)). It is
+not confirmed that a fine-grained token gets it, so T-049 checks it with the real token. Without the header,
+the administrator gives the date with `xnurse-settings github-token`, and it stays beside the token. The panel
+and the alert of FR-011 tell the owner 14 days before. The key of the panel is a separate one, and it also
+needs read access to the private repository.
 
 **Order of the change.** Merge the server scripts, run `setup.sh` from a copy of the commit, put the public key
 and the token, then publish the first signed package. Until the last step, the product keeps the version in
