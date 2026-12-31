@@ -42,7 +42,7 @@ export type StaticPagesOptions = {
   clock?: Clock;
   workers?: number;
   retryMs?: number;
-  /** A version on trial: no change reaches it, so the process after it makes the pages again. */
+  /** A version on trial: no change reaches it, so the process after it looks for what changed. */
   trial?: boolean;
 };
 
@@ -108,6 +108,9 @@ export default class StaticPages {
 
   #frame = '';
 
+  /** The list that was on disk when the process began, which the files there follow. */
+  #former: PageList | null = null;
+
   #state: PagesState = nothing;
 
   #run: Run | null = null;
@@ -116,6 +119,9 @@ export default class StaticPages {
   #beginning = false;
 
   #active = 0;
+
+  /** Plans and writes of the state that did not end yet. */
+  #pending = 0;
 
   #savedAt = 0;
 
@@ -140,7 +146,10 @@ export default class StaticPages {
     this.#trial = options.trial ?? false;
   }
 
-  /** Reads what is on disk. Without a complete set, or its run of a release, all are made. */
+  /**
+   * Reads what is on disk. Without a complete set, all pages are made. A set made on trial, or
+   * copied from the former version, only gets what is not as the list says (035/FR-016).
+   */
   async start(): Promise<void> {
     await this.#load();
     const tick = () => { this.#turn().catch(() => {}); };
@@ -164,12 +173,13 @@ export default class StaticPages {
     ]);
     if (state) {
       // A process that ended in the middle of a run left pages behind, so all of them are made.
-      const lastFullAt = state.running ? null : state.lastFullAt;
+      const complete = state.complete && !state.running;
       this.#state = {
-        ...nothing, ...state, running: null, lastFullAt,
+        ...nothing, ...state, running: null, complete,
       };
     }
     state?.failures.forEach(({ path, reason }) => this.#failures.set(path, reason));
+    this.#former = list;
     if (list) this.#learn(list);
   }
 
@@ -182,6 +192,11 @@ export default class StaticPages {
     this.#stopped = true;
     clearInterval(this.#timer);
     this.#later.clear();
+  }
+
+  /** True while a run, its plan, or a write of the state goes on: the process must not end. */
+  busy(): boolean {
+    return this.#run !== null || this.#beginning || this.#active > 0 || this.#pending > 0;
   }
 
   state(): PagesState {
@@ -228,16 +243,37 @@ export default class StaticPages {
 
   /** Makes every page again. It answers when the run began; false when one is already going. */
   async all(reason = 'all'): Promise<boolean> {
+    return this.#whole(reason, () => [...this.#known.keys()]);
+  }
+
+  /**
+   * The lists, the pages that are another one now or have no file, and every page when the header
+   * or the footer changed. It covers a publication made during a release (035/AC-016.3).
+   */
+  #catchUp(): Promise<boolean> {
+    return this.#whole('release', (present) => {
+      const former = new Map(this.#former?.pages.map(({ path, version }) => [path, version]));
+      const frame = this.#former?.frame !== this.#frame;
+      return [...this.#known.values()]
+        .filter(({ path, version }) => frame || version === null
+          || former.get(path) !== version || !present.has(path))
+        .map(({ path }) => path);
+    });
+  }
+
+  /** A run that leaves a full set: it takes the pages `choose` gives, and drops what is gone. */
+  async #whole(reason: string, choose: (present: Set<string>) => string[]): Promise<boolean> {
     if (this.#run?.full || this.#beginning) return false;
     // At once, because a second request may come while the first one waits for the disk.
     this.#beginning = true;
     return this.#announced(reason, async () => {
       await this.#read();
-      const chosen = new Set(this.#known.keys());
-      const orphans = (await this.#store.addresses()).filter((path) => !chosen.has(path));
+      const present = new Set(await this.#store.addresses());
+      const orphans = [...present].filter((path) => !this.#known.has(path));
+      const chosen = choose(present);
       // Together, because a run without a page in line would end at once.
       this.#begin(reason, true);
-      this.#put(this.#later, [...chosen]);
+      this.#put(this.#later, chosen);
       // A page that could not leave is among the failures, so it is asked again, and leaves then.
       await Promise.all(orphans.map((path) => this.#store.remove(path).catch((error: unknown) => {
         this.#failures.set(path, textOf(error).slice(0, 200));
@@ -280,8 +316,12 @@ export default class StaticPages {
 
   async #tick(): Promise<void> {
     const { complete, lastFullAt } = this.#state;
-    if (!complete || (!this.#trial && lastFullAt === null)) {
-      await this.all(complete ? 'release' : 'start');
+    if (!complete) {
+      await this.all('start');
+      return;
+    }
+    if (!this.#trial && lastFullAt === null) {
+      await this.#catchUp();
       return;
     }
     if (this.#run || this.#failures.size === 0) return;
@@ -328,7 +368,9 @@ export default class StaticPages {
   }
 
   #plan<T>(work: () => Promise<T>): Promise<T> {
-    const ready = () => this.#load().then(work);
+    this.#pending += 1;
+    const done = () => { this.#pending -= 1; };
+    const ready = () => this.#load().then(work).finally(done);
     const next = this.#planning.then(ready, ready);
     this.#planning = next.catch(() => {});
     return next;
@@ -468,10 +510,11 @@ export default class StaticPages {
     const now = this.#clock.now().getTime();
     if (!atOnce && now - this.#savedAt < 500) return this.#saving;
     this.#savedAt = now;
+    this.#pending += 1;
     const saved = this.#saving.then(() => this.#store.save('state', {
       ...this.state(), ...(running ? { running } : {}),
     }));
-    this.#saving = saved.catch(() => {});
+    this.#saving = saved.catch(() => {}).finally(() => { this.#pending -= 1; });
     return saved;
   }
 }

@@ -167,19 +167,67 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     expect(site.asked).toEqual([]);
   });
 
-  it('AC-002.2 — makes the pages again once after a trial, which no change reached', async () => {
+  it('035/AC-016.3 — after a trial it makes only the lists and what is another page now', async () => {
     const trial = await started({ trial: true });
     expect(trial.state()).toMatchObject({ complete: true, lastFullAt: null });
     trial.stop();
     site.put('/peptideos/bpc-157', 'changed during the trial');
+    site.pages.delete('/alimentos/arroz');
     const pages = generator();
     await pages.start();
     await idle(pages);
+    expect([...site.asked].sort()).toEqual([
+      ...extra, ...notFound, '/', '/peptideos', '/peptideos/bpc-157',
+    ].sort());
     expect(await file('peptideos/bpc-157.html')).toBe('changed during the trial');
+    expect(await file('alimentos/arroz.html')).toBeNull();
     expect(pages.state().last?.reason).toBe('release');
+    expect(pages.state().lastFullAt).not.toBeNull();
     site.asked = [];
     await started();
     expect(site.asked).toEqual([]);
+  });
+
+  it('035/AC-016.3 — after a trial, another header or footer makes every page', async () => {
+    (await started({ trial: true })).stop();
+    site.frame = 'two';
+    await started().then((pages) => {
+      expect(pages.state().last).toMatchObject({ reason: 'release', pages: 13 });
+    });
+  });
+
+  it('035/AC-016.3 — after a trial, a page whose file is not there is made', async () => {
+    (await started({ trial: true })).stop();
+    await rm(path.join(folder, 'peptideos/tb-500.html'));
+    await started();
+    expect(await file('peptideos/tb-500.html')).toBe('tb one');
+  });
+
+  it('035/AC-016.3 — a change that comes first does not hide what the catch-up must make', async () => {
+    (await started({ trial: true })).stop();
+    site.put('/alimentos/arroz', 'brown rice', ['nutrition']);
+    const pages = generator();
+    const change = pages.changed(['catalog']);
+    const start = pages.start();
+    await change;
+    await start;
+    await idle(pages);
+    expect(await file('alimentos/arroz.html')).toBe('brown rice');
+  });
+
+  it('035/FR-016 — it is busy from the plan of a run until the state is on disk', async () => {
+    const pages = await started();
+    await until(() => !pages.busy());
+    let release = () => {};
+    site.during = () => new Promise<void>((resolve) => { release = resolve; });
+    const one = pages.one('/peptideos/tb-500');
+    expect(pages.busy()).toBe(true);
+    await until(() => site.asked.length === 1);
+    expect(pages.busy()).toBe(true);
+    release();
+    await one;
+    await until(() => !pages.busy());
+    expect(JSON.parse((await file('.state.json'))!).running).toBeNull();
   });
 
   it('AC-002.1 — makes the lists and the changed page before it answers, and the rest after', async () => {
@@ -429,7 +477,7 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     await next.start();
     await idle(next);
     expect(site.asked).toHaveLength(site.pages.size + extra.length + notFound.length);
-    expect(next.state().last?.reason).toBe('release');
+    expect(next.state().last?.reason).toBe('start');
   });
 
   it('035/NFR-002 — a process that ends while it makes one page leaves it for the next one', async () => {

@@ -4,6 +4,7 @@ const { realpathSync } = require('node:fs');
 const { Server } = require('node:http');
 const { createRequire } = require('node:module');
 const path = require('node:path');
+const idleExit = require('./idle-exit.cjs');
 
 process.loadEnvFile('/etc/xnurse/site.env');
 require('../../../tools/tooling/application-runtime.cjs');
@@ -29,12 +30,21 @@ const header = 'x-xnurse-instance';
 const name = randomUUID();
 process.env.SITE_INSTANCE = name;
 const { emit } = Server.prototype;
+// The unit that the socket starts says how long to wait. Without it, the program stays up. The
+// requests of the generator do not count: what it does is known by `busy`.
+const idleSeconds = Number(process.env.SITE_IDLE_EXIT_SECONDS ?? 0);
+const opened = idleSeconds > 0 && idleExit({
+  seconds: idleSeconds,
+  busy: () => globalThis[Symbol.for('x-coach.static-pages')]?.busy() ?? false,
+  end: () => process.exit(0),
+});
 let ready = false;
 Server.prototype.emit = function observe(event, request, response) {
   if (event === 'request' && request.headers[header] === name) {
     response.setHeader(header, name);
     if (!ready) response.once('finish', () => { ready = response.statusCode === 200; });
   }
+  if (opened && event === 'request' && request.headers[header] !== name) opened(response);
   return emit.apply(this, arguments);
 };
 const ask = () => fetch(`http://127.0.0.1:${port}/robots.txt`, {

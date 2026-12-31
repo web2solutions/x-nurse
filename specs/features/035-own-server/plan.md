@@ -740,7 +740,8 @@ This replaces what 2.12 says about PM2, ports, and trials of the site. The API d
 (`systemd-socket-proxyd 127.0.0.1:3101`, `BindsTo=` and `After=` the site) and with it `xnurse-site.service`: the
 launcher `infra/server/pm2/site.cjs` run by Bun without PM2, on 3101. The path of the launcher stays, so that the
 unit also starts a former release. `ExecStartPost` waits until the port answers. The launcher ends the process with
-code 0 when no request is open, none came for two minutes, and `StaticPages.busy()` is false. `Restart=on-failure`.
+code 0 when no request is open, none came for two minutes, and `StaticPages.busy()` is false. `Restart=on-failure`. The unit gives the wait in `SITE_IDLE_EXIT_SECONDS`;
+without it the launcher stays up, as under PM2. The requests of the generator itself do not count.
 
 **Catch-up.** A state made on trial or copied from the former version has `lastFullAt = null`. The first start of
 the program in use then reads the list and makes only the lists, the pages whose content version differs, and every
@@ -761,7 +762,9 @@ state of the socket and never asks port 3100, which would start the program.
 **nginx.** No location passes to the site. Comparisons: any pair gets `/pages/{xx}/{section}/compare.html`. Private
 links: `/p/protocolo/{token}` and `/p/agenda/{token}` answer 302 to `/app/…`, without a log, with `noindex` and
 `no-referrer`. `/convite/{code}` answers 307 to `/app/criar-conta?ref={code}`. The redirects of `next.config.mjs`
-and the addresses without a language are maps; a test compares them with `SiteLocale`. `/v1/` goes to the API with
+and the addresses without a language are maps; a test compares them with `SiteLocale`. A Portuguese word after
+`/en` or `/pt` answers 308 to the English address. Redirects are built from the address as sent, never decoded. The
+logs hide the token of `/app/p/…` and of the two public share routes of the API. `/v1/` goes to the API with
 the limits of `api.x-coach.app`. Not found: `404.html` of the language, by `error_page`. A script of a former release
 that is not there is 404. The 8081 listener sends `robots.txt` from the pages of the version in use.
 
