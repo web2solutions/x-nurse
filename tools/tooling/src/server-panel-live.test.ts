@@ -166,6 +166,19 @@ describe('kept history (040/FR-002, FR-004)', () => {
     expect(look(new Map())).toMatchObject({ memoryBytes: 400, cacheBytes: null });
   });
 
+  it('035/AC-016.5 takes the state of the site from its socket, and its use from its program', () => {
+    const site = (socket: string, program: string, restarts = 0) => readUnits(
+      `Id=xnurse-site.socket\nActiveState=${socket}\nActiveEnterTimestamp=@100\n\nId=xnurse-site.service\nActiveState=${program}\nNRestarts=${restarts}\nMainPID=7`,
+      start,
+      null,
+    ).views.find(({ key }) => key === 'site');
+    expect(site('active', 'inactive')).toMatchObject({ state: 'active', since: 100_000, pid: 7 });
+    expect(site('active', 'activating')).toMatchObject({ state: 'active' });
+    expect(site('active', 'activating', 3)).toMatchObject({ state: 'activating', restarts: 3 });
+    expect(site('active', 'failed')).toMatchObject({ state: 'failed' });
+    expect(site('inactive', 'inactive')).toMatchObject({ state: 'inactive' });
+  });
+
   it('reads every unit of one answer of systemctl', () => {
     const block = (spent: string) => `Id=nginx.service\nActiveState=active\nActiveEnterTimestamp=@100\nNRestarts=2\nMainPID=7\nMemoryCurrent=[not set]\nCPUUsageNSec=${spent}`;
     const first = readUnits(block('0'), start, null);
@@ -703,18 +716,18 @@ describe('the public site is down (040/FR-016)', () => {
 
   it('writes one message after five minutes, and one when it is back (AC-016.2)', async () => {
     const { sent, notice } = world();
-    await notice().see({ up: true, from: start - hour }, false, start - minute);
-    await notice().see({ up: false, from: start }, true, start + 4 * minute);
+    await notice().see({ up: true, from: start - hour }, start - minute);
+    await notice().see({ up: false, from: start }, start + 4 * minute);
     expect(sent).toEqual([]);
-    await notice().see({ up: false, from: start }, true, start + 5 * minute);
+    await notice().see({ up: false, from: start }, start + 5 * minute);
     // The agent restarts in the middle, and remembers.
-    await notice().see({ up: false, from: start }, true, start + 60 * minute);
+    await notice().see({ up: false, from: start }, start + 60 * minute);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.text).toContain('desde 27/12, 09:00');
-    expect(sent[0]!.text).toContain('Um comando o parou');
+    expect(sent[0]!.text).toContain('arquivos que o nginx envia');
     const again = { up: true, from: start + 76 * minute };
-    await notice().see(again, false, start + 77 * minute);
-    await notice().see(again, false, start + 78 * minute);
+    await notice().see(again, start + 77 * minute);
+    await notice().see(again, start + 78 * minute);
     expect(sent.map(({ subject }) => subject)).toEqual([
       'O site público está fora do ar', 'O site público voltou',
     ]);
@@ -723,14 +736,14 @@ describe('the public site is down (040/FR-016)', () => {
 
   it('says nothing of a short stop, and tells the next long one', async () => {
     const { sent, notice } = world();
-    await notice().see({ up: false, from: start }, false, start + 2 * minute);
-    await notice().see({ up: true, from: start + 3 * minute }, false, start + 4 * minute);
+    await notice().see({ up: false, from: start }, start + 2 * minute);
+    await notice().see({ up: true, from: start + 3 * minute }, start + 4 * minute);
     expect(sent).toEqual([]);
-    await notice().see({ up: false, from: start + hour }, false, start + hour + 6 * minute);
+    await notice().see({ up: false, from: start + hour }, start + hour + 6 * minute);
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.text).toContain('Nenhum comando o parou');
+    expect(sent[0]!.text).toContain('Veja o log dele');
     // It was back only between two readings: another stop, another message.
-    await notice().see({ up: false, from: start + 2 * hour }, false, start + 2 * hour + 6 * minute);
+    await notice().see({ up: false, from: start + 2 * hour }, start + 2 * hour + 6 * minute);
     expect(sent).toHaveLength(2);
   });
 
@@ -738,16 +751,16 @@ describe('the public site is down (040/FR-016)', () => {
     const { sent, mail, notice } = world();
     const site = { up: false, from: start };
     mail.away = true;
-    await expect(notice().see(site, true, start + 6 * minute)).rejects.toThrow('no answer');
+    await expect(notice().see(site, start + 6 * minute)).rejects.toThrow('no answer');
     mail.away = false;
-    await notice().see(site, true, start + 7 * minute);
-    await notice().see(site, true, start + 8 * minute);
+    await notice().see(site, start + 7 * minute);
+    await notice().see(site, start + 8 * minute);
     expect(sent).toHaveLength(1);
     mail.away = true;
     const back = { up: true, from: start + 9 * minute };
-    await expect(notice().see(back, false, start + 9 * minute)).rejects.toThrow('no answer');
+    await expect(notice().see(back, start + 9 * minute)).rejects.toThrow('no answer');
     mail.away = false;
-    await notice().see(back, false, start + 10 * minute);
+    await notice().see(back, start + 10 * minute);
     expect(sent).toHaveLength(2);
   });
 
@@ -774,7 +787,7 @@ describe('the public site is down (040/FR-016)', () => {
       },
     );
     expect(problems('active')).toEqual([]);
-    expect(problems('inactive').map(({ key, text }) => [key, text])).toEqual([['down:site', 'O site está parado.']]);
+    expect(problems('inactive').map(({ key, text }) => [key, text])).toEqual([['down:site', 'A geração das páginas está parada. O site continua no ar.']]);
     expect(problems('inactive')[0]!.issue.evidence[0]).toContain('A command stopped it');
     expect(problems('failed').map(({ key, text }) => [key, text])).toEqual([['down:site', 'O site está fora do ar.']]);
   });

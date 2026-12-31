@@ -116,10 +116,6 @@ export function adviceOf(key: string, value: number, nginx: NginxView): Advice {
         late > 0 ? value + 30 : 0,
         late > 0 ? `${many(late, 'resposta passou', 'respostas passaram')} do tempo e o visitante viu erro.` : null,
       );
-    case 'site.fails': case 'site.rest': {
-      const failed = api.failed + traffic('site').failed;
-      return advice(failed === 0 ? 'Nenhuma falha em 15 min.' : `${many(failed, 'falha', 'falhas')} em 15 min.`);
-    }
     default:
       return advice(null);
   }

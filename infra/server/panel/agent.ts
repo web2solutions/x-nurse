@@ -336,9 +336,13 @@ export default class Agent {
       () => false,
     );
     const installed = this.#live('release')?.current != null;
+    // The pages are files that nginx sends, so this one is of the version in use. Port 3100 is
+    // never
+    // asked: that would start the program that makes them (035/FR-016).
+    const sent = (address: string) => fetch(address, { signal }).then(({ ok }) => ok, () => false);
     const [api, site, web] = await Promise.all([
       installed && active('api') ? answers('http://127.0.0.1:8788/v1/health') : false,
-      installed && active('site') ? answers('http://127.0.0.1:3100/robots.txt') : false,
+      installed && active('nginx') ? sent('http://127.0.0.1:8081/robots.txt') : false,
       active('nginx') ? answers('http://127.0.0.1:8081/nginx-status') : false,
     ]);
     const states: Record<string, boolean> = {
@@ -420,12 +424,12 @@ export default class Agent {
 
   /** 040/FR-016: the owner is told that visitors do not reach the site, and that they do again. */
   async warn(): Promise<void> {
+    // Both, because whether the site answers is read only while the units are.
     const sources = this.topics.sources(['uptime', 'units'], {});
     if (sources.uptime?.state !== 'current' || sources.units?.state !== 'current') return;
     const site = this.#live('uptime')?.site;
-    const unit = this.#live('units')?.find(({ key }) => key === 'site');
-    if (site && unit) {
-      await this.#ports.notice.see(site, unit.state === 'inactive', Date.now());
+    if (site) {
+      await this.#ports.notice.see(site, Date.now());
     }
   }
 

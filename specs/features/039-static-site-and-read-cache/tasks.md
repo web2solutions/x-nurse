@@ -80,9 +80,6 @@ proof; the final PR 350 correction and provider gate are still pending.
 | T-015 | Release reuses unchanged pages | FR-002 / AC-002.2, AC-002.4 | T-014 | Unit of the fingerprint; release drill with two versions |
 | T-016 | Panel, and memory before and after | 035/FR-016 | T-014 | Panel drill; numbers in this file |
 
-T-016 also takes what T-013 left in the panel: the upstream `xnurse_site` and its two settings no longer serve
-anything and leave, and the limits of `/v1/` in `x-coach.app.conf` follow the API settings of the panel.
-
 - [x] T-010, T-011, T-012 — Proved by `e2e/static-comparison.spec.ts` and the food, peptide, language, list and
   session suites against the production build of the site, the real API and PostgreSQL (68 local cases; CI remains
   the gate).

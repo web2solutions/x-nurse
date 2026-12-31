@@ -27,7 +27,7 @@ export const stages: readonly Stage[] = [
     key: 'envio', name: 'Envio', does: 'O que o visitante manda, e em quanto tempo.', fields: ['general.size', 'api.upload', 'general.header', 'general.body'],
   },
   {
-    key: 'servico', name: 'Serviço', does: 'Quanto esperar a API e o site.', fields: ['general.connect', 'general.answer', 'site.fails', 'site.rest'],
+    key: 'servico', name: 'Serviço', does: 'Quanto esperar a API.', fields: ['general.connect', 'general.answer'],
   },
   {
     key: 'resposta', name: 'Resposta', does: 'Como a resposta volta ao visitante.', fields: ['general.send', 'general.keepalive'],
@@ -51,8 +51,6 @@ export function effectOf(key: string, settings: NginxSettings): string {
     case 'general.body': return `Um envio que para por ${value} s é cortado.`;
     case 'general.connect': return `Se uma instância não atende em ${value} s, tenta a outra.`;
     case 'general.answer': return `Uma resposta que passa de ${value} s vira erro.`;
-    case 'site.fails': return `${many(value, 'erro seguido tira', 'erros seguidos tiram')} a instância da fila por ${of('site.rest')} s.`;
-    case 'site.rest': return `A instância com erro descansa ${value} s antes de tentar de novo.`;
     case 'general.send': return `Quem para de receber por ${value} s perde a conexão.`;
     default: return `O próximo clique em até ${value} s não abre conexão nova.`;
   }

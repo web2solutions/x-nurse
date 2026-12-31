@@ -1,7 +1,8 @@
 /** The services that the panel follows, and the unit of systemd of each. */
 export const units = {
   api: 'xnurse-api.service',
-  site: 'xnurse-site.service',
+  // The site has no program that stays up (035/FR-016): the socket says whether it is on.
+  site: 'xnurse-site.socket',
   database: 'postgresql@16-main.service',
   nginx: 'nginx.service',
   cache: 'redis-server.service',
@@ -15,6 +16,12 @@ export const units = {
 } as const;
 
 export type ServiceKey = keyof typeof units;
+
+/**
+ * The unit whose programs are measured, when it is not the one that says whether the service
+ * is on.
+ */
+const programs: Partial<Record<ServiceKey, string>> = { site: 'xnurse-site.service' };
 
 export type UnitView = {
   key: ServiceKey;
@@ -36,6 +43,7 @@ export const unitsCommand: readonly string[] = [
   '--timestamp=unix',
   '--property=Id,ActiveState,ActiveEnterTimestamp,NRestarts,MainPID,MemoryCurrent,CPUUsageNSec,ControlGroup',
   ...Object.values(units),
+  ...Object.values(programs),
 ];
 
 /** The part of `memory.stat` that Linux can give back. The memory that programs share is not. */
@@ -77,7 +85,13 @@ export function readUnits(
   );
   const number = (value: string | undefined) => (/^\d+$/u.test(value ?? '') ? Number(value) : null);
   const views = Object.entries(units).map(([key, unit]): UnitView => {
-    const values = blocks.get(unit) ?? {};
+    const own = blocks.get(unit) ?? {};
+    const program = programs[key as ServiceKey];
+    const values = program ? blocks.get(program) ?? {} : own;
+    // A socket that waits for a program that cannot run is not on.
+    const broken = program !== undefined && own.ActiveState === 'active'
+      && (values.ActiveState === 'failed'
+        || (values.ActiveState === 'activating' && Number(values.NRestarts) > 0));
     const nanoseconds = number(values.CPUUsageNSec);
     // A counter that was never started is the largest number that fits.
     const spent = nanoseconds !== null && nanoseconds < 1e18 ? nanoseconds : null;
@@ -88,11 +102,11 @@ export function readUnits(
     const memory = number(values.MemoryCurrent);
     const total = memory !== null && memory < 1e15 ? memory : null;
     const cache = total === null ? null : cacheOf(stats.get(values.ControlGroup ?? '') ?? '');
-    const since = number(values.ActiveEnterTimestamp?.replace('@', ''));
+    const since = number(own.ActiveEnterTimestamp?.replace('@', ''));
     return {
       key: key as ServiceKey,
       unit,
-      state: values.ActiveState ?? 'unknown',
+      state: broken ? values.ActiveState! : own.ActiveState ?? 'unknown',
       since: since === null || since === 0 ? null : since * 1000,
       restarts: number(values.NRestarts) ?? 0,
       pid: number(values.MainPID) ?? 0,
