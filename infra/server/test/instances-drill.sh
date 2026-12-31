@@ -63,12 +63,24 @@ server bash -c 'cd /opt/xnurse/releases && for version in second broken mute; do
   echo "throw new Error(\"broken on purpose\");" > broken/apps/api/src/serve.ts
   echo "setInterval(() => {}, 1000);" > mute/apps/api/src/serve.ts'
 
+# As `xnurse-release` does: each version has a directory for its public pages (039/FR-001).
+server bash -c 'set -e
+  install -d -m 755 -o xnurse-site -g xnurse-site /var/lib/xnurse-site/pages /var/lib/xnurse-site/pages/{first,second}
+  for version in first second; do ln -sfn "/var/lib/xnurse-site/pages/$version" "/opt/xnurse/releases/$version/pages"; done'
+
 echo "== first start"
 current first
 expect "is not running" "$(instances check || true)" "the check starts no PM2 of its own"
 if server ls /var/lib/xnurse-api >/dev/null 2>&1; then fail "the check starts no PM2 of its own"; fi
 server systemctl start xnurse-api xnurse-site.socket
 expect "every instance runs first" "$(until_ready)" "two instances of the API answer through nginx, and the site at its socket"
+ready=$((SECONDS + 900))
+until server jq -e '.complete and .running == null' /opt/xnurse/releases/first/pages/.state.json >/dev/null 2>&1; do
+  [ "$SECONDS" -lt "$ready" ] || fail "the pages of the first version were not made"
+  sleep 3
+done
+expect "0 failures" "$(server jq -r '"\(.pages) pages, \(.failures | length) failures"' /opt/xnurse/releases/first/pages/.state.json)" \
+  "the program makes every page"
 
 echo "== a release under load (AC-016.1)"
 load 60 > /tmp/"$name".load &
@@ -133,11 +145,16 @@ server systemctl start xnurse-api
 expect "every instance" "$(until_ready)" "the service starts again"
 server systemctl show -p MemoryCurrent xnurse-api | grep .
 echo "== the memory of the site (035/FR-016)"
-server systemctl start xnurse-site
-server curl -sf -o /dev/null http://127.0.0.1:3100/robots.txt || fail "the site answers"
-sleep 20
+server rm -f /opt/xnurse/current/pages/.state.json
+server systemctl restart xnurse-site
+sleep 15
 server systemctl show -p MemoryCurrent -p MemoryPeak xnurse-site | sed 's/^/program up: /'
 server bash -c 'ps -o rss=,args= -u xnurse-site,xnurse-api | grep -iE "pm2|god|next|site" | cut -c 1-120'
+# As it stayed before, always up: the same program once every page is made.
+until server jq -e '.complete and .running == null' /opt/xnurse/current/pages/.state.json >/dev/null 2>&1; do sleep 3; done
+sleep 20
+server systemctl show -p MemoryCurrent xnurse-site | sed 's/^/at rest: /'
+server bash -c 'ps -o rss= -u xnurse-site' | sed 's/^/at rest, resident KB: /'
 ended=$((SECONDS + 600))
 until [ "$(server systemctl is-active xnurse-site || true)" = inactive ]; do
   [ "$SECONDS" -lt "$ended" ] || fail "the program did not end for lack of work"

@@ -16,7 +16,7 @@ import {
 } from '../../words.ts';
 
 export default function Traffic({ nginx, inUse }: { nginx: NginxView; inUse: NginxSettings }) {
-  const state = useLive('nginx', 'uptime', 'database', 'cache', 'origins', 'services');
+  const state = useLive('nginx', 'uptime', 'database', 'cache', 'origins', 'services', 'units');
   const passing = allPassing(state);
   const [range] = useRange();
   const sparks = useSparks(['asked.all', 'nginx.connections', 'asked.p95'], range);

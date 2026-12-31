@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import {
   defaultsOf, onlyValid, siteNames, type NginxSettings, type SiteKey,
 } from './nginx-settings.ts';
+import { routesOf } from './routes.ts';
 import TrafficLog from './traffic.ts';
 import type { NginxView, Status } from './views.ts';
 
@@ -53,6 +54,8 @@ export default class Nginx {
         certificateEnds: await readFile(`/etc/letsencrypt/live/${name}/fullchain.pem`)
           .then((text) => Date.parse(new X509Certificate(text).validTo), () => null),
         traffic: this.#log.of(name, now),
+        routes: routesOf(await readFile(`/etc/nginx/sites-enabled/${name}.conf`, 'utf8')
+          .catch(() => ''), name),
       }))),
       pages: this.#log.of(`${siteNames.site}/`, now),
       app: this.#log.of(`${siteNames.site}/app`, now),

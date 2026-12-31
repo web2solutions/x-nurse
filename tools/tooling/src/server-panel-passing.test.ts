@@ -16,7 +16,7 @@ describe('who answered each request (040/FR-025)', () => {
       [{ path: '/apple' }, 'pages'],
       [{ host: siteNames.office }, 'office'],
       [{ host: siteNames.office, status: 500 }, 'office'],
-      [{ serviceMs: 0 }, 'site'],
+      [{ serviceMs: 0, path: '/v1/health' }, 'api'],
       [{ host: siteNames.api, serviceMs: 3 }, 'api'],
       [{ host: siteNames.api, status: 429 }, 'nginx'],
       [{ status: 404, path: '/wp-login.php' }, 'nginx'],
@@ -44,7 +44,10 @@ describe('who answered each request (040/FR-025)', () => {
     expect(view.visitors).toBe(2);
     expect(view.parts.pages).toEqual({ requests: 2, failed: 0, averageMs: 4 });
     // A live connection is a request, and its length is not a time of answer.
-    expect(view.parts.api).toEqual({ requests: 2, failed: 1, averageMs: 9 });
+    expect(view.parts.api).toEqual({ requests: 3, failed: 1, averageMs: 10.5 });
+    expect(view.hosts[siteNames.site]).toEqual({ files: 2, program: 1, alone: 0 });
+    expect(view.hosts[siteNames.api]).toEqual({ files: 0, program: 2, alone: 0 });
+    expect(view.hosts[siteNames.office]).toEqual({ files: 0, program: 0, alone: 0 });
     expect(Object.values(view.parts).reduce((sum, { requests }) => sum + requests, 0)).toBe(5);
   });
 

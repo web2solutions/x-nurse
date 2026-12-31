@@ -82,7 +82,8 @@ import Tickets, { type Issue, type IssueState } from './tickets.ts';
 import Topics, { type TopicRule } from './topics.ts';
 import type { DatabaseView, DiskUseView, JobsView } from './views.ts';
 
-const services = ['api', 'site'] as const;
+// The programs that PM2 keeps up. The site has none (035/FR-016).
+const services = ['api'] as const;
 const root = '/opt/xnurse';
 const state = '/var/lib/xnurse';
 const answerMs = 3000;

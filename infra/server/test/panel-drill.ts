@@ -165,10 +165,23 @@ try {
   await view('Servidor');
   await part(/^Serviços/u);
   await expect(page.getByRole('article')).toHaveCount(12, patient);
-  await expect(service('Site')).toContainText('No ar', patient);
+  await expect(service('Site')).toContainText(/Next (?:rodando|parado)/u, patient);
   await expect(service('nginx')).toContainText('100% em 30 dias', patient);
   await view('Visão geral');
   pass('every CPU, every app with its address, and the uptime of every service are shown');
+  // 035/AC-017.8: each host says how its addresses are served, from the file of nginx in use.
+  await go('#nginx?aba=enderecos');
+  // eslint-disable-next-line no-restricted-syntax
+  for (const host of ['x-coach.app', 'api.x-coach.app', 'office.x-coach.app', 'painel.x-coach.app']) {
+    const served = service(host).getByRole('region', { name: 'Como é servido' });
+    // eslint-disable-next-line no-await-in-loop
+    await expect(served).toContainText(/Como é servido: \d+ /u, patient);
+    // eslint-disable-next-line no-await-in-loop
+    await expect(served).toContainText(/por arquivo · .* por programa/u, patient);
+  }
+  await expect(service('x-coach.app')).toContainText(/em arquivo|Páginas sem leitura/u, patient);
+  await shot(page, 'hosts');
+  await view('Visão geral');
 
   // 040/AC-001.1: this page stays open for the whole drill, beside the one that works.
   const quiet = await context.newPage();
@@ -207,6 +220,13 @@ try {
   await view('Servidor');
   await part(/^Serviços/u);
   await expect(page.getByRole('article')).toHaveCount(12, patient);
+  // 035/FR-016: the program ends when nothing asks for it. The panel says so; the site stays up.
+  server('systemctl', 'stop', 'xnurse-site.service');
+  await expect(service('Site')).toContainText('Next parado', patient);
+  await expect(page.getByRole('alert').filter({ hasText: 'O site público' })).toHaveCount(0);
+  await shot(page, 'next-stopped');
+  server('systemctl', 'start', 'xnurse-site.service');
+  await expect(service('Site')).toContainText('Next rodando', patient);
   // Both numbers come from the control group of the service: its program, and its cache of files.
   await expect(service('Site')).toContainText(/Memória[\d.,]+ MB/u, patient);
   await expect(service('Site')).toContainText(/\+ [\d.,]+ (?:B|KB|MB)/u);
@@ -726,9 +746,15 @@ try {
   await expect(outage).toHaveCount(0);
   await view('Servidor');
   await part(/^Serviços/u);
+  // Stopping what makes the pages takes no visitor off: the pages are files.
   await order('Site', 'Parar o site', 'Site parado.');
+  await expect(service('Site')).toContainText('Parado', patient);
+  await expect(outage).toHaveCount(0);
+  await act(service('Site').getByRole('button', { name: 'Iniciar' }), 'Site iniciado.');
+  // Without its pages, the site is out.
+  server('bash', '-c', 'mv /opt/xnurse/current/pages/robots.txt /tmp/robots.txt');
   await expect(outage).toContainText('O site público está fora do ar desde', patient);
-  await expect(outage).toContainText('Um comando o parou.', patient);
+  await expect(outage).toContainText('Ele não responde.', patient);
   await view('Logs');
   await part('Linhas');
   await card('Logs').getByRole('button', { name: /^API/u }).click();
@@ -744,7 +770,7 @@ try {
   await shot(page, 'outage-390');
   await page.setViewportSize({ width: 1440, height: 844 });
   await expect.poll(letters, { timeout: 60_000 }).toEqual(['O site público está fora do ar']);
-  await act(page.locator('main').getByRole('button', { name: 'Iniciar o site' }).first(), 'Site iniciado.');
+  server('bash', '-c', 'mv /tmp/robots.txt /opt/xnurse/current/pages/robots.txt');
   await expect(outage).toHaveCount(0, patient);
   await expect.poll(() => letters().sort(), { timeout: 60_000 }).toEqual(['O site público está fora do ar', 'O site público voltou']);
   pass('every screen says that the site is down, and the owner receives one message, and one when it is back');

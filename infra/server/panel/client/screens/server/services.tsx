@@ -38,6 +38,13 @@ const stateOf = (state: string): readonly [string, Tone] => ({
   active: ['No ar', 'good'], activating: ['Iniciando', 'warn'], reloading: ['Recarregando', 'warn'], deactivating: ['Parando', 'warn'], failed: ['Falhou', 'bad'], inactive: ['Parado', 'bad'],
 } as Record<string, readonly [string, Tone]>)[state] ?? ['Sem leitura', 'warn'];
 
+// Next runs only while it makes pages. Stopped is its usual state, and no failure: nginx sends the files.
+const programOf = (program: string): readonly [string, Tone] => ({
+  active: ['Next rodando', 'good'], activating: ['Next iniciando', 'warn'], deactivating: ['Next parando', 'warn'], inactive: ['Next parado', 'calm'],
+} as Record<string, readonly [string, Tone]>)[program] ?? ['Sem leitura', 'warn'];
+const shown = ({ state, program }: UnitView) => (
+  state === 'active' && program !== undefined ? programOf(program) : stateOf(state));
+
 function Mark({ service }: { service: ServiceKey }) {
   const brand = drawings[service];
   const Icon = icons[service] ?? Bell;
@@ -58,7 +65,7 @@ function Tile({ unit, cpu, onOpen }: { unit: UnitView; cpu: readonly number[]; o
   const { uptime, processes } = useLive('uptime', 'processes');
   const now = useNow();
   const on = unit.state === 'active';
-  const [words, tone] = stateOf(unit.state);
+  const [words, tone] = shown(unit);
   const view = uptime?.[unit.key];
   const instances = processes?.filter(({ service, status }) => service === unit.key && status === 'online').length ?? 0;
   const name = serviceNames[unit.key]!;
@@ -72,7 +79,7 @@ function Tile({ unit, cpu, onOpen }: { unit: UnitView; cpu: readonly number[]; o
         </div>
         {on ? <ActionMenu name={name} deeds={deedsOf(unit.key, on)} ways={waysOf(unit.key)} /> : deedsOf(unit.key, false).slice(0, 1).map((deed) => <DeedButton key={deed.action} deed={deed} variant="default" size="xs">{deed.name.split(' ')[0]}</DeedButton>)}
       </header>
-      <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><State tone={tone}>{words}</State>{on && unit.since ? `há ${lasting(now - unit.since)}` : ''}{instances > 0 ? ` · ${many(instances, 'instância', 'instâncias')}` : ''}{unit.restarts > 0 ? <span className="text-warn">{many(unit.restarts, 'reinício', 'reinícios')}</span> : null}</p>
+      <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><State tone={tone}>{words}</State>{on && unit.since && unit.program === undefined ? `há ${lasting(now - unit.since)}` : ''}{on && unit.program === 'inactive' ? 'liga para gerar páginas' : ''}{instances > 0 ? ` · ${many(instances, 'instância', 'instâncias')}` : ''}{unit.restarts > 0 ? <span className="text-warn">{many(unit.restarts, 'reinício', 'reinícios')}</span> : null}</p>
       <div className="grid grid-cols-2 gap-3 text-xs">
         <span className="min-w-0"><span className="flex justify-between text-muted-foreground">CPU<strong className="text-foreground tabular-nums">{percent(unit.cpuPercent, 1)}</strong></span><Spark className="mt-1 h-5" values={cpu} /></span>
         <span className="min-w-0"><span className="flex justify-between text-muted-foreground">Memória<strong className="text-foreground tabular-nums">{bytes(unit.memoryBytes)}</strong></span><span className="mt-1 block truncate text-muted-foreground" title="Cache de arquivos, que o Linux devolve">{unit.cacheBytes ? `+ ${bytes(unit.cacheBytes)} de cache` : 'sem cache'}</span></span>
@@ -95,13 +102,13 @@ export function ServiceWindow({ service, onClose }: { service: ServiceKey; onClo
   const name = serviceNames[service]!;
   if (!unit) return <Summary title={name} onClose={onClose}>{units ? <Nothing title="Este serviço não está na leitura atual" /> : <Waiting />}</Summary>;
   const on = unit.state === 'active';
-  const [words, tone] = stateOf(unit.state);
+  const [words, tone] = shown(unit);
   const view = uptime?.[service];
   return (
     <Summary title={name} onClose={onClose} context={<span className="flex flex-wrap items-center gap-x-3"><State tone={tone}>{words}</State><code className="text-xs">{unit.unit}</code></span>}>
       <div className="flex flex-wrap gap-2">{deedsOf(service, on).map((deed) => <DeedButton key={deed.action} deed={deed} variant={(deed.heavy && 'destructive') || (on ? 'outline' : 'default')} />)}</div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['No ar há', on && unit.since ? lasting(now - unit.since) : '—'], ['CPU', percent(unit.cpuPercent, 1)], ['Memória', bytes(unit.memoryBytes)], ['Reinícios', whole(unit.restarts)]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/50 p-2.5"><dt className="text-xs">{label}</dt><dd>{value}</dd></div>)}
+        {[[unit.program === undefined ? 'No ar há' : 'Ligado há', on && unit.since ? lasting(now - unit.since) : '—'], ['CPU', percent(unit.cpuPercent, 1)], ['Memória', bytes(unit.memoryBytes)], ['Reinícios', whole(unit.restarts)]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/50 p-2.5"><dt className="text-xs">{label}</dt><dd>{value}</dd></div>)}
       </dl>
       {view ? <div><UptimeBars view={view} name={name} /><UptimeNumbers view={view} now={now} /></div> : null}
       <TimeChart title="Processador" range={range} format={(value) => `${decimal(value)}%`} series={[{ key: `unit.${service}.cpu`, name: 'Processador' }]} />

@@ -997,6 +997,7 @@ describe('slow statements and fields that explain themselves (035/AC-017.11, AC-
       requestsPerSecond: 1,
       pages: quiet,
       app: quiet,
+      passing: null,
       settings: {},
       defaults: defaultsOf(file),
       sites: Object.entries(siteNames).map(([each, name]) => ({
@@ -1004,6 +1005,7 @@ describe('slow statements and fields that explain themselves (035/AC-017.11, AC-
         name,
         published: true,
         certificateEnds: null,
+        routes: [],
         traffic: each === key ? { ...quiet, ...change } : quiet,
       })),
     } as NginxView;

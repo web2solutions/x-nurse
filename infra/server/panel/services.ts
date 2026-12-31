@@ -35,6 +35,8 @@ export type UnitView = {
   /** Files that Linux keeps in memory for it, and gives back when somebody needs the place. */
   cacheBytes: number | null;
   cpuPercent: number | null;
+  /** The state of the program, when the service is on without it (035/FR-016). */
+  program?: string;
 };
 
 export const unitsCommand: readonly string[] = [
@@ -106,6 +108,7 @@ export function readUnits(
     return {
       key: key as ServiceKey,
       unit,
+      ...(program ? { program: values.ActiveState ?? 'unknown' } : {}),
       state: broken ? values.ActiveState! : own.ActiveState ?? 'unknown',
       since: since === null || since === 0 ? null : since * 1000,
       restarts: number(values.NRestarts) ?? 0,

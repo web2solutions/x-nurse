@@ -172,7 +172,10 @@ describe('kept history (040/FR-002, FR-004)', () => {
       start,
       null,
     ).views.find(({ key }) => key === 'site');
-    expect(site('active', 'inactive')).toMatchObject({ state: 'active', since: 100_000, pid: 7 });
+    expect(site('active', 'inactive')).toMatchObject({
+      state: 'active', program: 'inactive', since: 100_000, pid: 7,
+    });
+    expect(site('active', 'active')).toMatchObject({ program: 'active' });
     expect(site('active', 'activating')).toMatchObject({ state: 'active' });
     expect(site('active', 'activating', 3)).toMatchObject({ state: 'activating', restarts: 3 });
     expect(site('active', 'failed')).toMatchObject({ state: 'failed' });

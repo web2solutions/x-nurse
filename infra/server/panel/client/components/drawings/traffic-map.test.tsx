@@ -8,7 +8,7 @@ const stateOf = (passing: PassingView | null) => ({ nginx: { passing } as Live['
 
 it('040/FR-025 the title of the drawing is the sum of its parts, and nothing when unread', () => {
   const parts: Record<PassingPart, ReturnType<typeof part>> = {
-    pages: part(5), app: part(4), office: part(3), site: part(2), api: part(1), nginx: part(10),
+    pages: part(5), app: part(4), office: part(3), api: part(3), nginx: part(10),
   };
   expect(allPassing(stateOf({ minutes: 5, visitors: 2, parts } as PassingView))).toBe(25);
   expect(allPassing(stateOf(null))).toBeNull();

@@ -195,7 +195,6 @@ until_check() { local end=$((SECONDS + 60)); until server /usr/local/lib/xnurse/
 server systemctl start xnurse-site.socket
 until_check
 pass "a command starts it again, and it makes what it lacks"
-release 0 "$first is in use" "a release with the site back" "$first"
 # A site that ends by itself is not a choice of the owner.
 server bash -c 'mkdir -p /run/systemd/system/xnurse-site.service.d && printf "[Service]\nRestart=no\n" > /run/systemd/system/xnurse-site.service.d/drill.conf
   systemctl daemon-reload && systemctl kill --signal=KILL xnurse-site && sleep 2; rm -r /run/systemd/system/xnurse-site.service.d; systemctl daemon-reload'
