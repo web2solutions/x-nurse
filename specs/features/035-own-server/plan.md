@@ -697,12 +697,19 @@ the product. `instances-drill.sh` covers the same reload with the real one.
 
 ### 2.14 Releases from a private repository (XNU-570, decision 0088)
 
-**Build and publish, CircleCI.** A job `release-package` of `.circleci/pipeline.yml` runs only on `main`, after
-`checks`, `e2e`, and `zap-baseline`. It runs `infra/server/release-gate.sh`, then `infra/server/package.sh` with
-the same build values as `release-package.yml`, signs the package with
-`ssh-keygen -Y sign -n xnurse-package`, and creates the release `package-<commit>` with the package, its
-checksum, and `<package>.sig`. The signing key and the token that publishes live in one context that only
-`main` can use.
+**Build and publish, CircleCI.** Two jobs of `.circleci/pipeline.yml`, only on `main`, after `checks`,
+`e2e`, and `zap-baseline`. `release-build` runs `infra/server/package.sh` with the build values of
+`release-package.yml` and has no context, because it runs code of the repository and of its dependencies. It
+refuses to build without `VITE_GOOGLE_CLIENT_ID`, a public value of the project settings. `release-publish`
+has the context `x-nurse-release` and installs no dependency. It runs `.circleci/release-publish.sh`: the
+check of the checksum, `infra/server/release-gate.sh`, the signature with `ssh-keygen -Y sign -n
+xnurse-package`, and the release `package-<commit>` with the package, its checksum, and `<package>.sig`. The
+release is a draft until its three files are there, so the server never sees a part of it. The context holds
+`XNU_RELEASE_SIGNING_KEY` and `XNU_RELEASE_TOKEN` (contents: write; commit statuses and actions: read), and is
+limited by `pipeline.git.branch == "main" and not job.ssh.enabled`.
+
+Both jobs stay off, by the pipeline parameter `release-package`, until T-044 proved the limit of the context:
+a job that names a missing context fails, and that would stop `main`. A pull request then turns it on.
 
 **Credential of the server.** `xnurse-settings github-token` reads the token from standard input and keeps it
 in `/etc/xnurse/github.curl`, a `curl` config of mode 600, root. `update.sh` and `release.sh` give it to `git` and `curl` through

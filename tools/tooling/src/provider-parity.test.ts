@@ -38,9 +38,14 @@ const load = <T>(file: string) => JSON.parse(
 const wholeCircleFile = () => load<Circle>('.circleci/pipeline.yml');
 /** GitHub Actions keeps these two checks in workflows of their own (026/FR-017). */
 const CHECKS = ['only-dev', 'dev-verified'];
+/** The package of a release is in release-package.yml there (035/FR-018). */
+const PACKAGE = ['release-build', 'release-publish'];
+const PACKAGE_FILTER = ['pipeline.git.branch == "main"', 'pipeline.parameters.release-package']
+  .join(' and ');
 const circleFile = (): Circle => {
   const file = wholeCircleFile();
-  const jobs = Object.entries(file.jobs).filter(([name]) => !CHECKS.includes(name));
+  const others = [...CHECKS, ...PACKAGE];
+  const jobs = Object.entries(file.jobs).filter(([name]) => !others.includes(name));
   return { ...file, jobs: Object.fromEntries(jobs) };
 };
 const wholeActionsFile = () => load<Actions>('.github/workflows/ci.yml');
@@ -372,6 +377,7 @@ it('026/AC-016.1 AC-016.3 leaves out on CircleCI the jobs that the files cannot 
     product: { type: 'boolean', default: true },
     panel: { type: 'boolean', default: true },
     'hosted-refresh': { type: 'boolean', default: false },
+    'release-package': { type: 'boolean', default: false },
   });
   const product = 'pipeline.parameters.product';
   const filtered = Object.entries(circleFilters()).filter(([, filter]) => typeof filter === 'string');
@@ -385,6 +391,9 @@ it('026/AC-016.1 AC-016.3 leaves out on CircleCI the jobs that the files cannot 
     'zap-baseline': product,
     // 019/FR-011: left out until the owner turns the hosted refresh on.
     'hosted-catalog-seed': 'pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh',
+    // 035/FR-018: off until the context of the key is proven.
+    'release-build': PACKAGE_FILTER,
+    'release-publish': PACKAGE_FILTER,
     'only-dev': 'pipeline.git.branch == "dev"',
     'dev-verified': 'pipeline.git.branch == "dev" and pipeline.parameters.product and pipeline.parameters.panel',
   });

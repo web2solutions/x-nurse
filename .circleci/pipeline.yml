@@ -15,6 +15,11 @@ parameters:
   hosted-refresh:
     type: boolean
     default: false
+  # 035/FR-018 (T-048): off until the owner made the context x-nurse-release and proved that a
+  # branch cannot read it (T-044). A job that names a missing context fails, and that stops main.
+  release-package:
+    type: boolean
+    default: false
 executors:
   linux:
     machine:
@@ -945,6 +950,48 @@ jobs:
           paths:
             - .circleci-cache/hosted-catalog-seed
           when: always
+  # 035/FR-018, AC-018.3: it runs code of the repository and of its dependencies, so it has no
+  # context. The settings are those of .github/workflows/release-package.yml, all public.
+  release-build:
+    executor: linux
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Install the pinned toolchain
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Build the package
+          environment:
+            VITE_API_URL: https://api.x-coach.app
+            VITE_SITE_URL: https://x-coach.app
+            VITE_BASE: /app/
+            NEXT_PUBLIC_API_URL: https://api.x-coach.app
+            NEXT_PUBLIC_APP_URL: https://x-coach.app/app
+            NEXT_PUBLIC_SITE_URL: https://x-coach.app
+          command: |-
+            : "${VITE_GOOGLE_CLIENT_ID:?Set it in the project, or the app loses the Google sign-in}"
+            SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" infra/server/package.sh . "$XNU_CI_SHA" /tmp/release
+      - persist_to_workspace:
+          root: /tmp
+          paths:
+            - release
+  # The only job with the key and the token. It installs no dependency.
+  release-publish:
+    executor: linux
+    steps:
+      - checkout:
+          method: full
+      - attach_workspace:
+          at: /tmp
+      - run:
+          name: Install Bun for the gate, and no extension
+          command: |-
+            CIRCLECI=false bash .circleci/bootstrap.sh
+            git fetch origin main
+      - run:
+          name: Sign and publish the package
+          command: bash .circleci/release-publish.sh /tmp/release
   sync-dev:
     executor: linux
     steps:
@@ -993,6 +1040,17 @@ workflows:
             - e2e
             - zap-baseline
           filters: pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh
+      - release-build:
+          requires:
+            - checks
+            - e2e
+            - zap-baseline
+          filters: pipeline.git.branch == "main" and pipeline.parameters.release-package
+      - release-publish:
+          context: x-nurse-release
+          requires:
+            - release-build
+          filters: pipeline.git.branch == "main" and pipeline.parameters.release-package
       - sync-dev:
           context: x-nurse-dev-sync
           requires:
