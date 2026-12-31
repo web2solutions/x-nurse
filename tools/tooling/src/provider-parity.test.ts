@@ -65,9 +65,10 @@ const step = (name: string, command: string, environment?: Environment, always =
   JSON.stringify([name, command.trim(), own(environment), always])
 );
 
-const mainBranchOf = (entry?: CircleFilter) => (
-  typeof entry?.filters === 'object' ? entry.filters.branches.only : undefined
-);
+const mainBranchOf = (entry?: CircleFilter) => {
+  if (typeof entry?.filters === 'object') return entry.filters.branches.only;
+  return entry?.filters?.startsWith('pipeline.git.branch == "main"') ? 'main' : undefined;
+};
 
 function fromCircle(file: Circle): Record<string, Job> {
   const placed = new Map<string, CircleFilter>(file.workflows.CI.jobs.flatMap((entry) => (
@@ -370,6 +371,7 @@ it('026/AC-016.1 AC-016.3 leaves out on CircleCI the jobs that the files cannot 
   expect(parameters).toEqual({
     product: { type: 'boolean', default: true },
     panel: { type: 'boolean', default: true },
+    'hosted-refresh': { type: 'boolean', default: false },
   });
   const product = 'pipeline.parameters.product';
   const filtered = Object.entries(circleFilters()).filter(([, filter]) => typeof filter === 'string');
@@ -381,6 +383,8 @@ it('026/AC-016.1 AC-016.3 leaves out on CircleCI the jobs that the files cannot 
     // CircleCI ignores a dependency that a filter left out, so the gate has a filter of its own.
     e2e: product,
     'zap-baseline': product,
+    // 019/FR-011: left out until the owner turns the hosted refresh on.
+    'hosted-catalog-seed': 'pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh',
     'only-dev': 'pipeline.git.branch == "dev"',
     'dev-verified': 'pipeline.git.branch == "dev" and pipeline.parameters.product and pipeline.parameters.panel',
   });

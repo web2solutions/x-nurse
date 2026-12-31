@@ -127,7 +127,7 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
           'hosted-catalog-seed': {
             context: 'x-nurse-hosted-catalog',
             requires: ['checks', 'e2e', 'zap-baseline'],
-            filters: { branches: { only: 'main' } },
+            filters: 'pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh',
           },
         }, {
           'sync-dev': {

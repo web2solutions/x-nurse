@@ -12,6 +12,8 @@ import BrowserReporter from './browser-reporter.ts';
 const roots: string[] = [];
 const env = {
   XNU_CI_WORKFLOW_ID: 'flow',
+  // CircleCI names the receipt folder by its workspace: the fixture must not inherit one.
+  XNU_CI_WORKSPACE_ID: '',
   XNU_CI_SHA: 'a'.repeat(40),
   XNU_CI_JOB: 'e2e-main',
   XNU_CI_NODE_INDEX: '2',
