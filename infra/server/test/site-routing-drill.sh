@@ -89,7 +89,10 @@ expect /guia/insumos 307 "$site/en/guide/harm-control"
 expect /insumos/agulha 307 "$site/en/harm-control/agulha"
 expect '/busca?q=a%20b' 307 "$site/en/search?q=a%20b"
 expect '/exercicios/supino%20reto' 307 "$site/en/exercises/supino%20reto"
-expect '/peptideos/a%0d%0aX-Bad:1' 307 "$site/en/peptides/a%0d%0aX-Bad:1"
+# A line break in an address never reaches a header of the answer.
+expect '/peptideos/a%0d%0aX-Bad:1' 404
+expect '/peptideos?x=1' 307 "$site/en/peptides?x=1"
+expect /peptideos/comparar/a-vs-b/mais 307 "$site/en/peptides/compare/a-vs-b/mais"
 expect /pt/peptideos 308 "$site/pt/peptides"
 expect /en/guide/insumos 308 "$site/en/guide/harm-control"
 expect /pt/calculadoras/reconstituicao 308 "$site/pt/calculators/reconstitution"
