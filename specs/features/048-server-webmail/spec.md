@@ -92,7 +92,7 @@ answer as `@x-coach.app`, in the panel of the server.
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-001 | A hostile message cannot run code, forge a header of a reply, or exhaust the agent. | Unit tests; limits of 2 MB read, 200 messages listed, depth 5, 10,000 characters of text, 12 MB to open a message |
+| NFR-001 | A hostile message cannot run code, forge a header of a reply, or exhaust the agent. | Unit tests; limits of 2 MB read, 200 messages listed in each folder, 500,000 characters of HTML, one pass over it, depth 5, 10,000 characters of text, 12 MB to open a message |
 | NFR-002 | No address, subject, or text of a message reaches a log or the record of actions. | Unit test |
 | NFR-003 | The screen meets WCAG 2.1 AA. | Panel drill |
 

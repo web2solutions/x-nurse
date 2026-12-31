@@ -2,7 +2,7 @@ import {
   afterAll, describe, expect, test,
 } from 'bun:test';
 import {
-  mkdir, mkdtemp, readdir, readFile, rm, writeFile,
+  mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import {
   summaryOf,
   closedOf, ipOfReceived, refusalsOf, statsOf,
 } from '../../../infra/server/panel/mail-stats.ts';
+import mailRecord from '../../../infra/server/panel/mail-record.ts';
 import { listenerOf, processesOf } from '../../../infra/server/panel/mail-receiver.ts';
 import ProblemFamilyResolver from '../../../infra/server/panel/problem-family.ts';
 import { observeProblems } from '../../../infra/server/panel/problems.ts';
@@ -278,5 +279,54 @@ describe('048/FR-020 the receiving process', () => {
     }, { since: () => 0 }).problems.map(({ key }) => key);
     expect(keys(true)).toEqual([]);
     expect(keys(false)).toEqual(['mail:deaf']);
+  });
+});
+
+describe('048/NFR-001 and NFR-002: hostile and private mail', () => {
+  test('many openings that never close cost no more than other text', () => {
+    const before = performance.now();
+    ['<!--', '<script>', '<a ', '</script ', '<', '<title><'].forEach((opening) => {
+      const html = opening.repeat(Math.ceil(262_144 / opening.length));
+      textOfHtml(html);
+      cleanHtml(html);
+    });
+    expect(performance.now() - before).toBeLessThan(2000);
+  });
+
+  test('what never ends is hidden, and a lone sign stays text', () => {
+    expect(textOfHtml('a<!-- b')).toBe('a');
+    expect(textOfHtml('a<script>b')).toBe('a');
+    expect(cleanHtml('1 < 2 <b>x</b> <a <i>y</i>')).toBe('1 &lt; 2 <b>x</b> &lt;a <i>y</i>');
+  });
+
+  test('a flood of one folder hides no other mail', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'mail-flood-'));
+    made.push(root);
+    const put = async (folder: string, file: string) => {
+      await mkdir(path.join(root, 'contato', folder, 'cur'), { recursive: true });
+      await writeFile(path.join(root, 'contato', folder, 'cur', file), 'Subject: x\n\ny\n');
+    };
+    await put('', 'real:2,S');
+    await utimes(path.join(root, 'contato/cur/real:2,S'), 1000, 1000);
+    for (let each = 0; each < 201; each += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await put('.Junk', `spam${each}:2,S`);
+    }
+    const { messages, total } = await new Webmail(root).list();
+    expect(total).toBe(202);
+    expect(messages.filter(({ folder }) => folder === 'spam')).toHaveLength(200);
+    expect(messages.filter(({ folder }) => folder === 'inbox')).toHaveLength(1);
+    const { seen } = await new Webmail(root).seen(10);
+    expect(seen).toHaveLength(10);
+    expect(seen.every(({ folder }) => folder === 'spam')).toBe(true);
+  });
+
+  test('the record of actions keeps no address of the mail', () => {
+    const told = { ok: true, message: 'suporte@example.test já recebe.' };
+    expect(mailRecord('mail-admin', { what: 'add', name: 'suporte' }, told))
+      .toEqual({ settings: { what: 'add' }, reply: { ok: true, message: 'Feito.' } });
+    expect(mailRecord('mail-send', { to: 'a@example.test' }, { ...told, ok: false }))
+      .toEqual({ settings: null, reply: { ok: false, message: 'Não foi feito.' } });
+    expect(mailRecord('restart-mail', 1, told)).toEqual({ settings: 1, reply: told });
   });
 });

@@ -24,6 +24,7 @@ import MailAdmin, { queueOf } from './mail-admin.ts';
 import {
   closedOf, refusalsOf, summaryOf, spanDays, statsOf, type MailStats, type MailSummary,
 } from './mail-stats.ts';
+import mailRecord from './mail-record.ts';
 import { greets, listenerOf, processesOf } from './mail-receiver.ts';
 import type { Receiver } from './mail-receiver.ts';
 import {
@@ -902,10 +903,8 @@ export default class Agent {
     // Reading and filing mail is no event of the server.
     if (name !== 'mail-change') {
       // Of the mail, only what was done to the server is kept, and never an address or a text.
-      const { what } = Object(settings) as { what?: unknown };
-      let kept = settings;
-      if (name.startsWith('mail-')) kept = name === 'mail-admin' ? { what } : null;
-      this.#ports.journal.record(name, kept, reply, by, at);
+      const kept = mailRecord(name, settings, reply);
+      this.#ports.journal.record(name, kept.settings, kept.reply, by, at);
     }
     this.topics.hurry('events');
     return reply;
