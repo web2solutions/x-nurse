@@ -92,6 +92,8 @@ function AttendanceScreen({
   const [consentBusy, setConsentBusy] = useState(false);
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [storeBusy, setStoreBusy] = useState(false);
   const pendingRecording = useRef<string | null>(null);
   const storing = useRef(false);
   // Concurrent attempts share one sequence so a late answer from an older
@@ -320,6 +322,7 @@ function AttendanceScreen({
   const storeRecording = async (result: string, attempt: number) => {
     if (storing.current) return;
     storing.current = true;
+    setStoreBusy(true);
     const save = professional
       ? api.saveProfessionalAttendanceRecording(token, id, result)
       : api.saveAttendanceRecording(token, id, result);
@@ -340,8 +343,11 @@ function AttendanceScreen({
       const remaining = pendingRecording.current;
       if (remaining !== null && storeAttempt.current !== attempt) {
         // A newer take finished while this store was in flight; store it next
-        // instead of dropping it (009/FR-008, XNU-440 review).
+        // instead of dropping it (009/FR-008, XNU-440 review). The chained
+        // store keeps the busy flag; only the last store releases it.
         void storeRecording(remaining, storeAttempt.current);
+      } else {
+        setStoreBusy(false);
       }
     }
   };
@@ -367,6 +373,7 @@ function AttendanceScreen({
 
   const record = async () => {
     if (storePending) return; // a pending take stores before a new take starts
+    if (recorder.current) return; // one recorder at a time; a repeated Gravar cannot orphan one
     if (!both) {
       setStatus(copy.consentWait);
       return;
@@ -383,6 +390,12 @@ function AttendanceScreen({
     recorder.current = media;
     media.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
     media.onstop = () => {
+      // Only the recorder that is still current releases the recording state;
+      // nothing else can touch the shared take and store state.
+      if (recorder.current === media) {
+        recorder.current = null;
+        setRecording(false);
+      }
       const blob = new Blob(chunks, { type: 'video/webm' });
       const reader = new FileReader();
       reader.onload = () => {
@@ -395,6 +408,7 @@ function AttendanceScreen({
       reader.readAsDataURL(blob);
     };
     media.start();
+    setRecording(true);
     setActionError(null);
     setStatus(copy.recording);
   };
@@ -448,14 +462,15 @@ function AttendanceScreen({
         <button
           type="button"
           className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
-          disabled={storePending}
+          disabled={storePending || recording}
           onClick={() => { void record(); }}
         >
           {copy.record}
         </button>
         <button
           type="button"
-          className="min-h-11 whitespace-nowrap rounded-lg border px-4"
+          className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
+          disabled={!recording}
           onClick={() => recorder.current?.stop()}
         >
           {copy.stop}
@@ -463,8 +478,12 @@ function AttendanceScreen({
         {storePending ? (
           <button
             type="button"
-            className="min-h-11 whitespace-nowrap rounded-lg border px-4"
+            className="min-h-11 whitespace-nowrap rounded-lg border px-4 disabled:opacity-60"
+            disabled={storeBusy}
             onClick={() => {
+              // A no-op click on an in-flight store must never advance the
+              // attempt and poison its result (009/FR-008, XNU-440 review).
+              if (storing.current) return;
               const result = pendingRecording.current;
               if (result !== null) {
                 storeAttempt.current += 1;
