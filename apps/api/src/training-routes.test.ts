@@ -509,9 +509,13 @@ describe('training routes (007/T-103)', () => {
 
       expect(await (await call('GET', '/v1/admin/training/launch', editor)).json())
         .toEqual({ launched: false });
-      expect((await call('PUT', '/v1/admin/training/launch', editor, {
+      const roleDenied = await call('PUT', '/v1/admin/training/launch', editor, {
         password: 'operator long password', launched: true,
-      })).status).toBe(403);
+      });
+      expect(roleDenied.status).toBe(403);
+      expect(await roleDenied.json()).toEqual({ code: 'role_denied', fields: [] });
+      expect(await (await call('GET', '/v1/admin/training/launch', editor)).json())
+        .toEqual({ launched: false });
 
       const enroll = await call('POST', '/v1/admin/auth/sign-in', undefined, {
         email: 'root@example.com', password: 'operator long password',
@@ -522,9 +526,13 @@ describe('training routes (007/T-103)', () => {
         ticket: ticket.ticket, code: totp(ticket.secret, new Date()),
       });
       const root = (await enrolled.json() as { token: string }).token;
-      expect((await call('PUT', '/v1/admin/training/launch', root, {
+      const confirmationFailed = await call('PUT', '/v1/admin/training/launch', root, {
         password: 'wrong password!!', launched: true,
-      })).status).toBe(403);
+      });
+      expect(confirmationFailed.status).toBe(403);
+      expect(await confirmationFailed.json()).toEqual({ code: 'confirmation_failed', fields: [] });
+      expect(await (await call('GET', '/v1/admin/training/launch', root)).json())
+        .toEqual({ launched: false });
       const changed = await call('PUT', '/v1/admin/training/launch', root, {
         password: 'operator long password', launched: true,
       });
