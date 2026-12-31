@@ -1,0 +1,13 @@
+# 035/FR-016 (decision 0089, plan 2.15), written by infra/server/setup.sh: the address where the API asks for the
+# public pages. The first question starts the program that makes them; no visitor comes here.
+[Unit]
+Description=X-Nurse public site: waits for a question about the pages
+# The unit is enabled before the first release exists.
+ConditionPathExists=/opt/xnurse/current
+
+[Socket]
+ListenStream=127.0.0.1:3100
+Service=xnurse-site-proxy.service
+
+[Install]
+WantedBy=sockets.target

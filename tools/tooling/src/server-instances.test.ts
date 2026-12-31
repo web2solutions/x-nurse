@@ -46,8 +46,29 @@ describe('instances of the product (035/FR-016)', () => {
     (['api', 'site'] as const).forEach((name) => {
       expect(app(name).cwd).toBe('/opt/xnurse/current');
       expect(app(name).script).toBe(`/opt/xnurse/current/infra/server/pm2/${name}.cjs`);
-      expect(read(`files/xnurse-${name}.service`)).toContain(`pm2 start /opt/xnurse/current/infra/server/pm2/${name}.config.cjs`);
     });
+    expect(read('files/xnurse-api.service'))
+      .toContain('pm2 start /opt/xnurse/current/infra/server/pm2/api.config.cjs');
+    expect(read('files/xnurse-site.service'))
+      .toMatch(/^ExecStart=\/opt\/xnurse\/bun\/current\/bun \/opt\/xnurse\/current\/infra\/server\/pm2\/site\.cjs$/mu);
+  });
+
+  it('035/FR-016 starts the site only when somebody asks for its pages (T-014)', () => {
+    const [socket, proxy, program] = ['socket', 'proxy.service', 'service']
+      .map((kind) => read(`files/xnurse-site${kind === 'proxy.service' ? '-' : '.'}${kind}`));
+    // The API keeps the address it always used.
+    expect(socket).toMatch(new RegExp(`^ListenStream=127\\.0\\.0\\.1:${instances.services.site.port}$`, 'mu'));
+    const [, port] = /^Environment=.* PORT=(\d+) /mu.exec(program!)!;
+    expect(proxy).toContain(`systemd-socket-proxyd 127.0.0.1:${port}`);
+    expect(program).toContain(`sport = :${port}`);
+    expect(proxy).toMatch(/^BindsTo=xnurse-site\.service$/mu);
+    expect(program).toContain('SITE_IDLE_EXIT_SECONDS=120');
+    expect(program).toMatch(/^Restart=on-failure$/mu);
+    // Only the socket starts with the server.
+    expect(program).not.toContain('[Install]');
+    expect(program).not.toContain('bin/pm2');
+    // The setup knows the former unit of a server by the program it runs.
+    expect(read('setup.sh')).toContain("grep -qs 'bin/pm2' \"$unit\"");
   });
 
   it('035/AC-006.1 tries a release alone, on a port of its own, and once', () => {
@@ -72,11 +93,9 @@ describe('instances of the product (035/FR-016)', () => {
     const source = readFileSync('apps/api/src/elysia-server.ts', 'utf8');
     const limit = Number(/stopLimitMs = ([\d_]+);/u.exec(source)?.[1]?.replaceAll('_', ''));
     expect(limit).toBeGreaterThan(0);
-    (['api', 'site'] as const).forEach((name) => {
-      const seconds = Number(/^TimeoutStopSec=(\d+)$/mu.exec(read(`files/xnurse-${name}.service`))?.[1]);
-      expect(app(name).kill_timeout).toBeGreaterThan(limit);
-      expect(seconds * 1000).toBeGreaterThan(app(name).kill_timeout);
-    });
+    const seconds = Number(/^TimeoutStopSec=(\d+)$/mu.exec(read('files/xnurse-api.service'))?.[1]);
+    expect(app('api').kill_timeout).toBeGreaterThan(limit);
+    expect(seconds * 1000).toBeGreaterThan(app('api').kill_timeout);
   });
 
   it('035/AC-016.1 hands the waiting connections of a closing instance to the others', () => {
