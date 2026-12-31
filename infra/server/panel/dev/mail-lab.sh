@@ -11,7 +11,7 @@ root=/var/mail/xnurse
 postconf -e "default_transport=discard:laboratory" "relayhost=" \
   "transport_maps=inline:{ { slow.example.test = retry:laboratory } }" \
   "smtpd_authorized_xclient_hosts=127.0.0.1" \
-  "smtpd_client_event_limit_exceptions=0.0.0.0/0"
+  "smtpd_client_event_limit_exceptions=static:all"
 systemctl restart postfix
 
 # One message that waits in the queue, for the server tab (FR-016).
