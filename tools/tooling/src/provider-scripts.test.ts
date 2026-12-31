@@ -197,6 +197,23 @@ it('026/AC-016.1 passes the chosen browser jobs to the pipeline, and everything 
   ));
 }));
 
+it('035/T-051 turns the package on by a variable of the project, and by nothing else', () => temporary((directory) => {
+  const [decision, sent] = ['decision', 'sent'].map((name) => path.join(directory, name)) as [string, string];
+  writeFileSync(path.join(directory, 'curl'), `#!/bin/sh\ncat > '${sent}'\n`, { mode: 0o700 });
+  writeFileSync(decision, 'circleci\n');
+  const parameters = (value: string) => {
+    const result = run(['.circleci/continue.sh', decision], {
+      PATH: `${directory}:${process.env.PATH}`, CIRCLE_CONTINUATION_KEY: 'key', XNU_RELEASE_PACKAGE: value,
+    });
+    expect(result.status, result.stderr).toBe(0);
+    return (JSON.parse(readFileSync(sent, 'utf8')) as { parameters: unknown }).parameters;
+  };
+  expect(parameters('on')).toEqual({ product: true, panel: true, 'release-package': true });
+  ['', 'off', 'ON', 'true'].forEach((value) => (
+    expect(parameters(value)).toEqual({ product: true, panel: true })
+  ));
+}));
+
 it('026/AC-016.2 chooses by the changed files and runs everything when that fails', () => temporary((directory) => {
   mkdirSync(path.join(directory, '.circleci'));
   copyFileSync('.circleci/choose-jobs.sh', path.join(directory, '.circleci/choose-jobs.sh'));

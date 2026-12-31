@@ -697,12 +697,32 @@ the product. `instances-drill.sh` covers the same reload with the real one.
 
 ### 2.14 Releases from a private repository (XNU-570, decision 0088)
 
-**Build and publish, CircleCI.** A job `release-package` of `.circleci/pipeline.yml` runs only on `main`, after
-`checks`, `e2e`, and `zap-baseline`. It runs `infra/server/release-gate.sh`, then `infra/server/package.sh` with
-the same build values as `release-package.yml`, signs the package with
-`ssh-keygen -Y sign -n xnurse-package`, and creates the release `package-<commit>` with the package, its
-checksum, and `<package>.sig`. The signing key and the token that publishes live in one context that only
-`main` can use.
+**Build and publish, CircleCI.** Two jobs of `.circleci/pipeline.yml`, only on `main`, after `checks`,
+`e2e`, and `zap-baseline`. `release-build` runs `infra/server/package.sh` with the build values of
+`release-package.yml` and has no context, because it runs code of the repository and of its dependencies. It
+refuses to build without `VITE_GOOGLE_CLIENT_ID`, a public value of the project settings. `release-publish`
+has the context `x-nurse-release` and installs no dependency. It runs `.circleci/release-publish.sh`: the
+check of the checksum, `infra/server/release-gate.sh`, the signature with `ssh-keygen -Y sign -n
+xnurse-package`, and the release `package-<commit>` with the package, its checksum, and `<package>.sig`. The
+release is a draft until its three files are there, so the server never sees a part of it, and a draft that
+a stopped run left for the same commit is removed first. Both jobs take the commit and the branch from
+`CIRCLE_SHA1` and `CIRCLE_BRANCH`, so that a variable of the project settings cannot name another commit.
+`release-publish` still downloads Bun, for the gate, with the key in its environment: the download is checked
+against its sha256. It does not take the Bun of `release-build`, which ran code of dependencies. The context holds
+`XNU_RELEASE_SIGNING_KEY` and `XNU_RELEASE_TOKEN` (contents: write; commit statuses and actions: read), and is
+limited by `pipeline.git.branch == "main" and not job.ssh.enabled`.
+
+Both jobs stay off until T-044 proved the limit of the context: a job that names a missing context fails,
+and that would stop `main`. The owner then sets the CircleCI project variable `XNU_RELEASE_PACKAGE` to `on`,
+which `continue.sh` passes as the pipeline parameter `release-package`. No pull request is needed.
+
+**Build and publish, GitHub Actions.** `release-package.yml` stays. Its `publish` job runs in the environment
+`x-nurse-release` and signs with the secret `XNU_RELEASE_SIGNING_KEY` with the same namespace. It attests
+only while the repository is public. A private repository without the key publishes nothing.
+
+**The switch.** Prepare each provider once: the context and the two project variables on CircleCI, the
+environment limited to `main` with the secret on GitHub. After that, `CI_PROVIDER` (`actions` or `circleci`)
+is the only change, for the gates and for the package.
 
 **Credential of the server.** `xnurse-settings github-token` reads the token from standard input and keeps it
 in `/etc/xnurse/github.curl`, a `curl` config of mode 600, root. `update.sh` and `release.sh` give it to `git` and `curl` through

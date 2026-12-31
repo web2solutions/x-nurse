@@ -207,7 +207,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0082 | The panel acts at once, draws with D3, and loads each screen alone | Accepted (specs 035, 040, XNU-551) |
 | 0086 | The verification runs once for the same files, and leaves the seeds out (amends 0081) | Accepted (specs 019, 026, 035, XNU-561, XNU-562) |
 | 0087 | CircleCI verifies the private repository | Accepted (spec 026, XNU-569) |
-| 0088 | The package of a release comes from a private repository, built and signed on CircleCI | Accepted (spec 035, XNU-570) |
+| 0088 | The package of a release comes from a private repository, built and signed by the selected CI provider | Accepted (spec 035, XNU-570) |
 | 0084 | Local customer-lake custody and erasure | Accepted (spec 034, XNU-443) |
 | 0085 | One mixed scene opens the home page (extends 0026) | Accepted (spec 005, XNU-555) |
 | 0089 | No process of the public site answers a visitor (supersedes 0079) | Accepted (specs 039, 035, XNU-571) |

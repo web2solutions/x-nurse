@@ -83,10 +83,11 @@ describe('workflow of the package (035/FR-005, AC-005.2)', () => {
     expect(JSON.stringify(file.jobs.publish)).not.toMatch(/checkout|bun /u);
   });
 
-  it('puts the commit in no script by itself, and reads no secret', () => {
+  it('puts the commit in no script by itself, and reads one secret, the signing key', () => {
     Object.values(file.jobs).forEach(({ steps }) => steps
       .forEach(({ run }) => expect(run ?? '').not.toContain('${{')));
-    expect(source).not.toContain('secrets.');
+    expect([...source.matchAll(/secrets\.(\w+)/gu)].map(([, name]) => name))
+      .toEqual(['XNU_RELEASE_SIGNING_KEY']);
   });
 
   it('035/T-018 publishes the attestation that the server checks, and the server accepts only this file on main', () => {
