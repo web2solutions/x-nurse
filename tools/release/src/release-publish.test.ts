@@ -189,6 +189,64 @@ describe('publishing a package from CircleCI (035/FR-018)', () => {
   });
 });
 
+describe('the package from GitHub Actions (035/FR-018, T-051)', () => {
+  type Item = {
+    name?: string; run?: string; if?: string; env?: Record<string, string>; uses?: string;
+  };
+  const workflow = YAML.parse(readFileSync('.github/workflows/release-package.yml', 'utf8')) as {
+    jobs: { publish: { environment?: string; steps: Item[] } };
+  };
+  const { publish } = workflow.jobs;
+  const sign = publish.steps.find(({ name }) => name === 'Sign the package')!;
+  let root = '';
+  const signature = () => path.join(root, 'package', `${archive}.sig`);
+  const run = (key: string, isPrivate: boolean) => spawnSync('bash', ['-euo', 'pipefail', '-c', sign.run!], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      TMPDIR: root,
+      COMMIT: commit,
+      XNU_RELEASE_SIGNING_KEY: key,
+      PRIVATE: String(isPrivate),
+    },
+  });
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), 'xnurse-actions-'));
+    mkdirSync(path.join(root, 'package'));
+    writeFileSync(path.join(root, 'package', archive), 'package');
+    execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', path.join(root, 'key')]);
+  });
+
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('AC-018.2 signs as CircleCI does, so that one public key serves both', () => {
+    const result = run(readFileSync(path.join(root, 'key'), 'utf8').trimEnd(), true);
+    expect(result.status, result.stderr).toBe(0);
+    const signers = path.join(root, 'signers');
+    writeFileSync(signers, `xnurse-release namespaces="xnurse-package" ${readFileSync(path.join(root, 'key.pub'), 'utf8')}`);
+    const verified = spawnSync('ssh-keygen', ['-Y', 'verify', '-f', signers, '-I', 'xnurse-release', '-n', 'xnurse-package', '-s', signature()], { input: 'package', encoding: 'utf8' });
+    expect(verified.status).toBe(0);
+  });
+
+  it('publishes without a key only while the repository is public', () => {
+    expect(run('', false).status).toBe(0);
+    expect(existsSync(signature())).toBe(false);
+    const refused = run('', true);
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain('signing key');
+  });
+
+  it('AC-018.3 reads the key only in an environment, and attests only a public repository', () => {
+    expect(publish.environment).toBe('x-nurse-release');
+    expect(sign.env!.XNU_RELEASE_SIGNING_KEY).toContain('secrets.XNU_RELEASE_SIGNING_KEY');
+    const attest = publish.steps.find(({ uses }) => uses?.startsWith('actions/attest-build-provenance@'))!;
+    expect(attest.if).toContain('!github.event.repository.private');
+    expect(publish.steps.at(-1)!.run).toContain('"package/xnurse-$COMMIT.tar.zst.sig"');
+  });
+});
+
 describe('jobs of the package on CircleCI (035/AC-018.3, T-048)', () => {
   type Step = { run?: { command: string; environment?: Record<string, string> } };
   type Entry = string | Record<string, unknown>;

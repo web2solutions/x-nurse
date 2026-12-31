@@ -57,6 +57,7 @@
 | T-046 | Token of the server: `xnurse-settings github-token`, and its use in `update.sh` and `release.sh` | FR-018 / AC-018.1, AC-018.6 | T-045 | XNU-570 | Tests first; no token in arguments or output |
 | T-047 | Warnings for a token that is missing, refused, or near its end, also for the key of the panel | FR-018, FR-011 / AC-018.5 | T-046 | XNU-570 | `server-panel.test.ts` and the alert drill |
 | T-048 | Jobs `release-build` and `release-publish` on CircleCI: package, gate, signature, release; off by parameter until T-044 | FR-018 / AC-018.1, AC-018.3 | T-044, T-045 | XNU-570 | `release-publish.test.ts`, `provider-parity.test.ts`; the first run on `main` |
+| T-051 | The workflow of the package signs with the same key, attests only while public; CircleCI turns on by a project variable | FR-018 / AC-018.1, AC-018.3 | T-048 | XNU-570 | `release-publish.test.ts`, `provider-scripts.test.ts` |
 | T-049 | **Owner:** make the signing key, the token that publishes, and the token of the server, and put them in place | FR-018 / AC-018.4 | T-044, T-046 | XNU-570 | A write with the token of the server is refused |
 | T-050 | First signed promotion with the repository private | FR-018 / AC-018.1 | T-047, T-048, T-049 | XNU-570 | The server installs the commit without a command |
 

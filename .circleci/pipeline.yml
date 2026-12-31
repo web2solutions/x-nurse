@@ -15,8 +15,9 @@ parameters:
   hosted-refresh:
     type: boolean
     default: false
-  # 035/FR-018 (T-048): off until the owner made the context x-nurse-release and proved that a
-  # branch cannot read it (T-044). A job that names a missing context fails, and that stops main.
+  # 035/FR-018: off until the owner made the context x-nurse-release and proved that a branch cannot
+  # read it (T-044). A job that names a missing context fails, and that stops main. The setup job
+  # turns it on by the project variable XNU_RELEASE_PACKAGE.
   release-package:
     type: boolean
     default: false

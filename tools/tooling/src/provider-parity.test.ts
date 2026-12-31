@@ -268,6 +268,7 @@ describe('workflow supply chain (026/NFR-002)', () => {
       'ci.yml hosted-catalog-seed: x-nurse-hosted-catalog',
       'ci.yml sync-dev: x-nurse-dev-sync',
       'readme-status.yml board: x-nurse-readme-status',
+      'release-package.yml publish: x-nurse-release',
     ]);
   });
 

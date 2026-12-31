@@ -95,7 +95,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
 | FR-016 | The API and the site run in more than one instance when needed, and a release or the failure of one instance does not stop the product. | Must |
 | FR-017 | The owner watches the server and controls its services from a public address, with an account of their own. Spec 040 replaces its screens. | Must |
-| FR-018 | Each promotion reaches the server also when the repository is private. CircleCI builds and signs the package, and the server reads it with a credential that can only read (decision 0088). | Must |
+| FR-018 | Each promotion reaches the server also when the repository is private. The provider that the owner selected, CircleCI or GitHub Actions, builds and signs the package, and the server reads it with a credential that can only read (decision 0088). | Must |
 
 ### Acceptance criteria
 
@@ -233,7 +233,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 
 **The private repository (FR-018, decision 0088):**
 
-- **AC-018.1** — Given a private repository and a promotion whose gates passed on CircleCI, when the server
+- **AC-018.1** — Given a private repository and a promotion whose gates passed on the selected provider, when the server
   looks for a release, then it installs that commit without a command.
 - **AC-018.2** — Given a package without a valid signature of the release key, or signed for another commit,
   when the server receives it, then it refuses it and keeps the version in use.
@@ -313,11 +313,14 @@ mail service, and 4 GB of memory.
 Decided by the owner on 2026-12-31, when they approved FR-018 (decision 0088):
 
 - The package is signed with an SSH key made for this use (`ssh-keygen -Y sign`). The private part lives
-  only in a CircleCI context limited to `main`. The administrator puts the public part on the server.
+  only where `main` alone can read it: the CircleCI context `x-nurse-release` and the GitHub environment of
+  the same name. The administrator puts the public part on the server.
+- Later on the same day the owner added: GitHub Actions keeps working, CircleCI is ready and works when the
+  owner decides to use it, and the switch is easy. The switch is the variable `CI_PROVIDER` of spec 026.
 - The package stays a release of this repository. The server reads it with a fine-grained token of this
   repository with read access to contents only, which the owner creates and puts on the server.
-- The GitHub workflow of the package stays in the repository while the repository can be public, and the
-  server accepts only the CircleCI signature once FR-018 is proven.
+- The GitHub workflow of the package publishes the same signature, so that a server with the public key
+  accepts the package of either provider. It attests only while the repository is public.
 - FR-018 is not turned on until it is proven that a branch cannot use the context of the key (AC-018.3).
 - Until it is proven that GitHub enforces the ruleset of `main` on the private repository, the hooks and the
   agents protect `main` (026, decision 0087).
@@ -345,3 +348,4 @@ Decided by the owner on 2026-12-31, when they approved FR-018 (decision 0088):
 | 2026-12-29 | AC-017.3: inside an open session an action no longer asks for a new code. It waits five seconds, with a cancel, and is recorded (040/FR-027, decision 0082). A release also records when each of its parts began (040/FR-031) | Claude Code for Eduardo Almeida |
 | 2026-12-30 | FR-004: a release loads the seeds only when they changed, and the administrator can load them with one command (019/FR-013, decision 0086, XNU-561) | Claude Code for Eduardo Almeida |
 | 2026-12-31 | FR-018: releases from a private repository, built and signed on CircleCI. Proposed and approved by the owner on the same day, with the defaults of section 11 (decision 0088, XNU-570) | Claude Code for Eduardo Almeida |
+| 2026-12-31 | FR-018: the package is built and signed by the selected provider, so that GitHub Actions keeps working and CircleCI is ready (owner, XNU-570) | Claude Code for Eduardo Almeida |

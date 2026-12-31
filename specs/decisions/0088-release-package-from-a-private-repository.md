@@ -26,6 +26,17 @@ On 2026-12-31 the owner decided that the repository is private and that CircleCI
 4. The first installation of the new scripts uses `setup.sh` with a copy of the commit, as every release
    does today. The repository does not turn public for it.
 
+## Amendment of 2026-12-31
+
+The owner decided that GitHub Actions keeps working and that CircleCI is ready for when the owner selects it.
+Points 1 and 2 therefore apply to the provider of `CI_PROVIDER` (spec 026). Both sign with the same SSH key,
+kept in the CircleCI context `x-nurse-release` and in the GitHub environment `x-nurse-release`, both limited
+to `main`. The attestation of GitHub stays only while the repository is public.
+
+| Risk | Mitigation |
+| --- | --- |
+| The key is in two places | Both limited to `main`. To revoke it, the public part leaves the server, which stops both |
+
 ## Consequences
 
 - The signing key is now the trust of the release. Who holds it can give the server any code.
