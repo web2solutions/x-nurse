@@ -3,8 +3,8 @@
 - **Status:** Implementing (approved by the owner on 2026-12-27)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
-- **Last updated:** 2026-12-27
-- **Related:** specs 002, 003, 005, 035; decisions 0066 and 0067; XNU-497, XNU-498, XNU-499
+- **Last updated:** 2026-12-31
+- **Related:** specs 002, 003, 005, 035; decisions 0066, 0067 and 0089; XNU-571, XNU-497, XNU-498, XNU-499
 
 ## 1. Problem
 
@@ -50,8 +50,8 @@ also ask the database each time, although their answer is the same for everybody
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | Every public page that is the same for all visitors is served as a file that already exists. The private protocol link and the affiliate landing stay out. An explicitly submitted no-script list filter is the only dynamic list exception: its response is not cached and keeps the submitted search, filters and order. Normal list visits remain generated files. | Must |
-| FR-002 | The pages are generated without a person: after each publication, the affected ones; with each release and once a day, all of them; and when a scheduled news item becomes visible, the ones of the news. | Must |
+| FR-001 | Every public page that is the same for all visitors is served as a file that already exists. No program answers a visitor: the web server sends every page from a file, and the private protocol link and the affiliate landing are redirects to the customer app and its API. A comparison is one file for each language and section, and the browser reads its data from the public API. Search, filters and order need JavaScript. | Must |
+| FR-002 | The pages are generated without a person, and only what is needed: after each publication, the affected ones; with a release, all of them when what they are made of changed, and none otherwise; and when a scheduled news item becomes visible, the ones of the news. The program that makes them runs only while it makes them. | Must |
 | FR-003 | A super admin or a catalog editor can generate all pages, or one, and clear the read cache, in the backoffice. One generation runs at a time, and each use is audited. | Must |
 | FR-004 | A page whose generation fails keeps its former file, and the failure is shown with its reason. A page whose content was unpublished answers not-found. | Must |
 | FR-005 | Search, filters, order, and views of the public lists work in the browser, with the same addresses as before. | Must |
@@ -63,8 +63,8 @@ also ask the database each time, although their answer is the same for everybody
 
 - **AC-001.1** — Given generated pages, when the program that makes them is stopped, then every public page, its
   search, and its filters still work.
-- **AC-001.2** — Given a comparison that no operator chose, when a visitor opens it the first time, then it is made and
-  kept. The number of kept comparisons has a limit.
+- **AC-001.2** — Given a comparison of any published products, when a visitor opens its address, then the browser shows
+  it from the data of the public API, and no page is generated. An unknown or unpublished product says not found.
 - **AC-001.3** — Given the two languages of the site (032/FR-004), when the program that makes the pages is stopped,
   then every page, its search, and the switch of language work in both, and the first page sends each visitor to the
   language of the browser.
@@ -133,3 +133,17 @@ None.
 ## Amendment approved 2026-12-28 (XNU-522)
 
 The owner approved the exception for filters without JavaScript. AC-005.2: Given scripts are disabled, when the visitor applies the native food or peptide filter form, then the same public address shows the filtered result, preserves search and other filters, and answers with Cache-Control no-store. A normal visit still uses its generated file. Decision 0079 records this narrow exception.
+
+## Amendment approved 2026-12-31 (XNU-571)
+
+The owner asked that the web server send the files directly, so that the process of the site does not stay in memory,
+and that a deploy generate only what is necessary. The owner chose that comparison pages read their data from the API
+by REST, and that list filters work with JavaScript. FR-001, FR-002 and AC-001.2 change above.
+
+- AC-005.2 is withdrawn. The dynamic no-script filter response no longer exists. A visitor without scripts sees the
+  generated list and a notice that filtering needs JavaScript.
+- AC-002.4 — Given a release whose pages are made of the same things as the one in use, and no migration or seed ran,
+  when it comes into use, then its pages are the former files and none is generated.
+- AC-002.5 — Given no publication and no release, then no process of the public site runs.
+
+Decision 0089 records the architecture and supersedes 0079.

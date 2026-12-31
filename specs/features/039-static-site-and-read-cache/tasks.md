@@ -67,3 +67,15 @@ passed (1.4m), including the stopped-program PT/EN JSON proof, cache permissions
 the missed-write time bound and two instances with OwnSite from PR 359. Runtime
 renewal and every existing acceptance assertion remain unchanged. This is local
 proof; the final PR 350 correction and provider gate are still pending.
+
+## XNU-571: no site process for visitors
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-010 | Comparison in the browser, and its shell files | AC-001.2; 005/FR-007 | — | Unit; browser suite against the real API and PostgreSQL |
+| T-011 | Remove the no-script filter path | 023/AC-002.11 withdrawn | — | Unit; browser suite |
+| T-012 | `404.html` for each language | FR-001 | — | Unit |
+| T-013 | nginx answers every address without the site process | FR-001 / AC-001.1, AC-001.3 | T-010, T-012 | Unit of the maps; nginx drill; browser suite with the program stopped |
+| T-014 | Socket activation and end when idle | FR-002 / AC-002.1, AC-002.5 | T-013 | Unit; browser suite of publication; setup drill |
+| T-015 | Release reuses unchanged pages | FR-002 / AC-002.2, AC-002.4 | T-014 | Unit of the fingerprint; release drill with two versions |
+| T-016 | Panel, and memory before and after | 035/FR-016 | T-014 | Panel drill; numbers in this file |
