@@ -20,7 +20,8 @@ jobs:
       matrix:
         name: [setup, instances, release, panel]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The release drill did not end in 20 minutes on this runner.
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:

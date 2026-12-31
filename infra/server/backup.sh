@@ -91,6 +91,9 @@ cleanup() {
   if [ -n "$recording" ] && [ "$code" -ne 0 ]; then date -u +%s > "$BACKUP_DIR/last-failure" || true; fi
 }
 trap cleanup EXIT
+# A signal ends the shell with code 0 in `cleanup`, and the failed attempt would not be recorded. A session
+# that ends while it is written to sends one (PIPE).
+trap 'exit 1' HUP INT TERM PIPE
 
 # One session holds the snapshot from which the roles and counts are read and the dump is made, so
 # a write in the middle cannot make them differ. Its output is accepted only up to the last line,

@@ -134,6 +134,14 @@ describe('the parts of a release on the server (040/FR-031)', () => {
     }])).toEqual({});
   });
 
+  it('plans the load of the seeds only where a release already did it (019/FR-013)', () => {
+    const planned = (usual: Parameters<typeof stageTasks>[0]['usual']) => stageTasks({
+      stages: readStages(stages(['migrate', 0])), endedAt: null, code: 0, usual, planned: true,
+    }).map(({ stage }) => stage);
+    expect(planned({})).toEqual(['migrate', 'trial', 'swap']);
+    expect(planned({ seed: 5 })).toEqual(['migrate', 'seed', 'trial', 'swap']);
+  });
+
   it('foresees the end from each part, and says when nobody can know', () => {
     const running = {
       commit: sha, at: start, stages: readStages(stages(['package', 0], ['backup', 4])), pages: null,

@@ -8,6 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import cwdGitEnv from '../../affected/src/git-env.ts';
+import SeedTests from '../../affected/src/seed-tests.ts';
 import SmarterDiscover from '../../affected/src/smarter-discover.ts';
 import SmarterBrowser from './smarter-browser.ts';
 
@@ -241,11 +242,10 @@ test('027/AC-010.3 single-node inventory matches discover', () => {
   });
 });
 
-test('024/T-019 AC-003.1 the production seed runs once outside shared workers', () => {
+test('024/T-019 AC-003.1 026/FR-014 the production seed never runs in the verification', () => {
   const discover = new SmarterDiscover(process.cwd());
   const isSeed = (file: string) => file.endsWith('/catalog-exclusive-domains.spec.ts');
   expect(discover.list('e2e-main').filter(isSeed)).toEqual([]);
-  expect(discover.list('e2e-catalog-ac').filter(isSeed)).toEqual([
-    'e2e/catalog-ac/catalog-exclusive-domains.spec.ts',
-  ]);
+  expect(discover.list('e2e-catalog-ac').filter(isSeed)).toEqual([]);
+  expect(SeedTests.suites['catalog-ac'].filter(isSeed)).toHaveLength(1);
 });

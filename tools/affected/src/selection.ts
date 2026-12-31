@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import cwdGitEnv from './git-env.ts';
+import SeedTests from './seed-tests.ts';
 
 const BASE = 'origin/dev';
 const SHA = 'd94eb41b6a01c77b4d24027ca303bf562d43e3f9';
@@ -42,6 +43,11 @@ export default class Selection {
       ? this.git('ls-files', '-z', '--cached', '--others', '--exclude-standard')
       : this.git('ls-tree', '-r', '--name-only', '-z', revision, '--', 'apps', 'packages', 'tools', 'infra');
     return output.split('\0').filter((file) => TEST.test(file));
+  }
+
+  /** 026/FR-014. What the verification of a commit runs: everything but the tests of the seeds. */
+  verified(revision?: string): string[] {
+    return this.inventory(revision).filter((file) => !SeedTests.unit(file));
   }
 
   private safe(file: string, removed = false): boolean {

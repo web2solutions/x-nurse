@@ -52,6 +52,23 @@ describe('server setup (035/FR-002)', () => {
     expect(read('release.sh')).toContain('/var/lib/xnurse/refused');
   });
 
+  it('019/AC-013.1 AC-013.3 seeds after the copy and the migrations, and before the change of version', () => {
+    const release = read('release.sh');
+    const body = (name: string) => new RegExp(`^${name}\\(\\) \\{\\n([\\s\\S]+?)^\\}`, 'mu').exec(release)![1]!;
+    const steps = ['back_up', 'database migrate "$release" db:migrate', 'load_seeds "$release"', 'switch_to "$release"']
+      .map((step) => body('cmd_release').indexOf(step));
+    expect(steps).not.toContain(-1);
+    expect(steps).toEqual(steps.toSorted((one, other) => one - other));
+    expect(body('cmd_seed')).toMatch(/back_up\n[\s\S]*load_seeds "\$release" --always/u);
+    // A package from before the check loads its own seeds, after the mark of the others is gone.
+    expect(body('load_seeds')).toMatch(/seed:release "\$@"\n {2}else\n {4}migrating=yes\n[\s\S]+IS NULL'[\s\S]+database seed "\$release" seed\n/u);
+    // The updater only starts a release.
+    expect(read('update.sh')).not.toMatch(/\bseed\b/u);
+    const usage = spawnSync('bash', [path.join(directory, 'release.sh'), 'seed', '--stop'], { encoding: 'utf8' });
+    expect(usage.status).toBe(2);
+    expect(usage.stderr).toContain('| seed');
+  });
+
   it('035/NFR-004 prints no secret of the settings', () => {
     expect(read('settings.sh')).toContain('echo "set: $1 $2"');
     expect(read('secret.sh')).toContain('[ ! -t 0 ]');

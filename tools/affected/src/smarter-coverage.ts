@@ -37,7 +37,7 @@ export default class SmarterCoverage {
   }
 
   private complete(atoms: string[]): boolean {
-    const inventory = new Selection(this.root).inventory().sort();
+    const inventory = new Selection(this.root).verified().sort();
     const selected = atoms.map((file) => file.replace(/^\.\//u, '')).sort();
     return inventory.length === selected.length
       && inventory.every((file, index) => file === selected[index]);
