@@ -237,6 +237,30 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     expect((await store.publicView().publishedProduct('guide-read'))?.guide).toEqual(guide);
   });
 
+  it('039/NFR-001: the JSON value null reads as no guide on the public list (XNU-527)', async () => {
+    const { id: categoryId } = await category();
+    const created = await catalog.create(editor, {
+      slug: 'json-null-guide',
+      name: 'JSON null guide',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    });
+    if (created.status !== 'ok') throw new Error('expected a product');
+    await catalog.publish(editor, created.value.id);
+    await database.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
+    await database.query("UPDATE products SET guide = 'null'::jsonb WHERE id = :id", {
+      replacements: { id: created.value.id },
+    });
+    const listed = (await store.publicView().publishedProducts())[0];
+    expect(listed).toHaveProperty('slug', 'json-null-guide');
+    expect(listed).not.toHaveProperty('hasGuide');
+    expect(listed).not.toHaveProperty('searchIndex');
+    const detail = await store.publicView().publishedProduct('json-null-guide');
+    expect(detail).not.toHaveProperty('guide');
+  });
+
   it('003/FR-007 (XNU-155): guide sections round-trip, a Portuguese-only section is refused naming the English text, and the operator mechanism prevails in the public index', async () => {
     const { id: categoryId } = await category();
     const draft: ProductDraft = {

@@ -98,6 +98,14 @@ const operatorMechanismEn = `(SELECT body FROM product_texts WHERE product_texts
 const sheetJoin = `CROSS JOIN LATERAL (
   SELECT NULLIF(jsonb_build_object('guide', products.guide)->'guide', 'null'::jsonb) AS guide
   OFFSET 0) sheet`;
+// has_guide must come from the sheet whenever the sheet is joined: reading
+// jsonb_typeof(products.guide) on top of the sheet opens the toasted document a
+// second time per row, and XNU-527 caught the public list there. The sheet NULLIF
+// already turns both SQL NULL and the JSON value null into NULL, so the meaning is
+// identical (039/NFR-001: a row opens its guide once).
+const hasGuideColumn = (sheet: boolean) => (sheet
+  ? 'sheet.guide IS NOT NULL AS has_guide'
+  : "jsonb_typeof(products.guide) <> 'null' IS TRUE AS has_guide");
 const searchIndexColumn = `CASE WHEN sheet.guide IS NULL AND NOT EXISTS
     (SELECT 1 FROM product_texts WHERE product_texts.product_id = products.id AND kind = 'mechanism')
     THEN NULL ELSE jsonb_build_object(
@@ -563,10 +571,11 @@ export default class PostgresCatalogStore implements CatalogStore {
     operator = false,
     includeIndex = false,
   ): Promise<ProductRecord[]> {
+    const sheet = includeGuide || includeIndex;
     const rows = await this.#query(
       transaction,
-      `SELECT ${productColumns(operator)}, jsonb_typeof(products.guide) <> 'null' IS TRUE AS has_guide${includeGuide ? ', sheet.guide AS guide' : ''}${includeIndex ? `, ${searchIndexColumn}` : ''}
-       FROM products ${operator ? draftJoin : ''} ${includeGuide || includeIndex ? sheetJoin : ''} ${where} ORDER BY name`,
+      `SELECT ${productColumns(operator)}, ${hasGuideColumn(sheet)}${includeGuide ? ', sheet.guide AS guide' : ''}${includeIndex ? `, ${searchIndexColumn}` : ''}
+       FROM products ${operator ? draftJoin : ''} ${sheet ? sheetJoin : ''} ${where} ORDER BY name`,
       replacements,
     ) as ProductRow[];
     if (rows.length === 0) {
