@@ -93,7 +93,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-013 | The domain proves that its mail is genuine, and mail sent to its contact addresses reaches the owner. | Must |
 | FR-014 | A flood against the network is stopped before the server, and requests and connections are limited for each visitor. | Must |
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
-| FR-016 | The API and the site run in more than one instance when needed, and a release or the failure of one instance does not stop the product. | Must |
+| FR-016 | The API runs in more than one instance when needed, and a release or the failure of one instance does not stop the product. The public site is files that nginx sends; its program runs only while it makes pages (decision 0089). | Must |
 | FR-017 | The owner watches the server and controls its services from a public address, with an account of their own. Spec 040 replaces its screens. | Must |
 | FR-018 | Each promotion reaches the server also when the repository is private. The provider that the owner selected, CircleCI or GitHub Actions, builds and signs the package, and the server reads it with a credential that can only read (decision 0088). | Must |
 
@@ -161,14 +161,14 @@ mail records, and its present policy sends unsigned mail to quarantine.
   fails.
 - **AC-016.2** — Given two instances, when one is killed, then the other answers and a new one
   starts by itself.
-- **AC-016.3** — Given two instances of the site, when an operator publishes a page, then every
-  instance shows it.
+- **AC-016.3** — Given no program of the site running, when an operator publishes a page, then the program starts,
+  makes the pages of the change, and ends after two minutes without work. Visitors read files the whole time.
 - **AC-016.4** — Given the refactored backend, when the present API tests and browser suites run,
   then they pass without a change to what they expect.
-- **AC-016.5** — Given a site that a command stopped, when a version is released or returned to, then the API
-  changes without a lost request, the public pages of that version are there, and the site stays stopped until
-  somebody starts it. A release tries the new site before the change; a return uses the pages that the former
-  version already had. A site that failed by itself is started.
+- **AC-016.5** — Given a site whose generation a command stopped, when a version is released or returned to, then
+  the API changes without a lost request, the public pages of that version are there, and the generation stays
+  stopped until somebody starts it. The public pages are served also while it is stopped. A release makes the pages
+  of a changed version before the change; a generation that failed by itself is started.
 - **AC-017.1** — Given `painel.x-coach.app`, when a person opens it, then nothing is shown before the
   e-mail, the password, and the code of the phone of the owner. The owner creates the password on the
   screen, by a link that the server makes, that is used once, and that ends in one hour. Later the
@@ -348,4 +348,5 @@ Decided by the owner on 2026-12-31, when they approved FR-018 (decision 0088):
 | 2026-12-29 | AC-017.3: inside an open session an action no longer asks for a new code. It waits five seconds, with a cancel, and is recorded (040/FR-027, decision 0082). A release also records when each of its parts began (040/FR-031) | Claude Code for Eduardo Almeida |
 | 2026-12-30 | FR-004: a release loads the seeds only when they changed, and the administrator can load them with one command (019/FR-013, decision 0086, XNU-561) | Claude Code for Eduardo Almeida |
 | 2026-12-31 | FR-018: releases from a private repository, built and signed on CircleCI. Proposed and approved by the owner on the same day, with the defaults of section 11 (decision 0088, XNU-570) | Claude Code for Eduardo Almeida |
+| 2026-12-31 | FR-016, AC-016.3, AC-016.5: no program of the public site answers a visitor; it runs only to make pages. Plan approved by the owner (decision 0089, XNU-571) | Claude Code for Eduardo Almeida |
 | 2026-12-31 | FR-018: the package is built and signed by the selected provider, so that GitHub Actions keeps working and CircleCI is ready (owner, XNU-570) | Claude Code for Eduardo Almeida |

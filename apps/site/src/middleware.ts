@@ -5,6 +5,8 @@ import SiteLocale from './lib/site-locale';
 /** Read on each call: the server sets it when it starts, not when the site is built. */
 const apiOrigin = () => process.env.API_ORIGIN?.trim() || 'http://127.0.0.1:8788';
 
+const comparisonPair = /^(\/(?:peptideos|suplementos|esteroides|sarms|controle-de-danos))\/comparar\/[^/]+$/u;
+
 /** Drop encodings the platform already decoded, and keep every Set-Cookie. */
 function proxyHeaders(upstream: Headers): Headers {
   const headers = new Headers();
@@ -108,16 +110,14 @@ export async function middleware(request: NextRequest) {
     const target = new URL(SiteLocale.publicPath(chosen, url.pathname) + url.search, request.url);
     return NextResponse.redirect(target);
   }
-  const internal = SiteLocale.internalPath(url.pathname);
+  // Every pair of a section is one page; the browser reads the pair from the address (AC-001.2).
+  const internal = SiteLocale.internalPath(url.pathname).replace(comparisonPair, '$1/comparar');
   const rewritten = new URL(internal + url.search, request.url);
   const headers = new Headers(request.headers);
   headers.set(SiteLocale.header, locale);
   headers.set('x-site-path', url.pathname);
   headers.set('x-site-search', url.search);
   const response = NextResponse.rewrite(rewritten, { request: { headers } });
-  if (url.searchParams.get('sem_scripts') === '1' && ['/alimentos', '/peptideos'].includes(internal)) {
-    response.headers.set('cache-control', 'no-store');
-  }
   return response;
 }
 

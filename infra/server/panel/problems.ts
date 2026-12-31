@@ -59,8 +59,8 @@ function serviceProblems(units: readonly UnitView[], release: Snapshot['release'
       if (key === 'site' && state === 'inactive') {
         return {
           key: `down:${key}`,
-          text: 'O site está parado.',
-          fix: 'Um comando o parou, e um deploy não o inicia. Use Iniciar em Servidor.',
+          text: 'A geração das páginas está parada. O site continua no ar.',
+          fix: 'Um comando a parou, e um deploy não a inicia. Use Iniciar em Servidor.',
           screen: 'servidor',
           issue: {
             title: `The service ${unit} is stopped`,

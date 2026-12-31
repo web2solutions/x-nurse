@@ -139,7 +139,7 @@ function Outage() {
   return (
     <div className={down ? 'flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-bad bg-bad/15 px-4 py-2 text-sm' : 'sr-only'}>
       <p role="alert" className="font-semibold">
-        {down ? `O site público está fora do ar desde ${moment(site.from)}. ${stopped ? 'Um comando o parou.' : 'Ele não responde.'}` : null}
+        {down ? `O site público está fora do ar desde ${moment(site.from)}. Ele não responde.` : null}
       </p>
       {down ? (
         <>

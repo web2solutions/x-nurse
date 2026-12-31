@@ -28,6 +28,22 @@ export const googleOffered = clientId !== '';
 const gisUrl = (import.meta.env.VITE_GOOGLE_GIS_URL as string | undefined)
   ?? 'https://accounts.google.com/gsi/client';
 
+/**
+ * Google reads the origin of the page from the referrer of its button, and it refuses a request
+ * that has none (001/T-137). The server sends the app with `no-referrer`, so a screen that offers
+ * Google asks for the origin only: never a path, a query, or a token. Other screens keep the
+ * header.
+ */
+function sendOriginToGoogle(): void {
+  if (document.querySelector('meta[name="referrer"]')) {
+    return;
+  }
+  const meta = document.createElement('meta');
+  meta.name = 'referrer';
+  meta.content = 'strict-origin';
+  document.head.append(meta);
+}
+
 function loadGis(): Promise<void> {
   if (window.google?.accounts.id) {
     return Promise.resolve();
@@ -73,6 +89,7 @@ export function GoogleSignIn({
       return undefined;
     }
     let cancelled = false;
+    sendOriginToGoogle();
     void loadGis().then(() => {
       if (cancelled || !host.current || !window.google?.accounts.id) {
         return;

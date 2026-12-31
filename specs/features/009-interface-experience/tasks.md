@@ -483,3 +483,27 @@ request through the real server, and expects the single persisted success with
 no resend and no failure alert. All five 009/FR-008 DOM tests pass, as do the
 023/FR-014–015 call-contract tests in the same file; the Playwright proof
 remains `e2e/attendance-failure.spec.ts`.
+
+XNU-568 (009/FR-008) closes the two findings left open when PR 386 was promoted.
+Finding 1 (a failure stayed silent when another action followed): the
+attendance screen gave `consent`, `release`, and `removeRecording` one shared
+attempt sequence, so a refusal that arrived after another action had started
+returned early and announced nothing. Each action now keeps its own attempt
+sequence: a late failure of one action still announces itself in the shared
+`role="alert"` while a newer attempt of the same action still owns its state.
+Regression: `a failure that lands after another action still announces itself`
+holds the consent request, stores the release through the real server, refuses
+the held consent, and expects the announced consent failure, the standing
+release success, and a working retry; `the latest attempt of an action still
+owns its state` now expects the late consent failure to be announced instead of
+swallowed. Finding 2 (an unreadable take locked Record): the `FileReader` of a
+stopped take had no `onerror`, so a read error left `takePending` and
+`preparing` on and disabled Record until the page was loaded again. `onerror`
+now releases the take, announces that nothing was stored, and leaves Record
+usable for a new take. Regression: `an unreadable take releases Record and
+announces that nothing was stored` makes `readAsDataURL` dispatch `error`,
+expects the announced failure, the empty stored state, the unlocked Record, and
+a following stored take once the reader works again. The Playwright proof
+grows the same two cases in `e2e/attendance-failure.spec.ts` against the real
+API on real Postgres; all seven 009/FR-008 DOM tests pass, as do the
+023/FR-014–015 call-contract tests in the same file.

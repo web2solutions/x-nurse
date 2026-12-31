@@ -109,7 +109,7 @@ Only `Approved` (or later) specs may be implemented.
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
 | 038 | [Errors, logs, and traces of the backend](features/038-error-management/spec.md) | Done (XNU-500, XNU-546) | Eduardo Almeida |
-| 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
+| 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497, XNU-571) | Eduardo Almeida |
 | 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539; finished product, FR-024 to FR-031, XNU-551) | Eduardo Almeida |
 | 047 | [Entry to the server panel by face](features/047-panel-face-entry/spec.md) | Done (XNU-553) | Eduardo Almeida |
 
@@ -210,6 +210,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0088 | The package of a release comes from a private repository, built and signed by the selected CI provider | Accepted (spec 035, XNU-570) |
 | 0084 | Local customer-lake custody and erasure | Accepted (spec 034, XNU-443) |
 | 0085 | One mixed scene opens the home page (extends 0026) | Accepted (spec 005, XNU-555) |
+| 0089 | No process of the public site answers a visitor (supersedes 0079) | Accepted (specs 039, 035, XNU-571) |
 
 ## Security
 

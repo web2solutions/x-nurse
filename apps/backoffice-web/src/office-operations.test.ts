@@ -859,6 +859,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
           const list = ['/', '/peptideos'].map((one) => ({ path: one, groups: ['catalog'], version: null }));
           return Response.json({ pages: list, frame: 'one' });
         }
+        if (address.endsWith('/404')) return new Response('not found', { status: 404 });
         return new Response(`page ${address}`, { status: broken && address === '/peptideos' ? 500 : 200 });
       },
     });

@@ -4,7 +4,6 @@ import { useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { useSiteSay } from '../site-locale-provider';
-import { applyNativeSelection } from '../../lib/native-list-selection';
 
 /** An item the search suggests, with the group it belongs to. */
 export type Suggestion = { id: string; name: string; group: string; detail?: string };
@@ -32,13 +31,11 @@ function Mark({ name, text }: { name: string; text: string }) {
 
 /**
  * The search of a list (023/FR-002, 005/AC-029.7). It suggests items while the visitor types. A
- * chosen item goes in focus; the typed text alone narrows the list. Without JavaScript it is a
- * form.
+ * chosen item goes in focus; the typed text alone narrows the list. It needs JavaScript.
  */
 export function ListSearch({
-  noun, example, value, hidden, suggest, onChoose, onText, compact = false,
+  noun, example, value, suggest, onChoose, onText, compact = false,
 }: {
-  action: string;
   /** What one item is, for the labels: "alimento". */
   noun: string;
   /** A lower field, for the thin band of the peptide list. */
@@ -46,8 +43,6 @@ export function ListSearch({
   example: string;
   /** The search in force. */
   value: string;
-  /** The filters a form without JavaScript keeps. */
-  hidden: readonly (readonly [name: string, value: string])[];
   suggest: (text: string) => Suggestion[];
   onChoose: (id: string) => void;
   onText: (text: string) => void;
@@ -88,7 +83,6 @@ export function ListSearch({
   return (
     <form
       role="search"
-      action={applyNativeSelection}
       className="flex min-w-0 flex-1 gap-2"
       onSubmit={(event) => {
         event.preventDefault();
@@ -101,10 +95,6 @@ export function ListSearch({
         }
       }}
     >
-      <input type="hidden" name="native_fields" value="q" />
-      {hidden.map(([name, own]) => (
-        <input key={name} type="hidden" name={name} value={own} />
-      ))}
       <div className="relative min-w-0 flex-1 rounded-full bg-background/60">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
         {ghost ? (

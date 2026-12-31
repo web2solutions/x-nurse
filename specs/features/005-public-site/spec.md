@@ -72,7 +72,7 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-004 | A blend product page lists its components, each linking to that component's page. | Must |
 | FR-005 | A product page shows related products from the same category. | Should |
 | FR-006 | A product page offers "Add to my inventory". It opens the customer app at the inventory screen with that product named in the address. If the visitor has no session, they sign up or sign in first, the return path and its query survive that step, and the product stays preselected. An unknown product name opens the inventory with no product selected and says the product was not found. Nothing is written until the person confirms. | Must |
-| FR-007 | A visitor compares two published products side by side on one page, attribute by attribute. The comparison page has its own address that can be shared and indexed. | Must |
+| FR-007 | A visitor compares two published products side by side on one page, attribute by attribute. The comparison page has its own address that can be shared. The browser reads its data from the public API, so it is not indexed (039/AC-001.2, XNU-571). | Must |
 | FR-008 | The site suggests comparison pairs within a category. The backoffice curates the suggested pairs; the site shows up to six per category. | Should |
 | FR-009 | The site publishes guide articles. Each article has a title, a summary, a body, a guide category, a publication date, related products, and related glossary terms. The guide address opens while at least one article is published or at least one domain of FR-028 has a published item. | Must |
 | FR-010 | The site publishes a glossary. Each term has a name, a short definition, an optional longer explanation, and related terms, products, and articles. Terms are listed alphabetically and searchable. | Must |
@@ -212,7 +212,7 @@ A public website that search engines can index, with the catalog, product pages,
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-001 | Pages are delivered already rendered, so their content is readable without running scripts. | Fetch the page without scripts; main content present |
+| NFR-001 | Pages are delivered already rendered, so their content is readable without running scripts. Comparisons are the exception (XNU-571). | Fetch the page without scripts; main content present |
 | NFR-002 | Fast pages. Largest Contentful Paint under 1.8 s and Cumulative Layout Shift under 0.05 on a mid-range phone over 4G, at the 75th percentile. | Lighthouse in CI and field data |
 | NFR-003 | Search-engine readiness. Lighthouse SEO score of 100 on home, catalog, and product pages. | Lighthouse in CI |
 | NFR-004 | Accessibility: WCAG 2.1 AA. | Automated checks plus manual review per release |

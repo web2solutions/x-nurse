@@ -41,10 +41,8 @@ export type StaticPagesOptions = {
   ask: (path: string) => Promise<Response>;
   clock?: Clock;
   workers?: number;
-  /** How many comparisons that no operator chose are kept (039/AC-001.2). */
-  comparisons?: number;
   retryMs?: number;
-  /** A version on trial: no change reaches it, so the process after it makes the pages again. */
+  /** A version on trial: no change reaches it, so the process after it looks for what changed. */
   trial?: boolean;
 };
 
@@ -52,18 +50,18 @@ const nothing: PagesState = {
   complete: false, pages: 0, running: null, last: null, lastFullAt: null, failures: [],
 };
 
+/** The not-found page of each language, which the web server sends itself (039/FR-001). */
+const notFoundPages = locales.map((locale) => SiteLocale.publicPath(locale, '/404'));
+
 /** Files too, and no page lists them. `/sitemap.xml` and the search follow every group. */
 const always: PageAddress[] = [
   '/sitemap.xml',
   '/robots.txt',
+  ...notFoundPages,
   ...locales.flatMap((locale) => [
     SiteLocale.searchIndex(locale), SiteLocale.publicPath(locale, '/em-breve'),
   ]),
 ].map((path) => ({ path, groups: ['*'], version: null }));
-
-const isComparison = (path: string) => /^\/(?:en|pt)\/[a-z-]+\/compare\/[^/]+$/u.test(path);
-
-const day = 24 * 60 * 60 * 1000;
 
 const textOf = (error: unknown): string => (
   error instanceof Error ? error.message : 'unknown error'
@@ -86,8 +84,6 @@ export default class StaticPages {
 
   readonly #workers: number;
 
-  readonly #comparisons: number;
-
   readonly #retryMs: number;
 
   readonly #trial: boolean;
@@ -108,11 +104,12 @@ export default class StaticPages {
 
   readonly #failures = new Map<string, string>();
 
-  readonly #kept = new Set<string>();
-
   #known = new Map<string, PageAddress>();
 
   #frame = '';
+
+  /** The list that was on disk when the process began, which the files there follow. */
+  #former: PageList | null = null;
 
   #state: PagesState = nothing;
 
@@ -122,6 +119,9 @@ export default class StaticPages {
   #beginning = false;
 
   #active = 0;
+
+  /** Plans and writes of the state that did not end yet. */
+  #pending = 0;
 
   #savedAt = 0;
 
@@ -142,12 +142,14 @@ export default class StaticPages {
     this.#ask = options.ask;
     this.#clock = options.clock ?? { now: () => new Date() };
     this.#workers = options.workers ?? 2;
-    this.#comparisons = options.comparisons ?? 300;
     this.#retryMs = options.retryMs ?? 60_000;
     this.#trial = options.trial ?? false;
   }
 
-  /** Reads what is on disk. Without a complete set, or after one day, every page is made. */
+  /**
+   * Reads what is on disk. Without a complete set, all pages are made. A set made on trial, or
+   * copied from the former version, only gets what is not as the list says (035/FR-016).
+   */
   async start(): Promise<void> {
     await this.#load();
     const tick = () => { this.#turn().catch(() => {}); };
@@ -171,14 +173,14 @@ export default class StaticPages {
     ]);
     if (state) {
       // A process that ended in the middle of a run left pages behind, so all of them are made.
-      const lastFullAt = state.running ? null : state.lastFullAt;
+      const complete = state.complete && !state.running;
       this.#state = {
-        ...nothing, ...state, running: null, lastFullAt,
+        ...nothing, ...state, running: null, complete,
       };
     }
     state?.failures.forEach(({ path, reason }) => this.#failures.set(path, reason));
+    this.#former = list;
     if (list) this.#learn(list);
-    (await this.#store.addresses()).filter(isComparison).forEach((path) => this.#kept.add(path));
   }
 
   /**
@@ -190,6 +192,11 @@ export default class StaticPages {
     this.#stopped = true;
     clearInterval(this.#timer);
     this.#later.clear();
+  }
+
+  /** True while a run, its plan, or a write of the state goes on: the process must not end. */
+  busy(): boolean {
+    return this.#run !== null || this.#beginning || this.#active > 0 || this.#pending > 0;
   }
 
   state(): PagesState {
@@ -220,9 +227,8 @@ export default class StaticPages {
         version === null || (former.size > 0 && former.get(path)?.version !== version)));
       const gone = [...former.keys()].filter((path) => !this.#known.has(path));
       const rest = frame ? [...this.#known.values()] : affected;
-      const comparisons = groups.includes('catalog') || frame ? [...this.#kept] : [];
       const urgent = [...own.map(({ path }) => path), ...gone];
-      const later = [...rest.map(({ path }) => path), ...comparisons]
+      const later = rest.map(({ path }) => path)
         .filter((path) => !urgent.includes(path));
       this.#begin(groups.join(', '), false);
       const waiting = this.#wait(urgent);
@@ -237,18 +243,37 @@ export default class StaticPages {
 
   /** Makes every page again. It answers when the run began; false when one is already going. */
   async all(reason = 'all'): Promise<boolean> {
+    return this.#whole(reason, () => [...this.#known.keys()]);
+  }
+
+  /**
+   * The lists, the pages that are another one now or have no file, and every page when the header
+   * or the footer changed. It covers a publication made during a release (035/AC-016.3).
+   */
+  #catchUp(): Promise<boolean> {
+    return this.#whole('release', (present) => {
+      const former = new Map(this.#former?.pages.map(({ path, version }) => [path, version]));
+      const frame = this.#former?.frame !== this.#frame;
+      return [...this.#known.values()]
+        .filter(({ path, version }) => frame || version === null
+          || former.get(path) !== version || !present.has(path))
+        .map(({ path }) => path);
+    });
+  }
+
+  /** A run that leaves a full set: it takes the pages `choose` gives, and drops what is gone. */
+  async #whole(reason: string, choose: (present: Set<string>) => string[]): Promise<boolean> {
     if (this.#run?.full || this.#beginning) return false;
     // At once, because a second request may come while the first one waits for the disk.
     this.#beginning = true;
     return this.#announced(reason, async () => {
       await this.#read();
-      // The comparisons of a day ago leave their place to the ones that are asked now.
-      const chosen = new Set(this.#known.keys());
-      const orphans = (await this.#store.addresses()).filter((path) => !chosen.has(path));
-      this.#kept.clear();
+      const present = new Set(await this.#store.addresses());
+      const orphans = [...present].filter((path) => !this.#known.has(path));
+      const chosen = choose(present);
       // Together, because a run without a page in line would end at once.
       this.#begin(reason, true);
-      this.#put(this.#later, [...chosen]);
+      this.#put(this.#later, chosen);
       // A page that could not leave is among the failures, so it is asked again, and leaves then.
       await Promise.all(orphans.map((path) => this.#store.remove(path).catch((error: unknown) => {
         this.#failures.set(path, textOf(error).slice(0, 200));
@@ -272,20 +297,6 @@ export default class StaticPages {
     }
   }
 
-  /** A visitor opened a comparison without a file. It is made, while there is room for it. */
-  keep(path: string): void {
-    if (!isComparison(path) || this.#known.has(path) || this.#kept.has(path)) return;
-    if (this.#kept.size >= this.#comparisons) return;
-    this.#kept.add(path);
-    this.#announced(path, async () => {
-      this.#begin(path, false);
-      this.#put(this.#later, [path]);
-    }).catch(() => {
-      // The disk did not keep it, so it is not made, and the next visitor asks for it again.
-      this.#kept.delete(path);
-    });
-  }
-
   /** The public addresses that have a page, for the choice in the backoffice. */
   async list(): Promise<string[]> {
     if (this.#known.size === 0) await this.#plan(() => this.#read());
@@ -305,10 +316,12 @@ export default class StaticPages {
 
   async #tick(): Promise<void> {
     const { complete, lastFullAt } = this.#state;
-    const now = this.#clock.now().getTime();
-    const old = lastFullAt === null || now - Date.parse(lastFullAt) >= day;
-    if (!complete || (!this.#trial && old)) {
-      await this.all((!complete && 'start') || (lastFullAt === null ? 'release' : 'daily'));
+    if (!complete) {
+      await this.all('start');
+      return;
+    }
+    if (!this.#trial && lastFullAt === null) {
+      await this.#catchUp();
       return;
     }
     if (this.#run || this.#failures.size === 0) return;
@@ -332,7 +345,6 @@ export default class StaticPages {
   #learn(list: PageList): void {
     this.#known = new Map([...list.pages, ...always].map((page) => [page.path, page]));
     this.#frame = list.frame;
-    list.pages.forEach(({ path }) => this.#kept.delete(path));
   }
 
   /**
@@ -356,7 +368,9 @@ export default class StaticPages {
   }
 
   #plan<T>(work: () => Promise<T>): Promise<T> {
-    const ready = () => this.#load().then(work);
+    this.#pending += 1;
+    const done = () => { this.#pending -= 1; };
+    const ready = () => this.#load().then(work).finally(done);
     const next = this.#planning.then(ready, ready);
     this.#planning = next.catch(() => {});
     return next;
@@ -455,12 +469,12 @@ export default class StaticPages {
       const content = Buffer.from(await answer.arrayBuffer());
       if (readFailures() !== before) return 'a read of the API failed';
       // Unpublished, or moved for good. Any other redirect says nothing about the content.
-      if ([404, 410, 301, 308].includes(answer.status)) {
-        this.#kept.delete(path);
+      const missing = notFoundPages.includes(path);
+      if (!missing && [404, 410, 301, 308].includes(answer.status)) {
         await this.#store.remove(path);
         return null;
       }
-      if (answer.status !== 200) return `the page answered ${answer.status}`;
+      if (answer.status !== (missing ? 404 : 200)) return `the page answered ${answer.status}`;
       if (content.length === 0) return 'the page is empty';
       await this.#store.write(path, content);
       return null;
@@ -476,7 +490,7 @@ export default class StaticPages {
     this.#state = {
       ...this.#state,
       complete: this.#state.complete || run.full,
-      pages: this.#known.size + this.#kept.size,
+      pages: this.#known.size,
       last: {
         reason: run.reason,
         pages: run.done,
@@ -496,10 +510,11 @@ export default class StaticPages {
     const now = this.#clock.now().getTime();
     if (!atOnce && now - this.#savedAt < 500) return this.#saving;
     this.#savedAt = now;
+    this.#pending += 1;
     const saved = this.#saving.then(() => this.#store.save('state', {
       ...this.state(), ...(running ? { running } : {}),
     }));
-    this.#saving = saved.catch(() => {});
+    this.#saving = saved.catch(() => {}).finally(() => { this.#pending -= 1; });
     return saved;
   }
 }

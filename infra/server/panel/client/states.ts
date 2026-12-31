@@ -66,8 +66,10 @@ export function appsOf(
     service = '',
   ): ServiceCard => {
     const found = nginx.sites.find((each) => each.key === site)!;
+    // The site has no instance that stays up, and it answers without Next: the files are of nginx.
+    const stays = service === 'site' ? '' : service;
     const count = processes?.filter(
-      (each) => each.service === service && each.status === 'online',
+      (each) => each.service === stays && each.status === 'online',
     ).length;
     const stateOf = (): State => {
       if (key !== 'panel' && release?.current === null) {
@@ -79,7 +81,7 @@ export function appsOf(
       if (nginx.settings[`${site}.maintenance`] === true) {
         return ['Manutenção', 'warn'];
       }
-      const dependencies = ['nginx', ...(service !== '' ? [service] : [])];
+      const dependencies = ['nginx', ...(stays !== '' ? [stays] : [])];
       if (key === 'panel') dependencies.push('panel');
       return Availability.read(key, uptime, services, dependencies);
     };
@@ -87,7 +89,7 @@ export function appsOf(
     return {
       key,
       name,
-      what: service === '' || count === undefined ? what : `${what}, ${many(count, 'instância', 'instâncias')}`,
+      what: stays === '' || count === undefined ? what : `${what}, ${many(count, 'instância', 'instâncias')}`,
       state: stateOf(),
       address: found.published ? `https://${found.name}${end}` : undefined,
       screen: service === '' ? 'nginx' : 'servidor',

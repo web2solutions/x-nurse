@@ -1,0 +1,18 @@
+# 035/FR-016 (plan 2.15), written by infra/server/setup.sh: passes the questions of the socket to the program,
+# which systemd starts first. It ends with the program, and the socket waits again.
+[Unit]
+Description=X-Nurse public site: passes the questions to the program
+Requires=xnurse-site.socket xnurse-site.service
+After=xnurse-site.socket xnurse-site.service
+BindsTo=xnurse-site.service
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:3101
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+MemoryMax=64M

@@ -104,3 +104,19 @@ real category dialog (Nova categoria, Portuguese/English names, identifier and
 Salvar categoria). The interrupted old helper was waiting for the removed
 Nome da categoria (PT) field. Wait for the actual saved-category notice before
 opening the peptide form; retain the real category write and publication flow.
+
+## No site process for visitors (XNU-571, 2026-12-31)
+
+Delivered in two pull requests. Decision 0089.
+
+1. Site: the comparison becomes a client component that reads the pair from the address and the data with
+   `browserApi.publicProduct` and `publicCategories`; one shell file for each language and section, `noindex`. The
+   native filter action and the `sem_scripts` marker are removed. One `404.html` for each language is generated.
+2. Server: nginx sends every address from a file or a redirect (protocol link and affiliate landing to the customer
+   app, addresses without a language by a map that a test compares with `SiteLocale`, `/v1` to the API). A socket of
+   systemd starts Next for `/internal/refresh`; Next ends after two minutes without a request and without a run. A
+   release starts a temporary Next, and reuses the former pages when `PAGES_FINGERPRINT` is the same and no migration or
+   seed ran. The panel reads the state of the socket, not of a port.
+
+Risk: a cold start adds seconds to a publication. It is measured in the laboratory; above 2 s, the limit of the signed
+call rises from 10 s to 20 s. A call that exceeds it waits in the queue of 002/FR-024.

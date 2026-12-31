@@ -4,6 +4,8 @@ import {
 } from 'lucide-react';
 import { cn } from 'cn';
 import { pausable, type NginxSettings, type SiteKey } from '../../../nginx-settings.ts';
+import type { HostPassing } from '../../../passing.ts';
+import type { RouteHow, RouteView } from '../../../routes.ts';
 import type { NginxView, SiteView } from '../../../views.ts';
 import Ring from '../../components/charts/ring.tsx';
 import { useInvestigation } from '../../components/UI/navigation.ts';
@@ -14,11 +16,11 @@ import {
   Button, Popover, PopoverContent, PopoverTrigger, Switch,
 } from '../../kit.ts';
 import { useRange } from '../../chart.tsx';
-import { useNow } from '../../live.ts';
+import { useLive, useNow } from '../../live.ts';
 import { hrefOf } from '../../shell/route.ts';
 import { perform, useBusy } from '../../shell/toasts.tsx';
 import {
-  bytes, many, percent, speed, whole,
+  bytes, lasting, many, percent, speed, whole,
 } from '../../words.ts';
 import { names, settingsDeed } from './settings.ts';
 
@@ -27,7 +29,61 @@ const icons: Readonly<Record<SiteKey, LucideIcon>> = {
 };
 const day = 86_400_000;
 
-function Host({ site, inUse, on }: { site: SiteView; inUse: NginxSettings; on: boolean }) {
+const hows: Readonly<Record<RouteHow, string>> = {
+  files: 'Arquivos', program: 'Programa', redirect: 'Redireciona', refused: 'Recusa',
+};
+
+/** What nginx was told to do with each address of the host, and what it did in the last minutes. */
+function Served({ routes, asked }: { routes: RouteView[]; asked: HostPassing | undefined }) {
+  const count = (how: RouteHow) => routes.filter((route) => route.how === how).length;
+  const summary = (Object.keys(hows) as RouteHow[]).filter((how) => count(how) > 0)
+    .map((how) => `${count(how)} ${hows[how].toLowerCase()}`).join(' · ');
+  return (
+    <section aria-label="Como é servido" className="text-xs">
+      <p className="m-0 text-muted-foreground">
+        {asked ? `Em 5 min: ${whole(asked.files)} por arquivo · ${whole(asked.program)} por programa · ${whole(asked.alone)} só no nginx` : 'Pedidos sem leitura'}
+      </p>
+      <details>
+        <summary className="cursor-pointer py-1">
+          Como é servido:
+          {' '}
+          {routes.length === 0 ? 'sem leitura' : summary}
+        </summary>
+        <ul className="m-0 grid max-h-64 list-none gap-1 overflow-auto p-0">
+          {routes.map((route) => (
+            <li key={route.address} className="rounded-md bg-muted/50 px-2 py-1">
+              <code className="block truncate" title={route.address}>{route.address}</code>
+              <span className="block truncate text-muted-foreground" title={route.to}>{hows[route.how]}: {route.to}{route.cache ? ` · cache ${route.cache}` : ''}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}
+
+/** The public pages of the version in use, which nginx hands out. */
+function Pages() {
+  const { pages } = useLive('pages');
+  const now = useNow();
+  if (!pages) return <p className="m-0 text-xs text-muted-foreground">Páginas sem leitura</p>;
+  return (
+    <p className="m-0 text-xs text-muted-foreground">
+      {many(pages.count, 'página em arquivo', 'páginas em arquivo')}
+      {pages.endedAt === null ? '' : `, geradas há ${lasting(now - pages.endedAt)}`}
+      {pages.running ? ` · gerando ${whole(pages.running.done)} de ${whole(pages.running.total)}` : ''}
+      {pages.failures.length > 0 ? <span className="text-bad"> · {many(pages.failures.length, 'falhou', 'falharam')}</span> : null}
+    </p>
+  );
+}
+
+type HostProps = {
+  site: SiteView; inUse: NginxSettings; on: boolean; asked: HostPassing | undefined;
+};
+
+function Host({
+  site, inUse, on, asked,
+}: HostProps) {
   const { traffic } = site;
   const now = useNow();
   const busy = useBusy()('nginx-settings');
@@ -67,6 +123,8 @@ function Host({ site, inUse, on }: { site: SiteView; inUse: NginxSettings; on: b
         <div role="img" aria-label={parts.map(({ name, value }) => `${name}: ${whole(value)}`).join(', ')} className="flex h-2.5 gap-px overflow-hidden rounded-full bg-muted">{traffic.requests > 0 ? parts.map(({ name, value, color }) => <span key={name} title={`${name}: ${whole(value)}`} style={{ flexGrow: value, background: color }} />) : null}</div>
         <p className="mt-1.5 text-xs text-muted-foreground">{traffic.requests === 0 ? 'Sem pedidos em 15 minutos' : `${percent((errors / traffic.requests) * 100, 1)} sem página em 15 minutos`}{traffic.failed > 0 ? <span className="text-bad"> · {many(traffic.failed, 'falha nossa', 'falhas nossas')}</span> : null}</p>
       </div>
+      {site.key === 'site' ? <Pages /> : null}
+      <Served routes={site.routes} asked={asked} />
       <footer className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
         <Button asChild variant="outline" size="sm"><a href={hrefOf('acessos', { aba: 'pedidos', host: site.name, tempo: 15 })}><ListTree aria-hidden="true" />Pedidos</a></Button>
         {errors > 0 ? <Button asChild variant="outline" size="sm"><a href={hrefOf('acessos', {
@@ -93,7 +151,15 @@ export default function Hosts({ nginx, inUse }: { nginx: NginxView; inUse: Nginx
   return (
     <div className="grid flex-1 content-start gap-3 overflow-auto p-3 sm:p-4 xl:grid-cols-2">
       {chosen !== null && !nginx.sites.some(({ name }) => name === chosen) ? <p role="status" className="text-[13px] text-warn xl:col-span-2">{chosen} não está mais na configuração.</p> : null}
-      {nginx.sites.map((site) => <Host key={site.key} site={site} inUse={inUse} on={site.name === chosen} />)}
+      {nginx.sites.map((site) => (
+        <Host
+          key={site.key}
+          site={site}
+          inUse={inUse}
+          on={site.name === chosen}
+          asked={nginx.passing?.hosts[site.name]}
+        />
+      ))}
     </div>
   );
 }

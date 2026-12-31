@@ -22,6 +22,7 @@ describe('P1: product comparison', () => {
     expect(compareSlugs('a-vs-a')).toBeNull();
     expect(compareSlugs('a-vs-B-vs-c-vs-d-vs-e')).toEqual(['a', 'b', 'c', 'd']);
     expect(compareSlugs('a-vs-..%2Fx')).toBeNull();
+    expect(compareSlugs('50%')).toBeNull();
     expect(compareHref(['a', 'b', 'c', 'd', 'e'])).toBe('/peptideos/comparar/a-vs-b-vs-c-vs-d');
     expect(compareHref(['a', 'b'], '/suplementos')).toBe('/suplementos/comparar/a-vs-b');
   });

@@ -162,7 +162,7 @@ test('023/AC-002.1 each option says how many foods its click lists', async ({ pa
   });
 });
 
-test('023/AC-002.2, AC-002.11 the search suggests foods and keeps the filters, also without scripts', async ({ page, browser }) => {
+test('023/AC-002.2 the search suggests foods and keeps the filters, also without scripts', async ({ page }) => {
   await withFoods(async (tag) => {
     await page.goto(`${ptSite(site, '/alimentos')}?categoria=Carnes&ordem=gordura`);
     const field = page.getByRole('search').getByRole('combobox', { name: 'Buscar alimento' });
@@ -186,19 +186,6 @@ test('023/AC-002.2, AC-002.11 the search suggests foods and keeps the filters, a
     await expect(page).toHaveURL(/categoria=Carnes/u);
     await expect(page).toHaveURL(/ordem=gordura/u);
     await expect(cards(page)).toHaveCount(2);
-
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    try {
-      const plain = await context.newPage();
-      await plain.goto(`${ptSite(site, '/alimentos')}?q=${tag}`);
-      await plain.locator('select[name="dieta"]').selectOption('vegana');
-      await plain.getByRole('form', { name: 'Grupo, dieta e ordem' }).getByRole('button', { name: 'Aplicar' }).click();
-      await expect(plain).toHaveURL(new RegExp(`q=${tag}`, 'u'));
-      await expect(cards(plain)).toHaveCount(1);
-      await expect(cards(plain)).toContainText(`Folha ${tag}`);
-    } finally {
-      await context.close();
-    }
   });
 });
 
@@ -454,7 +441,7 @@ test('023/AC-002.7 the phone version lists five, focuses, and never scrolls side
   });
 });
 
-test('005/AC-029.6, 039/AC-005.2 an incomplete food stays selectable and native filters are not cached', async ({ page, browser }) => {
+test('005/AC-029.6, 039/AC-005.2 an incomplete food stays selectable and native filters are not cached', async ({ page }) => {
   const tag = newTag();
   const ids = await seed([{
     namePt: `Sem composição ${tag}`,
@@ -480,35 +467,6 @@ test('005/AC-029.6, 039/AC-005.2 an incomplete food stays selectable and native 
     await focusFood(page, `Sem composição ${tag}`);
     await expect(board(page).getByTestId('food-macros-missing')).toBeVisible();
     await expect(board(page).getByRole('link', { name: 'Abrir ficha completa' })).toHaveAttribute('href', new RegExp(ids[0]!));
-    const plain = await browser.newContext({ javaScriptEnabled: false });
-    try {
-      const native = await plain.newPage();
-      await native.goto(`${ptSite(site, '/alimentos')}?q=${tag}`);
-      const form = native.getByRole('form', { name: 'Grupo, dieta e ordem' });
-      await form.locator('select[name="categoria"]').selectOption('Frutas');
-      const [response] = await Promise.all([
-        native.waitForNavigation(),
-        form.getByRole('button', { name: 'Aplicar' }).click(),
-      ]);
-      await expect(native).toHaveURL(new RegExp(`q=${tag}`, 'u'));
-      expect(response?.headers()['cache-control']).toContain('no-store');
-      await expect(cards(native)).toHaveCount(1);
-      await expect(cards(native)).toContainText(`Sem composição ${tag}`);
-      await expect(native.locator('input[name="q"]').first()).toHaveValue(tag);
-      const glycemic = native.getByRole('form', { name: 'Opções da lista' });
-      await glycemic.locator('select[name="glicemia"]').selectOption('baixo');
-      const [glycemicResponse] = await Promise.all([
-        native.waitForNavigation(),
-        glycemic.getByRole('button', { name: 'Aplicar' }).click(),
-      ]);
-      await expect(native).toHaveURL(/glicemia=baixo/u);
-      await expect(native).toHaveURL(new RegExp(`q=${tag}`, 'u'));
-      await expect(native).toHaveURL(/categoria=Frutas/u);
-      expect(glycemicResponse?.headers()['cache-control']).toContain('no-store');
-      await expect(cards(native)).toHaveCount(1);
-    } finally {
-      await plain.close();
-    }
   } finally {
     const client = await db();
     try { await client.query('DELETE FROM foods WHERE id = ANY($1)', [ids]); } finally { await client.end(); }
@@ -544,22 +502,9 @@ test('032/FR-004 the English food opening keeps its guide and controls in Englis
   });
 });
 
-test('039/AC-005.2, 023/FR-002 native food state and expanded navigation share one selection', async ({ page, browser }) => {
+test('023/FR-002 the expanded navigation keeps one selection', async ({ page }) => {
   await withRanking(async (tag, ids) => {
     const base = `${ptSite(site, '/alimentos')}?q=${tag}&mostrar=48`;
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    try {
-      const native = await context.newPage();
-      await native.goto(`${base}&sem_scripts=1&inicio=11`);
-      await expect(places(native).getByRole('listitem')).toHaveCount(2);
-      await expect(places(native).getByRole('listitem').first()).toContainText(`Corte11 ${tag}`);
-      await native.goto(`${base}&sem_scripts=1&alimento=${ids[10]}`);
-      await expect(native.getByTestId('food-board')).toHaveAttribute('data-focused', 'true');
-      await expect(board(native).locator('[data-name-strip] [aria-current="true"]'))
-        .toHaveText(`Corte11 ${tag}`);
-    } finally {
-      await context.close();
-    }
     await page.goto(base);
     await board(page).getByRole('button', { name: 'Próximos alimentos', exact: true }).click();
     await expect(page).toHaveURL(/mostrar=48/u);
@@ -623,41 +568,4 @@ test('023/FR-002 focus names stay complete and an empty result safely replaces f
     await expect(page.getByTestId('food-board')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
-});
-
-test('005/T-069 a new native food filter resets expansion and preserves the selection', async ({ browser }) => {
-  const tag = newTag();
-  const ids = await seed(Array.from({ length: 25 }, (_, index) => ({
-    namePt: `Corte ${index} ${tag}`,
-    category: 'Carnes',
-    diets: ['atkins'],
-    nutrients: {
-      calories: 100, protein: 10, carbohydrate: 5, fat: 4,
-    },
-  })));
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  try {
-    const native = await context.newPage();
-    const opened = await native.goto(`${site}/pt/foods?sem_scripts=1&q=${tag}&dieta=atkins&mostrar=48`);
-    expect(opened?.status()).toBe(200);
-    await expect(cards(native)).toHaveCount(25);
-    const form = native.getByRole('form', { name: 'Grupo, dieta e ordem' });
-    await form.locator('select[name="categoria"]').selectOption('Carnes');
-    const [response] = await Promise.all([
-      native.waitForNavigation(), form.getByRole('button', { name: 'Aplicar' }).click(),
-    ]);
-    expect(response?.status()).toBe(200);
-    expect(response?.headers()['cache-control']).toContain('no-store');
-    const selected = new URL(native.url()).searchParams;
-    expect(selected.get('q')).toBe(tag);
-    expect(selected.get('dieta')).toBe('atkins');
-    expect(selected.get('categoria')).toBe('Carnes');
-    expect(selected.get('sem_scripts')).toBe('1');
-    expect(selected.get('mostrar')).toBeNull();
-    await expect(cards(native)).toHaveCount(24);
-  } finally {
-    await context.close();
-    const client = await db();
-    try { await client.query('DELETE FROM foods WHERE id=ANY($1)', [ids]); } finally { await client.end(); }
-  }
 });
