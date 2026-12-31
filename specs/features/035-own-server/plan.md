@@ -704,7 +704,11 @@ refuses to build without `VITE_GOOGLE_CLIENT_ID`, a public value of the project 
 has the context `x-nurse-release` and installs no dependency. It runs `.circleci/release-publish.sh`: the
 check of the checksum, `infra/server/release-gate.sh`, the signature with `ssh-keygen -Y sign -n
 xnurse-package`, and the release `package-<commit>` with the package, its checksum, and `<package>.sig`. The
-release is a draft until its three files are there, so the server never sees a part of it. The context holds
+release is a draft until its three files are there, so the server never sees a part of it, and a draft that
+a stopped run left for the same commit is removed first. Both jobs take the commit and the branch from
+`CIRCLE_SHA1` and `CIRCLE_BRANCH`, so that a variable of the project settings cannot name another commit.
+`release-publish` still downloads Bun, for the gate, with the key in its environment: the download is checked
+against its sha256. It does not take the Bun of `release-build`, which ran code of dependencies. The context holds
 `XNU_RELEASE_SIGNING_KEY` and `XNU_RELEASE_TOKEN` (contents: write; commit statuses and actions: read), and is
 limited by `pipeline.git.branch == "main" and not job.ssh.enabled`.
 

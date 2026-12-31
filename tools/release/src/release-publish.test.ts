@@ -35,9 +35,11 @@ cat "$config" >> "$STUB/config"
 echo "$method $url" >> "$STUB/calls"
 code=200
 case "$method $url" in
+  "GET "*/releases\\?*) cat "$STUB/drafts" > "$out" ;;
   "GET "*/releases/tags/*) code=$(cat "$STUB/existing-code"); cat "$STUB/existing-body" > "$out" ;;
   "POST https://uploads."*) code=$(cat "$STUB/upload-code"); echo '{}' > "$out" ;;
   "POST "*) code=201; echo '{"id":7}' > "$out" ;;
+  "DELETE "*) code=204 ;;
   *) echo '{}' > "$out" ;;
 esac
 printf '%s' "$code"
@@ -57,8 +59,8 @@ describe('publishing a package from CircleCI (035/FR-018)', () => {
       PATH: `${root}/bin:${process.env.PATH}`,
       TMPDIR: root,
       STUB: path.join(root, 'stub'),
-      XNU_CI_SHA: commit,
-      XNU_CI_BRANCH: 'main',
+      CIRCLE_SHA1: commit,
+      CIRCLE_BRANCH: 'main',
       XNU_RELEASE_SIGNING_KEY: key,
       XNU_RELEASE_TOKEN: token,
       ...environment,
@@ -77,7 +79,7 @@ describe('publishing a package from CircleCI (035/FR-018)', () => {
     writeFileSync(path.join(root, 'release', archive), 'package');
     writeFileSync(path.join(root, 'release', `${archive}.sha256`), `${createHash('sha256').update('package').digest('hex')}  ${archive}\n`);
     Object.entries({
-      'gate-code': '0', 'existing-code': '404', 'existing-body': '{}', 'upload-code': '201',
+      'gate-code': '0', 'existing-code': '404', 'existing-body': '{}', 'upload-code': '201', drafts: '[]',
     }).forEach(([name, value]) => writeFileSync(stub(name), value));
     execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'release', '-f', path.join(root, 'key')]);
     key = readFileSync(path.join(root, 'key'), 'utf8').trimEnd();
@@ -93,6 +95,7 @@ describe('publishing a package from CircleCI (035/FR-018)', () => {
     const api = 'https://api.github.com/repos/web2solutions/x-nurse';
     expect(calls()).toEqual([
       `GET ${api}/releases/tags/package-${commit}`,
+      `GET ${api}/releases?per_page=100`,
       `POST ${api}/releases`,
       ...assets.map((name) => `POST https://uploads.github.com/repos/web2solutions/x-nurse/releases/7/assets?name=${name}`),
       `PATCH ${api}/releases/7`,
@@ -126,7 +129,7 @@ describe('publishing a package from CircleCI (035/FR-018)', () => {
   });
 
   it('AC-018.3 refuses a branch other than main, and a missing credential', () => {
-    expect(run({ XNU_CI_BRANCH: 'dev' }).status).not.toBe(0);
+    expect(run({ CIRCLE_BRANCH: 'dev' }).status).not.toBe(0);
     expect(run({ XNU_RELEASE_SIGNING_KEY: '' }).stderr).toContain('XNU_RELEASE_SIGNING_KEY');
     expect(run({ XNU_RELEASE_TOKEN: '' }).stderr).toContain('XNU_RELEASE_TOKEN');
     expect(run({ XNU_RELEASE_TOKEN: 'a"\nurl = "x' }).stderr).toContain('not a token');
@@ -160,6 +163,24 @@ describe('publishing a package from CircleCI (035/FR-018)', () => {
     expect(writes()).toEqual([]);
   });
 
+  it('removes a draft that an earlier run left for the same commit, and no other', () => {
+    writeFileSync(stub('drafts'), JSON.stringify([
+      { id: 3, draft: true, tag_name: `package-${commit}` },
+      { id: 4, draft: true, tag_name: 'package-other' },
+      { id: 5, draft: false, tag_name: `package-${commit}` },
+    ]));
+    expect(run().status).toBe(0);
+    expect(writes().filter((call) => call.startsWith('DELETE '))).toEqual([
+      'DELETE https://api.github.com/repos/web2solutions/x-nurse/releases/3',
+    ]);
+    expect(writes()[0]).toStartWith('DELETE ');
+  });
+
+  it('takes the commit and the branch from CircleCI, not from a variable of the project', () => {
+    expect(run({ XNU_CI_SHA: 'b'.repeat(40), XNU_CI_BRANCH: 'dev' }).status).toBe(0);
+    expect(readFileSync(stub('gate'), 'utf8')).toStartWith(commit);
+  });
+
   it('removes its draft when an upload fails', () => {
     writeFileSync(stub('upload-code'), '502');
     expect(run().status).not.toBe(0);
@@ -189,7 +210,8 @@ describe('jobs of the package on CircleCI (035/AC-018.3, T-048)', () => {
   });
 
   it('gives the job that runs code of the repository no context, and the other installs none', () => {
-    expect(commands('release-build')).toContain('infra/server/package.sh . "$XNU_CI_SHA"');
+    expect(commands('release-build')).toContain('infra/server/package.sh . "$CIRCLE_SHA1"');
+    expect(commands('release-build')).not.toContain('XNU_CI_');
     expect(commands('release-publish')).toContain('CIRCLECI=false bash .circleci/bootstrap.sh');
     expect(commands('release-publish')).toContain('bash .circleci/release-publish.sh');
     expect(commands('release-publish')).not.toMatch(/bun install|bun run|package\.sh/u);

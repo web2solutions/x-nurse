@@ -3,7 +3,8 @@
 # release. It runs in the only job that has the key and the token, and it installs no dependency.
 #
 # Usage: release-publish.sh DIRECTORY   the package and its checksum, from package.sh
-# Settings: XNU_CI_SHA, XNU_CI_BRANCH, and from the context XNU_RELEASE_SIGNING_KEY (private
+# Settings: CIRCLE_SHA1 and CIRCLE_BRANCH, which CircleCI sets (the XNU_CI_ names give way to a
+# variable of the project settings, which needs no access to the context), and from the context XNU_RELEASE_SIGNING_KEY (private
 # ed25519 key) and XNU_RELEASE_TOKEN (contents: write; commit statuses and actions: read).
 set +x
 set -euo pipefail
@@ -11,8 +12,8 @@ set -euo pipefail
 fail() { echo "release-publish.sh: $1" >&2; exit 1; }
 
 directory=${1:?directory of the package is required}
-commit=${XNU_CI_SHA:?Tested commit is required}
-[ "${XNU_CI_BRANCH:-}" = main ] || fail "only main publishes a package"
+commit=${CIRCLE_SHA1:?Tested commit is required}
+[ "${CIRCLE_BRANCH:-}" = main ] || fail "only main publishes a package"
 [[ "$commit" =~ ^[a-f0-9]{40}$ ]] || fail "expected a full commit SHA"
 signing_key=${XNU_RELEASE_SIGNING_KEY:?The signing key of the context is missing}
 token=${XNU_RELEASE_TOKEN:?The token of the context is missing}
@@ -65,6 +66,15 @@ case "$status" in
     ;;
   *) fail "GitHub answered $status for package-$commit" ;;
 esac
+
+# The tag does not find a draft. One that a stopped run left would stay beside the new release.
+status=$(api GET "$releases?per_page=100")
+[ "$status" = 200 ] || fail "GitHub answered $status for the list of releases"
+stale=$(jq --raw-output --arg tag "package-$commit" '.[] | select(.draft and .tag_name == $tag) | .id' "$work/answer")
+for id in $stale; do
+  status=$(api DELETE "$releases/$id")
+  [ "$status" = 204 ] || fail "GitHub answered $status when it removed the old draft $id"
+done
 
 printf '%s\n' "$signing_key" > "$work/signing-key"
 unset signing_key

@@ -971,7 +971,7 @@ jobs:
             NEXT_PUBLIC_SITE_URL: https://x-coach.app
           command: |-
             : "${VITE_GOOGLE_CLIENT_ID:?Set it in the project, or the app loses the Google sign-in}"
-            SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" infra/server/package.sh . "$XNU_CI_SHA" /tmp/release
+            SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" infra/server/package.sh . "$CIRCLE_SHA1" /tmp/release
       - persist_to_workspace:
           root: /tmp
           paths:
