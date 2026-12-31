@@ -35,8 +35,8 @@ run uses 120 to 137 minutes of runners.
   person runs the seed commands before a seed changes.
 - A load writes the catalog of the repository over what a person changed in the same rows on the server. A
   release without new seeds no longer does it.
-- A change only in code that an importer calls, and not in the importer, does not start a load. The command
-  of the administrator covers it.
+- A change in a class that an importer reaches also starts a load, in `adapters`, `application`, or `domain`
+  (XNU-565). A function outside a class is not followed. The command of the administrator covers it.
 - Migrations that already carry catalog data still run, because a migration that ran is not edited. New
   catalog data enters through the seeds and not through a migration.
 - The job `hosted-catalog-seed` stays off (decision 0054). While it is on, no proof is reused.

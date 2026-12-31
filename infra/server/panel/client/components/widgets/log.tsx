@@ -8,6 +8,7 @@ import { cn } from 'cn';
 import type { ErrorRecord, LogRecord, TraceRecord } from '../../../faults.ts';
 import { logSources, type LogSource } from '../../../log-sources.ts';
 import type { LogLevel, LogLine, LogView } from '../../../logs.ts';
+import copied from '../../clipboard.ts';
 import { Button } from '../../kit.ts';
 import { live, useAsk, useLive } from '../../live.ts';
 import { Nothing, Waiting } from '../../shell/shells.tsx';
@@ -101,14 +102,13 @@ export function readLine(line: LogLine): Read {
 }
 
 export function Copied({ text, label = 'Copiar' }: { text: string; label?: string }) {
-  // A browser can refuse the clipboard, and then the button says so.
   const [done, setDone] = useState<'yes' | 'no' | null>(null);
   useEffect(() => {
     const timer = done ? setTimeout(() => setDone(null), 1500) : undefined;
     return () => clearTimeout(timer);
   }, [done]);
   return (
-    <Button size="xs" variant="outline" onClick={() => { navigator.clipboard.writeText(text).then(() => setDone('yes'), () => setDone('no')); }}>
+    <Button size="xs" variant="outline" onClick={async () => setDone(await copied(text) ? 'yes' : 'no')}>
       {done === 'yes' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{(done === 'yes' && 'Copiado') || (done === 'no' && 'Não copiou') || label}
     </Button>
   );

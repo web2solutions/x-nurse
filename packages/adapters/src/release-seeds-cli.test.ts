@@ -23,10 +23,14 @@ const reset = () => {
   write('seed/stacks.json', '[]');
   write('tools/seed/data/foods.json', '[]');
   write('tools/seed/src/seed-cli.ts', 'new PostgresStackStore(database)');
-  write('packages/adapters/src/import-guides-cli.ts', 'guides');
-  write('packages/adapters/src/import-glossary-cli.ts', 'glossary');
-  write('packages/adapters/src/postgres-stack-store.ts', 'store');
-  write('packages/adapters/src/postgres-order-store.ts', 'another store');
+  write('packages/adapters/src/import-guides-cli.ts', 'new GuideImporter(store)');
+  write('packages/adapters/src/import-glossary-cli.ts', 'new GlossaryImporter(store)');
+  write('packages/adapters/src/postgres-stack-store.ts', 'export default class PostgresStackStore {}');
+  write('packages/adapters/src/postgres-order-store.ts', 'export default class PostgresOrderStore {}');
+  write('packages/application/src/guide-importer.ts', 'export class GuideImporter { rule = new GuideRule(); }');
+  // The name of this file is not the name of its class.
+  write('packages/application/src/glossary-import.ts', 'export class GlossaryImporter {}');
+  write('packages/domain/src/guide-rule.ts', 'export default class GuideRule {}');
 };
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -42,6 +46,9 @@ describe('019/FR-013 — what makes a release load the seeds', () => {
     ['a new file', 'seed/new.json'],
     ['the importer that the tool names', 'packages/adapters/src/postgres-stack-store.ts'],
     ['the importer of the guides', 'packages/adapters/src/import-guides-cli.ts'],
+    ['an importer of the application', 'packages/application/src/guide-importer.ts'],
+    ['an importer in a file of another name', 'packages/application/src/glossary-import.ts'],
+    ['a rule that an importer uses', 'packages/domain/src/guide-rule.ts'],
   ])('is a change of %s', (_, file) => {
     const before = value();
     write(file, 'changed');
