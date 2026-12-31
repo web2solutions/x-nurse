@@ -157,6 +157,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 | ID | Task | Covers | Verification |
 | --- | --- | --- | --- |
 | T-135 | Replace probabilistic ciphertext substring checks with authenticated inspection of the persisted profile envelope; retain existing rotation and isolation assertions | FR-002, AC-002.1, NFR-001 | PGlite `packages/adapters/src/profile-flow.test.ts`: exact six-field plaintext after authenticated opening, valid envelope, wrong-key rejection; `health-field-vault.test.ts` remains green. No runtime or randomness changes; latest-head CI remains the merge gate |
+| T-137 | The screens with the Google button give Google the origin of the page: the server sends the app with `Referrer-Policy: no-referrer`, and Google refuses its button without a referrer (XNU-574). The screen asks for `strict-origin`, so no path or token leaves | FR-001, AC-001.2, AC-001.3 | `e2e/customer-auth.spec.ts` AC-001.3 under the header of production |
 | T-136 | Google on the sign-up screen, with the notice of the terms and the affiliate code (XNU-559) | FR-001, FR-037, AC-001.3 | `e2e/customer-auth.spec.ts` AC-001.3; `packages/adapters/src/customer-auth-flow.test.ts` |
 
 This supporting regression does not reopen or independently complete T-104 and

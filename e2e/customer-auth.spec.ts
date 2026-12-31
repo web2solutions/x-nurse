@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
   api, confirmationLink, expectNoSensitiveClientStorage, googlePerson,
@@ -134,6 +135,36 @@ test('AC-001.3 a person creates the account with Google on the sign-up screen an
   await expect(page.getByTestId('signed-in-email')).toHaveText(email);
   await page.reload();
   await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+});
+
+// 001/T-137 (XNU-574): production serves the app with the header of nginx. Google reads the origin
+// of the page from the referrer of its button, and it refuses a request that has none.
+const appReferrerPolicy = /location \^~ \/app\/ \{[^}]*?add_header Referrer-Policy (\S+) always;/u.exec(
+  readFileSync(new URL('../infra/server/files/nginx/x-coach.app.conf', import.meta.url), 'utf8'),
+)?.[1];
+
+['/entrar', '/criar-conta?ref=e2e-referrer'].forEach((screen) => {
+  const title = `AC-001.3 under the header of production, ${screen} gives Google the origin only`;
+  test(title, async ({ page, baseURL }) => {
+    expect(appReferrerPolicy).toBeDefined();
+    await page.route((url) => url.pathname === new URL(screen, baseURL).pathname, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), 'referrer-policy': appReferrerPolicy! } });
+    });
+    // A document that the test answers counts as a public one, and the browser then keeps it away
+    // from the local stub: the test hands over the script of the stub too.
+    await page.route('**/gsi/client', async (route) => { await route.fulfill({ response: await route.fetch() }); });
+    const asked = page.waitForRequest((call) => call.url().endsWith('/gsi/client'));
+    await page.goto(screen);
+    expect(await (await asked).headerValue('referer')).toBe(`${new URL(baseURL!).origin}/`);
+    await expect(page.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
+  });
+});
+
+test('AC-001.3 a page of a protocol link keeps the referrer policy of the server', async ({ page }) => {
+  await page.goto('/p/protocolo/e2e-referrer-unknown');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  await expect(page.locator('meta[name="referrer"]')).toHaveCount(0);
 });
 
 test('AC-001.3 only one sign-up goes on while another one waits for the answer', async ({ page }) => {
