@@ -8,7 +8,7 @@ import { createSequelize } from './migrate';
 
 const mark = 'xnurse-seeds:';
 const adapters = 'packages/adapters/src';
-const packages = [adapters, 'packages/application/src', 'packages/domain/src'];
+const sources = ['tools/seed/src', adapters, 'packages/application/src', 'packages/domain/src'];
 const folders = ['seed', 'tools/seed'];
 const loaders = [
   'tools/seed/src/seed-cli.ts',
@@ -94,7 +94,7 @@ export default class ReleaseSeedsCli {
       contents.set(file, content);
       return content;
     };
-    packages.filter((folder) => existsSync(path.join(this.#root, folder))).forEach((folder) => {
+    sources.filter((folder) => existsSync(path.join(this.#root, folder))).forEach((folder) => {
       readdirSync(path.join(this.#root, folder), { recursive: true, encoding: 'utf8' })
         .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
         .forEach((name) => {

@@ -22,7 +22,7 @@ const reset = () => {
   rmSync(root, { recursive: true, force: true });
   write('seed/stacks.json', '[]');
   write('tools/seed/data/foods.json', '[]');
-  write('tools/seed/src/seed-cli.ts', 'new PostgresStackStore(database)');
+  write('tools/seed/src/seed-cli.ts', 'new PostgresStackStore(database); new PeptideCards()');
   write('packages/adapters/src/import-guides-cli.ts', 'new GuideImporter(store)');
   write('packages/adapters/src/import-glossary-cli.ts', 'new GlossaryImporter(store)');
   write('packages/adapters/src/postgres-stack-store.ts', 'export default class PostgresStackStore {}');
@@ -31,6 +31,8 @@ const reset = () => {
   // The name of this file is not the name of its class.
   write('packages/application/src/glossary-import.ts', 'export class GlossaryImporter {}');
   write('packages/domain/src/guide-rule.ts', 'export default class GuideRule {}');
+  write('tools/seed/src/peptide-cards.ts', 'export default class PeptideCards { profile = new CatalogProfile(); }');
+  write('packages/domain/src/catalog-profile.ts', 'export default class CatalogProfile {}');
 };
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -49,6 +51,7 @@ describe('019/FR-013 — what makes a release load the seeds', () => {
     ['an importer of the application', 'packages/application/src/guide-importer.ts'],
     ['an importer in a file of another name', 'packages/application/src/glossary-import.ts'],
     ['a rule that an importer uses', 'packages/domain/src/guide-rule.ts'],
+    ['a class that only the tool uses', 'packages/domain/src/catalog-profile.ts'],
   ])('is a change of %s', (_, file) => {
     const before = value();
     write(file, 'changed');
