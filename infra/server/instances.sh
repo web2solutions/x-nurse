@@ -2,13 +2,18 @@
 # 035/FR-006, FR-016 (T-037): the instances of the API and of the site during a release. The release
 # (T-018) uses these steps in this order, and the administrator can run them alone, as root:
 #
-#   instances.sh try RELEASE   starts one instance of RELEASE beside the ones in use, on another
-#                              port, waits for its health and for its public pages (039/FR-002), and
-#                              ends it. Nothing in use changes, and a stopped site stays stopped
+#   instances.sh try RELEASE [--pages-ready]
+#                              starts one instance of the API of RELEASE beside the ones in use, on
+#                              another port, and waits for its health. Then its site makes every public
+#                              page (039/FR-002), unless the release kept the ones in use. Both end.
+#                              Nothing in use changes, and a stopped site stays stopped
 #   instances.sh pages         makes the public pages of the version in use while the site is stopped
 #   instances.sh reload [SERVICE...]  replaces the instances by the version that /opt/xnurse/current
-#                              names. No request is lost
+#                              names. No request of the API is lost
 #   instances.sh check [SERVICE...]  fails unless every instance runs that version, stays up, and answers
+#
+# The API runs under PM2. The site has no program that stays up (035/FR-016): xnurse-site.socket starts
+# the one that makes the pages, and it ends when nothing asks for it.
 #
 # Without a name, reload and check work on the API and on the site.
 #
@@ -24,6 +29,9 @@ bun="$root/bun/current/bun"
 pm2="$root/pm2/current/node_modules/pm2/bin/pm2"
 nginx=http://127.0.0.1:8081
 steady_seconds=4
+# The address of the socket of the site, and the port of the version on trial.
+site_url=http://127.0.0.1:3100
+site_trial_port=4100
 
 fail() { echo "instances.sh: $1" >&2; exit "${2:-1}"; }
 
@@ -45,48 +53,34 @@ listens() { ss -Hxl | grep -qF "/var/lib/xnurse-$1/pm2/rpc.sock"; }
 require_services() {
   local service
   for service in "$@"; do
-    case "$service" in api | site) ;; *) fail "there is no service $service: use api or site" 2 ;; esac
-    listens "$service" || fail "xnurse-$service is not running: systemctl status xnurse-$service"
+    case "$service" in
+      api) listens api || fail "xnurse-api is not running: systemctl status xnurse-api" ;;
+      site) systemctl --quiet is-active xnurse-site.socket || fail "the site is stopped: systemctl status xnurse-site.socket" ;;
+      *) fail "there is no service $service: use api or site" 2 ;;
+    esac
   done
 }
 
-# A stopped site has no PM2 (AC-016.5). Its trial brings one, with the limits of xnurse-site.service and
-# without the instance that visitors reach.
+# The program that makes the pages, of another release, with the limits of xnurse-site.service and on a port
+# of its own. It makes every page, and no change reaches it, so the one in use looks for them after.
 site_trial=xnurse-site-trial
-start_site_trial() {
-  local end=$((SECONDS + 45)) limits
-  mapfile -t limits < <(sed -nE '/^\[Service\]/,/^\[/{/^(User|Group|StateDirectory(Mode)?|MemoryMax|OOMPolicy|NoNewPrivileges|Protect[A-Za-z]+|Private[A-Za-z]+|RestrictSUIDSGID|CapabilityBoundingSet|UMask)=/s/^/--property=/p}' \
+start_site_trial() { # start_site_trial RELEASE API_PORT
+  local limits
+  mapfile -t limits < <(sed -nE '/^\[Service\]/,/^\[/{/^(User|Group|StateDirectory(Mode)?|MemoryMax|NoNewPrivileges|Protect[A-Za-z]+|Private[A-Za-z]+|RestrictSUIDSGID|CapabilityBoundingSet|UMask)=/s/^/--property=/p}' \
     /etc/systemd/system/xnurse-site.service)
   [ "${#limits[@]}" -gt 5 ] || fail "xnurse-site.service has no limits"
-  # A site that just started has no PM2 for a moment, and the trial would stop it again.
-  case "$(systemctl show -p ActiveState --value xnurse-site)" in
-    inactive | failed) ;;
-    *) fail "the site is starting, so this trial does not begin" ;;
-  esac
+  if ss -Hltn "sport = :$site_trial_port" | grep -q .; then fail "port $site_trial_port is in use"; fi
   systemctl reset-failed "$site_trial" 2>/dev/null || true
-  # Both use one PM2. Who starts the site ends the trial first, and the release then changes nothing.
-  systemd-run --quiet --collect "--unit=$site_trial" "${limits[@]}" \
-    --property=Conflicts=xnurse-site.service --property=Before=xnurse-site.service "--setenv=XNURSE_TRY_API=${2:-}" \
-    --setenv=HOME=/var/lib/xnurse-site --setenv=PM2_HOME=/var/lib/xnurse-site/pm2 \
-    --setenv=PM2_DISCRETE_MODE=true --setenv=NO_COLOR=1 "--setenv=XNURSE_TRY=$1" \
-    "$bun" "$pm2" start "$1/infra/server/pm2/site.config.cjs" --no-daemon || fail "the new site did not start"
-  # Its PM2 has to listen first, or the question would start another one.
-  until listens site && processes site site-try | grep -q ' online '; do
-    { [ "$SECONDS" -lt "$end" ] && systemctl --quiet is-active "$site_trial"; } \
-      || fail "the new site did not start: journalctl -u $site_trial"
-    sleep 0.5
-  done
+  # What the unit sets counts before /etc/xnurse/site.env.
+  systemd-run --quiet --collect "--unit=$site_trial" "${limits[@]}" "--property=WorkingDirectory=$1" \
+    --setenv=HOME=/var/lib/xnurse-site --setenv=NO_COLOR=1 "--setenv=PORT=$site_trial_port" \
+    --setenv=SITE_PAGES_TRIAL=on "--setenv=API_ORIGIN=http://127.0.0.1:$2" \
+    "$bun" "$1/infra/server/pm2/site.cjs" || fail "the new site did not start"
 }
 
 end_trial() {
-  local service
-  if systemctl --quiet is-active "$site_trial"; then
-    if listens site; then run_pm2 site -- kill >/dev/null 2>&1 || true; fi
-    systemctl stop "$site_trial" 2>/dev/null || true
-  fi
-  for service in api site; do
-    if listens "$service"; then run_pm2 "$service" -- delete "$service-try" >/dev/null 2>&1 || true; fi
-  done
+  systemctl stop "$site_trial" 2>/dev/null || true
+  if listens api; then run_pm2 api -- delete api-try >/dev/null 2>&1 || true; fi
 }
 
 # setting RELEASE SERVICE FIELD
@@ -100,9 +94,7 @@ processes() {
     | jq -r --arg name "$2" '.[] | select(.name == $name) | "\(.pid) \(.pm2_env.status) \(.pm2_env.restart_time)"'
 }
 
-answers() { curl --silent --fail --output /dev/null --max-time 5 "$1"; }
-
-path_of() { if [ "$1" = api ]; then echo /v1/health; else echo /robots.txt; fi; }
+answers() { curl --silent --fail --output /dev/null --max-time "${2:-5}" "$1"; }
 
 # runs SERVICE NAME COUNT RELEASE: every instance is up and has the files of that release open.
 runs() {
@@ -121,7 +113,7 @@ wait_pages() {
   [ -d "$1/pages" ] || return 0
   until jq -e .complete "$state" >/dev/null 2>&1; do
     [ "$SECONDS" -lt "$end" ] || fail "the pages were not ready in 15 minutes"
-    runs site site-try 1 "$1" >/dev/null || fail "the new site ended while it made the pages: journalctl -u xnurse-site -u $site_trial"
+    systemctl --quiet is-active "$site_trial" || fail "the new site ended while it made the pages: journalctl -u $site_trial"
     sleep 3
   done
   failed="$(jq -r '.failures[:3][] | "\(.path) (\(.reason))"' "$state" | paste -sd ' ')"
@@ -130,34 +122,31 @@ wait_pages() {
 }
 
 cmd_try() {
-  local release service port path tries
-  release="$(readlink -f "${1:-}")" || fail "usage: instances.sh try RELEASE" 2
+  local release port tries=0 spare pages="${2:-}"
+  release="$(readlink -f "${1:-}")" || fail "usage: instances.sh try RELEASE [--pages-ready]" 2
   [ -f "$release/infra/server/pm2/instances.cjs" ] || fail "$release is not a release" 2
+  case "$pages" in '' | --pages-ready) ;; *) fail "usage: instances.sh try RELEASE [--pages-ready]" 2 ;; esac
   # PM2 starts the instances with the Bun it runs with, so a new one needs a stop of the services.
   [ "$(cat "$release/.bun-version")" = "$("$bun" --version)" ] || fail "the release needs another Bun: see plan 2.12" 3
   trap end_trial EXIT
-  for service in api site; do
-    port=$(($(setting "$release" "$service" port) + $("$bun" -p "require('$release/infra/server/pm2/instances.cjs').spareOffset")))
-    path="$(path_of "$service")"
-    # The port must be free, or another program could answer in place of the new version.
-    if ss -Hltn "sport = :$port" | grep -q .; then fail "port $port is in use"; fi
-    if [ "$service" = site ] && ! listens site; then
-      start_site_trial "$release"
-    else
-      run_pm2 "$service" "XNURSE_TRY=$release" -- start "$release/infra/server/pm2/$service.config.cjs" >/dev/null \
-        || fail "the new $service did not start"
+  spare="$("$bun" -p "require('$release/infra/server/pm2/instances.cjs').spareOffset")"
+  port=$(($(setting "$release" api port) + spare))
+  # The port must be free, or another program could answer in place of the new version.
+  if ss -Hltn "sport = :$port" | grep -q .; then fail "port $port is in use"; fi
+  run_pm2 api "XNURSE_TRY=$release" -- start "$release/infra/server/pm2/api.config.cjs" >/dev/null \
+    || fail "the new api did not start"
+  until answers "http://127.0.0.1:$port/v1/health"; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 60 ] || ! runs api api-try 1 "$release" >/dev/null; then
+      fail "the new api does not answer: journalctl -u xnurse-api"
     fi
-    tries=0
-    until answers "http://127.0.0.1:$port$path"; do
-      tries=$((tries + 1))
-      if [ "$tries" -ge 60 ] || ! runs "$service" "$service-try" 1 "$release" >/dev/null; then
-        fail "the new $service does not answer: journalctl -u xnurse-$service"
-      fi
-      sleep 0.5
-    done
-    runs "$service" "$service-try" 1 "$release" || fail "the new $service did not stay up"
+    sleep 0.5
   done
-  wait_pages "$release"
+  runs api api-try 1 "$release" || fail "the new api did not stay up"
+  if [ -z "$pages" ]; then
+    start_site_trial "$release" "$port"
+    wait_pages "$release"
+  fi
   echo "try: the new version answers"
 }
 
@@ -165,37 +154,55 @@ cmd_try() {
 cmd_pages() {
   local release
   release="$(readlink -e "$current")" || fail "no release is in use"
-  if listens site; then fail "the site runs, so it makes its own pages"; fi
+  if systemctl --quiet is-active xnurse-site.socket; then fail "the site runs, so it makes its own pages"; fi
   trap end_trial EXIT
-  start_site_trial "$release" in-use
+  start_site_trial "$release" "$(setting "$release" api port)"
   wait_pages "$release"
 }
 
+# A restart starts the program of the version in use at once: it makes what that version lacks, and ends.
 cmd_reload() {
   local service
   for service in "$@"; do
-    run_pm2 "$service" -- reload "$current/infra/server/pm2/$service.config.cjs" >/dev/null \
-      || fail "$service did not reload"
+    if [ "$service" = site ]; then
+      systemctl restart xnurse-site || fail "site did not reload"
+    else
+      run_pm2 api -- reload "$current/infra/server/pm2/api.config.cjs" >/dev/null || fail "api did not reload"
+    fi
   done
   echo "reload: done. Run instances.sh check"
 }
 
 # The API confirms a publication only to the sites it knows (AC-016.3).
 check_site_list() {
-  local listed expected port count
-  port="$(setting "$current" site port)"
-  count="$(setting "$current" site instances)"
-  expected="$(for ((i = 0; i < count; i++)); do echo "http://127.0.0.1:$((port + i))"; done | sort)"
+  local listed
   listed="$(sed -nE 's/^SITE_INTERNAL_URL=["'\'']?([^"'\'']*)["'\'']?$/\1/p' /etc/xnurse/api.env \
-    | tail -n 1 | tr ',' '\n' | tr -d ' ' | sort)"
-  [ "$listed" = "$expected" ] || fail "SITE_INTERNAL_URL must list every instance of the site: $(tr '\n' ' ' <<< "$expected")"
+    | tail -n 1 | tr -d ' ')"
+  [ "$listed" = "$site_url" ] || fail "SITE_INTERNAL_URL must be the socket of the site: $site_url"
+}
+
+# One line for each instance. A site that ended for lack of work has none until it is asked.
+processes_of() {
+  local each
+  for each in "$@"; do
+    if [ "$each" = site ]; then systemctl show -p NRestarts --value xnurse-site; else processes api api; fi
+  done
+}
+
+# The program that the socket starts answers, and has the files of this version open.
+check_site() { # check_site RELEASE
+  local pid
+  systemctl start xnurse-site || fail "the site does not start: journalctl -u xnurse-site"
+  answers "$site_url/robots.txt" 30 || fail "the site does not answer: journalctl -u xnurse-site"
+  pid="$(systemctl show -p MainPID --value xnurse-site)"
+  [ "$(readlink "/proc/$pid/cwd")" = "$1" ] || fail "the site runs another version"
 }
 
 cmd_check() {
-  local release service count port before after i
-  processes_of() { local each; for each in "$@"; do processes "$each" "$each"; done; }
+  local release service count before after i
   release="$(readlink -e "$current")" || fail "no release is in use"
   check_site_list
+  for service in "$@"; do [ "$service" != site ] || check_site "$release"; done
   # PM2 ends a reload some moments before it calls the new instances online.
   for ((i = 0; i < 20; i++)); do
     before="$(processes_of "$@")"
@@ -206,17 +213,12 @@ cmd_check() {
   after="$(processes_of "$@")"
   [ "$before" = "$after" ] || fail "an instance started again during the check"
   for service in "$@"; do
-    count="$(setting "$release" "$service" instances)"
-    runs "$service" "$service" "$count" "$release" || fail "$service is not ready"
-    port="$(setting "$release" "$service" port)"
-    if [ "$service" = site ]; then
-      for ((i = 0; i < count; i++)); do
-        answers "http://127.0.0.1:$((port + i))$(path_of site)" || fail "instance $i of the site does not answer"
-      done
-    fi
+    [ "$service" = api ] || continue
+    count="$(setting "$release" api instances)"
+    runs api api "$count" "$release" || fail "api is not ready"
     # The system chooses the instance of each connection, so one good answer proves only one.
     for ((i = 0; i < count * 10; i++)); do
-      answers "$nginx$(path_of "$service")" || fail "$service does not answer through nginx"
+      answers "$nginx/v1/health" || fail "api does not answer through nginx"
     done
   done
   echo "check: every instance runs $(basename "$release") and answers"
@@ -232,5 +234,5 @@ case "$command" in
     [ $# -gt 0 ] || set -- api site
     require_services "$@"
     "cmd_$command" "$@" ;;
-  *) fail "usage: instances.sh try RELEASE | pages | reload [api] [site] | check [api] [site]" 2 ;;
+  *) fail "usage: instances.sh try RELEASE [--pages-ready] | pages | reload [api] [site] | check [api] [site]" 2 ;;
 esac

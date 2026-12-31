@@ -87,10 +87,14 @@ server bash -c 'set -e
     echo "{}" > "$release/apps/site/package.json"
     : > "$release/tools/tooling/application-runtime.cjs"
     mkdir -p "$release/apps/web/dist" && echo app > "$release/apps/web/dist/index.html"
+    # As a release does: each version has its public pages, which nginx sends (039/FR-001).
+    install -d -m 755 -o xnurse-site -g xnurse-site "/var/lib/xnurse-site/pages/$version"
+    echo robots > "/var/lib/xnurse-site/pages/$version/robots.txt"
+    ln -sfn "/var/lib/xnurse-site/pages/$version" "$release/pages"
   done
   ln -sfn /opt/xnurse/releases/second /opt/xnurse/current
   ln -sfn /opt/xnurse/releases/first /opt/xnurse/former
-  systemctl start xnurse-api xnurse-site'
+  systemctl start xnurse-api xnurse-site.socket xnurse-site'
 
 expect "active" "$(server systemctl is-active xnurse-panel xnurse-panel-agent xnurse-panel-outside xnurse-pg-view | sort -u)" "the four programs of the panel run"
 listen="$(server ss -Hltn 'sport = :8090')"

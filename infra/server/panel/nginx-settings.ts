@@ -3,6 +3,8 @@ export type NginxSettings = Record<string, number | boolean>;
 
 type Field = {
   key: string; file: string; label: string; unit: string; least: number; most: number; at: RegExp;
+  /** Other files that hold the same number. */
+  also?: readonly string[];
   /** What it does for a visitor, and what a higher number changes (035/AC-017.12). */
   does: string;
 };
@@ -23,6 +25,9 @@ const field = (
 ): Field => ({
   key, file, label, unit, least, most, at, does,
 });
+
+// `x-coach.app` passes `/v1/` to the API too, with the same limits.
+const alsoInSite = (one: Field): Field => ({ ...one, also: [siteNames.site] });
 
 /** A pattern has the text before and after the number. The minimums keep the panel open. */
 export const fields: readonly Field[] = [
@@ -132,7 +137,7 @@ export const fields: readonly Field[] = [
     's',
     [40, 300],
     /(proxy_read_timeout )\d+(s;)/gu,
-    'Quanto espera a API ou o site responder. Depois disso o visitante vê erro.',
+    'Quanto espera a API responder. Depois disso o visitante vê erro.',
   ),
   field(
     'site.burst',
@@ -143,25 +148,7 @@ export const fields: readonly Field[] = [
     /(zone=pages burst=)\d+( )/gu,
     'A folga para quem abre muitas páginas de uma vez. Acima dela o visitante vê erro por alguns segundos.',
   ),
-  field(
-    'site.fails',
-    'xnurse-upstreams',
-    'Falhas até pausar a instância',
-    '',
-    [1, 20],
-    /(max_fails=)\d+( )/gu,
-    'Quantos erros seguidos tiram um processo da fila. Vale para o site e para a API.',
-  ),
-  field(
-    'site.rest',
-    'xnurse-upstreams',
-    'Pausa da instância',
-    's',
-    [1, 60],
-    /(fail_timeout=)\d+(s;)/gu,
-    'Quanto tempo esse processo descansa antes de receber pedidos de novo.',
-  ),
-  field(
+  alsoInSite(field(
     'api.burst',
     siteNames.api,
     'Pedidos em rajada',
@@ -169,8 +156,8 @@ export const fields: readonly Field[] = [
     [10, 1000],
     /(zone=api burst=)\d+( )/gu,
     'A folga para uma tela do aplicativo que faz vários pedidos juntos. Acima dela a tela falha.',
-  ),
-  field(
+  )),
+  alsoInSite(field(
     'api.entry',
     siteNames.api,
     'Entradas em rajada',
@@ -178,8 +165,8 @@ export const fields: readonly Field[] = [
     [5, 100],
     /(zone=entry burst=)\d+( )/gu,
     'A folga de tentativas de entrada seguidas, como uma família na mesma rede.',
-  ),
-  field(
+  )),
+  alsoInSite(field(
     'api.upload',
     siteNames.api,
     'Tamanho máximo do envio de arquivo',
@@ -187,7 +174,7 @@ export const fields: readonly Field[] = [
     [1, 8],
     /(client_max_body_size )\d+(m;)/gu,
     'O maior arquivo aceito em exames, fotos de progresso e estoque.',
-  ),
+  )),
   field(
     'office.burst',
     siteNames.office,
@@ -253,7 +240,8 @@ const maintenance = `
 
 /** A file of nginx, with the values of the owner in place of the ones of the repository. */
 export function render(file: string, text: string, settings: NginxSettings): string {
-  const changed = fields.filter((each) => each.file === file && each.key in settings).reduce(
+  const changed = fields.filter((each) => (
+    (each.file === file || each.also?.includes(file)) && each.key in settings)).reduce(
     (result, { key, at }) => result.replace(at, `$1${Number(settings[key])}$2`),
     text,
   );

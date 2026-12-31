@@ -54,7 +54,7 @@ export const allPassing = (state: Partial<Live>): number | null => (
 /** 040/FR-025: the way of a visit, from outside to the data. Each number and each link has its own measure. */
 export default function TrafficMap({ state }: { state: Partial<Live> }) {
   const {
-    nginx, uptime, database, cache, origins, services,
+    nginx, uptime, database, cache, origins, services, units,
   } = state;
   const passing = nginx?.passing ?? null;
   const total = allPassing(state);
@@ -84,6 +84,13 @@ export default function TrafficMap({ state }: { state: Partial<Live> }) {
   const broken = (which: PassingPart) => failing(which)
     && passing?.parts[which].failed === passing?.parts[which].requests;
   const part = (which: PassingPart, key: string) => ({ tone: broken(which) ? 'bad' as const : toneOf(key), lines: [about(which, key)], warn: failing(which) });
+  // Next runs only while it makes pages, and no visit passes through it.
+  const next = units?.find(({ key }) => key === 'site');
+  const makes = (!next && 'Sem leitura')
+    || (next!.state !== 'active' && 'Geração parada')
+    || (next!.program === 'active' && 'Gerando páginas')
+    || (next!.program === 'activating' && 'Iniciando')
+    || 'Parado';
   const lookups = cache?.lookupsPerSecond ?? null;
   const commits = database?.commitsPerSecond ?? null;
   const open = database ? database.connections.active + database.connections.idle + database.connections.held : 0;
@@ -104,7 +111,7 @@ export default function TrafficMap({ state }: { state: Partial<Live> }) {
       key: 'nginx', name: 'nginx', x: 266, y: 88, height: 64, tone: toneOf('nginx'), lines: [total === null ? 'Sem leitura' : `${whole(total)} recebidos`, ...(passing ? [`${whole(passing.parts.nginx.requests)} pararam aqui`] : [])], href: '#nginx', brand: 'nginx',
     },
     {
-      ...file, key: 'pages', name: 'Páginas', y: 20, ...part('pages', 'nginx'), href: asked(nameOf('site')), path: shapes.pages,
+      ...file, key: 'pages', name: 'Páginas', y: 20, ...part('pages', 'site'), href: asked(nameOf('site')), path: shapes.pages,
     },
     {
       ...file, key: 'app', name: 'Aplicativo', y: 54, ...part('app', 'nginx'), href: asked(nameOf('site')), path: shapes.phone,
@@ -113,7 +120,7 @@ export default function TrafficMap({ state }: { state: Partial<Live> }) {
       ...file, key: 'office', name: 'Backoffice', y: 88, ...part('office', 'nginx'), href: asked(nameOf('office')), path: shapes.globe,
     },
     {
-      ...program, key: 'site', name: 'Site', y: 146, ...part('site', 'site'), href: service('site'), brand: 'next',
+      ...program, key: 'site', name: 'Next', y: 146, tone: next && next.state === 'failed' ? 'bad' : 'calm', lines: [makes], href: service('site'), brand: 'next',
     },
     {
       ...program, key: 'api', name: 'API', y: 194, ...part('api', 'api'), href: service('api'), brand: 'bun',
@@ -134,9 +141,9 @@ export default function TrafficMap({ state }: { state: Partial<Live> }) {
     ...(['pages', 'app', 'office'] as const).map((key) => ({
       from: 'nginx', to: key, perSecond: rate(key), warn: failing(key), broken: broken(key), down: down('nginx'),
     })),
-    ...(['site', 'api'] as const).map((key) => ({
-      from: 'nginx', to: key, perSecond: rate(key), warn: failing(key), broken: broken(key), down: down(key) || down('nginx'),
-    })),
+    {
+      from: 'nginx', to: 'api', perSecond: rate('api'), warn: failing('api'), broken: broken('api'), down: down('api') || down('nginx'),
+    },
     {
       from: 'site', to: 'api', perSecond: null, down: down('api'), line: 'M526 186V194',
     },
@@ -194,7 +201,7 @@ export default function TrafficMap({ state }: { state: Partial<Live> }) {
       </svg>
       <p className="m-0 flex flex-wrap gap-x-4 text-[11px] text-muted-foreground max-md:hidden">
         <span><i aria-hidden="true" className="mr-1.5 inline-block size-1.5 rounded-full bg-chart-1 align-middle" />1 ponto = {each === 1 ? '1 pedido, busca ou gravação' : `${whole(each)} pedidos, buscas ou gravações`}</span>
-        <span>Tracejada: o Site consulta a API por dentro, sem medida</span>
+        <span>Tracejada: o Next consulta a API para gerar as páginas, sem medida. Nenhuma visita passa por ele.</span>
       </p>
       <ul className="grid gap-1.5 md:hidden" aria-label="Partes do servidor">
         {nodes.map(({

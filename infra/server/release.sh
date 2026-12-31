@@ -64,17 +64,20 @@ point() { ln -sfn "$1" "$2.new" && mv -T "$2.new" "$2"; }
 
 bun_of() { echo "$root/bun/$(tr -d '\r\n' < "$1/.bun-version")"; }
 same_bun() { [ "$(readlink "$root/bun/current")" = "$(bun_of "$1")" ]; }
+# The site has no program that stays up: it runs while its socket waits.
+unit_of() { if [ "$1" = site ]; then echo xnurse-site.socket; else echo "xnurse-$1"; fi; }
 running() {
   local part
-  for part in "${parts[@]}"; do systemctl --quiet is-active "xnurse-$part" || return 1; done
+  for part in "${parts[@]}"; do systemctl --quiet is-active "$(unit_of "$part")" || return 1; done
 }
 
 # The owner can stop the site, and a release keeps that choice (AC-016.5). systemd calls it `inactive`. A
-# program that failed is `failed`, and one that did not start yet since the boot has no time of its end.
+# socket that failed is `failed`, and one that did not start yet since the boot has no time of its end.
 keep_stopped() {
+  parts=(api site)
   [ -n "$(readlink -e "$current" || true)" ] || return 0
-  [ "$(systemctl show -p ActiveState --value xnurse-site)" = inactive ] || return 0
-  [ "$(systemctl show -p InactiveEnterTimestampMonotonic --value xnurse-site)" != 0 ] || return 0
+  [ "$(systemctl show -p ActiveState --value xnurse-site.socket)" = inactive ] || return 0
+  [ "$(systemctl show -p InactiveEnterTimestampMonotonic --value xnurse-site.socket)" != 0 ] || return 0
   parts=(api)
   say "a command stopped the site, so it stays stopped"
 }
@@ -88,11 +91,12 @@ check_soon() { # check_soon SERVICE...
   done
 }
 
-stopped() { ! systemctl --quiet is-active xnurse-api xnurse-site && ! systemctl show -p ActiveState xnurse-api xnurse-site | grep -q deactivating; }
+units=(xnurse-api xnurse-site.socket xnurse-site)
+stopped() { ! systemctl --quiet is-active "${units[@]}" && ! systemctl show -p ActiveState "${units[@]}" | grep -q deactivating; }
 
 stop_services() { # stop_services SECONDS
   local end=$((SECONDS + $1))
-  systemctl stop --no-block xnurse-api xnurse-site || return 1
+  systemctl stop --no-block "${units[@]}" || return 1
   until stopped; do
     if [ "$SECONDS" -ge "$end" ]; then
       systemctl kill --signal=KILL xnurse-api xnurse-site 2>/dev/null || true
@@ -100,7 +104,7 @@ stop_services() { # stop_services SECONDS
     fi
     sleep 0.5
   done
-  systemctl stop xnurse-api xnurse-site
+  systemctl stop "${units[@]}"
 }
 
 # use RELEASE SECONDS: puts it in use, and succeeds only when every instance runs it and answers. When the
@@ -112,10 +116,10 @@ use() {
   else
     stop_services "$2" || return 1
     point "$(bun_of "$1")" "$root/bun/current" && point "$1" "$current" || return 1
-    systemctl reset-failed xnurse-api xnurse-site 2>/dev/null || true
+    systemctl reset-failed "${units[@]}" 2>/dev/null || true
     # The site asks the API for its pages as soon as it starts.
     systemctl start xnurse-api && check_soon api || return 1
-    [ "${#parts[@]}" -eq 1 ] || { systemctl start xnurse-site && check_soon "${parts[@]}"; }
+    [ "${#parts[@]}" -eq 1 ] || { systemctl start xnurse-site.socket xnurse-site && check_soon "${parts[@]}"; }
   fi
 }
 
@@ -125,7 +129,7 @@ go_back() {
   stage back
   if [ -n "$former_before" ]; then point "$former_before" "$former"; else rm -f "$former"; fi
   if [ -z "$previous" ]; then
-    systemctl stop xnurse-api xnurse-site
+    systemctl stop "${units[@]}"
     rm -f "$current"
     say "the first release failed, and nothing is in use"
     return 3
@@ -326,6 +330,32 @@ prepare_pages() {
   [ -L "$1/pages" ] || ln -s "$own" "$1/pages"
 }
 
+# What the database says that was done to it: how many migrations, and which seeds.
+marks() {
+  ask "SELECT count(*)::text || ' ' || coalesce(obj_description('public.\"SequelizeMeta\"'::regclass), '') FROM public.\"SequelizeMeta\""
+}
+
+# keep_pages RELEASE: when the new package makes the same public pages as the one in use (039/AC-002.4), they
+# stay. The files are linked, not copied: every change of one writes another file and renames it.
+keep_pages() {
+  local in_use source own asset found=0
+  in_use="$(readlink -e "$current")" || return 1
+  cmp -s "$1/PAGES_FINGERPRINT" "$in_use/PAGES_FINGERPRINT" || return 1
+  source="$pages/$(basename "$in_use")"
+  own="$pages/$(basename "$1")"
+  jq -e '.complete and .running == null' "$source/.state.json" >/dev/null 2>&1 || return 1
+  as_site rm -rf "$own" && as_site cp -al "$source" "$own" || return 1
+  # A page names the scripts of its build: with one of them missing, every page is made again.
+  while read -r asset; do
+    [ -f "$1/apps/site/.next/static/$asset" ] || { found=0; break; }
+    found=1
+  done < <(grep -rhoE --include='*.html' '/_next/static/[A-Za-z0-9_./~%()-]+\.(js|css|woff2)' "$own" \
+    | sed -e 's#^/_next/static/##' -e 's/%5B/[/g' -e 's/%5D/]/g' | sort -u)
+  if [ "$found" != 1 ]; then as_site rm -rf "$own" && as_site mkdir -m 755 "$own"; return 1; fi
+  # The first start in use looks for what was published meanwhile (035/AC-016.3).
+  as_site sh -c 'jq -c ".lastFullAt = null" "$1/.state.json" > "$1/.state.new" && mv "$1/.state.new" "$1/.state.json"' _ "$own"
+}
+
 # The one in use, the former one, and the newest of the others.
 prune() {
   local name count=0
@@ -341,7 +371,7 @@ prune() {
 }
 
 cmd_release() {
-  local commit="$1" package="xnurse-$1.tar.zst" release="$releases/$1" tried=""
+  local commit="$1" package="xnurse-$1.tar.zst" release="$releases/$1" tried="" done_before="" reused=""
   if [ "$(readlink -e "$current" || true)" = "$release" ]; then say "$commit is already in use"; return; fi
   announce "$commit"
   [ "$(df --output=avail -B1 "$root" | tail -n 1)" -ge "$free_bytes" ] || fail "less than 5 GB are free"
@@ -359,20 +389,27 @@ cmd_release() {
   stage backup
   back_up
   stage migrate
+  if has_data; then done_before="$(marks 2>/dev/null || true)"; fi
   database migrate "$release" db:migrate
   stage seed
   load_seeds "$release"
   say "the database is ready"
   prepare_pages "$release" || fail "the directory of the pages was not made"
+  if [ -n "$done_before" ] && [ "$done_before" = "$(marks 2>/dev/null || true)" ] && keep_pages "$release"; then
+    reused=yes
+    say "the pages of the version in use stay"
+  fi
   # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
   if running && same_bun "$release"; then
     stage trial
-    instances try "$release" || fail "the trial failed, and nothing in use changed"
+    instances try "$release" ${reused:+--pages-ready} || fail "the trial failed, and nothing in use changed"
     tried=yes
   fi
+  # The owner may have stopped or started the site meanwhile.
+  keep_stopped
   switch_to "$release" "$release_grace"
   # Without a trial nobody made the pages, and a stopped site does not make them.
-  if [ -z "$tried" ] && [ "${#parts[@]}" -eq 1 ]; then
+  if [ -z "$tried$reused" ] && [ "${#parts[@]}" -eq 1 ]; then
     instances pages || say "the pages were not all made: start the site in the panel"
   fi
   forget_downloads

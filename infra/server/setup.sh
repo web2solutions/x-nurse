@@ -452,16 +452,37 @@ set_jobs() {
 # The units start with the first release (T-018). A change of a unit does not restart the product:
 # the new values apply at its next start, which the administrator chooses.
 set_product_units() {
-  local name unit
-  for name in api site; do
-    unit="/etc/systemd/system/xnurse-$name.service"
-    put "$files/xnurse-$name.service" "$unit"
-    activate "xnurse-$name" "$unit" -- systemctl daemon-reload
-    if ! systemctl --quiet is-enabled "xnurse-$name"; then
-      systemctl --quiet enable "xnurse-$name"
-      changed "xnurse-$name starts with the server"
-    fi
-  done
+  put_unit xnurse-api.service
+  if ! systemctl --quiet is-enabled xnurse-api; then
+    systemctl --quiet enable xnurse-api
+    changed "xnurse-api starts with the server"
+  fi
+  set_site_units
+}
+
+put_unit() {
+  put "$files/$1" "/etc/systemd/system/$1"
+  activate "${1%.service}" "/etc/systemd/system/$1" -- systemctl daemon-reload
+}
+
+# The public pages are files, so no program of the site stays up (035/FR-016, decision 0089): a socket starts it.
+set_site_units() {
+  local unit=/etc/systemd/system/xnurse-site.service stopped="" name
+  # A server of before this has PM2 running the site. It ends with the unit that started it, which can
+  # still end it well. A site that the owner stopped stays stopped.
+  if grep -qs 'bin/pm2' "$unit"; then
+    [ "$(systemctl show -p ActiveState --value xnurse-site)" != inactive ] \
+      || [ "$(systemctl show -p InactiveEnterTimestampMonotonic --value xnurse-site)" = 0 ] || stopped=1
+    systemctl --quiet disable --now xnurse-site || fail "the former site did not stop: systemctl status xnurse-site"
+    changed "the site does not stay up any more"
+  fi
+  for name in xnurse-site.service xnurse-site-proxy.service xnurse-site.socket; do put_unit "$name"; done
+  if ! systemctl --quiet is-enabled xnurse-site.socket; then
+    systemctl --quiet enable xnurse-site.socket
+    changed "xnurse-site.socket starts with the server"
+    # Before the first release the condition of the unit leaves it waiting.
+    [ -n "$stopped" ] || systemctl start xnurse-site.socket
+  fi
 }
 
 # A setting that sshd refuses would close the server at its next start, so it goes back.
