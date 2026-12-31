@@ -1,7 +1,8 @@
 # 035/FR-005, decision 0055 (T-017): builds the package of a release for the owner's server, after each
 # promotion of main whose CI passed. It never reaches the server: the server looks for the package
 # every minute, and installs it after the check of its attestation (AC-005.2). A person can also start
-# it for an older commit of main.
+# it for an older commit of main. It runs when GitHub Actions verifies main; when CircleCI does, the
+# jobs release-build and release-publish of .circleci/pipeline.yml do the same (035/FR-018).
 #
 # It refuses a commit that is not on main, or whose gates did not all pass. Only the copy of this file
 # on main runs, and the server accepts only an attestation of this file on main.
@@ -103,6 +104,8 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # 035/AC-018.3: the owner limits it to main before the signing key is put in it.
+    environment: x-nurse-release
     permissions:
       attestations: write # records which workflow and commit made the package
       contents: write # publishes the package as a release of this repository
@@ -117,7 +120,25 @@ jobs:
         run: |
           test "$(ls)" = "$(printf 'xnurse-%s.tar.zst\nxnurse-%s.tar.zst.sha256' "$COMMIT" "$COMMIT")"
           sha256sum --check --strict "xnurse-$COMMIT.tar.zst.sha256"
+      # The same signature as CircleCI (035/FR-018), so that one public key on the server serves both.
+      - name: Sign the package
+        env:
+          XNU_RELEASE_SIGNING_KEY: ${{ secrets.XNU_RELEASE_SIGNING_KEY }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ -z "$XNU_RELEASE_SIGNING_KEY" ]; then
+            [ "$PRIVATE" = false ] || { echo "a private repository needs the signing key" >&2; exit 1; }
+            exit 0
+          fi
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s\n' "$XNU_RELEASE_SIGNING_KEY" > "$key"
+          ssh-keygen -q -Y sign -f "$key" -n xnurse-package < "package/xnurse-$COMMIT.tar.zst" \
+            > "package/xnurse-$COMMIT.tar.zst.sig"
+      # GitHub attests no private repository of a personal account.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !github.event.repository.private }}
         id: attest
         with:
           subject-path: package/xnurse-${{ env.COMMIT }}.tar.zst
@@ -126,11 +147,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
-        # The attestation goes beside the package, so that the server checks it without a token.
+        # Each proof goes beside the package: the server checks the one that it is set up for.
         run: |
-          cp "$BUNDLE" "package/xnurse-$COMMIT.tar.zst.sigstore.json"
+          proofs=()
+          if [ -n "$BUNDLE" ]; then
+            cp "$BUNDLE" "package/xnurse-$COMMIT.tar.zst.sigstore.json"
+            proofs+=("package/xnurse-$COMMIT.tar.zst.sigstore.json")
+          fi
+          if [ -f "package/xnurse-$COMMIT.tar.zst.sig" ]; then
+            proofs+=("package/xnurse-$COMMIT.tar.zst.sig")
+          fi
           gh release create "package-$COMMIT" --target "$COMMIT" --prerelease --latest=false \
             --title "Package ${COMMIT:0:12}" \
             --notes "Package of commit $COMMIT for the server of the owner (035/FR-005). SHA-256: $(cut -d ' ' -f 1 "package/xnurse-$COMMIT.tar.zst.sha256")" \
             "package/xnurse-$COMMIT.tar.zst" "package/xnurse-$COMMIT.tar.zst.sha256" \
-            "package/xnurse-$COMMIT.tar.zst.sigstore.json"
+            "${proofs[@]}"

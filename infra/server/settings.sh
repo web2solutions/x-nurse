@@ -7,6 +7,8 @@
 #   sudo SECURITY_MAIL_TO=ADDRESS DEMO=yes xnurse-settings   the seed also creates the demo data
 #   sudo xnurse-settings demo-password                   shows the password of the demo accounts
 #   sudo xnurse-settings demo-off                        later releases create no demo account again
+#   sudo xnurse-settings release-key  < KEY.pub          the key that signs the packages (035/FR-018)
+#   sudo xnurse-settings github-token < TOKEN            reads a private repository; never an argument
 
 set -euo pipefail
 umask 077
@@ -15,6 +17,8 @@ export LC_ALL=C
 etc=/etc/xnurse
 fail() { echo "settings.sh: $1" >&2; exit "${2:-1}"; }
 [ "$(id -u)" -eq 0 ] || fail "run it with sudo" 2
+# shellcheck source=infra/server/release-source.sh
+. "$(dirname "$(readlink -f "$0")")/release-source.sh"
 
 value() { # value FILE NAME
   [ ! -e "$etc/$1" ] || sed -n "s/^$2=//p" "$etc/$1" | tail -n 1
@@ -137,5 +141,7 @@ case "${1:-make}" in
   make) make_settings ;;
   demo-password) value migrate.env DEMO_PASSWORD ;;
   demo-off) sed -i '/^DEMO_PASSWORD=/d; /^HEALTH_FIELD_KEYS=/d' "$etc/migrate.env"; echo "demo: off" ;;
-  *) fail "usage: settings.sh [make | demo-password | demo-off]" 2 ;;
+  release-key) keep_signers ;;
+  github-token) keep_token ;;
+  *) fail "usage: settings.sh [make | demo-password | demo-off | release-key | github-token]" 2 ;;
 esac

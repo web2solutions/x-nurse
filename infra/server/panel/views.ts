@@ -1,6 +1,7 @@
 import type { PassingView } from './passing.ts';
 import type { JobView } from './job-timers.ts';
 import type { NginxSettings, SiteKey } from './nginx-settings.ts';
+import type { RouteView } from './routes.ts';
 
 export type TableView = {
   name: string; bytes: number; rows: number; dead: number; cleanedAt: number | null;
@@ -57,6 +58,8 @@ export type Traffic = {
 };
 export type SiteView = {
   key: SiteKey; name: string; published: boolean; certificateEnds: number | null; traffic: Traffic;
+  /** How each address is served, from the file in use. */
+  routes: RouteView[];
 };
 export type Status = {
   active: number; reading: number; writing: number; waiting: number; requests: number;

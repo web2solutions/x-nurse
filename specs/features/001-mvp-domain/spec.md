@@ -641,3 +641,4 @@ Nothing is open in this spec.
 | 2026-12-19 | Amendment for spec 023: FR-031 drops the fixed notice and keeps the rule that a described dose range is not the member's dose. | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025: the signed-in platform may suggest a prescription. A suggestion is not an acceptance. | Grok Build for Eduardo Almeida |
 | 2026-12-30 | The owner reported that an account could not be created with Google (XNU-559): AC-001.3 puts Google on the sign-up screen too, with the invite code | Claude Code for Eduardo Almeida |
+| 2026-12-31 | The owner reported that sign-in and sign-up with Google do not work on the site (XNU-574): AC-001.2 and AC-001.3 are unchanged; T-137 gives Google the origin of the page | Claude Code for Eduardo Almeida |

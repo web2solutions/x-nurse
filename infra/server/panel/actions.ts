@@ -23,6 +23,10 @@ export const actionNames = [
   'ci-start',
   'origin-close',
   'origin-open',
+  'mail-reply',
+  'mail-send',
+  'mail-change',
+  'mail-admin',
 ] as const;
 
 export type ActionName = (typeof actionNames)[number];
@@ -64,22 +68,24 @@ export const administer = (sql: string, database = 'postgres') => [
   sql,
 ];
 
-const service = (name: 'api' | 'site') => ({
+const service = (name: 'api' | 'site', units: readonly string[]) => ({
   reload: [
     [...alone, `${lib}/instances.sh`, 'reload', name],
     // The other service can be stopped, and this one restarts all the same.
     [`${lib}/instances.sh`, 'check', name],
   ],
   // systemd waits for the open requests of the service.
-  stop: [[...alone, '/usr/bin/systemctl', 'stop', `xnurse-${name}`]],
-  start: [[...alone, '/usr/bin/systemctl', 'start', `xnurse-${name}`]],
+  stop: [[...alone, '/usr/bin/systemctl', 'stop', ...units]],
+  start: [[...alone, '/usr/bin/systemctl', 'start', ...units]],
 });
 
-const api = service('api');
-const site = service('site');
+const api = service('api', ['xnurse-api']);
+// The socket is what keeps the site on. With it, the program starts at once and makes what
+// it lacks.
+const site = service('site', ['xnurse-site.socket', 'xnurse-site']);
 
 /** The agent does these by itself, with checked values. */
-export const ownActions = ['load-start', 'ci-start', 'origin-close', 'origin-open'] as const;
+export const ownActions = ['load-start', 'ci-start', 'origin-close', 'origin-open', 'mail-reply', 'mail-send', 'mail-change', 'mail-admin'] as const;
 export type OwnAction = (typeof ownActions)[number];
 export const isOwn = (name: ActionName): name is OwnAction => (
   (ownActions as readonly string[]).includes(name));

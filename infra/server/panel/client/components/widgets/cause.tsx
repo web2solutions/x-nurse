@@ -1,5 +1,5 @@
 import {
-  Activity, Bug, CloudOff, DatabaseBackup, FileWarning, Link2Off, Rocket, ShieldAlert, TimerReset, Turtle, type
+  Activity, Bug, CloudOff, DatabaseBackup, FileWarning, Link2Off, Mail, Rocket, ShieldAlert, TimerReset, Turtle, type
   LucideIcon,
 } from 'lucide-react';
 import EvidenceLocation from '../../../evidence.ts';
@@ -17,7 +17,7 @@ export const isActive = ({ state, present, observation }: TicketView): boolean =
 const families: readonly (readonly [string, LucideIcon, Tone])[] = [
   ['down:', CloudOff, 'bad'], ['backup', DatabaseBackup, 'bad'], ['disk', Activity, 'bad'], ['guard', ShieldAlert, 'bad'],
   ['release', Rocket, 'bad'], ['query:', Turtle, 'warn'], ['job:', TimerReset, 'warn'], ['page:', FileWarning, 'warn'],
-  ['link:', Link2Off, 'warn'], ['failed:', Bug, 'bad'], ['late:', Turtle, 'warn'], ['error:', Bug, 'bad'],
+  ['link:', Link2Off, 'warn'], ['failed:', Bug, 'bad'], ['late:', Turtle, 'warn'], ['error:', Bug, 'bad'], ['mail:', Mail, 'warn'],
 ];
 export const familyOf = (key: string): { Icon: LucideIcon; tone: Tone } => {
   const [, Icon = Activity, tone = 'warn' as Tone] = families.find(([start]) => key.startsWith(start)) ?? [];
@@ -33,4 +33,5 @@ export function fixOf(key: string): Deed | null {
   return deedsOf(known, false)[0] ?? deedsOf(known, true)[0] ?? null;
 }
 export const placeOf = (ticket: TicketView): string => (
-  ticket.target ? EvidenceLocation.href(ticket.target) : hrefOf('problemas', { problema: ticket.key }));
+  ticket.target ? EvidenceLocation.href(ticket.target)
+    : (ticket.key.startsWith('mail:') && hrefOf('email', { aba: 'servidor' })) || hrefOf('problemas', { problema: ticket.key }));

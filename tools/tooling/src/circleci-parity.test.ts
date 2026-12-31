@@ -121,14 +121,18 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
     CI: {
       jobs: [
         'coverage-order', { verification: { requires: ['coverage-order'] } }, { checks: { requires: ['verification'] } },
-        'e2e-main', 'e2e-isolated', 'panel-e2e', {
+        { 'e2e-main': {} }, { 'e2e-isolated': {} }, { 'panel-e2e': {} }, {
           e2e: { requires: ['e2e-main', 'e2e-isolated', 'panel-e2e'] },
-        }, 'zap-baseline', {
+        }, { 'zap-baseline': {} }, { 'only-dev': {} }, { 'dev-verified': { requires: ['checks', 'e2e', 'zap-baseline'] } }, {
           'hosted-catalog-seed': {
             context: 'x-nurse-hosted-catalog',
             requires: ['checks', 'e2e', 'zap-baseline'],
-            filters: { branches: { only: 'main' } },
+            filters: 'pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh',
           },
+        }, {
+          'release-build': { requires: ['checks', 'e2e', 'zap-baseline'] },
+        }, {
+          'release-publish': { context: 'x-nurse-release', requires: ['release-build'] },
         }, {
           'sync-dev': {
             context: 'x-nurse-dev-sync',

@@ -2,6 +2,25 @@
 # The decision job of config.yml continues into this file. .github/workflows/ci.yml carries
 # the same jobs and commands; tools/tooling/src/provider-parity.test.ts compares the two.
 version: '2.1'
+# 026/FR-016: the setup job passes them. Without a choice, every job runs.
+parameters:
+  product:
+    type: boolean
+    default: true
+  panel:
+    type: boolean
+    default: true
+  # 019/FR-011, decision 0054: off until the owner turns the hosted refresh on. As on GitHub
+  # Actions, the job is left out while it is off, so `main` is not red for it.
+  hosted-refresh:
+    type: boolean
+    default: false
+  # 035/FR-018: off until the owner made the context x-nurse-release and proved that a branch cannot
+  # read it (T-044). A job that names a missing context fails, and that stops main. The setup job
+  # turns it on by the project variable XNU_RELEASE_PACKAGE.
+  release-package:
+    type: boolean
+    default: false
 executors:
   linux:
     machine:
@@ -9,6 +28,23 @@ executors:
     resource_class: large
     working_directory: ~/project
 jobs:
+  # 026/FR-017: the two checks that the ruleset of main requires. Both run on dev alone.
+  only-dev:
+    docker:
+      - image: cimg/base:2026.11-24.04
+    resource_class: small
+    steps:
+      - run:
+          name: The commit is one of dev
+          command: test "$CIRCLE_BRANCH" = dev
+  dev-verified:
+    docker:
+      - image: cimg/base:2026.11-24.04
+    resource_class: small
+    steps:
+      - run:
+          name: All three gates passed for this commit
+          command: echo "checks, e2e and zap-baseline passed for $CIRCLE_SHA1"
   coverage-order:
     executor: linux
     environment:
@@ -915,6 +951,48 @@ jobs:
           paths:
             - .circleci-cache/hosted-catalog-seed
           when: always
+  # 035/FR-018, AC-018.3: it runs code of the repository and of its dependencies, so it has no
+  # context. The settings are those of .github/workflows/release-package.yml, all public.
+  release-build:
+    executor: linux
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Install the pinned toolchain
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Build the package
+          environment:
+            VITE_API_URL: https://api.x-coach.app
+            VITE_SITE_URL: https://x-coach.app
+            VITE_BASE: /app/
+            NEXT_PUBLIC_API_URL: https://api.x-coach.app
+            NEXT_PUBLIC_APP_URL: https://x-coach.app/app
+            NEXT_PUBLIC_SITE_URL: https://x-coach.app
+          command: |-
+            : "${VITE_GOOGLE_CLIENT_ID:?Set it in the project, or the app loses the Google sign-in}"
+            SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" infra/server/package.sh . "$CIRCLE_SHA1" /tmp/release
+      - persist_to_workspace:
+          root: /tmp
+          paths:
+            - release
+  # The only job with the key and the token. It installs no dependency.
+  release-publish:
+    executor: linux
+    steps:
+      - checkout:
+          method: full
+      - attach_workspace:
+          at: /tmp
+      - run:
+          name: Install Bun for the gate, and no extension
+          command: |-
+            CIRCLECI=false bash .circleci/bootstrap.sh
+            git fetch origin main
+      - run:
+          name: Sign and publish the package
+          command: bash .circleci/release-publish.sh /tmp/release
   sync-dev:
     executor: linux
     steps:
@@ -933,24 +1011,47 @@ workflows:
       - checks:
           requires:
             - verification
-      - e2e-main
-      - e2e-isolated
-      - panel-e2e
+      - e2e-main:
+          filters: pipeline.parameters.product
+      - e2e-isolated:
+          filters: pipeline.parameters.product
+      - panel-e2e:
+          filters: pipeline.parameters.panel
       - e2e:
           requires:
             - e2e-main
             - e2e-isolated
             - panel-e2e
-      - zap-baseline
+          # CircleCI ignores a dependency that a filter left out, so this gate has its own.
+          filters: pipeline.parameters.product
+      - zap-baseline:
+          filters: pipeline.parameters.product
+      - only-dev:
+          filters: pipeline.git.branch == "dev"
+      - dev-verified:
+          requires:
+            - checks
+            - e2e
+            - zap-baseline
+          filters: pipeline.git.branch == "dev" and pipeline.parameters.product and pipeline.parameters.panel
       - hosted-catalog-seed:
           context: x-nurse-hosted-catalog
           requires:
             - checks
             - e2e
             - zap-baseline
-          filters:
-            branches:
-              only: main
+          filters: pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh
+      - release-build:
+          requires:
+            - checks
+            - e2e
+            - zap-baseline
+          filters: pipeline.git.branch == "main" and pipeline.parameters.release-package
+      - release-publish:
+          context: x-nurse-release
+          requires:
+            - release-build
+          filters: pipeline.git.branch == "main" and pipeline.parameters.release-package
       - sync-dev:
           context: x-nurse-dev-sync
           requires:

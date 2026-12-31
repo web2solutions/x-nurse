@@ -695,6 +695,105 @@ than three seconds, or more than one in twenty fails.
 `infra/server/test/panel-drill.sh` drives the real panel with a browser, behind the real nginx and PM2, with a stand-in for
 the product. `instances-drill.sh` covers the same reload with the real one.
 
+### 2.14 Releases from a private repository (XNU-570, decision 0088)
+
+**Build and publish, CircleCI.** Two jobs of `.circleci/pipeline.yml`, only on `main`, after `checks`,
+`e2e`, and `zap-baseline`. `release-build` runs `infra/server/package.sh` with the build values of
+`release-package.yml` and has no context, because it runs code of the repository and of its dependencies. It
+refuses to build without `VITE_GOOGLE_CLIENT_ID`, a public value of the project settings. `release-publish`
+has the context `x-nurse-release` and installs no dependency. It runs `.circleci/release-publish.sh`: the
+check of the checksum, `infra/server/release-gate.sh`, the signature with `ssh-keygen -Y sign -n
+xnurse-package`, and the release `package-<commit>` with the package, its checksum, and `<package>.sig`. The
+release is a draft until its three files are there, so the server never sees a part of it, and a draft that
+a stopped run left for the same commit is removed first. Both jobs take the commit and the branch from
+`CIRCLE_SHA1` and `CIRCLE_BRANCH`, so that a variable of the project settings cannot name another commit.
+`release-publish` still downloads Bun, for the gate, with the key in its environment: the download is checked
+against its sha256. It does not take the Bun of `release-build`, which ran code of dependencies. The context holds
+`XNU_RELEASE_SIGNING_KEY` and `XNU_RELEASE_TOKEN` (contents: write; commit statuses and actions: read), and is
+limited by `pipeline.git.branch == "main" and not job.ssh.enabled`.
+
+Both jobs stay off until T-044 proved the limit of the context: a job that names a missing context fails,
+and that would stop `main`. The owner then sets the CircleCI project variable `XNU_RELEASE_PACKAGE` to `on`,
+which `continue.sh` passes as the pipeline parameter `release-package`. No pull request is needed.
+
+**Build and publish, GitHub Actions.** `release-package.yml` stays. Its `publish` job runs in the environment
+`x-nurse-release` and signs with the secret `XNU_RELEASE_SIGNING_KEY` with the same namespace. It attests
+only while the repository is public. A private repository without the key publishes nothing.
+
+**The switch.** Prepare each provider once: the context and the two project variables on CircleCI, the
+environment limited to `main` with the secret on GitHub. After that, `CI_PROVIDER` (`actions` or `circleci`)
+is the only change, for the gates and for the package.
+
+**Credential of the server.** `xnurse-settings github-token` reads the token from standard input and keeps it
+in `/etc/xnurse/github.curl`, a `curl` config of mode 600, root. `update.sh` and `release.sh` give it to `git` and `curl` through
+a file or the environment, never as an argument, so that the process list does not show it. A private
+repository is read through `api.github.com`: the release by its tag, then each asset.
+
+**Check.** `xnurse-settings release-key` puts the public key in `/etc/xnurse/release.signers`. `release.sh`
+runs `ssh-keygen -Y verify -I xnurse-release -n xnurse-package` before it opens the package. The package already names its commit, and the script compares it. While both signatures exist, a
+server with a signers file accepts only the SSH one.
+
+**Warnings.** `update.sh` records `unreachable` for a token that is missing or refused. The date of the end of
+the token comes from the header `GitHub-Authentication-Token-Expiration` of an answer
+([changelog](https://github.blog/changelog/2021-07-26-expiration-options-for-personal-access-tokens/)). It is
+not confirmed that a fine-grained token gets it, so T-049 checks it with the real token. Without the header,
+the administrator gives the date with `xnurse-settings github-token`, and it stays beside the token. The panel
+and the alert of FR-011 tell the owner 14 days before. The key of the panel is a separate one, and it also
+needs read access to the private repository.
+
+**Order of the change.** Merge the server scripts, run `setup.sh` from a copy of the commit, put the public key
+and the token, then publish the first signed package. Until the last step, the product keeps the version in
+use.
+
+| Risk | Mitigation |
+| --- | --- |
+| A branch reaches the signing key | T-044 proves the limit of the context before the key is put in it |
+| The token shows in the process list or a log | Read from a file of root; a test looks at the arguments and the output |
+| The new script refuses a good package and releases stop | `xnurse-release return` and the former script from the setup copy; the release drill signs with a test key |
+| CircleCI has no credits | No package is published, and the version in use stays |
+
+### 2.15 The site runs only to make pages (XNU-571, decision 0089)
+
+This replaces what 2.12 says about PM2, ports, and trials of the site. The API does not change.
+
+**Services.** `xnurse-site.socket` listens on `127.0.0.1:3100`. It starts `xnurse-site-proxy.service`
+(`systemd-socket-proxyd 127.0.0.1:3101`, `BindsTo=` and `After=` the site) and with it `xnurse-site.service`: the
+launcher `infra/server/pm2/site.cjs` run by Bun without PM2, on 3101. The path of the launcher stays, so that the
+unit also starts a former release. `ExecStartPost` waits until the port answers. The launcher ends the process with
+code 0 when no request is open, none came for two minutes, and `StaticPages.busy()` is false. `Restart=on-failure`. The unit gives the wait in `SITE_IDLE_EXIT_SECONDS`;
+without it the launcher stays up, as under PM2. The requests of the generator itself do not count.
+
+**Catch-up.** A state made on trial or copied from the former version has `lastFullAt = null`. The first start of
+the program in use then reads the list and makes only the lists, the pages whose content version differs, and every
+page when header or footer differ; pages that are gone leave. It covers a publication made during a release. A state
+with a run that did not end is not complete, and all pages are made. The release wakes the program after the change.
+
+**Release.** `package.sh` writes `PAGES_FINGERPRINT`: a hash of `apps/site`, `apps/api`, `packages`, `bun.lock`, the
+migrations, and the seeds. It is also the build id of Next, so equal sources give equal asset names. When the
+fingerprint equals the one in use, and no migration and no seed ran, the release copies pages and state with
+`cp -al` and sets `lastFullAt` to null; the store replaces files by rename, so the former pages stay as they are.
+Otherwise a temporary unit (`xnurse-site-trial`, the limits of `xnurse-site.service`, port 4100) makes all pages with
+the API on trial, `wait_pages` checks them, and the unit ends. A failure changes nothing in use.
+Kept pages also need a run that ended and every script they name in the new package; otherwise all are made. The
+fingerprint covers all files but the app, the backoffice, and `infra`, and the `NEXT_PUBLIC_` settings. `instances reload
+site` restarts the service, which starts the version in use; `check site` asks that it answers through the socket.
+
+**Stopped** means that the socket and the service are inactive. `release.sh` reads the socket. The panel reads the
+state of the socket and never asks port 3100, which would start the program.
+
+**nginx.** No location passes to the site. Comparisons: any pair gets `/pages/{xx}/{section}/compare.html`. Private
+links: `/p/protocolo/{token}` and `/p/agenda/{token}` answer 302 to `/app/…`, without a log, with `noindex` and
+`no-referrer`. `/convite/{code}` answers 307 to `/app/criar-conta?ref={code}`. The redirects of `next.config.mjs`
+and the addresses without a language are maps; a test compares them with `SiteLocale`. A Portuguese word after
+`/en` or `/pt` answers 308 to the English address. Redirects are built from the address as sent, never decoded. The
+logs hide the token of `/app/p/…` and of the two public share routes of the API. `/v1/` goes to the API with
+the limits of `api.x-coach.app`. Not found: `404.html` of the language, by `error_page`. A script of a former release
+that is not there is 404. The 8081 listener sends `robots.txt` from the pages of the version in use.
+
+**Transition.** `setup.sh` of this version installs the units, stops the former PM2 site, and enables the socket;
+the release that follows has the comparison and not-found files that nginx expects. A return to a version from before
+this one needs the `setup.sh` of that version.
+
 ## 3. Requirement coverage
 
 | Requirement | Design element(s) | Test strategy |
@@ -712,6 +811,7 @@ the product. `instances-drill.sh` covers the same reload with the real one.
 | FR-012 | 2.7 | Public lookups |
 | FR-016 | 2.12 | The same requests to both servers; reload and forced stop under load; a published page on two instances |
 | FR-014 | 2.4, 2.7 | Burst from one address beside a second one; a direct call; a forged header |
+| FR-018 | 2.14 | Release drill with a test key: a good, a changed, and an unsigned package; a branch run that cannot read the context; a write refused with the token of the server |
 
 ## 4. Data model
 

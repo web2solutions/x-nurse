@@ -34,6 +34,11 @@ fresh Google ID token.
 The browser never holds the client secret. A missing client id hides the Google button
 and the Google route refuses the token. The end-to-end stub never ships in runtime code.
 
+Google checks the origin of the page through the referrer of its button. The server sends the
+app with `Referrer-Policy: no-referrer`, so a screen that offers Google sets `strict-origin` in the
+document: the origin leaves, and never a path or a token. Protocol link pages have no Google button
+and keep `no-referrer` (002/T-122).
+
 ## Alternatives considered
 
 | Option | Why not chosen |

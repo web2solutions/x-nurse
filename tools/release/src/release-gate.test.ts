@@ -83,10 +83,11 @@ describe('workflow of the package (035/FR-005, AC-005.2)', () => {
     expect(JSON.stringify(file.jobs.publish)).not.toMatch(/checkout|bun /u);
   });
 
-  it('puts the commit in no script by itself, and reads no secret', () => {
+  it('puts the commit in no script by itself, and reads one secret, the signing key', () => {
     Object.values(file.jobs).forEach(({ steps }) => steps
       .forEach(({ run }) => expect(run ?? '').not.toContain('${{')));
-    expect(source).not.toContain('secrets.');
+    expect([...source.matchAll(/secrets\.(\w+)/gu)].map(([, name]) => name))
+      .toEqual(['XNU_RELEASE_SIGNING_KEY']);
   });
 
   it('035/T-018 publishes the attestation that the server checks, and the server accepts only this file on main', () => {
@@ -95,7 +96,9 @@ describe('workflow of the package (035/FR-005, AC-005.2)', () => {
     ['.tar.zst', '.tar.zst.sha256', '.tar.zst.sigstore.json'].forEach((ending) => {
       expect(publish).toContain(`"package/xnurse-$COMMIT${ending}"`);
     });
-    expect(server).toContain('"$package" "$package.sha256" "$package.sigstore.json"');
+    // Without a key of the releases on the server, the proof is the attestation (035/FR-018).
+    expect(server).toContain('"$package" "$package.sha256" "$package.$(package_proof)"');
+    expect(readFileSync('infra/server/release-source.sh', 'utf8')).toContain('else echo sigstore.json; fi');
     expect(server).toContain('--signer-workflow "$repository/.github/workflows/release-package.yml"');
     expect(server).toContain('--source-ref refs/heads/main --deny-self-hosted-runners');
   });

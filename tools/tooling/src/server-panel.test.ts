@@ -512,7 +512,7 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
     Object.values(commands).flat().forEach(([program]) => expect(program).toStartWith('/'));
     // The rest is done by the agent itself, without a command of the system.
     expect(actionNames.filter((name) => !(name in commands)))
-      .toEqual(['load-start', 'ci-start', 'origin-close', 'origin-open']);
+      .toEqual(['load-start', 'ci-start', 'origin-close', 'origin-open', 'mail-reply', 'mail-send', 'mail-change', 'mail-admin']);
     expect(commands['reload-site'][0]!.slice(-3)).toEqual([
       '/usr/local/lib/xnurse/instances.sh', 'reload', 'site',
     ]);
@@ -997,6 +997,7 @@ describe('slow statements and fields that explain themselves (035/AC-017.11, AC-
       requestsPerSecond: 1,
       pages: quiet,
       app: quiet,
+      passing: null,
       settings: {},
       defaults: defaultsOf(file),
       sites: Object.entries(siteNames).map(([each, name]) => ({
@@ -1004,6 +1005,7 @@ describe('slow statements and fields that explain themselves (035/AC-017.11, AC-
         name,
         published: true,
         certificateEnds: null,
+        routes: [],
         traffic: each === key ? { ...quiet, ...change } : quiet,
       })),
     } as NginxView;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 035/AC-016.1, AC-016.2 (T-037): the real API and site, under PM2 and systemd, behind nginx, with
+# 035/AC-016.1, AC-016.2 (T-037): the real API under PM2 and the real site behind its socket, with nginx and
 # PostgreSQL, in a disposable Ubuntu 24.04: a release under load, a killed instance, a version that
 # ends when it starts, and a stop with an open request. Needs Docker. It removes what it creates.
 # Usage: infra/server/test/instances-drill.sh
@@ -34,7 +34,7 @@ start_server --sysctl net.ipv4.tcp_migrate_req=1 -v "$name:/package:ro"
 started
 server bash -c 'mkdir -p -m 700 /root/.ssh && ssh-keygen -q -t ed25519 -N "" -f /tmp/key && cp /tmp/key.pub /root/.ssh/authorized_keys'
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
-expect "enabled" "$(server systemctl is-enabled xnurse-api xnurse-site | sort -u)" "both units start with the server"
+expect "enabled" "$(server systemctl is-enabled xnurse-api xnurse-site.socket | sort -u)" "the API and the socket of the site start with the server"
 expect "inactive" "$(server systemctl is-active xnurse-api || true)" "nothing runs before the first release"
 wait "$build" || fail "the product was not built"
 server bash -c "cd /package && sha256sum --check --quiet --strict xnurse-$commit.tar.zst.sha256 \
@@ -63,12 +63,24 @@ server bash -c 'cd /opt/xnurse/releases && for version in second broken mute; do
   echo "throw new Error(\"broken on purpose\");" > broken/apps/api/src/serve.ts
   echo "setInterval(() => {}, 1000);" > mute/apps/api/src/serve.ts'
 
+# As `xnurse-release` does: each version has a directory for its public pages (039/FR-001).
+server bash -c 'set -e
+  install -d -m 755 -o xnurse-site -g xnurse-site /var/lib/xnurse-site/pages /var/lib/xnurse-site/pages/{first,second}
+  for version in first second; do ln -sfn "/var/lib/xnurse-site/pages/$version" "/opt/xnurse/releases/$version/pages"; done'
+
 echo "== first start"
 current first
 expect "is not running" "$(instances check || true)" "the check starts no PM2 of its own"
 if server ls /var/lib/xnurse-api >/dev/null 2>&1; then fail "the check starts no PM2 of its own"; fi
-server systemctl start xnurse-api xnurse-site
-expect "every instance runs first" "$(until_ready)" "two instances of the API and one of the site answer through nginx"
+server systemctl start xnurse-api xnurse-site.socket
+expect "every instance runs first" "$(until_ready)" "two instances of the API answer through nginx, and the site at its socket"
+ready=$((SECONDS + 900))
+until server jq -e '.complete and .running == null' /opt/xnurse/releases/first/pages/.state.json >/dev/null 2>&1; do
+  [ "$SECONDS" -lt "$ready" ] || fail "the pages of the first version were not made"
+  sleep 3
+done
+expect "0 failures" "$(server jq -r '"\(.pages) pages, \(.failures | length) failures"' /opt/xnurse/releases/first/pages/.state.json)" \
+  "the program makes every page"
 
 echo "== a release under load (AC-016.1)"
 load 60 > /tmp/"$name".load &
@@ -78,9 +90,9 @@ photo=$!
 slow 300 > /tmp/"$name".hung &
 hung=$!
 sleep 2
-before="$(ids api)$(ids site)"
+before="$(ids api)"
 expect "the new version answers" "$(instances try /opt/xnurse/releases/second)" "the new version is tried beside the one in use"
-[ "$before" = "$(ids api)$(ids site)" ] || fail "the trial changed an instance in use"
+[ "$before" = "$(ids api)" ] || fail "the trial changed an instance in use"
 pass "the trial changed nothing in use"
 current second
 start=$SECONDS
@@ -102,10 +114,10 @@ sleep 3
 expect "every instance runs second" "$(instances check)" "a new instance starts by itself"
 
 echo "== a version that does not work (AC-006.1)"
-before="$(ids api)$(ids site)"
+before="$(ids api)"
 expect "new api" "$(instances try /opt/xnurse/releases/broken || true)" "the trial refuses a version that ends when it starts"
 expect "does not answer" "$(instances try /opt/xnurse/releases/mute || true)" "the trial refuses a version that never answers"
-[ "$before" = "$(ids api)$(ids site)" ] || fail "a refused trial changed an instance in use"
+[ "$before" = "$(ids api)" ] || fail "a refused trial changed an instance in use"
 if server ss -Hltn | grep -qE ':(9788|4100) '; then fail "a refused trial left its instance"; fi
 pass "both leave the instances in use, and nothing else"
 current broken
@@ -119,7 +131,7 @@ expect "every instance runs second" "$(instances check)" "the former version is 
 
 echo "== the list of sites (AC-016.3)"
 server sed -i 's/^SITE_INTERNAL_URL=.*/SITE_INTERNAL_URL=http:\/\/127.0.0.1:3101/' /etc/xnurse/api.env
-expect "must list every instance" "$(instances check || true)" "the check refuses a list without an instance"
+expect "must be the socket of the site" "$(instances check || true)" "the check refuses another address of the site"
 server sed -i 's/^SITE_INTERNAL_URL=.*/SITE_INTERNAL_URL=http:\/\/127.0.0.1:3100/' /etc/xnurse/api.env
 
 echo "== a stop"
@@ -131,7 +143,26 @@ wait "$photo"
 expect "status 4" "$(cat /tmp/"$name".slow)" "a stop answers the open request"
 server systemctl start xnurse-api
 expect "every instance" "$(until_ready)" "the service starts again"
-server systemctl show -p MemoryCurrent xnurse-api xnurse-site | grep .
+server systemctl show -p MemoryCurrent xnurse-api | grep .
+echo "== the memory of the site (035/FR-016)"
+server rm -f /opt/xnurse/current/pages/.state.json
+server systemctl restart xnurse-site
+sleep 15
+server systemctl show -p MemoryCurrent -p MemoryPeak xnurse-site | sed 's/^/program up: /'
+server bash -c 'ps -o rss=,args= -u xnurse-site,xnurse-api | grep -iE "pm2|god|next|site" | cut -c 1-120'
+# As it stayed before, always up: the same program once every page is made.
+until server jq -e '.complete and .running == null' /opt/xnurse/current/pages/.state.json >/dev/null 2>&1; do sleep 3; done
+sleep 20
+server systemctl show -p MemoryCurrent xnurse-site | sed 's/^/at rest: /'
+server bash -c 'ps -o rss= -u xnurse-site' | sed 's/^/at rest, resident KB: /'
+ended=$((SECONDS + 600))
+until [ "$(server systemctl is-active xnurse-site || true)" = inactive ]; do
+  [ "$SECONDS" -lt "$ended" ] || fail "the program did not end for lack of work"
+  sleep 5
+done
+[ -z "$(server ps -o pid= -u xnurse-site)" ] || fail "a program of the site stayed"
+server systemctl show -p MemoryCurrent xnurse-site.socket xnurse-site-proxy | grep . | sed 's/^/idle: /'
+pass "no program of the site stays up"
 expect "x-nurse API listening" "$(server journalctl -u xnurse-api --no-pager)" "the output of the instances is in the journal"
 if server bash -c 'secret="$(sed -n s/^JOB_SECRET=//p /etc/xnurse/api.env)"; grep -rqF "$secret" /var/lib/xnurse-api || journalctl | grep -qF "$secret"'; then
   fail "PM2 keeps a secret"

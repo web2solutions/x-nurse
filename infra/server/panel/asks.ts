@@ -6,6 +6,7 @@ import { networkOf } from './guard-address.ts';
 import type { Cause, CauseGroup, OriginKind } from './origins.ts';
 import { eventGroups, type EventGroup } from './action-journal.ts';
 import type { RequestAsk } from './requests.ts';
+import { isMailId } from './webmail.ts';
 
 /** What a page may ask of the server (040, plan 5). There is no other question. */
 export type Ask =
@@ -38,6 +39,12 @@ export type Ask =
   | { kind: 'ci-run'; id: string }
   | { kind: 'trace'; code: string }
   | { kind: 'data' }
+  /** 048: the received mail. */
+  | { kind: 'mail-list' }
+  | { kind: 'mail-server' }
+  | { kind: 'mail-stats' }
+  | { kind: 'mail-read'; id: string }
+  | { kind: 'mail-file'; id: string; at: number }
   | ({ kind: 'log' } & LogAsk)
   | ({ kind: 'requests'; to?: number; snapshot?: string | null;
     path?: string | null; country?: string | null } & RequestAsk);
@@ -154,9 +161,14 @@ export function askOf(value: unknown): Ask | null {
       return typeof asked.id === 'string' && /^\d{1,20}$/u.test(asked.id) ? { kind: asked.kind, id: asked.id } : null;
     case 'trace':
       return typeof asked.code === 'string' && /^[\w-]{8,64}$/u.test(asked.code) ? { kind: 'trace', code: asked.code } : null;
+    case 'mail-read':
+      return isMailId(asked.id) ? { kind: 'mail-read', id: asked.id } : null;
+    case 'mail-file':
+      return isMailId(asked.id) && Number.isInteger(asked.at) && Number(asked.at) >= 0
+        && Number(asked.at) < 50 ? { kind: 'mail-file', id: asked.id, at: Number(asked.at) } : null;
     case 'origin':
       return isOrigin(asked.network) ? { kind: 'origin', network: asked.network } : null;
-    case 'nginx-files': case 'data': case 'disk-use':
+    case 'nginx-files': case 'data': case 'disk-use': case 'mail-list': case 'mail-server': case 'mail-stats':
       return { kind: asked.kind };
     case 'log': {
       const {

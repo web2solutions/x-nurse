@@ -2,6 +2,8 @@
 export default {
   transpilePackages: ['@x-nurse/ui', '@x-nurse/contracts', '@x-nurse/i18n'],
   poweredByHeader: false,
+  // The release command keeps pages of the version before, which name the build (039, T-015).
+  generateBuildId: () => process.env.PAGES_FINGERPRINT || null,
   // Next writes `localhost` in place of the 127.0.0.1 it listens on, takes the page of a language
   // for another server, and asks itself over the network: behind nginx that is a call over HTTPS to
   // a port without it, and every page answers 500. The address stays as it came (032/FR-004,

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 // eslint-disable-next-line import/no-relative-packages
 import PageStore from '../../../apps/site/src/lib/pages/page-store.ts';
+// eslint-disable-next-line import/no-relative-packages
+import SiteLocale from '../../../apps/site/src/lib/site-locale.ts';
 import ServerFilePolicy from './server-file-policy.ts';
 
 // 035/T-004: what the repository can check without Docker. The setup itself runs twice in a
@@ -45,8 +47,9 @@ describe('server setup (035/FR-002)', () => {
 
   it('035/AC-005.2 releases by itself only what GitHub published, and never cuts a request for it', () => {
     const update = read('update.sh');
-    expect(update.indexOf('sigstore.json')).toBeLessThan(update.indexOf('"$lib/release.sh"'));
-    expect(update).toContain('refs/heads/main');
+    expect(update.indexOf('published "$repository"')).toBeGreaterThan(0);
+    expect(update.indexOf('published "$repository"')).toBeLessThan(update.indexOf('"$lib/release.sh"'));
+    expect(read('release-source.sh')).toContain('refs/heads/main');
     // A stop is accepted only in the quiet hour. Any other version changes one instance at a time.
     expect(update).toContain('[ "$(date -u +%H)" = 07 ]; then arguments+=(--stop)');
     expect(read('release.sh')).toContain('/var/lib/xnurse/refused');
@@ -114,16 +117,43 @@ describe('server setup (035/FR-002)', () => {
       .forEach((uri) => expect(fileOf(decodeURI(uri)), uri).toBe(`/${PageStore.fileOf(uri)}`));
   });
 
-  it('039/AC-005.2 forwards native list submissions while normal visits keep generated files', () => {
+  it('039/AC-001.1 sends no request to the site, which only makes pages', () => {
     const config = read('files/nginx/x-coach.app.conf');
-    const start = config.indexOf('location ~ ^/(?:en|pt)/(?:foods|peptides)$');
-    expect(start).toBeGreaterThan(0);
-    const native = config.slice(start, config.indexOf('\n  location / {', start));
-    expect(native).toContain('if ($arg_sem_scripts = 1) { return 418; }');
-    expect(native).toContain('if ($request_method = POST) { return 418; }');
-    expect(native).toContain('error_page 418 = @site;');
-    expect(native).toContain('try_files /pages$page_file @site;');
-    expect(config).toContain('proxy_pass http://xnurse_site;');
+    expect(config).not.toContain('@site');
+    expect(config).not.toContain('proxy_pass http://xnurse_site');
+    expect(read('files/nginx/xnurse-upstreams.conf')).not.toContain('proxy_pass http://xnurse_site');
+  });
+
+  it('032/FR-004 translates the words of an address as the site does', () => {
+    const limits = read('files/nginx/xnurse-limits.conf');
+    const tableOf = (name: string) => {
+      const [, rows = ''] = new RegExp(`map \\$raw_\\w+ \\$${name} \\{([^}]*)\\}`, 'u').exec(limits) ?? [];
+      return Object.fromEntries([...rows.matchAll(/^\s*\/(\S+) \/(\S+);$/gmu)].map(([, from, to]) => [from, to]));
+    };
+    const source = readFileSync('apps/site/src/lib/site-locale.ts', 'utf8');
+    const [, words = ''] = /const toEnglish[^{]*\{([^}]*)\}/u.exec(source)!;
+    const known = [...words.matchAll(/^\s*'?([\w-]+)'?: '/gmu)].map(([, word]) => word!);
+    const expected = Object.fromEntries(known
+      .map((word) => [word, SiteLocale.englishPath(`/${word}`).slice(1)])
+      .filter(([from, to]) => from !== to));
+    expect(tableOf('english_one')).toEqual(expected);
+    expect(tableOf('english_two')).toEqual(expected);
+  });
+
+  it('032/FR-004 knows every first word of the pages of the site', () => {
+    const config = read('files/nginx/x-coach.app.conf');
+    const [, rule = ''] = /# An address without a language[^\n]*\n\s*location ~ "([^"]+)"/u.exec(config)!;
+    const unlisted = ['p', 'convite', 'internal', 'molecula', 'busca.json'];
+    const pages = readdirSync('apps/site/src/app', { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !unlisted.includes(entry.name))
+      .map(({ name }) => name);
+    const address = new RegExp(rule, 'u');
+    pages.forEach((name) => {
+      expect(address.test(`/${name}`), name).toBe(true);
+      expect(address.test(SiteLocale.englishPath(`/${name}`)), name).toBe(true);
+    });
+    ['/wp-admin', '/p/agenda/x', '/en/peptides', '/app/entrar']
+      .forEach((other) => expect(address.test(other), other).toBe(false));
   });
 
   it('035/AC-003.2 accepts a key only', () => {

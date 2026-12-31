@@ -3,7 +3,7 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Database, FileText, Gauge, Globe, LayoutDashboard, Rocket, Server as ServerIcon, ShieldCheck, Table2,
+  Database, FileText, Gauge, Globe, LayoutDashboard, Mail, Rocket, Server as ServerIcon, ShieldCheck, Table2,
   TriangleAlert, Users, type LucideIcon,
 } from 'lucide-react';
 import type { PanelScreen } from '../evidence.ts';
@@ -46,6 +46,15 @@ type Entry = {
 const screens: Readonly<Record<PanelScreen, Entry>> = {
   geral: {
     name: 'Visão geral', Icon: LayoutDashboard, Screen: screen(() => import('./screens/overview.tsx')), tabs: {}, topics: ['host', 'nginx', 'release', 'services', 'database', 'cache', 'origins', 'events'],
+  },
+  email: {
+    name: 'E-mail',
+    Icon: Mail,
+    Screen: screen(() => import('./screens/mail.tsx')),
+    tabs: {
+      mensagens: 'Mensagens', indicadores: 'Indicadores', protecao: 'Proteção', contas: 'Contas', servidor: 'Servidor',
+    },
+    topics: [],
   },
   problemas: {
     name: 'Problemas', Icon: TriangleAlert, Screen: screen(() => import('./screens/problems.tsx')), tabs: { abertos: 'Abertos', historico: 'Histórico' }, topics: ['problems'],
@@ -97,7 +106,7 @@ const screens: Readonly<Record<PanelScreen, Entry>> = {
   },
 };
 const groups: readonly { name: string; keys: readonly PanelScreen[] }[] = [
-  { name: 'Acompanhar', keys: ['geral', 'problemas', 'acessos', 'logs'] },
+  { name: 'Acompanhar', keys: ['geral', 'problemas', 'acessos', 'logs', 'email'] },
   { name: 'Servidor', keys: ['servidor', 'firewall', 'postgresql', 'dados', 'nginx'] },
   { name: 'Publicação', keys: ['deploy', 'carga'] },
 ];
@@ -139,7 +148,7 @@ function Outage() {
   return (
     <div className={down ? 'flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-bad bg-bad/15 px-4 py-2 text-sm' : 'sr-only'}>
       <p role="alert" className="font-semibold">
-        {down ? `O site público está fora do ar desde ${moment(site.from)}. ${stopped ? 'Um comando o parou.' : 'Ele não responde.'}` : null}
+        {down ? `O site público está fora do ar desde ${moment(site.from)}. Ele não responde.` : null}
       </p>
       {down ? (
         <>

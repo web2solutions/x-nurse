@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -171,6 +172,67 @@ it('026/AC-002.2 continues only for CircleCI and keeps the key out of the comman
   expect(JSON.parse(readFileSync(sent, 'utf8'))).toEqual({
     'continuation-key': 'sentinel-key',
     configuration: readFileSync('.circleci/pipeline.yml', 'utf8'),
-    parameters: {},
+    parameters: { product: true, panel: true },
   });
+}));
+
+it('026/AC-016.1 passes the chosen browser jobs to the pipeline, and everything in doubt', () => temporary((directory) => {
+  const [decision, scope, sent] = ['decision', 'scope', 'sent']
+    .map((name) => path.join(directory, name)) as [string, string, string];
+  writeFileSync(path.join(directory, 'curl'), `#!/bin/sh\ncat > '${sent}'\n`, { mode: 0o700 });
+  writeFileSync(decision, 'circleci\n');
+  const parameters = (text: string) => {
+    writeFileSync(scope, text);
+    const result = run(['.circleci/continue.sh', decision, scope], {
+      PATH: `${directory}:${process.env.PATH}`, CIRCLE_CONTINUATION_KEY: 'key',
+    });
+    expect(result.status, result.stderr).toBe(0);
+    return (JSON.parse(readFileSync(sent, 'utf8')) as { parameters: unknown }).parameters;
+  };
+  expect(parameters('product=true\npanel=false\n')).toEqual({ product: true, panel: false });
+  expect(parameters('product=false\npanel=true\n')).toEqual({ product: false, panel: true });
+  expect(parameters('product=false\npanel=false\n')).toEqual({ product: false, panel: false });
+  ['', 'product=no\npanel=0\n', 'xproduct=false\n'].forEach((text) => (
+    expect(parameters(text)).toEqual({ product: true, panel: true })
+  ));
+}));
+
+it('035/T-051 turns the package on by a variable of the project, and by nothing else', () => temporary((directory) => {
+  const [decision, sent] = ['decision', 'sent'].map((name) => path.join(directory, name)) as [string, string];
+  writeFileSync(path.join(directory, 'curl'), `#!/bin/sh\ncat > '${sent}'\n`, { mode: 0o700 });
+  writeFileSync(decision, 'circleci\n');
+  const parameters = (value: string) => {
+    const result = run(['.circleci/continue.sh', decision], {
+      PATH: `${directory}:${process.env.PATH}`, CIRCLE_CONTINUATION_KEY: 'key', XNU_RELEASE_PACKAGE: value,
+    });
+    expect(result.status, result.stderr).toBe(0);
+    return (JSON.parse(readFileSync(sent, 'utf8')) as { parameters: unknown }).parameters;
+  };
+  expect(parameters('on')).toEqual({ product: true, panel: true, 'release-package': true });
+  ['', 'off', 'ON', 'true'].forEach((value) => (
+    expect(parameters(value)).toEqual({ product: true, panel: true })
+  ));
+}));
+
+it('026/AC-016.2 chooses by the changed files and runs everything when that fails', () => temporary((directory) => {
+  mkdirSync(path.join(directory, '.circleci'));
+  copyFileSync('.circleci/choose-jobs.sh', path.join(directory, '.circleci/choose-jobs.sh'));
+  writeFileSync(path.join(directory, '.circleci/bootstrap.sh'), ': > "$BASH_ENV"\n');
+  writeFileSync(path.join(directory, 'git'), '#!/bin/sh\nexit 0\n', { mode: 0o700 });
+  const choose = (provider: string, bun: string) => {
+    writeFileSync(path.join(directory, 'decision'), `${provider}\n`);
+    writeFileSync(path.join(directory, 'bun'), `#!/bin/sh\n${bun}\n`, { mode: 0o700 });
+    const result = spawnSync('bash', ['.circleci/choose-jobs.sh', 'decision', 'scope'], {
+      cwd: directory,
+      encoding: 'utf8',
+      env: { PATH: `${directory}:${process.env.PATH}`, BASH_ENV: path.join(directory, 'environment') },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    return readFileSync(path.join(directory, 'scope'), 'utf8');
+  };
+  const panelOnly = 'printf "product=false\\npanel=true\\n"';
+  const all = 'product=true\npanel=true\n';
+  expect(choose('circleci', panelOnly)).toBe('product=false\npanel=true\n');
+  expect(choose('circleci', 'echo product=false; exit 1')).toBe(all);
+  expect(choose('actions', panelOnly)).toBe(all);
 }));

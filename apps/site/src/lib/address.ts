@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode,
+  useMemo, useSyncExternalStore,
 } from 'react';
 import ListSelection from './list-selection';
 
@@ -11,14 +11,6 @@ import ListSelection from './list-selection';
  * selection of the address follows at once.
  */
 const changed = 'x-address';
-const initialSelection = createContext<Record<string, string>>({});
-
-/** The approved native response shares its initial address with every nested list control. */
-export function AddressSelection({ selection, children }: {
-  selection: Record<string, string>; children: ReactNode;
-}) {
-  return createElement(initialSelection.Provider, { value: selection }, children);
-}
 
 const subscribe = (listener: () => void) => {
   window.addEventListener('popstate', listener);
@@ -32,15 +24,14 @@ const subscribe = (listener: () => void) => {
 };
 
 /** The parameters of the address; the first value of a name that comes twice. */
-export function useAddress(initial?: Record<string, string>): Record<string, string> {
-  const inherited = useContext(initialSelection);
-  const first = initial ?? inherited;
-  const search = useSyncExternalStore(
-    subscribe,
-    () => window.location.search,
-    () => new URLSearchParams(first).toString(),
-  );
+export function useAddress(): Record<string, string> {
+  const search = useSyncExternalStore(subscribe, () => window.location.search, () => '');
   return useMemo(() => ListSelection.query(search), [search]);
+}
+
+/** The path in the browser. One file can answer several paths, such as a comparison. */
+export function useAddressPath(generated: string): string {
+  return useSyncExternalStore(subscribe, () => window.location.pathname, () => generated);
 }
 
 /** What follows the path: the same page in the other language keeps it (032/FR-004). */

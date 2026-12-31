@@ -2,7 +2,7 @@
 
 import { openPage, useAddress } from '../../lib/address';
 import {
-  foodHref, foodParams, plateHref, type FoodQuery,
+  foodHref, plateHref, type FoodQuery,
 } from '../../lib/food-list';
 import { suggestFoods, type FoodSuggestion } from '../../lib/food-suggestions';
 import SiteLocale from '../../lib/site-locale';
@@ -16,11 +16,9 @@ export function FoodSearch({ query, foods }: { query: FoodQuery; foods: FoodSugg
   const go = (href: string) => openPage(SiteLocale.publicHref(locale, href));
   return (
     <ListSearch
-      action={SiteLocale.publicPath(locale, '/alimentos')}
       noun="alimento"
       example="frango"
       value={query.q}
-      hidden={foodParams({ ...query, q: '' })}
       suggest={(text) => suggestFoods(foods, text)}
       onChoose={(id) => go(plateHref(query, id, params))}
       onText={(q) => go(foodHref(query, { q }))}

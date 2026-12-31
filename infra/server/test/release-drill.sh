@@ -11,7 +11,7 @@ set -euo pipefail
 sha() { printf "$1%.0s" $(seq 40); }
 first="$(sha a)" second="$(sha b)" broken="$(sha c)" late="$(sha d)" other_bun="$(sha e)" renamed="$(sha f)" cut_short="$(sha 1)"
 other_version=1.4.4
-ids() { server bash -c 'pgrep -u xnurse-api,xnurse-site | sort | tr "\n" " "'; }
+ids() { server bash -c 'pgrep -u xnurse-api | sort | tr "\n" " "'; }
 in_use() { server bash -c 'basename "$(readlink /opt/xnurse/current)"'; }
 # offer COMMIT: puts the package where the command keeps its downloads. No package of a drill is on GitHub.
 offer() { server bash -c 'cp /opt/xnurse/packages/xnurse-$1.* /var/lib/xnurse/downloads/ 2>/dev/null || true' _ "$1"; }
@@ -62,7 +62,8 @@ server bash -c 'set -e
   cp "$1/package.json" /var/tmp/package.json; sed -i "/\"seed:release\":/d" "$1/package.json"; pack "$1" "$4"
   cp /var/tmp/package.json "$1/package.json"
   cp /var/tmp/serve.ts "$serve"; echo "changed on purpose" > "$1/seed/drill.txt"
-  sed -i "s/$(cat "$1/.bun-version")/$7/g" "$1/package.json" "$1/.bun-version"; echo "$8" > "$1/infra/server/bun.sha256"; pack "$1" "$5"
+  sed -i "s/$(cat "$1/.bun-version")/$7/g" "$1/package.json" "$1/.bun-version"; echo "$8" > "$1/infra/server/bun.sha256"
+  echo other > "$1/PAGES_FINGERPRINT"; pack "$1" "$5"
   rm -rf /opt/xnurse/versions
 ' _ "$first" "$second" "$broken" "$late" "$other_bun" "$renamed" "$other_version" "$sums" "$cut_short"
 
@@ -78,6 +79,25 @@ release 1 "bundle version" "GitHub's own program refuses a package that nobody a
 [ -z "$(server ls -A /opt/xnurse/releases)" ] || fail "a refused package was opened"
 [ -z "$(server ls -A /var/lib/xnurse/downloads)" ] || fail "a refused package was kept"
 pass "they are neither opened nor kept"
+# 035/AC-018.2: with a key of the releases, only its signature counts, and GitHub's program is not asked.
+server bash -c 'ssh-keygen -q -t ed25519 -N "" -f /tmp/release && ssh-keygen -q -t ed25519 -N "" -f /tmp/other \
+  && xnurse-settings release-key < /tmp/release.pub'
+# signed_by KEY COMMIT: offers the package with a signature of that key.
+signed_by() {
+  offer "$2"
+  server bash -c 'cd /var/lib/xnurse/downloads && ssh-keygen -q -Y sign -n xnurse-package -f "$1" "xnurse-$2.tar.zst"' _ "$1" "$2"
+}
+offer "$first"
+release 1 "was not downloaded" "a package without a signature is refused" "$first"
+signed_by /tmp/other "$first"
+out="$(server xnurse-release "$first" 2>&1 || true)"
+expect "the signature does not match" "$out" "a package signed with another key is refused"
+signed_by /tmp/release "$renamed"
+out="$(server xnurse-release "$renamed" 2>&1 || true)"
+expect "holds another directory" "$out" "a signed package is opened, and one of another commit is refused"
+[ -z "$(server ls -A /opt/xnurse/releases)" ] || fail "a refused package was opened"
+server bash -c 'rm /etc/xnurse/release.signers /var/lib/xnurse/downloads/*'
+pass "only the release key signs a package"
 # No package of this drill can have a real attestation. From here a stand-in answers for that program,
 # and it keeps what it was asked.
 server bash -c 'mkdir /opt/xnurse/gh/stand-in && printf "#!/bin/sh\necho \"\$*\" >> /var/tmp/asked\n" > /opt/xnurse/gh/stand-in/gh \
@@ -135,29 +155,28 @@ took=$((SECONDS - start))
 [ "$took" -lt 420 ] || fail "the load ended before the release"
 wait "$visitors"
 cat /tmp/"$name".load
-expect " pages in " "$(server journalctl -t xnurse-release -o cat; cat /tmp/"$name".release)" "its pages were made before the change"
+expect "the pages of the version in use stay" "$(cat /tmp/"$name".release)" "with the same pages, none is made again (039/AC-002.4)"
 expect '"failures":{}' "$(cat /tmp/"$name".load)" "no request failed, in a release of $took s"
 
 pages_ready "$second"
 [ "$(state_of "$second" .last.reason)" = release ] || fail "the pages were not made again after the trial"
-pass "and once again after it, for what changed in the middle"
+pass "and what changed in the middle is looked for after it"
 
 echo "== a site that the owner stopped (AC-016.5)"
 # site_stays_stopped COMMIT
 site_stays_stopped() {
   [ "$(in_use)" = "$1" ] || fail "$1 is not in use"
-  [ "$(server systemctl is-active xnurse-site || true)" = inactive ] || fail "the release started the site"
-  if server ss -Hxl | grep -q /var/lib/xnurse-site/pm2; then fail "a PM2 of the site stayed"; fi
+  [ "$(server systemctl is-active xnurse-site.socket xnurse-site | sort -u || true)" = inactive ] || fail "the release started the site"
   if server ss -Hltn "( sport = :3100 or sport = :4100 )" | grep -q .; then fail "a site still listens"; fi
   expect "every instance runs $1" "$(server /usr/local/lib/xnurse/instances.sh check api 2>&1)" "the API runs $1, and the site stays stopped"
 }
-server systemctl stop xnurse-site
+server systemctl stop xnurse-site.socket xnurse-site
 server /opt/xnurse/bun/current/bun /repo/infra/server/test/load.mjs 300 5 api > /tmp/"$name".api &
 visitors=$!
 start=$SECONDS
 release 0 "a command stopped the site, so it stays stopped" "a release says that the site stays stopped" "$first"
 [ $((SECONDS - start)) -lt 300 ] || fail "the load ended before the release"
-expect "pages in" "$(cat /tmp/"$name".release)" "the site of the new version was tried all the same"
+expect "the pages of the version in use stay" "$(cat /tmp/"$name".release)" "a stopped site keeps the same pages too"
 site_stays_stopped "$first"
 # The trial made the pages. `lastFullAt` is only of a site in use.
 expect "true null 0 true" "$(state_of "$first" '"\(.complete) \(.running) \(.failures | length) \(.pages >= 400)"')" "every page of $first is ready, with the site stopped"
@@ -173,15 +192,9 @@ site_stays_stopped "$first"
 expect "true 0" "$(state_of "$first" '"\(.complete) \(.failures | length)"')" "without a trial, the pages are made after the change"
 release 0 "$second is in use again" "and the version of before comes back" return
 until_check() { local end=$((SECONDS + 60)); until server /usr/local/lib/xnurse/instances.sh check >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "the site does not start again"; sleep 2; done; }
-offer "$first"
-server xnurse-release "$first" > /tmp/"$name".cut 2>&1 &
-pid=$!
-until server systemctl --quiet is-active xnurse-site-trial; do kill -0 "$pid" 2>/dev/null || { cat /tmp/"$name".cut; fail "the release ended early"; }; sleep 0.1; done
-server systemctl start xnurse-site
-code=0; wait "$pid" || code=$?
-[ "$code" -eq 1 ] && [ "$(in_use)" = "$second" ] || { cat /tmp/"$name".cut; fail "a site started during its trial (exit $code)"; }
+server systemctl start xnurse-site.socket
 until_check
-pass "a command starts it again, also during its trial, and that release changes nothing"
+pass "a command starts it again, and it makes what it lacks"
 # A site that ends by itself is not a choice of the owner.
 server bash -c 'mkdir -p /run/systemd/system/xnurse-site.service.d && printf "[Service]\nRestart=no\n" > /run/systemd/system/xnurse-site.service.d/drill.conf
   systemctl daemon-reload && systemctl kill --signal=KILL xnurse-site && sleep 2; rm -r /run/systemd/system/xnurse-site.service.d; systemctl daemon-reload'

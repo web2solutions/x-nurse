@@ -8,11 +8,11 @@ import {
 } from '@x-nurse/ui/scenes';
 import Link from './page-link';
 import { siteSay } from '../lib/site-say';
-import type { HarmDomain } from '../lib/harm-items';
+import { classLabel, type HarmDomain } from '../lib/harm-items';
 import { cardProp } from '../lib/card-prop';
 import { cardLead } from '../lib/card-copy';
 import { localText, publicProductHref, type Product } from '../lib/catalog';
-import { itemFacts, type FactName } from '../lib/item-facts';
+import { itemFacts, type FactName, type ItemFact } from '../lib/item-facts';
 import { structureFits } from '../lib/domain-guides';
 import { CatalogGlyph } from './catalog-art';
 
@@ -37,7 +37,12 @@ export function ProductCard({
   const lead = cardLead(PublishedText.plain(localText(p.texts, 'summary')))
     || cardLead(p.index?.mechanism ?? '');
   const chain = p.type === 'peptide' ? readableChain(p.index?.sequence) : null;
-  const shownFacts = itemFacts(p, category, locale).slice(0, 4);
+  const shownFacts = itemFacts(p, category, locale).map(([name, value]): ItemFact<FactName> => [
+    name,
+    // Harm control uses the stored Portuguese class; an unpublished label stays literal
+    // (023/AC-019.2).
+    name === 'Classe' && domain ? classLabel(p, domain.classes) : value,
+  ]).slice(0, 4);
   const prop = cardProp(p, domain);
   const flat = chain ? (
     <ChainArt tokens={chain} className="relative max-h-28 w-[82%] transition-transform group-hover:scale-105 motion-reduce:transition-none" />

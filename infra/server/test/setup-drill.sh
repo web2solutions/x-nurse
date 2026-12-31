@@ -122,6 +122,10 @@ for user in xnurse-api xnurse-site xnurse-jobs xnurse-backup; do
   expect "nologin" "$(server getent passwd "$user")" "$user has no shell"
 done
 
+expect "enabled" "$(server systemctl is-enabled xnurse-site.socket)" "the site waits for a question (035/FR-016)"
+[ "$(server systemctl is-active xnurse-site || true)" = inactive ] || fail "the program of the site runs before a release"
+pass "no program of the site runs"
+
 echo "== the cache (039/FR-006)"
 cache() { server runuser -u "$1" -- redis-cli -s /run/redis/redis-server.sock "${@:2}" 2>&1 || true; }
 [ "$(cache xnurse-api ping)" = PONG ] || fail "the API reaches the cache"
@@ -151,7 +155,7 @@ server bash -c 'set -e
 expect "nginx uses its settings" "$(setup)" "the site opens once its certificate exists"
 page() { server curl -s --cacert /etc/letsencrypt/live/x-coach.app/fullchain.pem --resolve x-coach.app:443:127.0.0.1 "${@:2}" "https://x-coach.app$1"; }
 code() { page "$1" -o /dev/null -w '%{http_code}'; }
-# Nothing answers for the site here, so a page that opens is a file.
+# No program of the site runs here, so a page that opens is a file.
 expect "home page" "$(page /en)" "the first page is a file"
 expect "location: https://x-coach.app/pt?a=1" "$(page '/?a=1' -D - -o /dev/null -H 'accept-language: pt-BR,pt;q=0.9,en;q=0.8')" "a Portuguese browser goes to Portuguese (032/FR-005)"
 expect "location: https://x-coach.app/en" "$(page / -D - -o /dev/null -H 'accept-language: fr,pt;q=0.5')" "any other goes to English"
@@ -168,9 +172,9 @@ expect "immutable" "$(page /_next/static/chunks/old.js -D -)" "and the ones of t
 expect "png" "$(page /art/a.png)" "and the pictures"
 [ "$(code /.state.json)" = 404 ] || fail "the state of the pages is not public"
 [ "$(code /internal/refresh)" = 404 ] || fail "the call of the API is not public"
-[ "$(code /unknown)" = 502 ] || fail "only what has no file is asked to the site"
+[ "$(code /unknown)" = 404 ] || fail "what has no file is not found"
 [ "$(code /_next/static/../../pages/.state.json)" != 200 ] || fail "a path does not leave its directory"
-pass "what has no file goes to the site, and the state stays private"
+pass "what has no file is not found, and the state stays private"
 expect "200 200" "$(server bash -c 'cat > /tmp/many <<< "$(for _ in $(seq 200); do echo "url = https://x-coach.app/en"; echo "output = /dev/null"; done)"
   curl -s --cacert /etc/letsencrypt/live/x-coach.app/fullchain.pem --resolve x-coach.app:443:127.0.0.1 -K /tmp/many -w "%{http_code}\n" | sort | uniq -c | xargs')" "no limit cuts who opens many pages"
 server rm -rf /opt/fake /opt/xnurse/current /opt/xnurse/former /var/lib/xnurse-site/pages /etc/nginx/sites-enabled/x-coach.app.conf /etc/letsencrypt/live
@@ -189,7 +193,7 @@ expect "setup: 0 changes" "$(setup)" "the setup is complete again"
 
 echo "== the automatic release (AC-005.2)"
 # A copy with a release that only answers: release-drill.sh covers the real one.
-server bash -c 'mkdir -p /opt/update/bin && cp /repo/infra/server/update.sh /opt/update/ && rm -f /var/lib/xnurse/refused
+server bash -c 'mkdir -p /opt/update/bin && cp /repo/infra/server/{update,release-source}.sh /opt/update/ && rm -f /var/lib/xnurse/refused
   printf "#!/bin/sh\necho %040d refs/heads/main | tr \" \" \"\t\"\n" 7 > /opt/update/bin/git
   printf "#!/bin/sh\nexit 0\n" > /opt/update/bin/curl
   printf "#!/bin/sh\necho release asked\nexit 1\n" > /opt/update/release.sh

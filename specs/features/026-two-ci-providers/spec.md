@@ -74,6 +74,8 @@ its description of verification no longer matches the repository.
 | FR-013 | The panel laboratory has two modes. A branch proves the functions. `dev` and `main` also prove the load, the time of the searches, the budget of the page, and the page open for ten minutes, and their evidence names the mode. | Must |
 | FR-014 | The verification does not test the integrity of the committed seeds. Those tests stay in the repository and run with their own commands, ready for the pipeline that will validate the seeds. The source that only they prove, the seed tool and the export that it reads, leaves the 99% line gate with them. Every other test stays, also the tests of the importers and of the screens that read a catalog. | Must |
 | FR-015 | On GitHub Actions, a commit of `main` or `dev` that is a merge of a commit of `dev`, with exactly the same files, is not verified again when GitHub Actions already passed every gate of that commit of `dev`. That result counts as its verification (FR-006). In doubt, everything runs. CircleCI has no such choice and verifies the commit. | Must |
+| FR-016 | Decision 0087: while CircleCI is active, it chooses the browser jobs of a branch other than `dev` and `main` by the same rule as FR-012, with the same code. `dev` and `main` run every job. When the choice is in doubt, every job runs. The paid features of Smarter Testing stay off. | Must |
+| FR-017 | Decision 0087: a promotion to `main` must not depend on a provider that the private repository cannot use. The two checks that `main` requires, `only-dev` and `dev-verified`, come from CircleCI. The owner changes the ruleset; no pipeline and no agent changes it. | Must |
 
 ### Acceptance criteria
 
@@ -128,6 +130,14 @@ its description of verification no longer matches the repository.
 - **AC-015.1** — Given a promotion whose files equal a commit of `dev` with every gate green, when `main`
   receives it, then no gate runs again, `dev` is synchronized, and the package of the release is built.
 - **AC-015.2** — Given other files, a commit that is not a merge of two, a gate of `dev` that is red,
+- **AC-016.1** — Given CircleCI active and a branch that changes only the panel, only the product, or only
+  documents, when it is pushed, then only the browser jobs of that area run.
+- **AC-016.2** — Given `dev`, `main`, a shared or unknown file, or a failed comparison, when CircleCI chooses,
+  then every job runs.
+- **AC-016.3** — Given a branch whose browser jobs were left out, when its commit is evaluated, then it is not
+  verified.
+- **AC-017.1** — Given a commit of `dev` without all three gates, when `dev-verified` runs on CircleCI, then it
+  does not succeed.
   skipped or missing, a failure of the commit itself, an answer that fails, a run that a person started,
   or the hosted refresh turned on, when the commit is evaluated, then the proof of `dev` is not used.
 
@@ -139,7 +149,7 @@ its description of verification no longer matches the repository.
 | NFR-002 | Third-party steps are pinned to a commit and each job has only the permissions it uses. | Workflow check |
 | NFR-003 | While GitHub Actions is active, the CircleCI decision on `main` spends at most 6 minutes of its smallest executor per push. | Bounded wait, tested |
 | NFR-004 | The credentials of the switch and of the board reach only jobs of `main`, on both providers. A pushed branch cannot read them, even when it changes a pipeline file. | Configuration test; the branch limit on the CircleCI context and on the GitHub environments |
-| NFR-005 | The repository is public. Code of a fork never runs with a credential of this repository, and no workflow runs it with a trusted event. | Workflow check; CircleCI does not build pull requests of forks |
+| NFR-005 | Code of a fork never runs with a credential of this repository, and no workflow runs it with a trusted event. The rule holds whether the repository is public or private (amended by decision 0087). | Workflow check; CircleCI does not build pull requests of forks |
 
 ## 8. Domain terms and data
 
@@ -198,3 +208,5 @@ state, never titles or people.
 | 2026-12-27 | The owner asked that a failure stops the verification at once: FR-011, AC-011.1, AC-011.2 (XNU-446). Default chosen by the author: retries stay, so an unstable test alone stops nothing | Claude Code for Eduardo Almeida |
 | 2026-12-29 | FR-012 and FR-013: a pull request tests only what it changes, and everything runs on `dev` before production, asked by the owner (decision 0081, XNU-548) | Claude Code for Eduardo Almeida |
 | 2026-12-30 | FR-014 and FR-015: the owner decided that the verification does not test the seeds, whose tests stay in the repository, and that `main` does not repeat what `dev` already tested (decision 0086, XNU-561, XNU-562) | Claude Code for Eduardo Almeida |
+| 2026-12-31 | Approved by the owner: the repository becomes private and CircleCI verifies it again, with the selection of FR-012 (FR-016, FR-017, NFR-005, decision 0087, XNU-569) | Claude Code for Eduardo Almeida |
+| 2026-12-31 | First CircleCI run after the reactivation (XNU-569): the complete-slice check leaves the seed tests out, as the discovery does (FR-014), and the hosted refresh job is left out while it is off, as on GitHub Actions (019/FR-011) | Claude Code for Eduardo Almeida |

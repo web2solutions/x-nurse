@@ -249,3 +249,18 @@ test('024/T-019 AC-003.1 026/FR-014 the production seed never runs in the verifi
   expect(discover.list('e2e-catalog-ac').filter(isSeed)).toEqual([]);
   expect(SeedTests.suites['catalog-ac'].filter(isSeed)).toHaveLength(1);
 });
+
+test('026/FR-014 027/AC-010.3 takes the discovered list of every suite as a complete first slice', () => {
+  const root = process.cwd();
+  const env = { CIRCLECI: 'true', CIRCLE_WORKFLOW_ID: 'first', CIRCLE_NODE_INDEX: '97' };
+  ['e2e-main', 'e2e-site-cache', 'e2e-guide-seed', 'e2e-empty-catalog', 'e2e-catalog-ac', 'e2e-development', 'e2e-legal']
+    .forEach((suite) => {
+      const slice = path.join(root, 'tools/e2e/.e2e-slices', `${suite}-97.txt`);
+      const atoms = new SmarterDiscover(root).list(suite);
+      try {
+        expect(new SmarterBrowser(root, env).assigned(suite, atoms), suite).toEqual(atoms);
+      } finally {
+        rmSync(slice, { force: true });
+      }
+    });
+});

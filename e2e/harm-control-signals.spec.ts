@@ -15,7 +15,7 @@ import { db } from './training-support';
 // Real screens, real API, real Postgres.
 
 const { api, site } = origins;
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ timeout: 300_000 });
 
 type Item = Awaited<ReturnType<typeof publishProduct>>;
 
@@ -32,9 +32,9 @@ const card = (page: Page, name: string) => page.locator('[data-design="product-c
 
 /** Opens a page and waits until React answers on its stage; an earlier key press would be lost. */
 async function open(page: Page, path: string) {
-  await page.goto(ptSite(site, path), { waitUntil: 'domcontentloaded' });
+  await page.goto(ptSite(site, path), { waitUntil: 'domcontentloaded', timeout: 180_000 });
   await expect.poll(() => stage(page).evaluate((node) => Object.keys(node)
-    .some((key) => key.startsWith('__reactProps'))), { timeout: 60_000 }).toBe(true);
+    .some((key) => key.startsWith('__reactProps'))), { timeout: 120_000 }).toBe(true);
 }
 
 test.describe('Controle de danos', () => {
@@ -50,6 +50,8 @@ test.describe('Controle de danos', () => {
    * database, so the effects of a known collateral may already be stored with other words.
    */
   const acted = { slug: `efeitos-${mark}`, name: `Efeitos ${mark}` };
+  /** A sourced effect described for women only; no male choice may be invented. */
+  const single = { slug: `somente-mulheres-${mark}`, name: `Somente mulheres ${mark}` };
   let serm: Item;
   let diuretic: Item;
   let actor: Item;
@@ -62,6 +64,9 @@ test.describe('Controle de danos', () => {
   let request: APIRequestContext;
 
   test.beforeAll(async ({ playwright }) => {
+    // Cold local startup compiles the operator write route before the seven fixtures
+    // can be published.
+    test.setTimeout(300_000);
     request = await playwright.request.newContext();
     serm = await publishProduct(request, { ...facts, halfLife: '10HR' }, 'supply');
     diuretic = await publishProduct(request, { ...facts, halfLife: 'Unknown' }, 'supply');
@@ -174,6 +179,27 @@ test.describe('Controle de danos', () => {
         [diuretic.slug, `${sourced.url}/bula`, actor.slug, acted.slug],
       );
       await client.query(
+        `INSERT INTO collaterals (slug, name, label, summary, position)
+         VALUES ($1, $2, $2, 'Efeito descrito somente em mulheres.', 96)`,
+        [single.slug, single.name],
+      );
+      await client.query(
+        `INSERT INTO collateral_effects
+           (collateral_slug, place_slug, sex, what, how, look, source_title, source_url, position)
+         VALUES ($1, 'utero', 'women', 'Efeito exclusivo em mulheres',
+                 'Como o útero muda somente nelas.', NULL, 'Estudo exclusivo do teste',
+                 'https://example.test/efeito-mulheres', 1)`,
+        [single.slug],
+      );
+      await client.query(
+        `INSERT INTO collateral_evidence
+           (product_slug, collateral_slug, role, scope, kind, statement, source_title, source_url)
+         VALUES ($1, $2, 'control', 'compound', 'trial',
+                 'Age no efeito descrito somente em mulheres.', 'Ensaio do teste',
+                 'https://example.test/controle-mulheres')`,
+        [actor.slug, single.slug],
+      );
+      await client.query(
         `INSERT INTO collateral_evidence
            (product_slug, collateral_slug, role, scope, kind, statement, source_title, source_url)
          VALUES ($1, $2, 'cause', 'compound', 'cohort',
@@ -192,7 +218,7 @@ test.describe('Controle de danos', () => {
     try {
       await client.query('DELETE FROM harm_control_contexts WHERE product_slug = $1', [serm.slug]);
       await client.query('DELETE FROM stacks WHERE id = $1', [stackId]);
-      await client.query('DELETE FROM collaterals WHERE slug = ANY($1)', [[sourced.slug, acted.slug]]);
+      await client.query('DELETE FROM collaterals WHERE slug = ANY($1)', [[sourced.slug, acted.slug, single.slug]]);
       await client.query('DELETE FROM collateral_evidence WHERE product_slug = $1', [diuretic.slug]);
     } finally {
       await client.end();
@@ -202,11 +228,18 @@ test.describe('Controle de danos', () => {
     await request.dispose();
   });
 
-  test('023/AC-007.1, AC-007.3 the list holds supplies and no marked steroid or SARM', async ({ page }) => {
+  test('023/AC-007.1, AC-007.3, AC-019.2 the list holds supplies and no marked steroid or SARM', async ({ page }) => {
+    test.setTimeout(300_000);
+    page.setDefaultNavigationTimeout(180_000);
     await open(page, '/controle-de-danos?vista=grade');
     await expect(card(page, serm.name)).toBeVisible();
     await expect(card(page, diuretic.name)).toBeVisible();
     await expect(card(page, unknown.name)).toBeVisible();
+    // 023/AC-019.2: the stored translation and kind are shown; an untranslated class stays literal.
+    await expect(card(page, diuretic.name)).toContainText('Diurético tiazídico');
+    await expect(card(page, diuretic.name)).toContainText('Fármaco');
+    await expect(card(page, unknown.name)).toContainText('Unlisted class');
+    await expect(card(page, unknown.name)).toContainText('Fármaco');
     await expect(card(page, steroid.name)).toHaveCount(0);
     await expect(card(page, sarm.name)).toHaveCount(0);
     await expect(card(page, stackOnly.name)).toHaveCount(0);
@@ -236,7 +269,7 @@ test.describe('Controle de danos', () => {
     await expect(page).toHaveURL(new RegExp(`uso=${steroid.slug}`, 'u'));
     await expect(page.getByLabel('O que está em uso?')).toHaveValue(steroid.slug);
     // The sheet of the compound carries the same source.
-    await page.goto(`${ptSite(site, '/esteroides')}/${steroid.slug}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${ptSite(site, '/esteroides')}/${steroid.slug}`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
     await expect(page.getByTestId('harm-links').getByRole('link', { name: /^Coorte/u })).toHaveAttribute('href', sourced.url);
   });
 
@@ -409,6 +442,21 @@ test.describe('Controle de danos', () => {
     const all = block(page, acted.slug).getByTestId('effects');
     await expect(all).toContainText('Em homens e mulheres');
     await expect(all.getByRole('link', { name: /^Fonte/u })).toHaveCount(4);
+  });
+
+  test('023/AC-022.2 a collateral described in one sex says so and offers no sex choice', async ({ page }) => {
+    await open(page, `/controle-de-danos?faixa=${single.slug}`);
+    const effects = page.getByTestId('signal-effects');
+    await expect(effects).toContainText('As fontes descrevem em mulheres');
+    await expect(effects).toContainText('Efeito exclusivo em mulheres');
+    await expect(effects.getByRole('group', { name: 'Em quem' })).toHaveCount(0);
+    await expect(effects.getByRole('button', { name: 'Homem', exact: true })).toHaveCount(0);
+    await expect(effects.getByRole('button', { name: 'Mulher', exact: true })).toHaveCount(0);
+    const all = block(page, single.slug).getByTestId('effects');
+    await expect(all).toContainText('Em mulheres');
+    await expect(all).not.toContainText('Em homens e mulheres');
+    const source = all.getByRole('link', { name: /^Fonte/u });
+    await expect(source).toHaveAttribute('href', 'https://example.test/efeito-mulheres');
   });
 
   test('AC-037.5 a chosen collateral answers without a new page', async ({ page }) => {

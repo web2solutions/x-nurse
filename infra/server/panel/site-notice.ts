@@ -9,14 +9,12 @@ const time = (at: number) => new Date(at).toLocaleString('pt-BR', {
   timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
 });
 
-const down = (since: number, stopped: boolean): Words => ({
+const down = (since: number): Words => ({
   subject: 'O site público está fora do ar',
   text: [
     `O site https://${siteNames.site} não responde desde ${time(since)}.`,
-    stopped
-      ? 'Um comando o parou, no painel ou no servidor. Um deploy não o inicia.'
-      : 'Nenhum comando o parou. Veja o log dele no painel.',
-    `Para iniciar: https://${siteNames.panel}/#servidor`,
+    'As páginas são arquivos que o nginx envia. Veja o log dele no painel.',
+    `Para ver: https://${siteNames.panel}/#servidor`,
   ].join('\n\n'),
 });
 
@@ -44,7 +42,7 @@ export default class SiteNotice {
   }
 
   /** What was not sent is not written down, so the next call tries again (AC-016.3). */
-  async see({ up, from }: Pick<UptimeView, 'up' | 'from'>, stopped: boolean, now: number): Promise<void> {
+  async see({ up, from }: Pick<UptimeView, 'up' | 'from'>, now: number): Promise<void> {
     const last = this.#file
       .query<Row, []>("SELECT since, state FROM notice WHERE service = 'site'")
       .get();
@@ -56,7 +54,7 @@ export default class SiteNotice {
       return;
     }
     if (now - from >= this.#afterMs && last?.since !== from) {
-      await this.#send(down(from, stopped));
+      await this.#send(down(from));
       this.#keep(from, 'down');
     }
   }

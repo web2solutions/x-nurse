@@ -352,7 +352,7 @@ describe('the filters that a link carries (040/FR-032)', () => {
     .flatMap((each) => (statSync(each).isDirectory() ? files(each) : [each]))
     .filter((each) => /\.tsx?$/u.test(each));
   const places: Readonly<Record<string, string>> = {
-    acessos: 'access/', logs: 'logs.tsx', servidor: 'server/', firewall: 'firewall.tsx', postgresql: 'postgres/', nginx: 'nginx/', deploy: 'deploy/', carga: 'load/', problemas: 'problems.tsx',
+    acessos: 'access/', logs: 'logs.tsx', servidor: 'server/', firewall: 'firewall.tsx', postgresql: 'postgres/', nginx: 'nginx/', deploy: 'deploy/', carga: 'load/', problemas: 'problems.tsx', email: 'mail.tsx',
   };
 
   it('are named by every list that has a search or a choice (AC-033.1)', () => {

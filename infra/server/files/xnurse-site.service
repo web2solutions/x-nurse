@@ -1,9 +1,9 @@
-# 035/FR-016 (plan 2.4, 2.12), written by infra/server/setup.sh: PM2 and the instances of the public site.
+# 035/FR-016 (decision 0089, plan 2.15), written by infra/server/setup.sh: the program that makes the public
+# pages. xnurse-site.socket starts it, and it ends when nothing asks for it.
 [Unit]
-Description=X-Nurse public site
+Description=X-Nurse public site: makes the pages
 After=network-online.target
 Wants=network-online.target
-# The unit is enabled before the first release exists.
 ConditionPathExists=/opt/xnurse/current
 
 [Service]
@@ -12,17 +12,19 @@ Group=xnurse-site
 StateDirectory=xnurse-site
 # nginx reads the generated pages below it (039/FR-001).
 StateDirectoryMode=0711
-Environment=HOME=/var/lib/xnurse-site PM2_HOME=/var/lib/xnurse-site/pm2 PM2_DISCRETE_MODE=true NO_COLOR=1
+Environment=HOME=/var/lib/xnurse-site NO_COLOR=1 PORT=3101 SITE_IDLE_EXIT_SECONDS=120
 WorkingDirectory=/opt/xnurse/current
-ExecStart=/opt/xnurse/bun/current/bun /opt/xnurse/pm2/current/node_modules/pm2/bin/pm2 start /opt/xnurse/current/infra/server/pm2/site.config.cjs --no-daemon
-# A signal to PM2 cuts the open requests. This command waits for them.
-ExecStop=/opt/xnurse/bun/current/bun /opt/xnurse/pm2/current/node_modules/pm2/bin/pm2 kill
+ExecStart=/opt/xnurse/bun/current/bun /opt/xnurse/current/infra/server/pm2/site.cjs
+# The proxy waits for this unit, so it has started only once its port answers.
+ExecStartPost=/bin/sh -c 'until ss -Hltn "sport = :3101" | grep -q .; do sleep 0.1; done'
+TimeoutStartSec=60
 TimeoutStopSec=60
-Restart=always
+# The program ends with this status when systemd stops it.
+SuccessExitStatus=143
+# An end without a failure is the end for lack of work: the socket starts it again.
+Restart=on-failure
 RestartSec=2
 MemoryMax=900M
-# Out of memory ends one instance, and PM2 starts it again. The others go on.
-OOMPolicy=continue
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -33,6 +35,3 @@ ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 CapabilityBoundingSet=
 UMask=0077
-
-[Install]
-WantedBy=multi-user.target

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import type { Product } from '@x-nurse/contracts';
+import type { CollateralKnowledge, Product } from '@x-nurse/contracts';
 import HomeDomains from './home-domains';
 
 type Reads = ConstructorParameters<typeof HomeDomains>[0];
 
 const product = (type: string) => ({ id: `${type}-1`, type, slug: type } as Product);
+const knowledge: CollateralKnowledge = {
+  collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
+};
 
 const reads = (over: Partial<Reads> = {}): Reads => ({
   publicProducts: async () => [],
@@ -13,9 +16,7 @@ const reads = (over: Partial<Reads> = {}): Reads => ({
   publicExerciseCatalog: async () => ({ robots: 'noindex' as const, exercises: [] }),
   publicProgramCatalog: async () => ({ robots: 'noindex' as const, programs: [] }),
   publicHarmControl: async () => [],
-  publicCollaterals: async () => ({
-    collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
-  }),
+  publicCollaterals: async () => knowledge,
   ...over,
 });
 
@@ -53,6 +54,22 @@ describe('HomeDomains (005/FR-027)', () => {
     })).load();
     expect(products).toEqual([]);
     expect(domains).toEqual([]);
+  });
+
+  it('omits the supply count when its collateral read fails (023/AC-017.5)', async () => {
+    const { products, domains } = await new HomeDomains(reads({
+      publicProducts: async () => [product('peptide'), product('supply')],
+      publicCollaterals: async () => { throw new TypeError('fetch failed'); },
+    })).load();
+    expect(products).toHaveLength(2);
+    expect(domains.map(({ kind, count }) => [kind, count])).toEqual([['peptide', 1]]);
+  });
+
+  it('counts the stored harm items when every required read succeeds (023/AC-017.5)', async () => {
+    const { domains } = await new HomeDomains(reads({
+      publicProducts: async () => [product('supply'), product('supplement'), product('peptide')],
+    })).load();
+    expect(domains.find(({ kind }) => kind === 'supply')).toMatchObject({ count: 1, unit: 'ficha' });
   });
 
   it('leaves out only the catalogs whose read fails', async () => {
