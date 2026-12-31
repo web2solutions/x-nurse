@@ -79,3 +79,7 @@ proof; the final PR 350 correction and provider gate are still pending.
 | T-014 | Socket activation and end when idle | FR-002 / AC-002.1, AC-002.5 | T-013 | Unit; browser suite of publication; setup drill |
 | T-015 | Release reuses unchanged pages | FR-002 / AC-002.2, AC-002.4 | T-014 | Unit of the fingerprint; release drill with two versions |
 | T-016 | Panel, and memory before and after | 035/FR-016 | T-014 | Panel drill; numbers in this file |
+
+- [x] T-010, T-011, T-012 — Proved by `e2e/static-comparison.spec.ts` and the food, peptide, language, list and
+  session suites against the production build of the site, the real API and PostgreSQL (68 local cases; CI remains
+  the gate).
