@@ -193,7 +193,7 @@ expect "setup: 0 changes" "$(setup)" "the setup is complete again"
 
 echo "== the automatic release (AC-005.2)"
 # A copy with a release that only answers: release-drill.sh covers the real one.
-server bash -c 'mkdir -p /opt/update/bin && cp /repo/infra/server/update.sh /opt/update/ && rm -f /var/lib/xnurse/refused
+server bash -c 'mkdir -p /opt/update/bin && cp /repo/infra/server/{update,release-source}.sh /opt/update/ && rm -f /var/lib/xnurse/refused
   printf "#!/bin/sh\necho %040d refs/heads/main | tr \" \" \"\t\"\n" 7 > /opt/update/bin/git
   printf "#!/bin/sh\nexit 0\n" > /opt/update/bin/curl
   printf "#!/bin/sh\necho release asked\nexit 1\n" > /opt/update/release.sh

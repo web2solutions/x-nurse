@@ -131,7 +131,21 @@ wait "$photo"
 expect "status 4" "$(cat /tmp/"$name".slow)" "a stop answers the open request"
 server systemctl start xnurse-api
 expect "every instance" "$(until_ready)" "the service starts again"
-server systemctl show -p MemoryCurrent xnurse-api xnurse-site.socket | grep .
+server systemctl show -p MemoryCurrent xnurse-api | grep .
+echo "== the memory of the site (035/FR-016)"
+server systemctl start xnurse-site
+server curl -sf -o /dev/null http://127.0.0.1:3100/robots.txt || fail "the site answers"
+sleep 20
+server systemctl show -p MemoryCurrent -p MemoryPeak xnurse-site | sed 's/^/program up: /'
+server bash -c 'ps -o rss=,args= -u xnurse-site,xnurse-api | grep -iE "pm2|god|next|site" | cut -c 1-120'
+ended=$((SECONDS + 600))
+until [ "$(server systemctl is-active xnurse-site || true)" = inactive ]; do
+  [ "$SECONDS" -lt "$ended" ] || fail "the program did not end for lack of work"
+  sleep 5
+done
+[ -z "$(server ps -o pid= -u xnurse-site)" ] || fail "a program of the site stayed"
+server systemctl show -p MemoryCurrent xnurse-site.socket xnurse-site-proxy | grep . | sed 's/^/idle: /'
+pass "no program of the site stays up"
 expect "x-nurse API listening" "$(server journalctl -u xnurse-api --no-pager)" "the output of the instances is in the journal"
 if server bash -c 'secret="$(sed -n s/^JOB_SECRET=//p /etc/xnurse/api.env)"; grep -rqF "$secret" /var/lib/xnurse-api || journalctl | grep -qF "$secret"'; then
   fail "PM2 keeps a secret"
