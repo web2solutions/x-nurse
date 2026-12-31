@@ -52,14 +52,17 @@ describe('server setup (035/FR-002)', () => {
     expect(read('release.sh')).toContain('/var/lib/xnurse/refused');
   });
 
-  it('019/AC-013.1 AC-013.2 a release migrates and never seeds, and one command of the administrator seeds', () => {
+  it('019/AC-013.1 AC-013.3 seeds after the copy and the migrations, and before the change of version', () => {
     const release = read('release.sh');
     const body = (name: string) => new RegExp(`^${name}\\(\\) \\{\\n([\\s\\S]+?)^\\}`, 'mu').exec(release)![1]!;
-    expect(body('cmd_release')).toContain('database migrate "$release" db:migrate');
-    expect(body('cmd_release')).not.toMatch(/\bseed\b/u);
-    expect(body('cmd_seed')).toContain('database seed "$release" seed');
-    // The copy of the data comes before the seeds.
-    expect(body('cmd_seed').indexOf('back_up')).toBeLessThan(body('cmd_seed').indexOf('database seed'));
+    const steps = ['back_up', 'database migrate "$release" db:migrate', 'load_seeds "$release"', 'switch_to "$release"']
+      .map((step) => body('cmd_release').indexOf(step));
+    expect(steps).not.toContain(-1);
+    expect(steps).toEqual(steps.toSorted((one, other) => one - other));
+    expect(body('cmd_seed')).toMatch(/back_up\n[\s\S]*load_seeds "\$release" --always/u);
+    // A package from before the check loads its own seeds, after the mark of the others is gone.
+    expect(body('load_seeds')).toMatch(/seed:release "\$@"\n {2}else\n[\s\S]+IS NULL'[\s\S]+database seed "\$release" seed\n/u);
+    // The updater only starts a release.
     expect(read('update.sh')).not.toMatch(/\bseed\b/u);
     const usage = spawnSync('bash', [path.join(directory, 'release.sh'), 'seed', '--stop'], { encoding: 'utf8' });
     expect(usage.status).toBe(2);
