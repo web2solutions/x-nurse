@@ -229,7 +229,9 @@ try {
   await expect(service('Site')).toContainText('Next rodando', patient);
   // Both numbers come from the control group of the service: its program, and its cache of files.
   await expect(service('Site')).toContainText(/Memória[\d.,]+ MB/u, patient);
-  await expect(service('Site')).toContainText(/\+ [\d.,]+ (?:B|KB|MB)/u);
+  // A program that just started reads files that others already keep, so it may have no cache of
+  // its own.
+  await expect(service('PostgreSQL')).toContainText(/\+ [\d.,]+ (?:B|KB|MB)/u);
   await shot(page, 'services');
   const pids = () => server(
     'bash',
