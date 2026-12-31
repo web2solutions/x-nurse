@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-31
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -21,6 +21,8 @@
 | T-013 | Two modes of the panel laboratory (XNU-548) | FR-013 / AC-013.1 | T-003 | `server-panel-ci-gate.test.ts`; both modes of the laboratory |
 | T-014 | Seed tests outside the verification, with their own commands (XNU-561) | FR-014 / AC-014.1, AC-014.2 | T-003 | `seed-tests.test.ts`; `bun run test:seed`; `bun run e2e:seed` |
 | T-015 | The proof of `dev` stands for the same files on `main` (XNU-562) | FR-015 / AC-015.1, AC-015.2 | T-003 | `ci-provider/src/cli.test.ts`; `provider-parity.test.ts`; the next promotion |
+| T-016 | CircleCI chooses the browser jobs of a branch (XNU-569) | FR-016 / AC-016.1 to AC-016.3 | T-012 | `provider-scripts.test.ts`, `provider-parity.test.ts`; the first branch run on CircleCI |
+| T-017 | `only-dev` and `dev-verified` on CircleCI; the owner changes the ruleset of `main` (XNU-569) | FR-017 / AC-017.1 | T-016 | `provider-parity.test.ts`; the next promotion |
 
 ## Progress
 
@@ -39,6 +41,8 @@
 - [x] T-013 — closed by the run of `dev` at `6f028505` in the complete mode, 2026-12-29 (run 52571537833)
 - [ ] T-014 — closes with the first green run
 - [ ] T-015 — the proof on GitHub is the next promotion that the owner orders
+- [ ] T-016 — closes with the first branch run on CircleCI
+- [ ] T-017 — closes when the ruleset requires the CircleCI checks and a promotion passes
 
 ## Done when
 

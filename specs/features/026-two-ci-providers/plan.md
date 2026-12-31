@@ -50,6 +50,12 @@ run: one `stop-after-*` job for each verification job calls `gh run cancel` when
 that it needs, failed. Those jobs check out nothing and hold only `actions: write`. The full local
 commands do not pass these options. CircleCI stops only the suite (027/AC-010.5).
 
+While CircleCI is active, the decision job also chooses the browser jobs (FR-016, decision 0087).
+`choose-jobs.sh` runs `tools/affected/src/scope.ts`, and `continue.sh` passes `product` and `panel` to
+`pipeline.yml`. Any failure leaves both `true`. A job that is left out publishes no status, so the commit
+of such a branch is not verified. CircleCI ignores a dependency that a filter left out, so `e2e` and
+`dev-verified` carry filters of their own.
+
 The README board is drawn as SVG from Linear. A script builds a commit that contains only the
 image and pushes it to `readme-status`, without a checkout.
 
@@ -146,3 +152,10 @@ AGENTS section 8. It is not an approval count in the ruleset. A provider
 timeout or failure requires a fresh complete provider result and a rerun of
 `dev-verified` on that commit. Do not bypass or remove a required check.
 Verify both contexts again during the next owner-authorized promotion.
+
+With decision 0087 the owner does these steps, after the pull request 381 reached `main`:
+
+1. Make the repository private, reactivate the CircleCI webhook, and set `CI_PROVIDER` to `circleci`.
+2. After the first run of `dev` with these jobs, change the ruleset of `main`: require
+   `ci/circleci: only-dev` and `ci/circleci: dev-verified` in place of the two GitHub Actions checks.
+3. Confirm that GitHub enforces the ruleset on the private repository of the current plan.

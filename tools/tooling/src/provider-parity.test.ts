@@ -6,7 +6,10 @@ import { describe, expect, it } from 'bun:test';
 type Environment = Record<string, string>;
 type CircleRun = { name: string; command: string; environment?: Environment; when?: string };
 type CircleStep = { run?: CircleRun; store_artifacts?: { path: string } };
-type CircleFilter = { requires?: string[]; filters?: { branches: { only: string } } };
+type CircleFilter = {
+  requires?: string[];
+  filters?: string | { branches: { only: string } };
+};
 type Circle = {
   jobs: Record<string, { steps: CircleStep[]; environment?: Environment; parallelism?: number }>;
   workflows: { CI: { jobs: Array<string | Record<string, CircleFilter>> } };
@@ -32,11 +35,18 @@ type Job = {
 const load = <T>(file: string) => JSON.parse(
   JSON.stringify(YAML.parse(readFileSync(file, 'utf8'))),
 ) as T;
-const circleFile = () => load<Circle>('.circleci/pipeline.yml');
+const wholeCircleFile = () => load<Circle>('.circleci/pipeline.yml');
+/** GitHub Actions keeps these two checks in workflows of their own (026/FR-017). */
+const CHECKS = ['only-dev', 'dev-verified'];
+const circleFile = (): Circle => {
+  const file = wholeCircleFile();
+  const jobs = Object.entries(file.jobs).filter(([name]) => !CHECKS.includes(name));
+  return { ...file, jobs: Object.fromEntries(jobs) };
+};
 const wholeActionsFile = () => load<Actions>('.github/workflows/ci.yml');
 /** CircleCI has no counterpart of the jobs that stop a run (026/FR-011). */
 const stopsRun = (job: string) => job.startsWith('stop-after-');
-/** CircleCI cannot leave a job out by its files, so it runs every job of a branch (026/FR-012). */
+/** CircleCI chooses in its setup job and filters its jobs: no job of its own (026/FR-016). */
 const CHOICE = 'scope';
 const actionsFile = (): Actions => {
   const file = wholeActionsFile();
@@ -55,13 +65,17 @@ const step = (name: string, command: string, environment?: Environment, always =
   JSON.stringify([name, command.trim(), own(environment), always])
 );
 
+const mainBranchOf = (entry?: CircleFilter) => (
+  typeof entry?.filters === 'object' ? entry.filters.branches.only : undefined
+);
+
 function fromCircle(file: Circle): Record<string, Job> {
   const placed = new Map<string, CircleFilter>(file.workflows.CI.jobs.flatMap((entry) => (
     typeof entry === 'string' ? [] : Object.entries(entry))));
   return Object.fromEntries(Object.entries(file.jobs).map(([name, job]) => [name, {
     slices: job.parallelism ?? 1,
     needs: [...placed.get(name)?.requires ?? []].sort(),
-    mainOnly: placed.get(name)?.filters?.branches.only === 'main',
+    mainOnly: mainBranchOf(placed.get(name)) === 'main',
     environment: own(job.environment),
     steps: job.steps.flatMap(({ run }) => (run
       ? [step(run.name, run.command, run.environment, run.when === 'always')] : [])),
@@ -345,4 +359,37 @@ it('026/T-355 AC-006.1 verifies the pushed dev commit with one complete provider
   expect(verifyStep.run).toContain('bun run --silent ci:gate "$SHA"');
   expect(verifyStep.run).toContain('actions|circleci) exit 0');
   expect(verifyStep.run?.trim().endsWith('exit 1')).toBe(true);
+});
+
+const circleFilters = () => Object.fromEntries(wholeCircleFile().workflows.CI.jobs
+  .flatMap((entry) => (typeof entry === 'string' ? [] : Object.entries(entry)))
+  .map(([name, value]) => [name, value.filters]));
+
+it('026/AC-016.1 AC-016.3 leaves out on CircleCI the jobs that the files cannot break', () => {
+  const { parameters } = load<{ parameters: unknown }>('.circleci/pipeline.yml');
+  expect(parameters).toEqual({
+    product: { type: 'boolean', default: true },
+    panel: { type: 'boolean', default: true },
+  });
+  const product = 'pipeline.parameters.product';
+  const filtered = Object.entries(circleFilters()).filter(([, filter]) => typeof filter === 'string');
+  // A filtered job publishes no status, so its commit is not verified (FR-006).
+  expect(Object.fromEntries(filtered)).toEqual({
+    'e2e-main': product,
+    'e2e-isolated': product,
+    'panel-e2e': 'pipeline.parameters.panel',
+    // CircleCI ignores a dependency that a filter left out, so the gate has a filter of its own.
+    e2e: product,
+    'zap-baseline': product,
+    'only-dev': 'pipeline.git.branch == "dev"',
+    'dev-verified': 'pipeline.git.branch == "dev" and pipeline.parameters.product and pipeline.parameters.panel',
+  });
+});
+
+it('026/AC-017.1 verifies a commit of dev on CircleCI only after all three gates', () => {
+  const { jobs, workflows } = wholeCircleFile();
+  const entry = workflows.CI.jobs.find((job) => typeof job !== 'string' && 'dev-verified' in job);
+  expect((entry as Record<string, CircleFilter>)['dev-verified']!.requires).toEqual(['checks', 'e2e', 'zap-baseline']);
+  CHECKS.forEach((name) => expect(jobs[name]!.steps).toHaveLength(1));
+  expect(jobs['only-dev']!.steps[0]!.run!.command).toContain('test "$CIRCLE_BRANCH" = dev');
 });
