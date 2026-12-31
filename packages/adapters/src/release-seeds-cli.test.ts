@@ -29,7 +29,8 @@ const reset = () => {
   write('packages/adapters/src/postgres-order-store.ts', 'export default class PostgresOrderStore {}');
   write('packages/application/src/guide-importer.ts', 'export class GuideImporter { rule = new GuideRule(); }');
   // The name of this file is not the name of its class.
-  write('packages/application/src/glossary-import.ts', 'export class GlossaryImporter {}');
+  write('packages/application/src/glossary-import.ts', 'export class GlossaryImporter { read = parseTerms(); }');
+  write('packages/domain/src/terms.ts', 'export function parseTerms() {}');
   write('packages/domain/src/guide-rule.ts', 'export default class GuideRule {}');
   write('tools/seed/src/peptide-cards.ts', 'export default class PeptideCards { profile = new CatalogProfile(); }');
   write('packages/domain/src/catalog-profile.ts', 'export default class CatalogProfile {}');
@@ -51,6 +52,7 @@ describe('019/FR-013 — what makes a release load the seeds', () => {
     ['an importer of the application', 'packages/application/src/guide-importer.ts'],
     ['an importer in a file of another name', 'packages/application/src/glossary-import.ts'],
     ['a rule that an importer uses', 'packages/domain/src/guide-rule.ts'],
+    ['a function that an importer calls', 'packages/domain/src/terms.ts'],
     ['a class that only the tool uses', 'packages/domain/src/catalog-profile.ts'],
   ])('is a change of %s', (_, file) => {
     const before = value();

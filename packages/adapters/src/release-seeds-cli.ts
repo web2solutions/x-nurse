@@ -8,7 +8,11 @@ import { createSequelize } from './migrate';
 
 const mark = 'xnurse-seeds:';
 const adapters = 'packages/adapters/src';
-const sources = ['tools/seed/src', adapters, 'packages/application/src', 'packages/domain/src'];
+const tool = 'tools/seed/src';
+const sources = [
+  tool, 'tools/lake/src', adapters, 'packages/application/src', 'packages/domain/src', 'packages/contracts/src',
+];
+const declaration = /^(?:export )?(?:default )?(?:abstract |async )?(?:class|function|const) (\w+)/gmu;
 const folders = ['seed', 'tools/seed'];
 const loaders = [
   'tools/seed/src/seed-cli.ts',
@@ -33,7 +37,7 @@ export default class ReleaseSeedsCli {
     this.#load = load;
   }
 
-  /** One value for the data, the tool that loads it, and the classes that write it. */
+  /** One value for the data, the tool that loads it, and the code that writes it. */
   fingerprint(): string {
     const digest = (content: string | Buffer) => createHash('sha256').update(content).digest('hex');
     const lines = this.#files().map((file) => (
@@ -85,10 +89,14 @@ export default class ReleaseSeedsCli {
       .sort();
   }
 
-  /** The loaders, and the file of each class that they reach by name, one class after another. */
+  /**
+   * The files of the tool, the loaders, and each file whose class, function, or value they reach
+   * by name. A package has one entry for all its files, so an import does not say which it uses.
+   */
   #importers(): string[] {
-    const classes = new Map<string, string>();
+    const exported = new Map<string, string[]>();
     const contents = new Map<string, string>();
+    const reached = new Set(loaders);
     const read = (file: string) => {
       const content = contents.get(file) ?? readFileSync(path.join(this.#root, file), 'utf8');
       contents.set(file, content);
@@ -99,17 +107,15 @@ export default class ReleaseSeedsCli {
         .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
         .forEach((name) => {
           const file = path.join(folder, name);
-          Array.from(read(file).matchAll(/^export (?:default )?(?:abstract )?class (\w+)/gmu))
-            .forEach(([, found]) => classes.set(found!, file));
+          if (folder === tool) reached.add(file);
+          Array.from(read(file).matchAll(declaration)).forEach(([, found]) => (
+            exported.set(found!, [...exported.get(found!) ?? [], file])));
         });
     });
-    const reached = new Set(loaders);
     // A set also gives the members that it receives while it is read.
     reached.forEach((file) => {
-      read(file).match(/\b[A-Z]\w+\b/gu)?.forEach((name) => {
-        const next = classes.get(name);
-        if (next) reached.add(next);
-      });
+      new Set(read(file).match(/\b[A-Za-z]\w+\b/gu)).forEach((name) => (
+        exported.get(name)?.forEach((next) => reached.add(next))));
     });
     return [...reached];
   }
