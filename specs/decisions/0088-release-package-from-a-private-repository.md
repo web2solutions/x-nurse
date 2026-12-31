@@ -1,6 +1,6 @@
 # 0088: The package of a release comes from a private repository
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 035-own-server, 026-two-ci-providers (XNU-570); decision 0087 (pull request 396)

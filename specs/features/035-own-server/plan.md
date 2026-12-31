@@ -695,6 +695,40 @@ than three seconds, or more than one in twenty fails.
 `infra/server/test/panel-drill.sh` drives the real panel with a browser, behind the real nginx and PM2, with a stand-in for
 the product. `instances-drill.sh` covers the same reload with the real one.
 
+### 2.14 Releases from a private repository (XNU-570, decision 0088)
+
+**Build and publish, CircleCI.** A job `release-package` of `.circleci/pipeline.yml` runs only on `main`, after
+`checks`, `e2e`, and `zap-baseline`. It runs `infra/server/release-gate.sh`, then `infra/server/package.sh` with
+the same build values as `release-package.yml`, signs the package with
+`ssh-keygen -Y sign -n xnurse-package`, and creates the release `package-<commit>` with the package, its
+checksum, and `<package>.sig`. The signing key and the token that publishes live in one context that only
+`main` can use.
+
+**Credential of the server.** `xnurse-settings github-token` reads the token from standard input and keeps it
+in `/etc/xnurse/github.token`, mode 600, root. `update.sh` and `release.sh` give it to `git` and `curl` through
+a file or the environment, never as an argument, so that the process list does not show it. A private
+repository is read through `api.github.com`: the release by its tag, then each asset.
+
+**Check.** `xnurse-settings release-key` puts the public key in `/etc/xnurse/release.signers`. `release.sh`
+runs `ssh-keygen -Y verify` with the identity `xnurse-release` and that namespace, before it opens the
+package. The package already names its commit, and the script compares it. While both signatures exist, a
+server with a signers file accepts only the SSH one.
+
+**Warnings.** `update.sh` records `unreachable` for a token that is missing or refused, and the date that
+GitHub returns for the end of the token. The panel and the alert of FR-011 tell the owner 14 days before.
+The key of the panel is a separate one, and it also needs read access to the private repository.
+
+**Order of the change.** Merge the server scripts, run `setup.sh` from a copy of the commit, put the public key
+and the token, then publish the first signed package. Until the last step, the product keeps the version in
+use.
+
+| Risk | Mitigation |
+| --- | --- |
+| A branch reaches the signing key | T-044 proves the limit of the context before the key is put in it |
+| The token shows in the process list or a log | Read from a file of root; a test looks at the arguments and the output |
+| The new script refuses a good package and releases stop | `xnurse-release return` and the former script from the setup copy; the release drill signs with a test key |
+| CircleCI has no credits | No package is published, and the version in use stays |
+
 ## 3. Requirement coverage
 
 | Requirement | Design element(s) | Test strategy |
@@ -712,6 +746,7 @@ the product. `instances-drill.sh` covers the same reload with the real one.
 | FR-012 | 2.7 | Public lookups |
 | FR-016 | 2.12 | The same requests to both servers; reload and forced stop under load; a published page on two instances |
 | FR-014 | 2.4, 2.7 | Burst from one address beside a second one; a direct call; a forged header |
+| FR-018 | 2.14 | Release drill with a test key: a good, a changed, and an unsigned package; a branch run that cannot read the context; a write refused with the token of the server |
 
 ## 4. Data model
 
