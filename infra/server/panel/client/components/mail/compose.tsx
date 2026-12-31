@@ -41,7 +41,7 @@ export function Compose({
               </NativeSelect>
             </div>
             <div className={line}>
-              <span>Para</span><Input aria-label="Para" value={to} onChange={({ target }) => setTo(target.value)} placeholder="nome@exemplo.com, outro@exemplo.com" /></div>
+              <span>Para</span><Input aria-label="Para" value={to} onChange={({ target }) => setTo(target.value)} placeholder="nome@exemplo.org, outro@exemplo.org" /></div>
             <div className={line}>
               <span>Cc</span><Input aria-label="Cc" value={cc} onChange={({ target }) => setCc(target.value)} /></div>
             <div className={line}>

@@ -1,5 +1,6 @@
 import { connect } from 'node:net';
 import { createInterface } from 'node:readline';
+import { domain } from '../webmail.ts';
 
 /**
  * 048: connections for the drawings of the laboratory, each said to come from an address of the
@@ -37,13 +38,13 @@ for (let days = 13; days >= 1; days -= 1) {
   for (let each = 0; each < 1 + ((days * 7) % 3); each += 1) {
     const host = ['clinica.example.test', 'loja.example.test', 'parceiro.example.test'][(days + each) % 3];
     // eslint-disable-next-line no-await-in-loop
-    await mail(`pessoa${each}@${host}`, `${boxes[(days + each) % 4]}@x-coach.app`, `Assunto de ${days} dias atrás`, days);
+    await mail(`pessoa${each}@${host}`, `${boxes[(days + each) % 4]}@${domain}`, `Assunto de ${days} dias atrás`, days);
   }
   // eslint-disable-next-line no-await-in-loop
-  if (days % 3 === 0) await mail('oferta@promo.example.test', 'contato@x-coach.app', 'Ganhe agora', days, true);
+  if (days % 3 === 0) await mail('oferta@promo.example.test', `contato@${domain}`, 'Ganhe agora', days, true);
 }
 // eslint-disable-next-line no-restricted-syntax
-for (const [ip, to, times] of [['203.0.113.7', 'admin@x-coach.app', 6], ['203.0.113.9', 'vitima@outro.example.test', 3]] as const) {
+for (const [ip, to, times] of [['203.0.113.7', `admin@${domain}`, 6], ['203.0.113.9', 'vitima@outro.example.test', 3]] as const) {
   // eslint-disable-next-line no-restricted-syntax
   for (let each = 0; each < times; each += 1) {
     // eslint-disable-next-line no-await-in-loop

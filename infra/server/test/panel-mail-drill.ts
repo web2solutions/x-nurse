@@ -5,6 +5,7 @@ import {
   chromium, expect, type Page,
 } from '@playwright/test';
 import { codes } from '../panel/access.ts';
+import { domain } from '../panel/webmail.ts';
 
 // 048/T-004: what a person does with the e-mail of the panel. panel-mail-drill.sh starts it.
 const env = (name: string): string => process.env[name] ?? '';
@@ -95,8 +96,8 @@ try {
   const tool = (name: string) => page.getByRole('toolbar', { name: 'Ações da mensagem' }).getByRole('button', { name, exact: true });
   const refresh = () => page.getByRole('button', { name: 'Atualizar', exact: true }).click();
 
-  await expect(row('Proposta de parceria')).toContainText('eduardo@x-coach.app', { timeout: 60_000 });
-  await expect(row('Dúvida sobre o protocolo')).toContainText('contato@x-coach.app');
+  await expect(row('Proposta de parceria')).toContainText(`eduardo@${domain}`, { timeout: 60_000 });
+  await expect(row('Dúvida sobre o protocolo')).toContainText(`contato@${domain}`);
   await expect(accounts.getByRole('button')).toHaveCount(7);
   await accessible(page, 'messages');
   pass('the messages of every address are listed, each with its address (AC-001.1, AC-007.1)');
@@ -134,7 +135,7 @@ try {
   await page.getByRole('textbox', { name: 'Resposta' }).fill('resposta_do_ensaio');
   await page.getByRole('button', { name: 'Responder', exact: true }).last().click();
   await expect.poll(() => shell('journalctl -u postfix@- -o cat --no-pager | grep -c "to=<ana@example.test>" || true').trim()).toBe('1');
-  expect(shell('journalctl -u postfix@- -o cat --no-pager | grep "from=<contato@x-coach.app>" || true')).toContain('nrcpt=1');
+  expect(shell(`journalctl -u postfix@- -o cat --no-pager | grep "from=<contato@${domain}>" || true`)).toContain('nrcpt=1');
   pass('the reply leaves once, from the address that received, to the sender (AC-004.1)');
 
   const bytes = Buffer.from(Array.from({ length: 4096 }, (_, at) => at % 256));
@@ -156,7 +157,7 @@ try {
   expect(Buffer.compare(await readFile(await download.path()), bytes)).toBe(0);
   pass('a new message goes to two addresses, stays in the sent folder, and its file is saved with the same bytes (AC-010.1, AC-014.1)');
 
-  arrive('mal@example.test', 'contato@x-coach.app', [
+  arrive('mal@example.test', `contato@${domain}`, [
     'From: mal@example.test', 'Subject: Hostil', 'Content-Type: text/html', '',
     '<p onclick="alert(1)" style="position:fixed">oi <a href="javascript:alert(2)">clique</a></p>',
     '<script>alert(3)</script><style>body{display:none}</style>',
@@ -170,14 +171,14 @@ try {
 
   await tool('Marcar como spam').click();
   await expect(row('Hostil')).toHaveCount(0);
-  arrive('mal@example.test', 'contato@x-coach.app', ['From: mal@example.test', 'Subject: De novo', '', 'oi']);
+  arrive('mal@example.test', `contato@${domain}`, ['From: mal@example.test', 'Subject: De novo', '', 'oi']);
   await refresh();
   await folder('Spam').click();
   await expect(row('De novo')).toBeVisible({ timeout: 30_000 });
   pass('the next message of a sender marked as spam goes to the spam folder (AC-012.1)');
 
   // eslint-disable-next-line no-restricted-syntax
-  for (const to of ['ninguem@x-coach.app', 'alguem@outro.example.test']) {
+  for (const to of [`ninguem@${domain}`, 'alguem@outro.example.test']) {
     expect(arrive('x@example.test', to, [])).toMatch(/^[45]\d\d/mu);
   }
   pass('a message to an address that is not named, or to another domain, is refused (AC-005.1)');
@@ -185,13 +186,13 @@ try {
   await go('email?aba=contas');
   await page.getByRole('textbox', { name: 'Nome da conta' }).fill('ensaio');
   await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page.getByRole('cell', { name: 'ensaio@x-coach.app' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: `ensaio@${domain}` })).toBeVisible();
   await accessible(page, 'accounts');
-  await expect.poll(() => arrive('x@example.test', 'ensaio@x-coach.app', ['Subject: oi', '', 'oi']), { timeout: 30_000 }).toMatch(/^250/mu);
+  await expect.poll(() => arrive('x@example.test', `ensaio@${domain}`, ['Subject: oi', '', 'oi']), { timeout: 30_000 }).toMatch(/^250/mu);
   await page.getByRole('row', { name: /ensaio@/u }).getByRole('button', { name: 'Remover' }).click();
   await page.getByRole('button', { name: 'Remover ensaio' }).click();
-  await expect(page.getByRole('cell', { name: 'ensaio@x-coach.app' })).toHaveCount(0);
-  await expect.poll(() => arrive('x@example.test', 'ensaio@x-coach.app', []), { timeout: 30_000 }).toMatch(/^5\d\d/mu);
+  await expect(page.getByRole('cell', { name: `ensaio@${domain}` })).toHaveCount(0);
+  await expect.poll(() => arrive('x@example.test', `ensaio@${domain}`, []), { timeout: 30_000 }).toMatch(/^5\d\d/mu);
   pass('a new account receives, and refuses after its removal (AC-015.1)');
 
   await go('email?aba=servidor');

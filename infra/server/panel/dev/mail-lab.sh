@@ -32,7 +32,7 @@ systemctl daemon-reload && systemctl restart xnurse-panel-agent
 
 # One message that waits in the queue, for the server tab (FR-016).
 if ! postqueue -j | grep -q slow.example.test; then
-  printf 'Subject: fila\n\nx\n' | sendmail -f contato@x-coach.app carla@slow.example.test
+  printf 'Subject: fila\n\nx\n' | sendmail -f contato@$domain carla@slow.example.test
 fi
 
 # The samples of one run are enough: a second run adds no copy.
@@ -40,9 +40,9 @@ if [ -z "$(find "$root/$domain" -type f -print -quit)" ]; then
 send() { # from, to, and the message
   sendmail -f "$1" "$2"
 }
-send ana@example.test "contato@$domain" <<'MAIL'
+send ana@example.test "contato@$domain" <<MAIL
 From: =?UTF-8?Q?Ana_Lima?= <ana@example.test>
-To: contato@x-coach.app
+To: contato@$domain
 Subject: =?UTF-8?Q?D=C3=BAvida_sobre_o_protocolo?=
 Message-ID: <lab-1@example.test>
 MIME-Version: 1.0
@@ -54,9 +54,9 @@ meu histórico em uma planilha.
 Obrigada,
 Ana
 MAIL
-send bruno@example.test "eduardo@$domain" <<'MAIL'
+send bruno@example.test "eduardo@$domain" <<MAIL
 From: Bruno Souza <bruno@example.test>
-To: eduardo@x-coach.app
+To: eduardo@$domain
 Subject: Proposta de parceria
 MIME-Version: 1.0
 Content-Type: multipart/mixed; boundary=lab
@@ -74,9 +74,9 @@ Content-Transfer-Encoding: base64
 JVBERi0xLjQKJSBsYWJvcmF0b3J5Cg==
 --lab--
 MAIL
-send noreply-dmarc@example.test "dmarc@$domain" <<'MAIL'
+send noreply-dmarc@example.test "dmarc@$domain" <<MAIL
 From: noreply-dmarc@example.test
-To: dmarc@x-coach.app
+To: dmarc@$domain
 Subject: Report domain: x-coach.app
 MIME-Version: 1.0
 Content-Type: text/plain; charset=utf-8
