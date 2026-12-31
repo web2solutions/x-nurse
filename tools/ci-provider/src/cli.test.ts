@@ -467,6 +467,11 @@ describe('the same files are verified once (026/FR-015, XNU-562)', () => {
     expect(await ask({ commits: { [sha]: { tree: 'one', parents: [before, tested, before] } } })).toEqual(none);
     expect(await ask({ runsOf: {} })).toEqual(none);
     expect(await ask({ runsOf: { [tested]: [{ ...devRun, head_branch: 'feature' }] } })).toEqual(none);
+    // A person started the newest run of dev, alone or after the one of the push.
+    const manual = { ...devRun, id: 12, event: 'workflow_dispatch' };
+    const manualJobs = { ...promotion.jobs, 12: listed() };
+    expect(await ask({ runsOf: { [tested]: [manual] }, jobs: manualJobs })).toEqual(none);
+    expect(await ask({ runsOf: { [tested]: [manual, devRun] }, jobs: manualJobs })).toEqual(none);
     await Promise.all(['failure', 'skipped', 'cancelled'].map(async (state) => {
       expect(await ask({ jobs: { 9: listed({ e2e: state }), 10: leftOut } })).toEqual(none);
     }));
@@ -488,6 +493,18 @@ describe('the same files are verified once (026/FR-015, XNU-562)', () => {
     const attempts = { 10: [{ ...startedJob, name: 'e2e-main (0)', conclusion: 'failure' }] };
     expect(await ask({ attempts })).toEqual(['none', 'none']);
     expect(await ask({ runs: [{ ...reused, conclusion: 'startup_failure' }] })).toEqual(['none', 'none']);
+    // A run of the same commit on another branch, and one that did not end by itself.
+    const branch = { ...reused, id: 13, head_branch: 'feature' };
+    const broken = [{ ...startedJob, name: 'verification (0)', conclusion: 'failure' }];
+    expect(await ask({
+      runs: [reused, { ...branch, conclusion: 'failure' }], jobs: { ...promotion.jobs, 13: broken },
+    })).toEqual(['none', 'none']);
+    expect(await ask({ runs: [reused, branch], jobs: { ...promotion.jobs, 13: listed() } }))
+      .toEqual([tested, 'actions']);
+    await Promise.all(['cancelled', 'timed_out', 'action_required', 'stale'].map(async (conclusion) => {
+      expect(await ask({ runs: [{ ...reused, conclusion }] }), conclusion).toEqual(['none', 'none']);
+      expect(await ask(own('verification (0)', conclusion)), conclusion).toEqual(['none', 'none']);
+    }));
     const many = { 10: Array.from({ length: 100 }, () => leftOut[0]) };
     await expect(ask({ attempts: many })).rejects.toThrow('more jobs than one answer');
     expect(await ask(own('sync-dev', 'failure'))).toEqual([tested, 'actions']);

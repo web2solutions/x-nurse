@@ -7,6 +7,9 @@ export const REQUIRED = ['checks', 'e2e', 'zap-baseline'];
 /** A hosted deploy also needs the hosted database migrated for that commit (019/FR-009). */
 export const HOSTED = [...REQUIRED, 'hosted-catalog-seed'];
 
+/** How a run or a job ends without a doubt about its commit. Null is one that did not end yet. */
+const CLEAR = [null, 'success', 'skipped', 'neutral'];
+
 /** A commit is verified when one provider alone ran every required gate to success. */
 export default class RequiredGate {
   constructor(private readonly repository: GitHubRepository) {}
@@ -39,27 +42,32 @@ export default class RequiredGate {
     if (parents.length !== 2 || !merged) return undefined;
     if ((await this.repository.commit(merged)).tree !== tree) return undefined;
     if (await this.failed(sha)) return undefined;
-    return await this.verifiedBy(merged, REQUIRED, 'actions') ? merged : undefined;
+    // A run that a person started verifies its commit, and it is no proof for another one.
+    const jobs = await this.jobsOf(merged, ['main', 'dev'], 'push');
+    return jobs.some((run) => RequiredGate.green(run, REQUIRED)) ? merged : undefined;
   }
 
   /**
-   * Another proof never hides a failure of this commit, in any attempt of any of its runs: a newer
-   * one can still be in progress. `sync-dev` runs after the gates.
+   * Another proof never hides a failure of this commit, in any attempt of any of its runs, on any
+   * branch: a newer one can still be in progress. A run that was stopped is a doubt, so it counts
+   * as a failure. `sync-dev` runs after the gates, so its failure alone does not count.
    */
   private async failed(sha: string): Promise<boolean> {
     const statuses = await this.repository.statuses(sha);
     if (REQUIRED.some((gate) => ['failure', 'error'].includes(statuses.get(`ci/circleci: ${gate}`) ?? ''))) return true;
     const runs = (await this.repository.runs(sha))
-      .filter((run) => run.conclusion !== 'skipped' && ['main', 'dev'].includes(run.branch));
-    if (runs.some((run) => run.conclusion === 'startup_failure')) return true;
+      .filter((run) => run.conclusion !== 'skipped');
+    // The jobs of a run that failed tell whether only `sync-dev` did.
+    if (runs.some(({ conclusion }) => ![...CLEAR, 'failure'].includes(conclusion))) return true;
     const jobs = await Promise.all(runs.map((run) => this.repository.everyAttempt(run.id)));
     return jobs.flat().some(({ name, conclusion }) => (
-      name !== 'sync-dev' && (conclusion === 'failure' || conclusion === 'timed_out')));
+      name !== 'sync-dev' && !CLEAR.includes(conclusion)));
   }
 
   /** 026/FR-012: a branch leaves out what its files cannot break, and can have the SHA of dev. */
-  private async jobsOf(sha: string, branches: string[]): Promise<Job[][]> {
-    const runs = (await this.newestRuns(sha)).filter((run) => branches.includes(run.branch));
+  private async jobsOf(sha: string, branches: string[], event?: string): Promise<Job[][]> {
+    const runs = (await this.newestRuns(sha))
+      .filter((run) => branches.includes(run.branch) && (!event || run.event === event));
     return Promise.all(runs.map((run) => this.repository.jobs(run.id)));
   }
 
