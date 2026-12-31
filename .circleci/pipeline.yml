@@ -10,6 +10,11 @@ parameters:
   panel:
     type: boolean
     default: true
+  # 019/FR-011, decision 0054: off until the owner turns the hosted refresh on. As on GitHub
+  # Actions, the job is left out while it is off, so `main` is not red for it.
+  hosted-refresh:
+    type: boolean
+    default: false
 executors:
   linux:
     machine:
@@ -987,9 +992,7 @@ workflows:
             - checks
             - e2e
             - zap-baseline
-          filters:
-            branches:
-              only: main
+          filters: pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh
       - sync-dev:
           context: x-nurse-dev-sync
           requires:

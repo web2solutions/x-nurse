@@ -5,6 +5,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import cwdGitEnv from '../../affected/src/git-env.ts';
+import SeedTests from '../../affected/src/seed-tests.ts';
 
 const LEGAL = 'e2e/legal-acceptance.spec.ts';
 const PROOF_CAPTURE = 'e2e/clinic-proof-capture.spec.ts';
@@ -142,7 +143,8 @@ export default class SmarterBrowser {
       cwd: this.root,
       encoding: 'utf8',
       env: cwdGitEnv(),
-    }).split('\0').filter(Boolean);
+      // 026/FR-014: the discovery leaves the seed tests out, so a complete slice has none.
+    }).split('\0').filter((file) => file && !SeedTests.browser(file));
     if (suite === 'e2e-main') {
       return files
         .filter((file) => MAIN.test(file) && file !== LEGAL && file !== PROOF_CAPTURE)
