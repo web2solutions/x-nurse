@@ -20,14 +20,19 @@ jobs:
   provider:
     executor: decision
     steps:
-      - checkout
+      - checkout:
+          method: full
       - run:
           name: Decide which provider verifies this commit
           command: bash .circleci/decide-provider.sh /tmp/xnu-ci-provider
           no_output_timeout: 10m
       - run:
-          name: Continue into the full pipeline when CircleCI is active
-          command: bash .circleci/continue.sh /tmp/xnu-ci-provider
+          name: Choose the browser jobs of the branch
+          command: bash .circleci/choose-jobs.sh /tmp/xnu-ci-provider /tmp/xnu-ci-scope
+          no_output_timeout: 10m
+      - run:
+          name: Continue into the pipeline when CircleCI is active
+          command: bash .circleci/continue.sh /tmp/xnu-ci-provider /tmp/xnu-ci-scope
 workflows:
   # Without the credential the decision is CircleCI. No branch but main receives it.
   provider:
