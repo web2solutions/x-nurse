@@ -6,7 +6,10 @@ const documentation = ['192.0.2.9', '198.51.100.7', '203.0.113.6'];
 
 describe('repository server privacy (035/NFR-004)', () => {
   it('allows only official documentation ranges in the two exact network fixtures', () => {
-    ['test/guard-open-drill.ts', 'test/request-volume-fixture.ts'].forEach((file) => {
+    [
+      'test/guard-open-drill.ts', 'test/request-volume-fixture.ts',
+      'test/panel-mail-drill.ts', 'panel/dev/mail-traffic.ts',
+    ].forEach((file) => {
       expect(ServerFilePolicy.findings(file, documentation.join(' '))).toEqual([]);
       expect(ServerFilePolicy.findings(file, '8.8.8.8')).toEqual(['address']);
       expect(ServerFilePolicy.findings(file, '192.0.3.9')).toEqual(['address']);

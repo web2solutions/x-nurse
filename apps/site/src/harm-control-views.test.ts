@@ -315,7 +315,7 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
     await expect(harmCatalog()).rejects.toThrow('offline');
   });
 
-  test('the live count of the home stays as it is while the sources cannot be read (023/AC-017.5)', async () => {
+  test('the live supply count of the home is hidden while its sources cannot be read (023/AC-017.5)', async () => {
     const { LiveCounts } = await import('./components/live-counts');
     const offline = async () => { throw new Error('offline'); };
     const known = spyOn(ApiClient.prototype, 'publicCollaterals').mockImplementation(offline);
@@ -331,17 +331,62 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
       'div',
       null,
       createElement(LiveCounts),
-      createElement('span', { 'data-live-count': 'supply' }, 'antes'),
+      createElement('li', { 'data-live-item': 'supply' }, createElement(
+        'a',
+        { 'data-live-section': 'supply', href: '/controle-de-danos' },
+        createElement('span', { 'data-live-count': 'supply' }, 'antes'),
+      )),
       createElement('span', { 'data-live-count': 'steroid' }, 'antes'),
     ));
     try {
       await FrontEndCoverage.waitUntilText(home.host, act, /fichas?/u);
-      expect(home.find('[data-live-count="supply"]').textContent).toBe('antes');
+      expect(home.find('[data-live-count="supply"]').textContent).toBe('');
+      // The grid item leaves with its link; an invisible link must not leave an
+      // empty cell behind (023/AC-017.5, PR 392 review).
+      expect(home.find('[data-live-item="supply"]').hasAttribute('hidden')).toBe(true);
       known.mockImplementation(async () => knowledge);
       await act(async () => { window.dispatchEvent(new Event('focus')); });
       const count = harmItems(products, [], knowledge.evidence).length;
       await FrontEndCoverage.waitUntilText(home.host, act, new RegExp(`^${count} ficha`, 'u'));
+      expect(home.find('[data-live-item="supply"]').hasAttribute('hidden')).toBe(false);
     } finally {
+      await home.close();
+      live.forEach((read) => read.mockRestore());
+    }
+  });
+
+  test('a stale supply refresh cannot overwrite the latest paint (023/AC-017.5, PR 392 review)', async () => {
+    const { LiveCounts } = await import('./components/live-counts');
+    const offline = async () => { throw new Error('offline'); };
+    const first = Promise.withResolvers<typeof knowledge>();
+    const known = spyOn(ApiClient.prototype, 'publicCollaterals')
+      .mockImplementationOnce(() => first.promise)
+      .mockImplementation(offline);
+    const live = [
+      known,
+      spyOn(ApiClient.prototype, 'publicProducts').mockImplementation(async () => products),
+      spyOn(ApiClient.prototype, 'publicHarmControl').mockImplementation(async () => []),
+      ...(['publicFoods', 'publicStacks', 'publicExerciseCatalog', 'publicProgramCatalog'] as const)
+        .map((read) => spyOn(ApiClient.prototype, read).mockImplementation(offline)),
+    ];
+    const { act } = await import('react');
+    const home = await mount(createElement(
+      'div',
+      null,
+      createElement(LiveCounts),
+      createElement('span', { 'data-live-count': 'supply', 'data-live-section': 'supply' }, 'antes'),
+    ));
+    try {
+      // The focus refresh fails while the initial read remains open. Its newer
+      // unknown state must survive the older read's later success.
+      await act(async () => { window.dispatchEvent(new Event('focus')); });
+      await FrontEndCoverage.waitUntilSelector(home.host, act, '[data-live-section][hidden]');
+      first.resolve(knowledge);
+      await act(async () => { await FrontEndCoverage.pause(100); });
+      expect(home.find('[data-live-section="supply"]').hasAttribute('hidden')).toBe(true);
+      expect(home.find('[data-live-count="supply"]').textContent).toBe('');
+    } finally {
+      first.resolve(knowledge);
       await home.close();
       live.forEach((read) => read.mockRestore());
     }

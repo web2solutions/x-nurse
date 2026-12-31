@@ -112,6 +112,7 @@ Only `Approved` (or later) specs may be implemented.
 | 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497, XNU-571) | Eduardo Almeida |
 | 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500; ten-screen investigation amendment approved 2026-12-29, XNU-532–539; finished product, FR-024 to FR-031, XNU-551) | Eduardo Almeida |
 | 047 | [Entry to the server panel by face](features/047-panel-face-entry/spec.md) | Done (XNU-553) | Eduardo Almeida |
+| 048 | [Webmail of the server panel](features/048-server-webmail/spec.md) | Implementing (XNU-576; local first) | Eduardo Almeida |
 
 005 has a [home page amendment](features/005-public-site/amendment-home-editorial.md) approved on 2026-12-30, with FR-050 to
 FR-055 (XNU-555), in implementation.
@@ -207,7 +208,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0082 | The panel acts at once, draws with D3, and loads each screen alone | Accepted (specs 035, 040, XNU-551) |
 | 0086 | The verification runs once for the same files, and leaves the seeds out (amends 0081) | Accepted (specs 019, 026, 035, XNU-561, XNU-562) |
 | 0087 | CircleCI verifies the private repository | Accepted (spec 026, XNU-569) |
-| 0088 | The package of a release comes from a private repository, built and signed on CircleCI | Accepted (spec 035, XNU-570) |
+| 0088 | The package of a release comes from a private repository, built and signed by the selected CI provider | Accepted (spec 035, XNU-570) |
 | 0084 | Local customer-lake custody and erasure | Accepted (spec 034, XNU-443) |
 | 0085 | One mixed scene opens the home page (extends 0026) | Accepted (spec 005, XNU-555) |
 | 0089 | No process of the public site answers a visitor (supersedes 0079) | Accepted (specs 039, 035, XNU-571) |

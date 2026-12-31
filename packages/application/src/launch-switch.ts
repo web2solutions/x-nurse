@@ -48,12 +48,16 @@ export default class LaunchSwitch {
     operator: OperatorContext,
     password: string,
     launched: boolean,
-  ): Promise<{ status: 'ok'; value: { launched: boolean } } | { status: 'denied' }> {
+  ): Promise<
+    { status: 'ok'; value: { launched: boolean } }
+    | { status: 'denied' }
+    | { status: 'confirmation_failed' }
+    > {
     if (!operator.roles.includes('super admin')) {
       return { status: 'denied' };
     }
     if (!await this.#verifier.verify(operator.operatorId, password)) {
-      return { status: 'denied' };
+      return { status: 'confirmation_failed' };
     }
     const record: LaunchRecord = { launched, changedAt: this.#clock.now() };
     await this.#launch.write(record);

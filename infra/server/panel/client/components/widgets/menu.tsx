@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Ban, DatabaseBackup, Download, MoreHorizontal, Play, RotateCcw, RotateCw, ShieldCheck, Square, ToggleLeft,
-  ToggleRight, Undo2, Zap, SlidersHorizontal, type LucideIcon,
+  ToggleRight, Undo2, Zap, SlidersHorizontal, type LucideIcon, Send,
 } from 'lucide-react';
 import type { ActionName } from '../../../actions.ts';
 import {
@@ -33,6 +33,10 @@ export const deedIcons: Readonly<Record<ActionName, LucideIcon>> = {
   'ci-start': Zap,
   'origin-close': Ban,
   'origin-open': ShieldCheck,
+  'mail-reply': Send,
+  'mail-send': Send,
+  'mail-change': Send,
+  'mail-admin': Send,
 };
 
 /** One click, and it is done. The notice has the way back. */

@@ -625,7 +625,9 @@ export default class TrainingController {
         }),
       );
       const result = await launch.change(operator, input.data.password, input.data.launched);
-      return result.status === 'ok' ? ok(result.value) : fail(403, 'role_denied');
+      if (result.status === 'ok') return ok(result.value);
+      if (result.status === 'confirmation_failed') return fail(403, 'confirmation_failed');
+      return fail(403, 'role_denied');
     });
   }
 

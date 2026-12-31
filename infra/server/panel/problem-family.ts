@@ -6,7 +6,7 @@ import { units, type ServiceKey } from './services.ts';
 export default class ProblemFamilyResolver {
   static #family(value: unknown): ProblemFamily | undefined {
     const known: readonly string[] = ['disk', 'backup', 'certificates', 'jobs', 'pages', 'release',
-      'queries', 'requests', 'incidents', 'firewall'];
+      'queries', 'requests', 'incidents', 'firewall', 'mail'];
     if (typeof value !== 'string') return undefined;
     if (known.includes(value)) return value as ProblemFamily;
     const service = /^service:([a-z]+)$/u.exec(value)?.[1];
@@ -16,6 +16,7 @@ export default class ProblemFamilyResolver {
   static #key(key: string): ProblemFamily | undefined {
     if (key === 'disk' || key === 'backup') return key;
     if (key === 'guard') return 'firewall';
+    if (key === 'mail:stuck' || key === 'mail:deaf') return 'mail';
     const service = /^down:([a-z]+)$/u.exec(key)?.[1];
     if (service && Object.hasOwn(units, service)) return `service:${service as ServiceKey}`;
     if (/^query:-?\d{1,20}$/u.test(key)) return 'queries';

@@ -134,6 +134,7 @@ export function servicesOf(
     release,
     jobs,
     mailWaiting,
+    mail,
   }: Partial<Live>,
   now: number,
 ): ServiceCard[] {
@@ -173,7 +174,8 @@ export function servicesOf(
   };
   const mailLine = (): string => {
     if (mailWaiting === undefined) return 'Fila sem leitura';
-    return mailWaiting === 0 ? 'Fila vazia' : `${mailWaiting} na fila`;
+    const queue = mailWaiting === 0 ? 'Fila vazia' : `${mailWaiting} na fila`;
+    return mail ? `${queue} · ${mail.received} recebidos em 24 h` : queue;
   };
   const copyState = (): State => {
     if (backup === undefined) return unread();

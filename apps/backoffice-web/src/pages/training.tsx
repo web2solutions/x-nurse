@@ -71,6 +71,10 @@ function trainingFailure(failure: unknown, t: Translate): string {
     validation_failed: t('Revise os campos destacados.', 'Review the highlighted fields.'),
     not_found: t('Item não encontrado.', 'Item not found.'),
     wrong_password: t('Senha incorreta.', 'Wrong password.'),
+    confirmation_failed: t(
+      'Não foi possível confirmar a alteração do lançamento. Verifique sua senha e tente novamente.',
+      'The launch change could not be confirmed. Check your password and try again.',
+    ),
   };
   return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }

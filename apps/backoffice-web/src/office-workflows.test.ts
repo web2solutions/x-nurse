@@ -304,7 +304,10 @@ describe('024/FR-006 office workflows against the live API', () => {
     await FrontEndCoverage.waitUntilSettled(training.host, training.act);
     const { host, act } = training;
     await FrontEndCoverage.waitUntilSelector(host, act, '[role="alert"]', 5000);
-    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/papel|role/iu);
+    // 007/AC-009.5, XNU-298: an authorized admin's wrong password is a
+    // confirmation failure, not a role denial; the successful toggles still run.
+    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/confirmar|confirmed/iu);
+    expect(host.querySelector('[role="alert"]')?.textContent).not.toMatch(/papel|role/iu);
     const state = () => host.querySelector('[data-testid="launch-state"]')?.textContent;
     const original = state();
     const toggle = async (expected: RegExp) => {

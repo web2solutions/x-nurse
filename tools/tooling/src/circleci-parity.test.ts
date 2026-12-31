@@ -130,6 +130,10 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
             filters: 'pipeline.git.branch == "main" and pipeline.parameters.hosted-refresh',
           },
         }, {
+          'release-build': { requires: ['checks', 'e2e', 'zap-baseline'] },
+        }, {
+          'release-publish': { context: 'x-nurse-release', requires: ['release-build'] },
+        }, {
           'sync-dev': {
             context: 'x-nurse-dev-sync',
             requires: ['checks', 'e2e', 'zap-baseline'],

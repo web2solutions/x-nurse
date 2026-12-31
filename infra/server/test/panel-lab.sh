@@ -90,6 +90,11 @@ server bash -c 'set -e
     # As a release does: each version has its public pages, which nginx sends (039/FR-001).
     install -d -m 755 -o xnurse-site -g xnurse-site "/var/lib/xnurse-site/pages/$version"
     echo robots > "/var/lib/xnurse-site/pages/$version/robots.txt"
+    # The addresses that the drill, the stress test and the visitors of panel-dev.sh ask.
+    install -d -m 755 -o xnurse-site -g xnurse-site "/var/lib/xnurse-site/pages/$version"/{en,pt}
+    for page in en pt en/supplements pt/alimentos pt/exercises pt/glossary pt/guide; do
+      echo "$page" > "/var/lib/xnurse-site/pages/$version/$page.html"
+    done
     ln -sfn "/var/lib/xnurse-site/pages/$version" "$release/pages"
   done
   ln -sfn /opt/xnurse/releases/second /opt/xnurse/current

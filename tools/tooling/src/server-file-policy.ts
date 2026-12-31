@@ -7,7 +7,11 @@ export default class ServerFilePolicy {
   static findings(file: string, text: string): Category[] {
     const findings: Category[] = [];
     const source = file.endsWith('.svg') ? this.withoutGeometry(text) : text;
-    const fixture = ['test/guard-open-drill.ts', 'test/request-volume-fixture.ts'].includes(file);
+    const fixture = [
+      'test/guard-open-drill.ts', 'test/request-volume-fixture.ts',
+      // 048: the connections that the mail laboratory says come from somewhere.
+      'test/panel-mail-drill.ts', 'panel/dev/mail-traffic.ts',
+    ].includes(file);
     const addresses = [...source.matchAll(/\b\d{1,3}(?:\.\d{1,3}){3}\b/gu)];
     if (addresses.some(([value]) => !this.allowed(value, fixture))) findings.push('address');
     // Geometry exceptions never affect the full-file secret or account checks.
@@ -19,7 +23,7 @@ export default class ServerFilePolicy {
 
   private static allowed(value: string, fixture: boolean): boolean {
     if (/^127\.0\.0\.(?:[012]|53)$/u.test(value)) return true;
-    // RFC 5737 section 3 applies only to these two checked fixtures, never production files.
+    // RFC 5737 section 3 applies only to the checked fixtures above, never production files.
     return fixture && /^(?:192\.0\.2|198\.51\.100|203\.0\.113)\.(?:0|[1-9]\d?|1\d\d|2[0-4]\d|25[0-5])$/u.test(value);
   }
 
