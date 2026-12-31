@@ -44,6 +44,12 @@ tar -C "$source" --exclude=./.git --exclude=./.github --exclude=./.claude \
   --exclude=node_modules --exclude='*.test.ts' --exclude='*.test.tsx' -cf "$work/source.tar" .
 tar -C "$release" -xf "$work/source.tar"
 tar -C "$build" -xf "$work/source.tar"
+# Two packages with the same one make the same public pages, so the release keeps them (039, T-015). The
+# build takes it as its id: pages that stay name scripts that the new package has too.
+PAGES_FINGERPRINT="$(cd "$source" && bun tools/release/src/pages-fingerprint.ts "$release")" \
+  || fail "the fingerprint of the pages was not made"
+export PAGES_FINGERPRINT
+echo "$PAGES_FINGERPRINT" > "$release/PAGES_FINGERPRINT"
 
 # No script of a dependency runs. argon2 brings its native file, which is used below.
 (cd "$build" && bun install --frozen-lockfile --ignore-scripts)

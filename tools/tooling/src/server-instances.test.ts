@@ -12,14 +12,14 @@ type App = {
   kill_timeout: number; increment_var?: string; env: Record<string, string>;
 };
 type Instances = {
-  configuration: (name: 'api' | 'site') => { apps: [App] };
-  services: Record<'api' | 'site', { instances: number; port: number }>;
+  configuration: (name: 'api') => { apps: [App] };
+  services: Record<'api', { instances: number; port: number }>;
 };
 
 const directory = path.resolve('infra/server');
 const instances = createRequire(import.meta.url)(path.join(directory, 'pm2/instances.cjs')) as Instances;
 const read = (file: string) => readFileSync(path.join(directory, file), 'utf8');
-const app = (name: 'api' | 'site') => instances.configuration(name).apps[0];
+const app = (name: 'api') => instances.configuration(name).apps[0];
 
 describe('instances of the product (035/FR-016)', () => {
   afterEach(() => { delete process.env.XNURSE_TRY; });
@@ -30,12 +30,10 @@ describe('instances of the product (035/FR-016)', () => {
       const block = new RegExp(`upstream ${upstream} \\{([^}]*)\\}`, 'u').exec(nginx)?.[1] ?? '';
       return [...block.matchAll(/server 127\.0\.0\.1:(\d+)/gu)].map(([, port]) => Number(port));
     };
-    const { api, site } = instances.services;
-    // The API shares one port; each site has its own (AC-016.3).
+    const { api } = instances.services;
+    // The API shares one port. No request of a visitor reaches the site, so it has none here.
     expect(servers('xnurse_api')).toEqual([api.port]);
-    expect(servers('xnurse_site')).toEqual(Array.from({ length: site.instances }, (_, i) => site.port + i));
     expect(app('api').env).toMatchObject({ API_PORT: String(api.port), API_SHARED_PORT: 'on' });
-    expect(app('site')).toMatchObject({ increment_var: 'PORT', env: { PORT: String(site.port) } });
   });
 
   it('never repeats a POST on another instance', () => {
@@ -43,10 +41,8 @@ describe('instances of the product (035/FR-016)', () => {
   });
 
   it('starts from the link that a release moves, and never from a release', () => {
-    (['api', 'site'] as const).forEach((name) => {
-      expect(app(name).cwd).toBe('/opt/xnurse/current');
-      expect(app(name).script).toBe(`/opt/xnurse/current/infra/server/pm2/${name}.cjs`);
-    });
+    expect(app('api').cwd).toBe('/opt/xnurse/current');
+    expect(app('api').script).toBe('/opt/xnurse/current/infra/server/pm2/api.cjs');
     expect(read('files/xnurse-api.service'))
       .toContain('pm2 start /opt/xnurse/current/infra/server/pm2/api.config.cjs');
     expect(read('files/xnurse-site.service'))
@@ -56,8 +52,9 @@ describe('instances of the product (035/FR-016)', () => {
   it('035/FR-016 starts the site only when somebody asks for its pages (T-014)', () => {
     const [socket, proxy, program] = ['socket', 'proxy.service', 'service']
       .map((kind) => read(`files/xnurse-site${kind === 'proxy.service' ? '-' : '.'}${kind}`));
-    // The API keeps the address it always used.
-    expect(socket).toMatch(new RegExp(`^ListenStream=127\\.0\\.0\\.1:${instances.services.site.port}$`, 'mu'));
+    // The API keeps the address it always used, and a release checks that it asks there.
+    expect(read('instances.sh')).toContain('site_url=http://127.0.0.1:3100');
+    expect(socket).toMatch(/^ListenStream=127\.0\.0\.1:3100$/mu);
     const [, port] = /^Environment=.* PORT=(\d+) /mu.exec(program!)!;
     expect(proxy).toContain(`systemd-socket-proxyd 127.0.0.1:${port}`);
     expect(program).toContain(`sport = :${port}`);
@@ -80,13 +77,14 @@ describe('instances of the product (035/FR-016)', () => {
       autorestart: false,
       env: { API_PORT: '9788', API_SHARED_PORT: 'off' },
     });
-    // 039/FR-002: its site makes the pages with its own API.
-    expect(app('site')).toMatchObject({
-      name: 'site-try',
-      env: { PORT: '4100', API_ORIGIN: 'http://127.0.0.1:9788', SITE_PAGES_TRIAL: 'on' },
-    });
     delete process.env.XNURSE_TRY;
-    expect(app('site').env).toEqual({ PORT: '3100' });
+  });
+
+  it('035/AC-016.3 tries the pages with the API on trial, on a port of their own (T-015)', () => {
+    const script = read('instances.sh');
+    expect(script).toContain('--setenv=SITE_PAGES_TRIAL=on "--setenv=API_ORIGIN=http://127.0.0.1:$2"');
+    expect(script).toContain('start_site_trial "$release" "$port"');
+    expect(script).toContain('site_trial_port=4100');
   });
 
   it('waits from the inside out: the server, then PM2, then systemd', () => {

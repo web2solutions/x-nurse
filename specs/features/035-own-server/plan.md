@@ -753,8 +753,10 @@ migrations, and the seeds. It is also the build id of Next, so equal sources giv
 fingerprint equals the one in use, and no migration and no seed ran, the release copies pages and state with
 `cp -al` and sets `lastFullAt` to null; the store replaces files by rename, so the former pages stay as they are.
 Otherwise a temporary unit (`xnurse-site-trial`, the limits of `xnurse-site.service`, port 4100) makes all pages with
-the API on trial, `wait_pages` checks them, and the unit ends. A failure changes nothing in use. `instances reload
-site` stops the service; `check site` asks that the socket is active.
+the API on trial, `wait_pages` checks them, and the unit ends. A failure changes nothing in use.
+Kept pages also need a run that ended and every script they name in the new package; otherwise all are made. The
+fingerprint covers all files but the app, the backoffice, and `infra`, and the `NEXT_PUBLIC_` settings. `instances reload
+site` restarts the service, which starts the version in use; `check site` asks that it answers through the socket.
 
 **Stopped** means that the socket and the service are inactive. `release.sh` reads the socket. The panel reads the
 state of the socket and never asks port 3100, which would start the program.

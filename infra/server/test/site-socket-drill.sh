@@ -37,6 +37,12 @@ docker exec -i "$name-server" bash -c "cat > $release/apps/site/node_modules/nex
 const { createServer } = require('node:http');
 let until = 0;
 globalThis[Symbol.for('x-coach.static-pages')] = { busy: () => Date.now() < until };
+// As the generator of a version on trial: it leaves every page made.
+if (process.env.SITE_PAGES_TRIAL === 'on') {
+  require('node:fs').writeFileSync(`${process.env.SITE_PAGES_DIR}/.state.json`, JSON.stringify({
+    complete: true, running: null, failures: [], last: { pages: 1, seconds: 0 }, api: process.env.API_ORIGIN,
+  }));
+}
 createServer((request, response) => {
   if (request.url === '/work') until = Date.now() + 15000;
   response.end(`answer of ${process.pid}`);
@@ -109,4 +115,32 @@ set_up >/dev/null
 expect "answer of" "$(ask /)" "a server with the former unit changes to the socket"
 server systemctl stop xnurse-site.service
 expect "changes: 0" "$(set_up)" "a second run changes nothing"
+# The release, with the functions of instances.sh as they are.
+new=/opt/xnurse/releases/new
+server bash -c 'set -e
+  release=/opt/xnurse/releases/drill new=/opt/xnurse/releases/new pages=/var/lib/xnurse-site/pages
+  printf "API_ORIGIN=http://127.0.0.1:8788\n" >> /etc/xnurse/site.env
+  cp -a "$release" "$new"
+  install -d -m 755 -o xnurse-site -g xnurse-site "$pages" "$pages/new"
+  ln -sfn "$pages/new" "$new/pages"'
+# run COMMAND: in a shell that has the functions of the script.
+run() {
+  server bash -c 'set -uo pipefail
+    bun=/opt/xnurse/bun/current/bun current=/opt/xnurse/current
+    site_url=http://127.0.0.1:3100 site_trial_port=4100 site_trial=xnurse-site-trial
+    for name in fail answers start_site_trial check_site cmd_reload; do
+      eval "$(sed -n "/^$name() {.*}\( #.*\)\?\$/p;/^$name() {[^}]*\( #.*\)\?\$/,/^}/p" /repo/infra/server/instances.sh)"
+    done
+    '"$1"
+}
+out="$(run "start_site_trial $new 9788" 2>&1)" || { echo "$out" >&2; fail "the trial"; }
+for _ in $(seq 40); do server test -s /var/lib/xnurse-site/pages/new/.state.json && break; sleep 0.5; done
+expect '"api":"http://127.0.0.1:9788"' "$(server cat /var/lib/xnurse-site/pages/new/.state.json)" \
+  "the new version makes its pages beside the one in use, with the API on trial"
+server systemctl stop xnurse-site-trial
+
+server ln -sfn "$new" /opt/xnurse/current
+out="$(run "cmd_reload site && check_site $new" 2>&1)" || { echo "$out" >&2; fail "the reload"; }
+[ "$(server readlink "/proc/$(server systemctl show -p MainPID --value xnurse-site)/cwd")" = "$new" ] || fail "another version runs"
+pass "a reload starts the program of the version in use"
 echo "site socket drill: every check passed"
