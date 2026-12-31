@@ -1,4 +1,5 @@
 import type { Locale } from '@x-nurse/i18n';
+import type { ReactNode } from 'react';
 import { chainColors, type Prop } from '@x-nurse/ui/scenes';
 import { readableChain } from '@x-nurse/ui/residues';
 import type { PeptideRow, PeptideStage } from '../../lib/peptide-list';
@@ -10,6 +11,8 @@ export type PeptideHero = {
   row: PeptideRow;
   prop: Prop | null;
   readingSlug?: string;
+  filtersDesktop?: ReactNode;
+  filtersPhone?: ReactNode;
   page: PeptideRow[];
   packs: Prop[];
   start: number;

@@ -1,5 +1,6 @@
 'use client';
 
+import { AtlasCredit } from '@x-nurse/ui/scenes';
 import { localText, type Category, type Product } from '../../lib/catalog';
 import type { CatalogQuery } from '../../lib/catalog-query';
 import { useSiteLocale, useSiteSay } from '../site-locale-provider';
@@ -35,8 +36,17 @@ export function PeptideOpening({
   };
   const named = products.find(({ slug }) => slug === query.item);
   const filters = hiddenFilters(source, query);
+  const controls = (compact: boolean) => <>
+    <PeptideControls compact={compact} query={query} asked={asked}
+      peptides={peptideSuggestions(products, categories, locale)} {...peptideOptions(source, query)} />
+    {filters.length ? <FilterTags
+      filters={filters.map((filter) => ({ ...filter,
+        href: SiteLocale.publicHref(locale, filter.href) }))}
+      clear={SiteLocale.publicPath(locale, '/peptideos')} /> : null}
+  </>;
   return (
-    <OpeningFrame
+    <>
+      <OpeningFrame
       kind="peptide"
       locale={locale}
       title={say(list.length === 1 ? 'peptídeo' : 'peptídeos')}
@@ -44,27 +54,19 @@ export function PeptideOpening({
       about={say('Escolha o objetivo. A lista mostra os peptídeos que servem a ele.')}
       overlap={false}
     >
-      <PeptideControls
-        query={query}
-        asked={asked}
-        peptides={peptideSuggestions(products, categories, locale)}
-        {...peptideOptions(source, query)}
-      />
-      {filters.length ? (
-        <FilterTags
-          filters={filters.map((filter) => ({
-            ...filter,
-            href: SiteLocale.publicHref(locale, filter.href),
-          }))}
-          clear={SiteLocale.publicPath(locale, '/peptideos')}
-        />
-      ) : null}
       <PeptideBoard
+        filtersDesktop={controls(false)}
+        filtersPhone={controls(true)}
         rows={list.map((product) => peptideRow(product, categories, locale))}
         query={query}
         asked={asked}
         searched={named ? peptideRow(named, categories, locale) : null}
       />
-    </OpeningFrame>
+      </OpeningFrame>
+      <details className="mt-3 text-xs text-muted" data-human-credits>
+        <summary className="w-fit cursor-pointer">{locale === 'en' ? 'Credits' : 'Créditos'}</summary>
+        <AtlasCredit className="mt-2 max-w-3xl" />
+      </details>
+    </>
   );
 }

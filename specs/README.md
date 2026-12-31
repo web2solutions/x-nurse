@@ -76,7 +76,7 @@ Only `Approved` (or later) specs may be implemented.
 | 002 | Platform backend | Implementing (XNU-228) | Eduardo Almeida |
 | 003 | Backoffice (product management) | Done (XNU-229) | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
-| 005 | Public website | Implementing (XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
+| 005 | Public website | Implementing (XNU-552, provisionally approved FR-057 integration and authorized FR-038–049, FR-056 and FR-058–063 timeline work; visual character reference retained for later refinement; XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
 | 006 | Seed and catalog import | Implementing (XNU-231; acceptance evidence remains partial) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
@@ -210,6 +210,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0088 | The package of a release comes from a private repository, built and signed on CircleCI | Accepted (spec 035, XNU-570) |
 | 0084 | Local customer-lake custody and erasure | Accepted (spec 034, XNU-443) |
 | 0085 | One mixed scene opens the home page (extends 0026) | Accepted (spec 005, XNU-555) |
+| 0090 | [Retain the reviewed peptide-human correction runtime](decisions/0090-reviewed-peptide-human-runtime.md) | Accepted for local integration (spec 005, XNU-552) |
+| 0091 | [Publish authored body timelines through catalog guide insights](decisions/0091-published-body-timelines.md) | Accepted for authorized local timeline work (spec 005, XNU-552) |
 
 ## Security
 

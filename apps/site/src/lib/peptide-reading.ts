@@ -1,4 +1,4 @@
-import type { BodyPlace, Product } from '@x-nurse/contracts';
+import type { BodyPlace, Product, PublicBodyTimeline } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
 import { localText } from './catalog';
 import { guideList, guideText } from './compare';
@@ -25,6 +25,7 @@ export type PeptideReading = {
   effects: PeptideEffect[];
   timeline: PeptideMoment[];
   expectation: string;
+  bodyTimeline?: PublicBodyTimeline;
 };
 
 const head = /^([^:()]{1,60}?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/u;
@@ -176,6 +177,7 @@ export function peptideReading(
     || '';
   const timeline = momentsOf(expectation);
   const known = new Map(places.map((place) => [place.slug, place]));
+  const bodyTimeline = product.guide?.insights?.bodyTimeline;
   return {
     what: placeholder.test(summary) ? '' : summary,
     how: guideText(product.guide, 'mechanism', locale) ?? '',
@@ -185,5 +187,6 @@ export function peptideReading(
     }),
     timeline,
     expectation: '',
+    ...(bodyTimeline && bodyTimeline.compoundSlug === product.slug ? { bodyTimeline } : {}),
   };
 }

@@ -736,3 +736,10 @@ export {
   contentGroups, contentReadOf, contentReads,
 } from './public-content';
 export type { ContentGroup, ContentRead } from './public-content';
+export {
+  bodyFeatures, bodyRegions, bodyTimelineDocumentSchema, bodyTimelineSchema,
+  publicBodyTimelineSchema,
+} from './body-timeline';
+export type {
+  BodyFeature, BodyRegion, BodyTimelineChannel, BodyTimelineDocument, PublicBodyTimeline,
+} from './body-timeline';

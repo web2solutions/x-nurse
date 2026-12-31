@@ -79,7 +79,7 @@ export function OpeningFrame({
       style={{ '--domain': accentOf(color) } as CSSProperties}
       className={cn(
         'overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]',
-        kind === 'peptide' && 'md:has-[[data-focused=false]]:flex md:has-[[data-focused=false]]:max-h-[calc(100svh-5.75rem)] md:has-[[data-focused=false]]:flex-col',
+        kind === 'peptide' && 'flex h-[calc(100svh-7rem)] max-h-[calc(100svh-7rem)] flex-col',
       )}
       data-list-opening={kind}
     >

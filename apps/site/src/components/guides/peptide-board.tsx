@@ -2,6 +2,7 @@
 
 import {
   useEffect, useMemo, useRef, useState,
+  type ReactNode,
 } from 'react';
 import { openPage, useAddress } from '../../lib/address';
 import { readQuery, type CatalogQuery } from '../../lib/catalog-query';
@@ -16,19 +17,22 @@ import {
 import { PeptideDesktopHero } from './peptide-desktop-hero';
 import { packOf, pageOf, type PeptideHero } from './peptide-hero';
 import { PeptidePhoneHero } from './peptide-phone-hero';
+import { PeptideEvolutionProvider } from './peptide-evolution';
 
 /**
  * The peptides of the result, with the chosen one in the scene (005/FR-029). The wide screen
  * and the phone each have their own hero, over the same address.
  */
 export function PeptideBoard({
-  rows, query, asked = '', searched,
+  rows, query, asked = '', searched, filtersDesktop, filtersPhone,
 }: {
   rows: PeptideRow[];
   query: CatalogQuery;
   asked?: string;
   /** The peptide the address names, even when the filters leave it out of the list. */
   searched: PeptideRow | null;
+  filtersDesktop?: ReactNode;
+  filtersPhone?: ReactNode;
 }) {
   // The address holds the whole state, so the browser goes back and forward step by step, and
   // these steps do not ask the server for the page again.
@@ -87,11 +91,15 @@ export function PeptideBoard({
   const ready = collection.every((key) => query[key] === actual[key])
     && asked === (current ? askedOrder(current.ordem) : asked);
   const prop = useMemo(() => (row ? packOf(row) : null), [row]);
-  if (!row) return null;
+  if (!row) return <div className="min-h-0 flex-1 overflow-auto p-4">
+    {filtersDesktop}{filtersPhone}
+  </div>;
   const palco = peptideStage(params.palco ?? query.palco, row.grade);
   const held = (href: string) => peptideStageHref(href, palco);
   const board: PeptideHero = {
     rows,
+    filtersDesktop,
+    filtersPhone,
     row,
     readingSlug: ready && pageSize !== null ? row.id : '',
     prop,
@@ -125,9 +133,11 @@ export function PeptideBoard({
     },
   };
   return (
-    <div ref={root} className="scroll-mt-20 md:flex md:min-h-0 md:flex-1 md:flex-col" data-testid="peptide-board" data-focused={alone}>
+    <div ref={root} className="flex min-h-0 flex-1 scroll-mt-20 flex-col" data-testid="peptide-board" data-focused={alone}>
+      <PeptideEvolutionProvider>
       <PeptideDesktopHero {...board} />
       <PeptidePhoneHero {...board} />
+      </PeptideEvolutionProvider>
     </div>
   );
 }

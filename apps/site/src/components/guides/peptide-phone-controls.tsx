@@ -40,7 +40,7 @@ export function PeptidePhoneControls({
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [query.categoria]);
   return (
-    <div data-controls="phone" className="grid gap-2 px-4 pb-2 md:hidden">
+    <div data-controls="phone" className="grid min-w-0 gap-2 pb-2 md:hidden">
       <nav
         ref={band}
         aria-label={say('Objetivo')}
@@ -62,7 +62,7 @@ export function PeptidePhoneControls({
           <form
             action={applyNativeSelection}
             aria-label={say('Via e situação')}
-            className="grid grid-cols-2 items-center gap-2"
+            className="grid items-center gap-2"
           >
             <input type="hidden" name="native_fields" value={rows.map(({ name }) => name).join(',')} />
             {peptideParams(query, asked).filter(([name]) => !own.has(name)).map(([name, value]) => (

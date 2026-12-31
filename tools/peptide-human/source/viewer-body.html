@@ -1,0 +1,42 @@
+<main>
+  <header><span class="brand">X-COACH</span><span class="stage-label" id="stage-label">ESTUDO DO HUMANO</span></header>
+  <canvas id="human" aria-label="Humano 3D interativo. Arraste para girar e use a roda para aproximar."></canvas>
+  <div class="signature"><p class="eyebrow">Presença humana</p><h1 id="human-title">Humano<br>em movimento.</h1><p class="caption" id="caption">Preparando materiais…</p></div>
+  <div class="axis-hint">Arraste para girar · role para aproximar</div>
+  <section id="pose-control" class="pose-control" aria-label="Movimento do humano" hidden>
+    <output id="pose-name" for="pose-time">Duplo bíceps</output>
+    <input id="pose-time" aria-label="Posição na sequência de poses" type="range" min="0" max="38" step="0.05" value="5.8">
+    <div class="pose-presets"><button type="button" data-pose-time="1">Repouso</button><button type="button" data-pose-time="6">Bíceps</button><button type="button" data-pose-time="13">Lateral</button><button type="button" data-pose-time="22">Costas</button><button type="button" data-pose-time="30">Clássica</button></div>
+    <button type="button" id="pose-play" aria-pressed="false">Movimentar humano</button>
+  </section>
+  <div class="status" id="status" role="status">Abrindo o humano 3D…</div>
+  <nav class="controls" aria-label="Enquadramento do humano">
+    <button type="button" data-view="body" aria-pressed="true">Corpo</button>
+    <button type="button" data-view="face" aria-pressed="false">Rosto</button>
+    <button type="button" data-view="hands" aria-pressed="false">Mão esquerda</button>
+    <button type="button" data-view="hands-right" aria-pressed="false">Mão direita</button>
+    <button type="button" data-view="back" aria-pressed="false">Costas</button>
+  </nav>
+  <nav class="inspection-angles" aria-label="Ângulo de inspeção">
+    <button type="button" data-angle="front" aria-pressed="true">Frente</button>
+    <button type="button" data-angle="side" aria-pressed="false">Perfil</button>
+    <button type="button" data-angle="back" aria-pressed="false">Costas</button>
+  </nav>
+  <div class="metadata"><span class="model-title" id="model-title">Malha 3D real</span><span id="mesh-info"></span></div>
+  <section class="hair-control" id="hair-control" aria-label="Estudo de cobertura capilar" hidden>
+    <div class="hair-header"><label for="hair-density">Cobertura capilar</label><output id="hair-state" for="hair-density" aria-live="polite">Restaurado</output></div>
+    <input id="hair-density" type="range" min="0" max="1" step="0.005" value="1" aria-valuetext="Cabelo restaurado">
+    <div class="hair-labels"><span>Semi-careca</span><span>Restaurado</span></div>
+    <button type="button" id="hair-play" style="width:100%;margin-top:12px;border:1px solid #a5cfc74d;color:#d4e9e4;background:#a5cfc712">Ver transição capilar</button>
+    <p class="hair-note">Cobertura, espessura e comprimento em evolução.</p>
+  </section>
+  <section class="composition-control" id="composition-control" aria-label="Composição corporal do avatar" hidden>
+    <h2>Composição corporal</h2>
+    <label for="avatar-weight">Peso de referência <output id="weight-state" for="avatar-weight">80 kg</output></label>
+    <input id="avatar-weight" type="range" min="55" max="130" step="1" value="80">
+    <label for="avatar-fat">Gordura corporal <output id="fat-state" for="avatar-fat">15%</output></label>
+    <input id="avatar-fat" type="range" min="5" max="40" step="1" value="15">
+    <button type="button" id="composition-play">Ver evolução corporal</button>
+    <p>Referências visuais de peso e gordura corporal.</p>
+  </section>
+</main>
