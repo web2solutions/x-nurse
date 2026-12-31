@@ -1,7 +1,7 @@
 import { median } from 'd3-array';
 import {
-  Blocks, Boxes, DatabaseBackup, FlaskConical, GitCommitHorizontal, PackageCheck, Repeat, Rocket,
-  ServerCog, Undo2, Wrench, type LucideIcon,
+  Blocks, Boxes, Database, DatabaseBackup, FlaskConical, GitCommitHorizontal, PackageCheck, Repeat,
+  Rocket, ServerCog, Undo2, Wrench, type LucideIcon,
 } from 'lucide-react';
 import type { CiJob, PipelineRun, PipelineView } from '../../../outside.ts';
 import type {
@@ -32,12 +32,13 @@ readonly [name: string, does: string, Icon: LucideIcon]>> = {
   package: ['Baixar e conferir', 'Baixa o pacote e confere a assinatura. Só entra o que a main construiu.', PackageCheck],
   backup: ['Copiar o banco', 'Faz uma cópia cifrada antes de tocar em qualquer coisa.', DatabaseBackup],
   migrate: ['Preparar o banco', 'Aplica as mudanças das tabelas. A versão no ar continua atendendo.', Wrench],
+  seed: ['Atualizar os dados', 'Carrega o catálogo e os dados de demonstração, só quando mudaram.', Database],
   trial: ['Ensaiar ao lado', 'Liga a versão nova em outra porta, testa e faz todas as páginas. O visitante não percebe.', FlaskConical],
   swap: ['Trocar', 'Substitui uma instância de cada vez. Cada uma sai depois de terminar os pedidos abertos.', Repeat],
   prepare: ['Preparar a volta', 'Separa as páginas da versão anterior.', Undo2],
   back: ['Voltar à anterior', 'A versão nova não funcionou, e a anterior volta ao ar.', Undo2],
 };
-const way: readonly StageKey[] = ['package', 'backup', 'migrate', 'trial', 'swap'];
+const way: readonly StageKey[] = ['package', 'backup', 'migrate', 'seed', 'trial', 'swap'];
 const sum = (values: readonly (number | null)[]) => (
   values.reduce<number>((total, value) => total + (value ?? 0), 0));
 
@@ -91,7 +92,8 @@ export function stageTasks({
     };
   });
   const last = way.indexOf(stages.at(-1)?.key as StageKey);
-  const rest = planned ? way.slice(last + 1).map((key): Task => ({
+  // A server that did not load seeds in a release yet has no time for it, and may not do it at all.
+  const rest = planned ? way.slice(last + 1).filter((key) => key !== 'seed' || usual.seed !== undefined).map((key): Task => ({
     key: `server:${key}`, lane: 'server', name: stageWords[key][0], stage: key, from: null, to: null, usual: usual[key] ?? null, state: 'waiting',
   })) : [];
   return [...seen, ...rest];

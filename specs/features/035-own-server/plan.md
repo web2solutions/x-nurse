@@ -361,7 +361,7 @@ releases, so that a package cannot change how it is checked):
    The former version is the way back, so its directory is never replaced. Install the Bun of the package, with the installed `bun.sh`.
 4. Back up the database, with `backup.env`. Without a backup the release stops. Until T-022 gives a key and a storage of the owner, the encrypted copy stays on the server with its key (`RCLONE_TARGET=none`): it covers a failed migration, not the loss of the server. Only a database
    that no migration touched has nothing to copy: a first release that failed leaves its data, so the next one makes a copy.
-5. Migrate, then seed, with `migrate.env`, as a user that exists only during that job.
+5. Migrate, then seed when the seeds changed (019/FR-013), with `migrate.env`, as a user that exists only during that job.
 6. Steps 1 to 5 of the release in section 2.12.
 7. Keep three releases: the one in use, the former one, and the newest of the others.
 
@@ -555,7 +555,7 @@ publishes: the web hosts alone would meet an older API.
 | State | With more than one instance |
 | --- | --- |
 | Attempt limits, alert limits, refresh queue | In the database: correct |
-| Import of guides at the start | Gone since step 5: `bun run seed` does it, and since decision 0086 only the administrator runs it |
+| Import of guides at the start | Gone since step 5: `bun run seed` does it, and a release runs it when the seeds changed (decision 0086) |
 | Database connections | Setting `DATABASE_POOL_MAX`, 5 by default. At most 4 instances run during a reload: 20 of 40. The API refuses more than 8 (32 of 40), and T-020 chooses the number on the server |
 | Page cache of the site, and its marks of what changed | In each process. Since step 6 the API calls each instance |
 | Request log in a file | Lines of one write each. Production writes to the output, and PM2 keeps it |

@@ -4,7 +4,8 @@
 #
 #   xnurse-release COMMIT [--stop]   releases the package that release-package.yml built from COMMIT
 #   xnurse-release return [--stop]   goes back to the version that was in use before the present one
-#   xnurse-release seed              loads the seeds of the version in use. No release does it (019/FR-013)
+#   xnurse-release seed              loads the seeds of the version in use again. A release loads them by
+#                                    itself when they changed (019/FR-013)
 #
 # A version that needs another Bun cannot be reloaded without a stop of some seconds. The command
 # refuses it without --stop, so that the administrator chooses the hour.
@@ -274,13 +275,15 @@ back_up() {
   copy="$(find /var/lib/xnurse/backups -maxdepth 1 -name 'xnurse-*.dump.age' -printf '%f\n' | sort | tail -n 1)"
 }
 
-# database NAME RELEASE COMMAND: the rights of the owner of the tables stay in this job, under a user that
+# database NAME RELEASE COMMAND...: the rights of the owner of the tables stay in this job, under a user that
 # exists only while it runs. The list of blocked names is readable by the group of the API, which needs it too.
 database() {
+  local name="$1" release="$2"
+  shift 2
   migrating=yes
-  job "$1" DynamicUser=yes SupplementaryGroups=xnurse-api EnvironmentFile=/etc/xnurse/migrate.env \
-    "WorkingDirectory=$2" -- /usr/bin/env "PATH=$(bun_of "$2"):/usr/bin:/bin" HOME=/tmp \
-    "NAME_GUARD_FILE=$name_guard" bun run "$3"
+  job "$name" DynamicUser=yes SupplementaryGroups=xnurse-api EnvironmentFile=/etc/xnurse/migrate.env \
+    "WorkingDirectory=$release" -- /usr/bin/env "PATH=$(bun_of "$release"):/usr/bin:/bin" HOME=/tmp \
+    "NAME_GUARD_FILE=$name_guard" bun run "$@"
   migrating=""
 }
 
@@ -319,7 +322,7 @@ cmd_release() {
   if [ "$(readlink -e "$current" || true)" = "$release" ]; then say "$commit is already in use"; return; fi
   announce "$commit"
   [ "$(df --output=avail -B1 "$root" | tail -n 1)" -ge "$free_bytes" ] || fail "less than 5 GB are free"
-  # The API reads the list of blocked names (constitution IX).
+  # Without it the seed writes nothing (constitution IX).
   [ -s "$name_guard" ] || fail "$name_guard is missing"
   rm -rf "$work"
   mkdir -m 700 "$work"
@@ -334,6 +337,9 @@ cmd_release() {
   back_up
   stage migrate
   database migrate "$release" db:migrate
+  # Only when they are not the ones that the database has (019/FR-013).
+  stage seed
+  database seed "$release" seed:release
   say "the database is ready"
   prepare_pages "$release" || fail "the directory of the pages was not made"
   # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
@@ -366,13 +372,13 @@ cmd_return() {
   say "$(basename "$target") is in use again"
 }
 
-# 019/FR-013: only the administrator loads the seeds, and they come validated.
+# 019/FR-013: loads the seeds also when they did not change, to put the catalog as it is in the version.
 cmd_seed() {
   local release
   release="$(readlink -e "$current")" || fail "no version is in use"
   [ -s "$name_guard" ] || fail "$name_guard is missing"
   back_up
-  database seed "$release" seed
+  database seed "$release" seed:release --always
   prepare_pages "$release" || fail "the seeds are loaded, and the directory of the pages was not made"
   # As after a release, every instance starts again and the site makes its pages from the new data.
   keep_stopped

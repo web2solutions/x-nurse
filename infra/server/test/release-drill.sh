@@ -23,7 +23,7 @@ release() {
   out="$(server xnurse-release "$@" 2>&1)" || got=$?
   if [ "$got" -ne "$code" ]; then
     printf '%s\n' "$out" >&2
-    server journalctl --no-pager -o cat -n 30 -u xnurse-release-migrate -u xnurse-release-backup -u xnurse-api -u xnurse-site >&2
+    server journalctl --no-pager -o cat -n 30 -u xnurse-release-migrate -u xnurse-release-seed -u xnurse-release-backup -u xnurse-api -u xnurse-site >&2
     fail "$message (exit $got, expected $code)"
   fi
   printf '%s\n' "$out" > /tmp/"$name".release
@@ -40,8 +40,8 @@ out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; 
 make_settings
 wait "$build" || fail "the product was not built"
 # The other versions are the same product. `broken` ends when it starts. `late` works in the trial, and
-# not beside another instance. `other_bun` needs another Bun. `renamed` is `first` under another name. All
-# but these two share one copy of the dependencies: `first` proves it, and each would add minutes.
+# not beside another instance. `other_bun` needs another Bun and brings other seeds.
+# `renamed` is `first` under another name. All but these two share one copy of the dependencies: `first` proves it, and each would add minutes.
 sums="$(curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$other_version/SHASUMS256.txt" \
   | sed -nE "s#^([a-f0-9]{64})  (bun-linux-(x64|aarch64)\.zip)\$#\1  bun-v$other_version/\2#p")"
 [ "$(wc -l <<< "$sums")" -eq 2 ] || fail "no checksums of Bun $other_version"
@@ -59,7 +59,7 @@ server bash -c 'set -e
   pack "$1" "$2"; pack "$1" "$9"
   echo "throw new Error(\"broken on purpose\");" > "$serve"; pack "$1" "$3"
   { echo "if (process.env.API_SHARED_PORT === \"on\") throw new Error(\"late on purpose\");"; cat /var/tmp/serve.ts; } > "$serve"; pack "$1" "$4"
-  cp /var/tmp/serve.ts "$serve"
+  cp /var/tmp/serve.ts "$serve"; echo "changed on purpose" > "$1/seed/drill.txt"
   sed -i "s/$(cat "$1/.bun-version")/$7/g" "$1/package.json" "$1/.bun-version"; echo "$8" > "$1/infra/server/bun.sha256"; pack "$1" "$5"
   rm -rf /opt/xnurse/versions
 ' _ "$first" "$second" "$broken" "$late" "$other_bun" "$renamed" "$other_version" "$sums" "$cut_short"
@@ -82,8 +82,13 @@ server bash -c 'mkdir /opt/xnurse/gh/stand-in && printf "#!/bin/sh\necho \"\$*\"
   && chmod 755 /opt/xnurse/gh/stand-in/gh && install -m 666 /dev/null /var/tmp/asked && ln -sfn /opt/xnurse/gh/stand-in /opt/xnurse/gh/current'
 release 1 "holds another directory" "a package that holds another commit is refused when it is opened" "$renamed"
 
+catalog() { server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select count(*) from products'"; }
+# What the last release did with the seeds.
+seeds() { server journalctl -u xnurse-release-seed -o cat | grep '^seed:release: ' | tail -n 1; }
 echo "== a first release that fails, and the next one"
 release 3 "nothing is in use" "a first release that does not work leaves nothing in use" "$broken"
+[ "$(catalog)" -gt 300 ] || fail "the release did not load the seeds"
+expect "the seeds were loaded" "$(seeds)" "a release loads the seeds that the database lacks (019/AC-013.1)"
 release 1 "backup failed, and the version in use did not change" "the next one does not go on without a copy of its data" "$first"
 server bash -c 'set -e
   password="$(openssl rand -hex 24)"
@@ -92,11 +97,10 @@ server bash -c 'set -e
   (umask 077; printf "%s\n" PGHOST=127.0.0.1 PGUSER=xnurse_backup "PGPASSWORD=$password" PGDATABASE=xnurse HOME=/var/lib/xnurse/backups \
     BACKUP_DIR=/var/lib/xnurse/backups "AGE_RECIPIENT=$key" RCLONE_TARGET=/var/lib/xnurse/backups/outside > /etc/xnurse/backup.env)'
 release 0 "$first is in use" "with a backup, the first version is in use" "$first"
-catalog() { server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select count(*) from products'"; }
-[ "$(catalog)" -eq 0 ] || fail "the release loaded a seed"
-pass "a release loads no seed (019/AC-013.1)"
+expect "already has these seeds" "$(seeds)" "a release with the same seeds loads none (019/AC-013.2)"
 out="$(server xnurse-release seed 2>&1)" || { echo "$out" >&2; fail "the seeds were not loaded"; }
-expect "the seeds of $first are loaded" "$out" "the administrator loads the seeds with one command (019/AC-013.2)"
+expect "the seeds of $first are loaded" "$out" "the administrator loads the seeds with one command (019/AC-013.3)"
+expect "the seeds were loaded" "$(seeds)" "also when they did not change"
 state_of() { server jq -r "$2" "/opt/xnurse/releases/$1/pages/.state.json"; }
 # pages_ready COMMIT: the site made every public page of that version, and none failed (039/FR-001).
 pages_ready() {
@@ -124,6 +128,7 @@ server /opt/xnurse/bun/current/bun /repo/infra/server/test/load.mjs 420 20 > /tm
 visitors=$!
 start=$SECONDS
 release 0 "$second is in use" "the new version is in use" "$second"
+expect "already has these seeds" "$(seeds)" "it loads no seed, because none changed"
 took=$((SECONDS - start))
 [ "$took" -lt 420 ] || fail "the load ended before the release"
 wait "$visitors"
@@ -225,6 +230,7 @@ back_in_time
 echo "== another Bun"
 release 76 "run it again with --stop" "another Bun needs the word of the administrator" "$other_bun"
 release 0 "$other_bun is in use" "with --stop it is in use" "$other_bun" --stop
+expect "the seeds were loaded" "$(seeds)" "a release loads the seeds that changed (019/AC-013.1)"
 expect "$other_version" "$(server /opt/xnurse/bun/current/bun --version)" "its Bun is in use too"
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
 expect "$other_version" "$(server /opt/xnurse/bun/current/bun --version)" "a new setup keeps the Bun of the release"

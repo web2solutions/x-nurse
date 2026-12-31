@@ -3,7 +3,7 @@ export type Waiting =
   | 'current' | 'building' | 'ready' | 'hour' | 'failed' | 'refused' | 'unreachable';
 
 /** A part of a release that takes time. `xnurse-release` says when each one begins (040/FR-031). */
-export const stageKeys = ['package', 'backup', 'migrate', 'trial', 'swap', 'prepare', 'back'] as const;
+export const stageKeys = ['package', 'backup', 'migrate', 'seed', 'trial', 'swap', 'prepare', 'back'] as const;
 export type StageKey = (typeof stageKeys)[number];
 export type Stage = { key: StageKey; at: number };
 export type ReleaseEvent = {

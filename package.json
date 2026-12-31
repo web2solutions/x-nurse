@@ -31,6 +31,7 @@
     "import:glossary": "bun run --filter @x-nurse/adapters import:glossary",
     "seed": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/lake/src/export.ts --verify && bun run --filter @x-nurse/seed seed && bun run seed:guides",
     "seed:guides": "bun run --filter @x-nurse/adapters seed:guide && bun run import:glossary",
+    "seed:release": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs --preload ./tools/tooling/optional-env.mjs packages/adapters/src/release-seeds-cli.ts",
     "test:seed": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/run-seed-tests.ts unit",
     "e2e:seed": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/run-seed-tests.ts browser",
     "test:watch": "bun test --watch --isolate --timeout=120000",

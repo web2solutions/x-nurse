@@ -81,7 +81,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-001 | The four parts of the product answer from the owner's server over HTTPS on the product domain. | Must |
 | FR-002 | The server is set up by a repeatable procedure kept in the repository. | Must |
 | FR-003 | Only web traffic and key-based administration reach the server from the internet. | Must |
-| FR-004 | The product uses its own PostgreSQL on this server. A release applies the committed migrations and nothing else. One command of the administrator loads the committed catalog, the demo data, and one demo account of every user type (019/FR-013). | Must |
+| FR-004 | The product uses its own PostgreSQL on this server. A release applies the committed migrations, and loads the committed catalog, the demo data, and one demo account of every user type when they changed. One command of the administrator loads them again (019/FR-013). | Must |
 | FR-005 | Each promotion to `main` whose gates passed reaches the server by itself: the server takes the new version, installs only what it lacks, and restarts each service when its open requests have ended. | Must |
 | FR-006 | A failed release restores the previous version without manual repair. | Must |
 | FR-007 | The database is copied every day to a place outside the server, and the copy can be restored. | Must |
@@ -313,4 +313,4 @@ mail service, and 4 GB of memory.
 | 2026-12-27 | AC-017.16 to AC-017.19: the owner asked for an area of stress tests, started by a job of the CI only for it, without a block by the server or by GitHub | Claude Code for Eduardo Almeida |
 | 2026-12-28 | AC-016.5: a release started a site that the owner had stopped in the panel, and skipped the trial. The owner asked for the release to keep that choice | Claude Code for Eduardo Almeida |
 | 2026-12-29 | AC-017.3: inside an open session an action no longer asks for a new code. It waits five seconds, with a cancel, and is recorded (040/FR-027, decision 0082). A release also records when each of its parts began (040/FR-031) | Claude Code for Eduardo Almeida |
-| 2026-12-30 | FR-004: a release no longer loads the seeds. The administrator loads them with one command (019/FR-013, decision 0086, XNU-561) | Claude Code for Eduardo Almeida |
+| 2026-12-30 | FR-004: a release loads the seeds only when they changed, and the administrator can load them with one command (019/FR-013, decision 0086, XNU-561) | Claude Code for Eduardo Almeida |
