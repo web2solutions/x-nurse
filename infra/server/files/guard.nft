@@ -1,7 +1,8 @@
 #!/usr/sbin/nft -f
 # 040/FR-011: the addresses that the rules of the panel close, for a time. Written by infra/server/setup.sh,
 # and loaded by the agent of the panel. It is a table of its own, so a change of the rules of
-# nftables.conf keeps it, and it closes only the pages: the administrator always reaches SSH.
+# nftables.conf keeps it, and it closes only the pages and the
+# mail (048/FR-017): the administrator always reaches SSH.
 table inet xnurse_guard
 delete table inet xnurse_guard
 
@@ -13,7 +14,7 @@ table inet xnurse_guard {
     type filter hook input priority filter - 10; policy accept;
 
     iif "lo" accept
-    tcp dport { 80, 443 } ip saddr @closed4 drop
-    tcp dport { 80, 443 } ip6 saddr @closed6 drop
+    tcp dport { 25, 80, 443 } ip saddr @closed4 drop
+    tcp dport { 25, 80, 443 } ip6 saddr @closed6 drop
   }
 }

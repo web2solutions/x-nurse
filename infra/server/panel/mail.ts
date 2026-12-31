@@ -3,6 +3,8 @@ import { createInterface } from 'node:readline';
 import type { Words } from './site-notice.ts';
 
 export type MailSettings = { port: number; from: string; to: string };
+/** A message can have more than one receiver. */
+export type Envelope = { port: number; from: string; to: string | readonly string[] };
 
 const host = '127.0.0.1';
 const longestMs = 15_000;
@@ -21,10 +23,10 @@ export function mailSettings(text: string): MailSettings {
 
 const base64 = (text: string) => Buffer.from(text).toString('base64');
 
-/** Gives one message to the mail program of this server, which keeps it until it is delivered. */
-export async function sendMail(
-  { port, from, to }: MailSettings,
-  { subject, text }: Words,
+/** Gives the lines of one message to the mail program of this server, which keeps and sends it. */
+export async function deliver(
+  { port, from, to }: Envelope,
+  lines_: readonly string[],
 ): Promise<void> {
   const socket = connect({ host, port });
   const lines = createInterface({ input: socket });
@@ -54,23 +56,40 @@ export async function sendMail(
     await accepted('the connection', '220');
     await say('EHLO', 'EHLO localhost', '250');
     await say('the sender', `MAIL FROM:<${from}>`, '250');
-    await say('the owner', `RCPT TO:<${to}>`, '250');
+    // eslint-disable-next-line no-restricted-syntax
+    for (const each of [to].flat()) {
+      // eslint-disable-next-line no-await-in-loop
+      await say('the owner', `RCPT TO:<${each}>`, '250');
+    }
     await say('DATA', 'DATA', '354');
-    await say('the message', [
-      `From: X-Nurse <${from}>`,
-      `To: <${to}>`,
-      `Subject: =?UTF-8?B?${base64(subject)}?=`,
-      `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
-      'Auto-Submitted: auto-generated',
-      'MIME-Version: 1.0',
-      'Content-Type: text/plain; charset=utf-8',
-      'Content-Transfer-Encoding: base64',
-      '',
-      ...base64(text).match(/.{1,76}/gu)!,
-      '.',
-    ].join('\r\n'), '250');
+    await say('the message', [...lines_, '.'].join('\r\n'), '250');
     socket.write('QUIT\r\n');
   } finally {
     socket.end();
   }
+}
+
+/** The lines of a plain UTF-8 text. Base64 keeps a line from ending the message before its end. */
+export const textBody = (text: string): string[] => [
+  'MIME-Version: 1.0',
+  'Content-Type: text/plain; charset=utf-8',
+  'Content-Transfer-Encoding: base64',
+  '',
+  ...(base64(text).match(/.{1,76}/gu) ?? []),
+];
+
+export const encodedWord = (text: string): string => `=?UTF-8?B?${base64(text)}?=`;
+
+export const mailDate = (at: Date): string => at.toUTCString().replace('GMT', '+0000');
+
+/** One notice to the owner. */
+export function sendMail(settings: MailSettings, { subject, text }: Words): Promise<void> {
+  return deliver(settings, [
+    `From: X-Nurse <${settings.from}>`,
+    `To: <${settings.to}>`,
+    `Subject: ${encodedWord(subject)}`,
+    `Date: ${mailDate(new Date())}`,
+    'Auto-Submitted: auto-generated',
+    ...textBody(text),
+  ]);
 }

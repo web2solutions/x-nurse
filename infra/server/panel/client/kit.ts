@@ -30,3 +30,11 @@ export { Popover, PopoverContent, PopoverTrigger } from '../../../../packages/ui
 export { Skeleton } from '../../../../packages/ui/src/components/kit/skeleton.tsx';
 export { Slider } from '../../../../packages/ui/src/components/kit/slider.tsx';
 export { Switch } from '../../../../packages/ui/src/components/kit/switch.tsx';
+export { Avatar, AvatarFallback } from '../../../../packages/ui/src/components/kit/avatar.tsx';
+export { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../../../packages/ui/src/components/kit/collapsible.tsx';
+export { InputGroup, InputGroupAddon, InputGroupInput } from '../../../../packages/ui/src/components/kit/input-group.tsx';
+export { Separator } from '../../../../packages/ui/src/components/kit/separator.tsx';
+export { Textarea } from '../../../../packages/ui/src/components/kit/textarea.tsx';
+export {
+  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
+} from '../../../../packages/ui/src/components/kit/tooltip.tsx';

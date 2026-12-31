@@ -3,7 +3,7 @@ import type { Cause, CauseGroup } from './origins.ts';
 import { units, type ServiceKey } from './services.ts';
 
 export type PanelScreen = 'geral' | 'problemas' | 'acessos' | 'firewall' | 'logs' | 'servidor'
-| 'postgresql' | 'dados' | 'nginx' | 'deploy' | 'carga';
+| 'postgresql' | 'dados' | 'nginx' | 'deploy' | 'carga' | 'email';
 export type EvidenceTarget =
   | { screen: 'acessos'; kind: 'requests'; host: string | null; path: string | null;
     cause: Cause | CauseGroup | null; from: number; to: number }

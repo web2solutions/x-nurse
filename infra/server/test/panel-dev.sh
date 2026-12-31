@@ -30,6 +30,10 @@ address="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{
 docker run -d --name "$visitors" --network "$name" -e SERVER="$address" \
   -v "$root/infra/server/test/visitors.ts:/visitors.ts:ro" "oven/bun:$(cat "$root/.bun-version")" bun /visitors.ts > /dev/null
 
+# 048: the laboratory receives the mail of the domain, and gets sample messages by SMTP. Production does not
+# receive until its own step (plan 048).
+server bash /repo/infra/server/panel/dev/mail-lab.sh
+
 cd "$root"
 # An error in the program that serves the screens must not cost the laboratory.
 while true; do

@@ -23,6 +23,10 @@ export const actionNames = [
   'ci-start',
   'origin-close',
   'origin-open',
+  'mail-reply',
+  'mail-send',
+  'mail-change',
+  'mail-admin',
 ] as const;
 
 export type ActionName = (typeof actionNames)[number];
@@ -79,7 +83,7 @@ const api = service('api');
 const site = service('site');
 
 /** The agent does these by itself, with checked values. */
-export const ownActions = ['load-start', 'ci-start', 'origin-close', 'origin-open'] as const;
+export const ownActions = ['load-start', 'ci-start', 'origin-close', 'origin-open', 'mail-reply', 'mail-send', 'mail-change', 'mail-admin'] as const;
 export type OwnAction = (typeof ownActions)[number];
 export const isOwn = (name: ActionName): name is OwnAction => (
   (ownActions as readonly string[]).includes(name));

@@ -1,4 +1,5 @@
 import { duration, reasonOf } from './advice.ts';
+import type { MailSummary } from './mail-stats.ts';
 import type { PartialSnapshot, Snapshot } from './metrics.ts';
 import { siteNames } from './nginx-settings.ts';
 import type Requests from './requests.ts';
@@ -25,7 +26,7 @@ export type Problem = {
   issue: { title: string; evidence: string[]; where: string; check: string };
 };
 export type ProblemFamily = `service:${ServiceKey}` | 'disk' | 'backup' | 'certificates' | 'jobs'
-  | 'pages' | 'release' | 'queries' | 'requests' | 'incidents' | 'firewall';
+  | 'pages' | 'release' | 'queries' | 'requests' | 'incidents' | 'firewall' | 'mail';
 export type ProblemSample = {
   at: number; problems: readonly Problem[]; observed: readonly ProblemFamily[];
 };
@@ -114,6 +115,35 @@ function queryProblems(database: Snapshot['database']): Problem[] {
         },
       };
     });
+}
+
+function mailProblems({ stuck, receiver }: MailSummary, stopped = false): Problem[] {
+  // A stopped service is already a problem of its own.
+  const deaf: Problem[] = !stopped && receiver && !receiver.answers ? [{
+    key: 'mail:deaf',
+    text: 'O programa que recebe e-mail está no ar, mas não responde.',
+    fix: 'Abra E-mail, Servidor, veja o log e use Reiniciar.',
+    screen: 'email',
+    issue: {
+      title: 'The mail receiver does not answer on port 25',
+      evidence: [receiver.listening ? 'A program holds port 25 and does not greet' : 'No program holds port 25'],
+      where: 'infra/server/files/postfix.cf; `ss -ltnp` and the log of postfix@-',
+      check: 'A connection to 127.0.0.1:25 is greeted with 220 for ten minutes',
+    },
+  }] : [];
+  if (stuck === 0) return deaf;
+  return [...deaf, {
+    key: 'mail:stuck',
+    text: stuck === 1 ? '1 e-mail está parado na fila há mais de 30 min.' : `${whole(stuck)} e-mails estão parados na fila há mais de 30 min.`,
+    fix: 'Abra E-mail, Servidor: a fila diz o motivo.',
+    screen: 'email',
+    issue: {
+      title: 'Mail waits in the queue of the server',
+      evidence: [`${stuck} messages are older than 30 minutes`],
+      where: 'infra/server/files/postfix.cf and the relay of the server; `postqueue -p` tells the reason',
+      check: '`postqueue -j` lists no message older than 30 minutes',
+    },
+  }];
 }
 
 function requestProblems(
@@ -355,6 +385,7 @@ export function observeProblems(
   if (ports.requests !== undefined) {
     add('requests', requestProblems(ports.requests, ports.since, snapshot.at));
   }
+  if (snapshot.mail !== undefined) add('mail', mailProblems(snapshot.mail, ports.units?.some(({ key, state }) => key === 'mail' && state !== 'active')));
   if (ports.incidents !== undefined) add('incidents', ports.incidents);
   if (ports.guarded !== undefined) {
     add('firewall', ports.guarded ? [] : [{

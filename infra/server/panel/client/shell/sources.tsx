@@ -7,7 +7,7 @@ import { useConnection, useNow, useSources } from '../live.ts';
 import { exact, lasting } from '../words.ts';
 
 const labels: Readonly<Record<TopicName, string>> = {
-  host: 'Recursos do servidor', processes: 'Instâncias', services: 'Estado dos serviços', release: 'Versão e publicação', database: 'PostgreSQL', backup: 'Última cópia', backups: 'Cópias do banco', nginx: 'Tráfego e nginx', load: 'Testes de carga', cache: 'Redis', pages: 'Páginas', jobs: 'Tarefas', mailWaiting: 'Fila de e-mail', units: 'Serviços', table: 'Processos', uptime: 'Disponibilidade', marks: 'Versões e quedas', events: 'Acontecimentos', origins: 'Origens de acesso', problems: 'Problemas', faults: 'Erros da API', ci: 'CI',
+  host: 'Recursos do servidor', processes: 'Instâncias', services: 'Estado dos serviços', release: 'Versão e publicação', database: 'PostgreSQL', backup: 'Última cópia', backups: 'Cópias do banco', nginx: 'Tráfego e nginx', load: 'Testes de carga', cache: 'Redis', pages: 'Páginas', jobs: 'Tarefas', mailWaiting: 'Fila de e-mail', mail: 'E-mail', units: 'Serviços', table: 'Processos', uptime: 'Disponibilidade', marks: 'Versões e quedas', events: 'Acontecimentos', origins: 'Origens de acesso', problems: 'Problemas', faults: 'Erros da API', ci: 'CI',
 };
 const words = {
   live: ['Ao vivo', 'good'], waiting: ['Conectando', 'warn'], lost: ['Sem conexão, tentando de novo', 'bad'], unavailable: ['O servidor não responde', 'bad'],
