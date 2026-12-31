@@ -38,7 +38,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    needs: [scope]
+    if: (vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch') && needs.scope.outputs.proven == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -304,14 +305,21 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # 026/FR-012: a branch runs only the browser jobs that its files can break. dev and main run all.
+  # 026/FR-012: a branch runs only the browser jobs that its files can break. dev and main run all,
+  # unless dev already passed with the same files (026/FR-015).
   scope:
     if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      statuses: read
     outputs:
-      product: ${{ steps.files.outputs.product }}
-      panel: ${{ steps.files.outputs.panel }}
+      # 026/FR-015: the commit of dev that already passed every gate with the same files, or nothing.
+      proven: ${{ steps.proof.outputs.commit }}
+      product: ${{ steps.proof.outputs.commit == '' && steps.files.outputs.product == 'true' }}
+      panel: ${{ steps.proof.outputs.commit == '' && steps.files.outputs.panel == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -324,6 +332,23 @@ jobs:
         run: |
           git fetch origin dev
           bun --no-env-file tools/affected/src/scope.ts | tee -a "$GITHUB_OUTPUT"
+      # A person who starts the workflow wants the whole run. The hosted refresh needs its own gates.
+      - name: Look for the same files already verified on dev
+        id: proof
+        if: >-
+          github.event_name == 'push' && vars.HOSTED_DATABASE_REFRESH != 'on'
+          && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Without an answer everything runs.
+          commit="$(bun --no-env-file tools/ci-provider/src/cli.ts proof "$GITHUB_SHA")" || commit=none
+          if [[ "$commit" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "commit=$commit" >> "$GITHUB_OUTPUT"
+            echo "Every gate already passed for the same files at $commit." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No verified commit of dev has these files. Everything runs."
+          fi
 
   e2e-main:
     needs: [scope]
@@ -940,8 +965,12 @@ jobs:
           key: v1-hosted-catalog-seed-main-${{ github.sha }}-${{ github.run_attempt }}
 
   sync-dev:
-    needs: [checks, e2e, zap-baseline]
-    if: vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'
+    needs: [scope, checks, e2e, zap-baseline]
+    # 026/FR-015: after the three gates, or after the proof that stands for them.
+    if: >-
+      !cancelled() && vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'
+      && (needs.scope.outputs.proven != '' || (needs.checks.result == 'success'
+      && needs.e2e.result == 'success' && needs.zap-baseline.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The secrets of this job belong in an environment that only main can use (decision 0042).

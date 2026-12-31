@@ -15,6 +15,8 @@ const REPOSITORY = 'web2solutions/x-nurse';
  *   gate <sha>  prints the provider that verified the commit, or none; with --hosted, the
  *               same provider must also have refreshed the hosted database (019/FR-009);
  *               --hosted=actions or --hosted=circleci asks that provider alone
+ *   proof <sha> prints the commit of dev that was verified with the same files, or none
+ *               (026/FR-015)
  */
 export default class ProviderCli {
   constructor(
@@ -47,8 +49,15 @@ export default class ProviderCli {
       if (option !== '' && option !== '--hosted' && only === undefined) {
         throw new Error('Expected gate <sha> [--hosted[=actions|circleci]].');
       }
-      return await new RequiredGate(this.github('GH_TOKEN'))
-        .verifiedBy(ProviderCli.sha(argument), option === '' ? REQUIRED : HOSTED, only) ?? 'none';
+      const gate = new RequiredGate(this.github('GH_TOKEN'));
+      const sha = ProviderCli.sha(argument);
+      const provider = await gate.verifiedBy(sha, option === '' ? REQUIRED : HOSTED, only);
+      if (provider) return provider;
+      // The hosted refresh belongs to one commit, so no other commit proves it.
+      return option === '' && await gate.provenBy(sha) ? 'actions' : 'none';
+    }
+    if (command === 'proof') {
+      return await new RequiredGate(this.github('GH_TOKEN')).provenBy(ProviderCli.sha(argument)) ?? 'none';
     }
     if (command === 'decide') {
       const owner = this.github('XNU_CI_PROVIDER_TOKEN');
@@ -67,7 +76,7 @@ export default class ProviderCli {
           { attempts: 8, pause: this.pause },
         );
     }
-    throw new Error('Expected decide, switch or gate <sha>.');
+    throw new Error('Expected decide, switch, proof <sha> or gate <sha>.');
   }
 }
 

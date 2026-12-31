@@ -5,6 +5,7 @@ import {
   chromium, expect, type Locator, type Page,
 } from '@playwright/test';
 import { codes } from '../panel/access.ts';
+import proveFailedPeriod from './failed-period-proof.ts';
 import FaceEntryProof from './face-entry-proof.ts';
 import InvestigationDrill from './investigation-drill.ts';
 import proveCpus from './panel-cpu-proof.ts';
@@ -257,6 +258,32 @@ try {
   await shot(page, 'server');
   pass('every process opens, without its environment and without a secret of its command');
   await ProcessSearchProof.run(page, server);
+  // 040/AC-033.1: a filter is named, stays after a reload, and leaves alone or with all.
+  const filters = page.getByRole('group', { name: 'Filtros aplicados' });
+  const listed = processes.locator('tbody tr');
+  await page.getByLabel('Procurar processo').fill('');
+  await expect(filters).toHaveCount(0);
+  const whole = await listed.count();
+  await page.getByLabel('Procurar processo').fill('redis');
+  await expect(filters).toContainText('Busca: “redis”');
+  await expect.poll(() => listed.count(), patient).toBeLessThan(whole);
+  await page.getByRole('search').getByRole('button', { name: /^Serviço/u }).click();
+  await page.getByRole('checkbox', { name: /Redis/u }).click();
+  await page.keyboard.press('Escape');
+  await expect(filters).toContainText('Serviço: Redis');
+  await page.reload();
+  await expect(filters).toContainText('Serviço: Redis', patient);
+  await expect(page.getByLabel('Procurar processo')).toHaveValue('redis');
+  await filters.getByRole('button', { name: /^Tirar o filtro Busca/u }).click();
+  await expect(filters).not.toContainText('Busca');
+  await expect(filters).toContainText('Serviço: Redis');
+  await page.getByLabel('Procurar processo').fill('no process has this');
+  await expect(processes).toContainText('Nada com estes filtros');
+  await press('Limpar tudo', filters);
+  await expect(filters).toHaveCount(0);
+  await expect(page.getByLabel('Procurar processo')).toHaveValue('');
+  await expect.poll(() => listed.count(), patient).toBeGreaterThan(10);
+  pass('a list names each filter, keeps it after a reload, and takes off one or all');
 
   await view('PostgreSQL');
   await expect(card('Conexões agora')).toBeVisible(patient);
@@ -465,8 +492,60 @@ try {
   await form.getByLabel('Endereço IP').fill(mine.address);
   await expect(form.getByRole('status')).toContainText('Este é o seu endereço', patient);
   await expect(form.getByRole('button', { name: 'Bloquear', exact: true })).toBeDisabled();
+  // 040/AC-032.1: each period lists what is in it, and "Agora" only who is blocked now.
+  const past = (hours: number, address: string) => server(
+    '/opt/xnurse/bun/current/bun',
+    '-e',
+    `const {Database}=require('bun:sqlite');new Database('/var/lib/xnurse-panel-agent/panel.db').query("INSERT INTO origin_event (at, network, action, kind, reasons, until, by) VALUES (?, ?, 'closed', 'attack', '[]', null, 'painel')").run(Date.now()-${hours}*3600000,'${address}')`,
+  );
+  // Three neighbors of the laboratory, blocked today, this week, and this month.
+  const [today, week, month] = [201, 202, 203].map((end) => client.replace(/\d+$/u, String(end))) as [string, string, string];
+  past(5, today);
+  past(24 * 5, week);
+  past(24 * 20, month);
+  const shut = card('Endereços bloqueados').locator('tbody');
+  const when = page.getByRole('group', { name: 'Bloqueados quando' });
+  await press('1 dia', when);
+  await expect(shut).toContainText(today, patient);
+  await expect(shut).not.toContainText(week);
+  await press('7 dias', when);
+  await expect(shut).toContainText(week, patient);
+  await expect(shut).not.toContainText(month);
+  await press('30 dias', when);
+  await expect(shut).toContainText(month, patient);
+  await press('1 h', when);
+  await expect(shut).toContainText(client, patient);
+  await expect(shut).not.toContainText(today);
+  // AC-032.2: this screen has its own period, so the one of the header is not there.
+  await expect(page.getByLabel('Período', { exact: true })).toHaveCount(0);
   await part(/^Histórico/u);
   await expect(page.locator('main')).toContainText('Bloquear', patient);
+  const happened = page.getByRole('region', { name: 'Histórico por dia' });
+  await press('Bloqueios', page.getByRole('group', { name: 'O que mostrar' }));
+  await expect(happened).toContainText(`${week} bloqueado`, patient);
+  await press('1 dia', page.getByRole('group', { name: 'Período do histórico' }));
+  await expect(happened).toContainText(`${today} bloqueado`, patient);
+  await expect(happened).not.toContainText(week);
+  pass('the firewall lists by period and by kind, with the history divided by day');
+  // AC-033.1: a search looks behind the first page, and says when it hides the rows.
+  server(
+    '/opt/xnurse/bun/current/bun',
+    '-e',
+    `const {Database}=require('bun:sqlite');const f=new Database('/var/lib/xnurse-panel-agent/panel.db');const q=f.query("INSERT INTO origin_event (at, network, action, kind, reasons, until, by) VALUES (?, ?, 'closed', 'attack', '[]', null, 'painel')");f.transaction(()=>{for(let i=0;i<130;i+=1)q.run(Date.now()-4*3600000,'${client.replace(/\d+$/u, '204')}')})()`,
+  );
+  await press('1 h', page.getByRole('group', { name: 'Período do histórico' }));
+  await press('1 dia', page.getByRole('group', { name: 'Período do histórico' }));
+  const sought = page.getByRole('searchbox', { name: 'IP, versão ou ação' });
+  await sought.fill(today);
+  await expect(happened).toContainText(`${today} bloqueado`, patient);
+  await sought.fill('nada-tem-este-nome');
+  await expect(happened).toContainText('Nada com esta busca', patient);
+  await happened.getByRole('button', { name: 'Mostrar tudo do período' }).click();
+  await expect(sought).toHaveValue('');
+  await expect(happened.getByRole('listitem').first()).toBeVisible(patient);
+  pass('a search of the history finds an old row, and names itself when it finds none');
+  await proveFailedPeriod(page);
+  pass('a period without a reading shows no number of the former one');
   pass('a block takes one press and one to undo, is recorded, and refuses the address of the owner');
 
   expect(visit('api.x-coach.app', '/v1/broken')).toBe('500');

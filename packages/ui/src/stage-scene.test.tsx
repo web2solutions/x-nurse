@@ -344,6 +344,16 @@ describe('024/FR-006 stage scene', () => {
       frame = next;
       return 1;
     });
+    // The scene reads a pixel to wait for the graphics card, which answers after `cost`.
+    let cost = 0;
+    const plain = HTMLCanvasElement.prototype.getContext;
+    const answers = spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      function answer(this: HTMLCanvasElement, type: string) {
+        const context = plain.call(this, type) as WebGL2RenderingContext;
+        context.readPixels = () => { now += cost; };
+        return context;
+      } as unknown as typeof plain,
+    );
     const host = hostBox();
     Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
     let drawn = 0;
@@ -366,12 +376,16 @@ describe('024/FR-006 stage scene', () => {
     // One long frame, while the files of the body arrive, changes nothing.
     pictures(1, 2000);
     expect(pictures(60, 1000 / 60)).toBe(60);
+    // A browser that holds cheap pictures back is no slow machine: every frame has its picture.
+    expect(pictures(40, 250)).toBe(40);
+    cost = 60;
     // Two runs of very slow frames, and the page gets most of the time.
     pictures(8, 250);
     const slow = pictures(40, 250);
     expect(slow).toBeGreaterThan(8);
     expect(slow).toBeLessThan(21);
     scene.dispose();
+    answers.mockRestore();
 
     // Without a graphics card the scene is light from its first picture.
     const own = HTMLCanvasElement.prototype.getContext;

@@ -2,6 +2,7 @@ import {
   mkdirSync, readdirSync, readFileSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import SeedTests from '../../affected/src/seed-tests.ts';
 
 export type BrowserIdentity = { id: string; file: string };
 export type BrowserCase = BrowserIdentity & { duration: number; attempts: string[] };
@@ -165,12 +166,14 @@ export default class BrowserGate {
     const baseline = readFileSync(path.join(this.root, 'tools/e2e/browser-baseline.txt'), 'utf8');
     baseline.trim().split(/\r?\n/u).forEach((row) => {
       const [file, id] = row.split(' ');
+      // 026/FR-014: the seed tests run with their own command.
+      if (file && SeedTests.browser(file)) return;
       if (!id || expected.get(id) !== file) throw new Error(`Missing browser baseline case: ${row}.`);
     });
     const found = new Set(expected.values());
     const all = readdirSync(path.join(this.root, 'e2e'), { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.spec.ts')).map((file) => `e2e/${file}`)
-      .filter((file) => file !== proofCapture);
+      .filter((file) => file !== proofCapture && !SeedTests.browser(file));
     if (all.length !== found.size || all.some((file) => !found.has(file))) {
       throw new Error('Browser discovery and on-disk spec files differ.');
     }

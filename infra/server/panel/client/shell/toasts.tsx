@@ -18,6 +18,8 @@ export type Deed = {
   effect: string;
   settings?: unknown;
   undo?: Deed | undefined;
+  /** The undo of a part, when the server did only that part. */
+  undoPart?: (done: readonly string[]) => Deed;
   /** It takes something from visitors, so it is drawn in red. */
   heavy?: boolean;
 };
@@ -110,7 +112,10 @@ async function send(id: number, deed: Deed): Promise<Reply> {
   });
   const reply = await live.act(deed.action, deed.settings);
   if (!reply.ok) {
-    store.change(id, { state: 'bad', text: reply.message || 'Não foi feito.', detail: deed.name });
+    const part = reply.done?.length ? deed.undoPart?.(reply.done) ?? null : null;
+    store.change(id, {
+      state: 'bad', text: reply.message || 'Não foi feito.', detail: deed.name, undo: part,
+    });
     return reply;
   }
   const undo = deed.undo ?? null;

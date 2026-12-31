@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import {
   ApiFailure, type DiaryEntryView, type FoodShelfView, type SettingsPatchInput,
 } from '@x-nurse/contracts';
-import { TOAST_TTL_MS, Toasts } from '@x-nurse/ui';
+import { TOAST_TTL_MS, Toasts, afterActive } from '@x-nurse/ui';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
 import {
@@ -207,7 +207,7 @@ export const undoLog = (entries: readonly Pick<DiaryEntryView, 'id'>[]) => (toke
   }, Promise.resolve())
 );
 
-type Waiting = { timer: ReturnType<typeof setTimeout>; write: (leaving: boolean) => Promise<void> };
+type Waiting = { cancel: () => void; write: (leaving: boolean) => Promise<void> };
 
 /**
  * Writes after six seconds, unless the member undoes it before (014/FR-014). Leaving the page
@@ -217,7 +217,7 @@ function useDelay(toasts: Toasts) {
   const waiting = useRef(new Map<string, Waiting>());
   const take = useCallback((id: string) => {
     const one = waiting.current.get(id);
-    clearTimeout(one?.timer);
+    one?.cancel();
     waiting.current.delete(id);
     return one;
   }, []);
@@ -232,10 +232,12 @@ function useDelay(toasts: Toasts) {
     };
   }, [take]);
   return useCallback((id: string, title: string, restore: () => void, write: Waiting['write']) => {
-    const timer = setTimeout(() => {
+    // Interactive time (XNU-439): the write follows the notice's own clock, so a page held
+    // by the first software-rendered 3D drawing cannot send the write while Desfazer is up.
+    const cancel = afterActive(TOAST_TTL_MS + 200, () => {
       take(id)?.write(false).catch(() => undefined);
-    }, TOAST_TTL_MS + 200);
-    waiting.current.set(id, { timer, write });
+    });
+    waiting.current.set(id, { cancel, write });
     toasts.push({
       title,
       action: {

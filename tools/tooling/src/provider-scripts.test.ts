@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { YAML } from 'bun';
 import { expect, it } from 'bun:test';
+import SeedTests from '../../affected/src/seed-tests.ts';
 
 const run = (args: string[], env: Record<string, string> = {}) => spawnSync('bash', args, {
   encoding: 'utf8', env: { PATH: process.env.PATH, ...env },
@@ -89,6 +90,7 @@ it('026/FR-001, 027/FR-004 runs every main browser file exactly once on GitHub A
   });
   const expected = readdirSync('e2e').filter((file) => (
     file.endsWith('.spec.ts') && file !== 'legal-acceptance.spec.ts' && file !== 'clinic-proof-capture.spec.ts'
+    && !SeedTests.browser(`e2e/${file}`)
   ));
   expect(files.sort()).toEqual(expected.map((file) => `e2e/${file}`).sort());
   ['', '4', '-1', 'x'].forEach((index) => {

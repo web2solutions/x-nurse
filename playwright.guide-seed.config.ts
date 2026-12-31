@@ -1,5 +1,6 @@
 import './tools/tooling/optional-env.mjs';
 import { defineConfig, devices } from '@playwright/test';
+import SeedTests from './tools/affected/src/seed-tests';
 import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
@@ -45,6 +46,8 @@ assertProductionSiteStamp(origins);
 
 export default defineConfig({
   testDir: 'e2e/guide-seed',
+  // 026/FR-014: `bun run e2e:seed` runs these.
+  testIgnore: SeedTests.ignored(),
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

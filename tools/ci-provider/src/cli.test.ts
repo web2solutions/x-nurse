@@ -3,6 +3,8 @@ import { describe, expect, it } from 'bun:test';
 import ProviderCli from './cli.ts';
 
 const sha = '0f855d4ddcebf7cbf1cd492d62c18696b8626331';
+const before = 'a'.repeat(40);
+const tested = 'b'.repeat(40);
 const workflow = '0f5127c5-d37b-4ab6-89ee-a0d84aaee289';
 const job = 'acb6ae0f-df57-4052-97d8-c2cc7413f201';
 const statusUrl = `https://app.circleci.com/workflow/${workflow}/job/${job}`;
@@ -38,6 +40,10 @@ type World = {
   heads: string[];
   workflowState: string;
   statuses: Record<string, string>;
+  commits: Record<string, { tree: string; parents: string[] }>;
+  runsOf: Record<string, unknown[]>;
+  /** Jobs of earlier attempts, by run. */
+  attempts: Record<number, unknown[]>;
   down?: string;
 };
 
@@ -63,6 +69,9 @@ class Services {
       heads: ['feature'],
       workflowState: 'active',
       statuses: {},
+      commits: { [sha]: { tree: 'one', parents: [before] } },
+      runsOf: {},
+      attempts: {},
       ...changes,
     });
   }
@@ -93,8 +102,27 @@ class Services {
         statuses: Object.entries(world.statuses).map(([name, state]) => ({ context: `ci/circleci: ${name}`, state })),
       };
     }
+    const commit = /^git\/commits\/([a-f0-9]{40})$/u.exec(path);
+    if (commit) {
+      const found = world.commits[commit[1]!];
+      const parents = found?.parents.map((parent) => ({ sha: parent }));
+      return found && { tree: { sha: found.tree }, parents };
+    }
+    const other = /^actions\/workflows\/ci\.yml\/runs\?head_sha=([a-f0-9]{40})/u.exec(path);
+    if (other) {
+      return {
+        workflow_runs: (world.runsOf[other[1]!] ?? []).map((run) => ({
+          head_branch: 'dev', event: 'push', head_repository: { full_name: 'web2solutions/x-nurse' }, ...run as object,
+        })),
+      };
+    }
     const run = /^actions\/runs\/(\d+)\/jobs/u.exec(path);
-    if (run) return { jobs: world.jobs[Number(run[1])] };
+    if (run) {
+      const latest = world.jobs[Number(run[1])];
+      if (!path.includes('filter=all')) return { jobs: latest };
+      const all = [...latest ?? [], ...world.attempts[Number(run[1])] ?? []];
+      return { jobs: all.slice(0, 100), total_count: all.length };
+    }
     if (path.startsWith('check-runs/')) {
       return typeof world.annotations === 'number'
         ? world.annotations : world.annotations.map((message) => ({ message }));
@@ -401,6 +429,91 @@ describe('required gate (026/FR-006)', () => {
     const { checks, ...rest } = green;
     const split = { ...jobs(rest), 10: [{ ...startedJob, name: 'checks', conclusion: checks }] };
     expect(await verified({ runs: [synced, run], jobs: split })).toBe('none');
+  });
+});
+
+describe('the same files are verified once (026/FR-015, XNU-562)', () => {
+  const states = { checks: 'success', e2e: 'success', 'zap-baseline': 'success' };
+  const listed = (changes: Record<string, string> = {}) => Object.entries({ ...states, ...changes })
+    .map(([name, conclusion]) => ({ ...startedJob, name, conclusion }));
+  const devRun = { id: 9, status: 'completed', conclusion: 'success' };
+  // The run of main that reused the proof: `scope` passed and the gates were left out.
+  const reused = { id: 10, status: 'completed', conclusion: 'success' };
+  const leftOut = listed({ checks: 'skipped', e2e: 'skipped', 'zap-baseline': 'skipped' });
+  const promotion = {
+    commits: { [sha]: { tree: 'one', parents: [before, tested] }, [tested]: { tree: 'one', parents: [before] } },
+    runs: [reused],
+    runsOf: { [tested]: [devRun] },
+    jobs: { 9: listed(), 10: leftOut },
+  };
+  const ask = async (changes: Partial<World> = {}) => Promise.all([
+    Services.with({ ...promotion, ...changes }).run('proof', sha),
+    Services.with({ ...promotion, ...changes }).run('gate', sha),
+  ]);
+
+  it('026/AC-015.1 a promotion takes the proof of the commit of dev with the same files', async () => {
+    expect(await ask()).toEqual([tested, 'actions']);
+    // Before the run of main ends, or before it exists.
+    expect(await ask({ runs: [] })).toEqual([tested, 'actions']);
+    // After sync-dev, dev has the commit of main too.
+    expect(await ask({ runs: [{ ...reused, head_branch: 'dev' }] })).toEqual([tested, 'actions']);
+  });
+
+  it('026/AC-015.2 no proof with other files, another shape of commit, or a gate that did not pass', async () => {
+    const none: [string, string] = ['none', 'none'];
+    const { commits } = promotion;
+    expect(await ask({ commits: { ...commits, [tested]: { tree: 'two', parents: [] } } })).toEqual(none);
+    expect(await ask({ commits: { [sha]: { tree: 'one', parents: [tested] } } })).toEqual(none);
+    expect(await ask({ commits: { [sha]: { tree: 'one', parents: [before, tested, before] } } })).toEqual(none);
+    expect(await ask({ runsOf: {} })).toEqual(none);
+    expect(await ask({ runsOf: { [tested]: [{ ...devRun, head_branch: 'feature' }] } })).toEqual(none);
+    // A person started the newest run of dev, alone or after the one of the push.
+    const manual = { ...devRun, id: 12, event: 'workflow_dispatch' };
+    const manualJobs = { ...promotion.jobs, 12: listed() };
+    expect(await ask({ runsOf: { [tested]: [manual] }, jobs: manualJobs })).toEqual(none);
+    expect(await ask({ runsOf: { [tested]: [manual, devRun] }, jobs: manualJobs })).toEqual(none);
+    await Promise.all(['failure', 'skipped', 'cancelled'].map(async (state) => {
+      expect(await ask({ jobs: { 9: listed({ e2e: state }), 10: leftOut } })).toEqual(none);
+    }));
+  });
+
+  it('026/AC-015.2 a failure of the commit itself is never hidden, and a failed dev sync is none', async () => {
+    const own = (name: string, conclusion: string) => ({
+      jobs: { 9: listed(), 10: [...leftOut, { ...startedJob, name, conclusion }] },
+    });
+    expect(await ask(own('verification (0)', 'failure'))).toEqual(['none', 'none']);
+    expect(await ask(own('verification (0)', 'timed_out'))).toEqual(['none', 'none']);
+    expect(await ask({ statuses: { checks: 'failure' } })).toEqual(['none', 'none']);
+    // A newer run of the same branch, still in progress, does not cover the failure before it.
+    expect(await ask({
+      runs: [{ id: 11, status: 'in_progress', conclusion: null }, { ...reused, conclusion: 'failure' }],
+      jobs: { ...own('verification (0)', 'failure').jobs, 11: [waitingJob] },
+    })).toEqual(['none', 'none']);
+    // The same run started again: only its earlier attempt failed.
+    const attempts = { 10: [{ ...startedJob, name: 'e2e-main (0)', conclusion: 'failure' }] };
+    expect(await ask({ attempts })).toEqual(['none', 'none']);
+    expect(await ask({ runs: [{ ...reused, conclusion: 'startup_failure' }] })).toEqual(['none', 'none']);
+    // A run of the same commit on another branch, and one that did not end by itself.
+    const branch = { ...reused, id: 13, head_branch: 'feature' };
+    const broken = [{ ...startedJob, name: 'verification (0)', conclusion: 'failure' }];
+    expect(await ask({
+      runs: [reused, { ...branch, conclusion: 'failure' }], jobs: { ...promotion.jobs, 13: broken },
+    })).toEqual(['none', 'none']);
+    expect(await ask({ runs: [reused, branch], jobs: { ...promotion.jobs, 13: listed() } }))
+      .toEqual([tested, 'actions']);
+    await Promise.all(['cancelled', 'timed_out', 'action_required', 'stale'].map(async (conclusion) => {
+      expect(await ask({ runs: [{ ...reused, conclusion }] }), conclusion).toEqual(['none', 'none']);
+      expect(await ask(own('verification (0)', conclusion)), conclusion).toEqual(['none', 'none']);
+    }));
+    const many = { 10: Array.from({ length: 100 }, () => leftOut[0]) };
+    await expect(ask({ attempts: many })).rejects.toThrow('more jobs than one answer');
+    expect(await ask(own('sync-dev', 'failure'))).toEqual([tested, 'actions']);
+  });
+
+  it('026/AC-015.2 an answer that fails proves nothing, and the hosted refresh borrows no proof', async () => {
+    await expect(Services.with({ ...promotion, commits: {} }).run('proof', sha)).rejects.toThrow('HTTP 404');
+    await expect(Services.with({ ...promotion, down: 'api.github.com' }).run('gate', sha)).rejects.toThrow('HTTP 503');
+    expect(await Services.with(promotion).run('gate', sha, '--hosted')).toBe('none');
   });
 });
 

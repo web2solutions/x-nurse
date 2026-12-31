@@ -15,6 +15,7 @@ import { deedsOf } from './deeds.ts';
 import { Dialog, useKept } from './parts.tsx';
 import Command from './shell/command.tsx';
 import Header from './shell/header.tsx';
+import { followsPeriod } from './shell/period.ts';
 import { paramsOf, useHash } from './shell/route.ts';
 import { Waiting } from './shell/shells.tsx';
 import Side, { type Group } from './shell/side.tsx';
@@ -197,6 +198,7 @@ function App() {
       <aside className={`shrink-0 border-r bg-sidebar max-lg:hidden ${narrow ? 'w-14' : 'w-56'}`}><Side groups={list} screen={asked} narrow={narrow} /></aside>
       <main id="conteudo" className="flex min-w-0 flex-1 flex-col text-sm lg:overflow-hidden">
         <Header
+          dated={followsPeriod(asked, Object.hasOwn(tabs, tab) ? tab : Object.keys(tabs)[0] ?? '')}
           name={name}
           part={tabs[tab]}
           title={title}

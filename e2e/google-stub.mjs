@@ -18,7 +18,7 @@ const gis = `window.google={accounts:{id:{
     button.type = 'button';
     button.textContent = 'Continuar com Google';
     button.addEventListener('click', () => {
-      window.__gis.callback({ credential: 'e2e-google-id-token' });
+      window.__gis.callback({ credential: window.__e2eGoogleCredential || 'e2e-google-id-token' });
     });
     parent.append(button);
   }
@@ -55,17 +55,22 @@ const server = createServer((request, response) => {
   }
   if (url.pathname === '/tokeninfo') {
     const token = url.searchParams.get('id_token');
-    if (token !== 'e2e-google-id-token') {
+    const [name, own] = (token ?? '').split('.');
+    if (name !== 'e2e-google-id-token') {
       response.writeHead(400, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ error: 'invalid_token' }));
       return;
     }
+    // A credential that carries its own identity does not touch the shared one.
+    const person = own
+      ? JSON.parse(Buffer.from(own, 'base64url').toString('utf8'))
+      : identity;
     response.writeHead(200, { 'content-type': 'application/json' });
     response.end(JSON.stringify({
       aud: clientId,
-      iat: String(Math.floor(Date.now() / 1000) - identity.age),
-      sub: identity.subject,
-      email: identity.email,
+      iat: String(Math.floor(Date.now() / 1000) - (person.age ?? 0)),
+      sub: person.subject,
+      email: person.email,
       email_verified: 'true',
     }));
     return;

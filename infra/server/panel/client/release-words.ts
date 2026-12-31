@@ -33,6 +33,7 @@ const steps: readonly (readonly [RegExp, string])[] = [
   [/^another setup is running$/u, 'A instalação do servidor está em curso'],
   [/^there is no former version$/u, 'Não há versão anterior'],
   [/^xnurse-release-migrate failed.*$/u, 'A preparação do banco falhou, e a versão em uso não mudou'],
+  [/^xnurse-release-seed failed.*$/u, 'A atualização dos dados falhou, e a versão em uso não mudou'],
   [/^xnurse-release-backup failed.*$/u, 'A cópia do banco falhou, e a versão em uso não mudou'],
   [/^THE FORMER VERSION DID NOT COME BACK.*$/u, 'A VERSÃO ANTERIOR NÃO VOLTOU: o produto está fora do ar'],
 ];

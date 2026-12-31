@@ -7,7 +7,7 @@ import {
 import { useSearchParams } from 'react-router';
 import type { ShelfFood } from '@x-nurse/contracts';
 import {
-  Button, Dialog, Input, Tabs, ToastViewport, Toasts,
+  Button, Dialog, Input, Tabs, ToastViewport, Toasts, activeNow,
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { NutritionNav, useToken } from '../nutrition-hooks';
@@ -61,7 +61,7 @@ export function NutritionFoodsPage() {
       .then((view) => setActiveDiet(view.choice.dietSlug))
       .catch(() => undefined);
   }, [token]);
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const [params, setParams] = useSearchParams();
   const part = partOf<Part>(params.get('parte'), partIds, 'casa');

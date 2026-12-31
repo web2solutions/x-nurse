@@ -25,11 +25,15 @@
     "e2e:site-cache": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/site-cache.mjs",
     "e2e:catalog-ac": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/catalog-ac.mjs",
     "operator:create": "bun run --filter @x-nurse/adapters operator:create",
+    "home:stills": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/home-bench/src/stills.ts",
     "import:programs": "bun run --filter @x-nurse/adapters import:programs",
     "import:foods": "bun run --filter @x-nurse/adapters import:foods",
     "import:glossary": "bun run --filter @x-nurse/adapters import:glossary",
     "seed": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/lake/src/export.ts --verify && bun run --filter @x-nurse/seed seed && bun run seed:guides",
     "seed:guides": "bun run --filter @x-nurse/adapters seed:guide && bun run import:glossary",
+    "seed:release": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs --preload ./tools/tooling/optional-env.mjs packages/adapters/src/release-seeds-cli.ts",
+    "test:seed": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/run-seed-tests.ts unit",
+    "e2e:seed": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/run-seed-tests.ts browser",
     "test:watch": "bun test --watch --isolate --timeout=120000",
     "test:affected": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts local",
     "test:coverage": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts coverage",
@@ -116,8 +120,9 @@
     "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
     "uuid@<11.1.1": "^11.1.1",
     "semver@>=7.0.0 <7.8.6": "^7.8.6",
-    "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
-    "glob@>=9.0.0 <14.0.6": "^14.0.6",
+    "minimatch@>=7.0.0 <11.0.25": "^11.0.25",
+    "glob@>=9.0.0 <15.0.5": "^15.0.5",
+    "js-yaml@>=4.0.0 <4.3.3": "^4.3.3",
     "rimraf@<4": "^6.0.0"
   }
 }

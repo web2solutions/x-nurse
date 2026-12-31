@@ -452,3 +452,34 @@ import-profile, contribution and stack SQL equality. All ten desk criteria pass
 after the estimate writer runs in the same database; the 030 source is unchanged
 from its independent T-058 review. This local evidence supplements, and does not
 replace, the exact-head provider gates and dev integration.
+
+XNU-440 (009/FR-008, AC-008.1) keeps the attendance page honest about a failed
+action. The consultation attendance screen (`apps/web/src/pages/attendance.tsx`)
+announces each refused consent, release, recording store, and recording deletion
+in a `role="alert"` message instead of staying silent or reading as a persisted
+success, and a refused store keeps the take in memory with a Guardar de novo /
+Store again retry while the page stays open. The browser test refuses each
+action once with a 503 and expects the announced failure, the unchanged stored
+state, and a working retry; it passes 1/1 in the isolated harness with the
+existing FR-015 call contract untouched.
+
+The review round on the same branch closes the two recording-lifecycle findings
+left open after the first delivery. Finding 4 (a repeated Gravar constructed a
+second MediaRecorder and orphaned the first): `record()` now refuses a new take
+while any recorder is active, Gravar is disabled for the whole recording, Parar
+is enabled only while a recorder is active, and each recorder clears the shared
+state only when it is still the current one — one recorder, one take, one store.
+Regression: `a repeated Gravar keeps one recorder and one stored take` counts
+recorder constructions through a wrapping constructor and holds a second
+activation, expecting exactly one construction and one persisted take. Finding
+5 (a Store again click during an open store advanced the attempt, discarded the
+in-flight success as stale, and could announce a false failure after the
+auto-resend): the retry handler returns before touching the attempt while a
+store is in flight, Store again is disabled behind a storeBusy flag that the
+store releases only when no newer take takes the chain over. Regression: `a
+Store again click during an open store never discards its success` holds the
+first store open, attempts the refused mid-flight click, resolves the held
+request through the real server, and expects the single persisted success with
+no resend and no failure alert. All five 009/FR-008 DOM tests pass, as do the
+023/FR-014–015 call-contract tests in the same file; the Playwright proof
+remains `e2e/attendance-failure.spec.ts`.

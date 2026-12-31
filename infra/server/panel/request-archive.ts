@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
 import { networkOf } from './guard-address.ts';
-import type { Cause, OriginKind } from './origins.ts';
+import { ours, type Cause, type OriginKind } from './origins.ts';
 import type {
   OriginEvent, OriginEventsView, RequestAsk, RequestRow, RequestsView,
 } from './requests.ts';
@@ -193,6 +193,7 @@ export default class RequestArchive {
     const selected = groups.filter(({ cause }) => {
       if (ask.cause === null) return true;
       if (ask.cause === 'errors') return cause !== null && cause !== 'fine';
+      if (ask.cause === 'ours') return ours.includes(cause);
       return cause === ask.cause;
     });
     const starts = selected.flatMap((group) => (group.from === null ? [] : [group.from]));
@@ -203,6 +204,7 @@ export default class RequestArchive {
       to: ends.length ? Math.max(...ends) : null,
     };
     if (ask.cause === 'errors') add("r.cause <> 'fine'");
+    else if (ask.cause === 'ours') add(`r.cause IN (${ours.map(() => '?').join(', ')})`, ...ours);
     else if (ask.cause !== null) add('r.cause = ?', ask.cause);
     if (ask.before !== null) {
       const cursor = this.#file.query<{ at: number; id: number }, Bindings>(

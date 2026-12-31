@@ -17,6 +17,7 @@ it('010/AC-007.3 T-361c imports only timing metadata from successful dev pushes'
     const script = `#!/bin/bash
 case "$2" in
   */workflows/ci.yml/runs*) printf '%s' "$RUNS" ;;
+  */runs/13/artifacts*) printf '{"artifacts":[]}' ;;
   */runs/12/artifacts*) printf '%s' "$RECORDS" ;;
   */artifacts/45/zip) cat "$HOME/valid.zip" ;;
   *) exit 1 ;;
@@ -58,6 +59,12 @@ esac`;
     expect(restore({}, { size_in_bytes: 9000000 })).toBeUndefined();
     expect(restore({}, {}, { GH_TOKEN: '' })).toBeUndefined();
     expect(restore({}, {}, { RECORDS: 'broken' })).toBeUndefined();
+    // 026/FR-015: the newest run reused a proof and measured nothing.
+    expect(restore({}, {}, { RUNS: JSON.stringify({ workflow_runs: [{ ...run, id: 13, head_sha: '3'.repeat(40) }] }) }))
+      .toBeUndefined();
+    expect(restore({}, {}, { RUNS: JSON.stringify({ workflow_runs: [{ ...run, id: 13, head_sha: '3'.repeat(40) }, run] }) }))
+      .toBe(json);
+    rmSync(file);
     expect(restore()).toBe(json);
   } finally {
     rmSync(dir, { force: true, recursive: true });

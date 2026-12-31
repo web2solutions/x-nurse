@@ -1,5 +1,8 @@
-import type { ApiClient, Product } from '@x-nurse/contracts';
+import type {
+  ApiClient, Product, PublicExerciseCatalog, PublicFoodSummary, PublicProgramCatalog,
+} from '@x-nurse/contracts';
 import { sectionOf } from './catalog';
+import { harmItems } from './harm-items';
 
 /** The public catalogs the home page can present (005/FR-027). */
 export type DomainKind =
@@ -13,10 +16,17 @@ export type HomeDomain = {
 
 export type HomeStack = { slug: string; name: string };
 
-export type HomeContent = { products: Product[]; stacks: HomeStack[]; domains: HomeDomain[] };
+export type HomeContent = {
+  products: Product[];
+  stacks: HomeStack[];
+  foods: PublicFoodSummary[];
+  exercises: PublicExerciseCatalog['exercises'];
+  programs: PublicProgramCatalog['programs'];
+  domains: HomeDomain[];
+};
 
 type PublicRead = 'publicProducts' | 'publicFoods' | 'publicStacks'
-| 'publicExerciseCatalog' | 'publicProgramCatalog';
+| 'publicExerciseCatalog' | 'publicProgramCatalog' | 'publicHarmControl' | 'publicCollaterals';
 
 type HomeReads = Pick<ApiClient, PublicRead>;
 
@@ -37,31 +47,42 @@ export default class HomeDomains {
   }
 
   async load(): Promise<HomeContent> {
-    const [all, foods, stacks, exercises, programs] = await Promise.all([
+    const [
+      all, foods, stacks, exercises, programs, contexts, evidence,
+    ] = await Promise.all([
       this.#reads.publicProducts().catch(() => [] as Product[]),
-      this.#reads.publicFoods().then((list) => list.length, () => 0),
+      this.#reads.publicFoods().catch(() => [] as PublicFoodSummary[]),
       this.#reads.publicStacks().catch(() => [] as HomeStack[]),
-      this.#reads.publicExerciseCatalog().then((list) => list.exercises.length, () => 0),
-      this.#reads.publicProgramCatalog().then((list) => list.programs.length, () => 0),
+      this.#reads.publicExerciseCatalog().then((list) => list.exercises, () => []),
+      this.#reads.publicProgramCatalog().then((list) => list.programs, () => []),
+      this.#reads.publicHarmControl().catch(() => null),
+      this.#reads.publicCollaterals().then((known) => known.evidence, () => null),
     ]);
     // Only products a public catalog page lists are shown or counted (005/FR-002).
     const products = all.filter((product) => sectionOf(product.type));
+    // Harm control counts what its own list shows: supplies, and the peptides and supplements
+    // that a record ties to a collateral (023/FR-007). Without those records the count would be
+    // too low, so the catalog is left out like any other one whose read failed.
+    const harm = contexts && evidence ? harmItems(products, contexts, evidence) : [];
     const domains: HomeDomain[] = [
       ...productKinds.map((kind) => {
-        const count = products.filter((product) => product.type === kind).length;
+        const listed = kind === 'supply'
+          ? harm
+          : products.filter((product) => product.type === kind);
+        const count = listed.length;
         const { href, label } = sectionOf(kind)!;
         return {
           kind, href, label, count, unit: plural(count, 'ficha', 'fichas'),
         };
       }),
       {
-        kind: 'food', href: '/alimentos', label: 'Alimentos', count: foods, unit: plural(foods, 'alimento', 'alimentos'),
+        kind: 'food', href: '/alimentos', label: 'Alimentos', count: foods.length, unit: plural(foods.length, 'alimento', 'alimentos'),
       },
       {
-        kind: 'exercise', href: '/exercicios', label: 'Exercícios', count: exercises, unit: plural(exercises, 'exercício', 'exercícios'),
+        kind: 'exercise', href: '/exercicios', label: 'Exercícios', count: exercises.length, unit: plural(exercises.length, 'exercício', 'exercícios'),
       },
       {
-        kind: 'program', href: '/programas', label: 'Programas', count: programs, unit: plural(programs, 'programa', 'programas'),
+        kind: 'program', href: '/programas', label: 'Programas', count: programs.length, unit: plural(programs.length, 'programa', 'programas'),
       },
       {
         kind: 'stack', href: '/stacks', label: 'Stacks', count: stacks.length, unit: plural(stacks.length, 'combinação', 'combinações'),
@@ -70,6 +91,9 @@ export default class HomeDomains {
     return {
       products,
       stacks: stacks.map(({ slug, name }) => ({ slug, name })),
+      foods,
+      exercises,
+      programs,
       domains: domains.filter((domain) => domain.count > 0),
     };
   }

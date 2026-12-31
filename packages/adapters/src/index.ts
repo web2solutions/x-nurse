@@ -16,6 +16,8 @@ export { insertAuditEvent } from './audit-log';
 export { openHealth, sealHealth } from './envelope';
 export { healthFieldNames } from './envelope';
 export { default as HealthFieldVault } from './health-field-vault';
+export { default as LocalCustomerCustody, CustomerLease } from './local-customer-custody';
+export type { CustomerAuthority } from './local-customer-custody';
 export { readFileGrant, signFileGrant } from './file-grant';
 export { default as DatabaseHealth } from './database-health';
 export type { DatabaseStatus } from './database-health';

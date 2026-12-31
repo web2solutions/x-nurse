@@ -216,6 +216,20 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     }
   }, 60_000);
 
+  test('001/AC-001.3 the sign-up screen offers Google and keeps the form when Google is refused', async () => {
+    server.clearBrowserCookies();
+    googleBrowser();
+    const page = await mount('/criar-conta?ref=coverage-aff');
+    try {
+      await page.text(/Ao continuar com o Google, você aceita os termos/u);
+      await page.click(gisButton);
+      await page.text(/Não foi possível entrar com o Google/u);
+      expect(page.host.querySelector('input[name="password"]')).not.toBeNull();
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
   test('002/FR-020 a payout within the limit reduces the balance and clears the amount', async () => {
     await server.seedAvailableCommission();
     const token = server.memberToken;

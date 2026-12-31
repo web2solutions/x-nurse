@@ -103,6 +103,12 @@ describe('server backup (035/FR-007)', () => {
     expect(run(['status']).stderr).toContain('no backup was recorded');
   });
 
+  it.each(['PIPE', 'TERM'])('035/FR-007 records the attempt that the signal %s ends', (signal) => {
+    stub('pg_dump', `kill -${signal} "$PPID"`);
+    expect(run(['backup']).status).not.toBe(0);
+    expect(readdirSync(backups).filter((entry) => entry !== '.lock')).toEqual(['last-failure']);
+  });
+
   it('XNU-410 sends nothing when a query of the session fails, even after it printed counts', () => {
     // The first stops before the end; the second prints everything, and then reports an error.
     ['exit 1', 'echo "-- end"; cat > /dev/null; exit 1'].forEach((ending) => {

@@ -5,6 +5,9 @@ import RequestPath from './request-path.ts';
 export type Cause =
   | 'fine' | 'probe' | 'gave-up' | 'broken-link' | 'not-found' | 'limited' | 'refused' | 'entry'
   | 'too-large' | 'late' | 'failed';
+/** Many causes in one word: all that failed, or only what the product did wrong. */
+export type CauseGroup = 'errors' | 'ours';
+export const ours: readonly Cause[] = ['failed', 'late', 'broken-link'];
 export type OriginKind = 'person' | 'robot' | 'attack' | 'own';
 
 /** One line of the log of the origins, without the query of its address. */

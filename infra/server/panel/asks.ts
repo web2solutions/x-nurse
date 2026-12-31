@@ -3,7 +3,8 @@ import { isNetwork } from './guard.ts';
 import { logSources, type LogSource } from './log-sources.ts';
 import type { LogAsk } from './logs.ts';
 import { networkOf } from './guard-address.ts';
-import type { Cause, OriginKind } from './origins.ts';
+import type { Cause, CauseGroup, OriginKind } from './origins.ts';
+import { eventGroups, type EventGroup } from './action-journal.ts';
 import type { RequestAsk } from './requests.ts';
 
 /** What a page may ask of the server (040, plan 5). There is no other question. */
@@ -22,7 +23,12 @@ export type Ask =
   | { kind: 'ticket-history'; from: number; to: number; before: string | null }
   | { kind: 'request'; id: number }
   | { kind: 'origin-events'; network: string; before: number | null }
-  | { kind: 'origin-list'; mode: 'attacks' | 'closed'; before: string | null }
+  /** With `from`: who was seen attacking, or was blocked, since then. Without: how it is now. */
+  | { kind: 'origin-list'; mode: 'attacks' | 'closed'; from?: number; before: string | null }
+  /** What happened in a period, in pages. */
+  | { kind: 'happened'; group: EventGroup; from: number; to: number; before: string | null }
+  /** Who came in a period, and what they did not get. */
+  | { kind: 'traffic'; from: number; to: number }
   | { kind: 'origins'; origin: OriginKind | null; text: string; before: string | null }
   | { kind: 'flows' | 'points'; from: number; to: number }
   | { kind: 'load-run'; at: number }
@@ -37,7 +43,7 @@ export type Ask =
     path?: string | null; country?: string | null } & RequestAsk);
 export type Told = { ok: true; value: unknown } | { ok: false; message: string };
 
-const causes: readonly (Cause | 'errors')[] = ['errors', 'fine', 'probe', 'gave-up', 'broken-link', 'not-found', 'limited', 'refused', 'entry', 'too-large', 'late', 'failed'];
+const causes: readonly (Cause | CauseGroup)[] = ['errors', 'ours', 'fine', 'probe', 'gave-up', 'broken-link', 'not-found', 'limited', 'refused', 'entry', 'too-large', 'late', 'failed'];
 const kinds: readonly OriginKind[] = ['person', 'robot', 'attack', 'own'];
 const longestDays = 92;
 
@@ -114,14 +120,27 @@ export function askOf(value: unknown): Ask | null {
     case 'origin-list':
       return (asked.mode === 'attacks' || asked.mode === 'closed')
         && (asked.before === null || isText(asked.before, 2000))
-        ? { kind: 'origin-list', mode: asked.mode, before: asked.before } : null;
+        && (asked.from === undefined || isTime(asked.from))
+        ? {
+          kind: 'origin-list',
+          mode: asked.mode,
+          before: asked.before,
+          ...(asked.from === undefined ? {} : { from: asked.from }),
+        } : null;
+    case 'happened':
+      return one(eventGroups, asked.group) && isTime(asked.from) && isTime(asked.to)
+        && asked.to > asked.from && asked.to - asked.from <= longestDays * 86_400_000
+        && (asked.before === null || isText(asked.before, 200))
+        ? {
+          kind: 'happened', group: asked.group, from: asked.from, to: asked.to, before: asked.before,
+        } : null;
     case 'origins':
       return (asked.origin === null || one(kinds, asked.origin)) && isText(asked.text, 100)
         && (asked.before === null || isText(asked.before, 200))
         ? {
           kind: 'origins', origin: asked.origin, text: asked.text, before: asked.before,
         } : null;
-    case 'flows': case 'points':
+    case 'flows': case 'points': case 'traffic':
       return isTime(asked.from) && isTime(asked.to) && asked.to > asked.from
         && asked.to - asked.from <= longestDays * 86_400_000
         ? { kind: asked.kind, from: asked.from, to: asked.to } : null;

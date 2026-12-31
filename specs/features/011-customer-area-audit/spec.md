@@ -3,7 +3,7 @@
 - **Status:** Implementing (approved by the owner's direct order of 2026-12-12)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-12
-- **Last updated:** 2026-12-28
+- **Last updated:** 2026-12-30
 - **Related:** 001-mvp-domain, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition, 009-interface-experience; decision 0005; XNU-223
 
 > Approved by the owner's direct order of 2026-12-12 (audit the logged customer area page
@@ -49,8 +49,10 @@ weight history, group) empty, so the product demo looks broken.
 
 - The public site (`apps/site`) and its training catalogs: owned by another session.
 - New features beyond the audit findings (no new routes, no new APIs).
-- The coming-soon areas (Protocolos, Progresso, Exames, Pedidos, Compartilhar) stay
-  coming-soon; only their navigation presentation is adjusted.
+- The original audit kept the coming-soon areas (Protocolos, Progresso, Exames, Pedidos,
+  Compartilhar) in that state and adjusted only their navigation presentation. Spec 012 later
+  implemented those areas; this historical scope statement does not reopen or change their current
+  behavior.
 
 ## 4. Users and roles
 
@@ -166,3 +168,4 @@ None. The owner ordered the audit, the fixes and the seed enrichment directly.
 | 2026-12-12 | Created from the customer-area audit | Kimi (audit agent) |
 | 2026-12-27 | Status header aligned to `Implementing` to match the README index. The named browser suite covers AC-001.1–AC-006.1; seed density and writing isolation require their separate evidence. The spec is not closed (XNU-223). | Kimi |
 | 2026-12-28 | Corrected the evidence scope and recorded the existing 006/FR-023, 032/FR-001–003 and 035/FR-004 precedence. Kept seed and writing browser acceptance open in tasks.md (XNU-223). | Codex |
+| 2026-12-30 | Marked the five coming-soon areas as historical scope after spec 012 landed. No requirement or behavior changed; this closes the documentation finding retained by the XNU-488 review (XNU-556). | Kimi |

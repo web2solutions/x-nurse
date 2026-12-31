@@ -14,6 +14,7 @@ import {
   exact, lasting, serviceNames, type Tone,
 } from '../../words.ts';
 import { fields } from '../../../nginx-settings.ts';
+import { units, type ServiceKey } from '../../../services.ts';
 import { deedIcons } from './menu.tsx';
 import { toneText } from './state.tsx';
 
@@ -54,17 +55,37 @@ const kinds: Readonly<Record<EventRow['kind'], { Icon: LucideIcon; tone: Tone }>
   backup: { Icon: DatabaseBackup, tone: 'good' },
 };
 
+/** The mark of a version keeps the start of its commit. */
+const versionOf = (commit: string): string => (/^[a-f\d]{7,64}$/iu.test(commit)
+  ? EvidenceLocation.href({
+    screen: 'deploy', kind: 'release', commit, at: null,
+  }) : hrefOf('deploy', { aba: 'versoes' }));
+
 function wordsOf(event: EventRow): { text: string; href: string } {
   switch (event.kind) {
     case 'action': return { text: event.ok ? nameOfAction(event.what) : `${nameOfAction(event.what)}: não foi feito`, href: hrefOf('firewall', { aba: 'historico' }) };
-    case 'release': return { text: `Versão ${event.what} entrou`, href: hrefOf('deploy') };
-    case 'return': return { text: `Voltou para ${event.what}`, href: hrefOf('deploy') };
-    case 'incident': return { text: `${serviceNames[event.what] ?? event.what} caiu`, href: hrefOf('servidor', { aba: 'servicos' }) };
+    case 'release': return { text: `Versão ${event.what} entrou`, href: versionOf(event.what) };
+    case 'return': return { text: `Voltou para ${event.what}`, href: versionOf(event.what) };
+    case 'incident': return { text: `${serviceNames[event.what] ?? event.what} caiu`, href: Object.hasOwn(units, event.what) ? EvidenceLocation.href({ screen: 'servidor', kind: 'service', service: event.what as ServiceKey }) : hrefOf('servidor', { aba: 'servicos' }) };
     case 'closed': return { text: `${event.what} bloqueado`, href: EvidenceLocation.href({ screen: 'acessos', kind: 'origin', network: event.what }) };
     case 'reopened': return { text: `${event.what} desbloqueado`, href: EvidenceLocation.href({ screen: 'acessos', kind: 'origin', network: event.what }) };
     default: return { text: 'Cópia do banco pronta', href: hrefOf('postgresql', { aba: 'copias' }) };
   }
 }
+
+/** When it happened, who did it, and whether its record still waits (040/FR-027). */
+export function aboutOf(event: EventRow, now: number, long: boolean): string {
+  const from = event.by && long ? `, de ${event.by}` : '';
+  return [
+    `há ${lasting(now - event.at)}`,
+    event.kind === 'action' ? `você${from}` : '',
+    event.detail && (long || !event.ok) ? detailOf(event.detail) : '',
+    event.waiting ? 'registro pendente, o painel tenta de novo' : '',
+  ].filter(Boolean).join(' · ');
+}
+
+/** The words that a search in the history looks at. */
+export const textOf = (event: EventRow): string => `${wordsOf(event).text} ${detailOf(event.detail)}`;
 
 /** What happened in the server and who did it, the newest first (040/FR-027). */
 export function Timeline({ events, long = false }: { events: readonly EventRow[]; long?: boolean }) {
@@ -80,7 +101,7 @@ export function Timeline({ events, long = false }: { events: readonly EventRow[]
             <span aria-hidden="true" className={cn('z-10 grid size-6 place-items-center rounded-full bg-muted ring-4 ring-card', toneText[event.ok ? tone : 'bad'])}><Own className="size-3" /></span>
             <span className="grid min-w-0 gap-0.5 pt-0.5">
               {event.kind === 'action' ? <span className="text-[13px]">{text}</span> : <a href={href} className="truncate text-[13px] text-foreground no-underline hover:underline">{text}</a>}
-              <span className="line-clamp-3 text-xs text-muted-foreground" title={exact(event.at)}>há {lasting(now - event.at)}{event.kind === 'action' ? ` · você${event.by && long ? `, de ${event.by}` : ''}` : ''}{event.detail && (long || !event.ok) ? ` · ${detailOf(event.detail)}` : ''}</span>
+              <span className="line-clamp-3 text-xs text-muted-foreground" title={exact(event.at)}>{long ? `${exact(event.at).slice(-8)}, ` : ''}{aboutOf(event, now, long)}</span>
             </span>
           </li>
         );

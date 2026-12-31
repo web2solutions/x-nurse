@@ -127,6 +127,7 @@ People who self-administer these substances, or who look after someone in their 
 
 - **AC-001.1** — Given a new account, when the person signs in with e-mail and password, then the session exposes their account and group.
 - **AC-001.2** — Given a person without an account, when they sign in with Google, then the account for that provider is created or reopened and the session identifies the account.
+- **AC-001.3** — Given a person without an account on the sign-up screen, when they continue with Google, then the screen says that this accepts the terms and the privacy policy, the account is created, and the person enters. When they came through an affiliate link, the affiliate gets the commission of FR-037 once. While one sign-up waits for its answer, another one does not start.
 - **AC-002.1** — Given a profile, when the person saves weight, height, and health notes, then the next read returns those values and rejects goals over 500 characters or notes over 1000.
 - **AC-003.1** — Given manual mode, when a pending dose is not touched, then it stays pending and inventory does not change.
 - **AC-003.2** — Given assume-taken mode and a window that has already closed, when nobody rejected the dose, then it becomes taken, inventory goes down, and undo restores the pending dose and the inventory.
@@ -639,3 +640,4 @@ Nothing is open in this spec.
 | 2026-12-19 | Amendment In Review with spec 022 (XNU-222): FR-050 keeps the decision 0007 arithmetic. After approval, the estimate may start from the imported x-synth dose and reference prices, and from the member's own protocol and stock item, preview without saving, and list saved estimates. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Amendment for spec 023: FR-031 drops the fixed notice and keeps the rule that a described dose range is not the member's dose. | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025: the signed-in platform may suggest a prescription. A suggestion is not an acceptance. | Grok Build for Eduardo Almeida |
+| 2026-12-30 | The owner reported that an account could not be created with Google (XNU-559): AC-001.3 puts Google on the sign-up screen too, with the invite code | Claude Code for Eduardo Almeida |

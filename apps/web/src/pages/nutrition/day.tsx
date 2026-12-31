@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { mealSlots, type MealSlot, type NutritionDayView } from '@x-nurse/contracts';
 import {
-  Button, Card, Dialog, Field, ToastViewport, Toasts, buttonVariants,
+  Button, Card, Dialog, Field, ToastViewport, Toasts, activeNow, buttonVariants,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { Choice } from '../../choice';
@@ -99,7 +99,7 @@ export function NutritionDayPage() {
   const asked = params.get('dia');
   const wanted = asked !== null && dayPattern.test(asked) ? asked : undefined;
   const query = useNutritionDay(wanted);
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const { gone, remove } = useUndoableDelete(toasts);
   const [logging, setLogging] = useState<{

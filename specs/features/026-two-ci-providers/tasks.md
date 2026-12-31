@@ -19,6 +19,8 @@
 | T-011 | Stop at the first failure: suites, slices, and the run (XNU-446) | FR-011 / AC-011.1, AC-011.2 | T-002 | `provider-parity.test.ts`, `circleci-parity.test.ts`, `smarter-browser.test.ts`, `selection.test.ts`; runs [52036196212](https://github.com/web2solutions/x-nurse/actions/runs/52036196212), [52041872530](https://github.com/web2solutions/x-nurse/actions/runs/52041872530) and [52041873220](https://github.com/web2solutions/x-nurse/actions/runs/52041873220), each with a failure made on purpose |
 | T-012 | Choose the browser jobs of a branch by its files (XNU-548) | FR-012 / AC-012.1 to AC-012.3 | T-003, T-006 | `tools/affected/src/scope.test.ts`, `provider-parity.test.ts`, `cli.test.ts` |
 | T-013 | Two modes of the panel laboratory (XNU-548) | FR-013 / AC-013.1 | T-003 | `server-panel-ci-gate.test.ts`; both modes of the laboratory |
+| T-014 | Seed tests outside the verification, with their own commands (XNU-561) | FR-014 / AC-014.1, AC-014.2 | T-003 | `seed-tests.test.ts`; `bun run test:seed`; `bun run e2e:seed` |
+| T-015 | The proof of `dev` stands for the same files on `main` (XNU-562) | FR-015 / AC-015.1, AC-015.2 | T-003 | `ci-provider/src/cli.test.ts`; `provider-parity.test.ts`; the next promotion |
 
 ## Progress
 
@@ -35,6 +37,8 @@
 - [x] T-011
 - [x] T-012
 - [x] T-013 — closed by the run of `dev` at `6f028505` in the complete mode, 2026-12-29 (run 52571537833)
+- [ ] T-014 — closes with the first green run
+- [ ] T-015 — the proof on GitHub is the next promotion that the owner orders
 
 ## Done when
 

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { api, confirmationLink, expectNoSensitiveClientStorage } from './support';
+import {
+  api, confirmationLink, expectNoSensitiveClientStorage, googlePerson,
+} from './support';
 import { ports } from './origins';
 
 // S1 (XNU-79): a customer signs up, confirms from the real e-mail in Mailpit, signs in, keeps
@@ -112,6 +114,97 @@ test('AC-001.2 a person signs in with Google on the real screen', async ({ page,
   await page.getByRole('button', { name: 'Continuar com Google' }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
   await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+});
+
+test('AC-001.3 a person creates the account with Google on the sign-up screen and the invite goes with it', async ({ page, request }) => {
+  const email = `e2e-google-new-${randomUUID()}@example.test`;
+  const code = `e2e-${randomUUID().slice(0, 8)}`;
+  const stub = `http://127.0.0.1:${ports.googleStub}`;
+  expect((await request.post(`${stub}/identity`, {
+    data: { email, subject: `google-${randomUUID()}` },
+  })).status()).toBe(204);
+
+  await page.goto(`/criar-conta?ref=${code}`);
+  await expect(page.getByTestId('referral-note')).toContainText(code);
+  await expect(page.getByText('Ao continuar com o Google, você aceita os termos e a política de privacidade.')).toBeVisible();
+  const sent = page.waitForRequest((call) => call.url() === `${api}/v1/app/auth/google` && call.method() === 'POST');
+  await page.getByRole('button', { name: 'Continuar com Google' }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ ref: code });
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+  await page.reload();
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+});
+
+test('AC-001.3 only one sign-up goes on while another one waits for the answer', async ({ page }) => {
+  const email = `e2e-single-${randomUUID()}@example.test`;
+  const posts: string[] = [];
+  page.on('request', (call) => {
+    if (call.method() === 'POST' && /\/v1\/app\/auth\/(?:google|sign-up)$/u.test(call.url())) {
+      posts.push(new URL(call.url()).pathname);
+    }
+  });
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route(/\/v1\/app\/auth\/(?:google|sign-up)$/u, async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.continue();
+  });
+  // Google can still deliver a credential of a window that was already open.
+  const deliver = (times: number) => page.evaluate((count) => {
+    const { __gis: gis, __e2eGoogleCredential: credential } = window as unknown as {
+      __gis: { callback(response: { credential: string }): void }; __e2eGoogleCredential: string;
+    };
+    Array.from({ length: count }).forEach(() => gis.callback({ credential }));
+  }, times);
+  const google = page.getByText('Continuar com Google', { exact: true });
+  await googlePerson(page, email);
+
+  // The password form waits: the button of Google is inert, and its credential is dropped.
+  await page.goto('/criar-conta');
+  await expect(google).toBeVisible();
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill('uma frase longa e segura');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.locator('[inert]').filter({ has: google })).toHaveCount(1);
+  await google.click({ force: true });
+  await deliver(2);
+  await expect.poll(() => posts).toEqual(['/v1/app/auth/sign-up']);
+  answer();
+  await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
+  expect(posts).toEqual(['/v1/app/auth/sign-up']);
+});
+
+test('AC-001.3 a repeated Google answer opens the account once', async ({ page }) => {
+  const email = `e2e-once-${randomUUID()}@example.test`;
+  let posts = 0;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route('**/v1/app/auth/google', async (route) => {
+    if (route.request().method() === 'POST') {
+      posts += 1;
+      await held;
+    }
+    await route.continue();
+  });
+  await googlePerson(page, email);
+  await page.goto('/criar-conta');
+  await expect(page.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
+  // Both answers arrive before React renders again.
+  await page.evaluate(() => {
+    const { __gis: gis, __e2eGoogleCredential: credential } = window as unknown as {
+      __gis: { callback(response: { credential: string }): void }; __e2eGoogleCredential: string;
+    };
+    gis.callback({ credential });
+    gis.callback({ credential });
+  });
+  await expect(page.getByRole('button', { name: 'Criar conta' })).toBeDisabled();
+  await expect.poll(() => posts).toBe(1);
+  answer();
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+  expect(posts).toBe(1);
 });
 
 test('FR-001 an unconfirmed password account is claimed by Google and the password stops working', async ({ page, request }) => {

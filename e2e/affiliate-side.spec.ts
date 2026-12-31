@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
 import { origins, ptSite } from './origins';
-import { createOperator, operatorPassword, signUpCustomer } from './support';
+import {
+  createOperator, googlePerson, operatorPassword, signUpCustomer,
+} from './support';
 
 // 001/FR-037, 002/FR-020, AC-037.1 (XNU-157): the affiliate's own side on the real screens,
 // the real API and real Postgres. Finance sets the sign-up commission; the customer activates
@@ -106,6 +108,33 @@ test('XNU-157 affiliate side: link, click, commission at sign-up, payout request
   await expect(payouts).toHaveCount(1);
   await expect(payouts.first()).toHaveText(/R\$\s*15,00/u);
   await expect(payouts.first()).toContainText('Solicitado');
+
+  // 001/AC-001.3: a Google sign-up through the link gives one more commission, and only one.
+  // An account that already exists, an unknown code, and a bad code give none.
+  const enterWithGoogle = async (email: string, ref: string) => {
+    const person = await browser.newPage();
+    await googlePerson(person, email);
+    await person.goto(`/criar-conta?ref=${ref}`);
+    await person.getByRole('button', { name: 'Continuar com Google' }).click();
+    await expect(person).toHaveURL(/\/hoje$/u);
+    await expect(person.getByTestId('signed-in-email')).toHaveText(email);
+    await person.close();
+  };
+  const commissions = affiliate.getByTestId('my-commission');
+  const invitedByGoogle = `e2e-google-${randomUUID()}@example.test`;
+  await expect(commissions).toHaveCount(1);
+  await enterWithGoogle(invitedByGoogle, code);
+  await affiliate.reload();
+  await expect(commissions).toHaveCount(2);
+  const pending = commissions.filter({ hasText: 'Em análise' });
+  await expect(pending).toHaveCount(1);
+  await expect(pending).toHaveText(/R\$\s*20,00/u);
+  await enterWithGoogle(invitedByGoogle, code);
+  await enterWithGoogle(`e2e-google-${randomUUID()}@example.test`, `e2e-${randomUUID().slice(0, 8)}`);
+  await enterWithGoogle(`e2e-google-${randomUUID()}@example.test`, '--');
+  await affiliate.reload();
+  await expect(affiliate.getByTestId('referral-available')).toHaveText(/R\$\s*5,00/u);
+  await expect(commissions).toHaveCount(2);
 
   // Everything stays: leave the screen and come back.
   await affiliate.goto('/hoje');

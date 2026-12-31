@@ -49,7 +49,7 @@ import {
   type PartialSnapshot,
 } from './metrics.ts';
 import Nginx from './nginx.ts';
-import Passing, { windowMinutes } from './passing.ts';
+import Passing, { windowMinutes, type PassingView } from './passing.ts';
 import NginxChange from './nginx-change.ts';
 import { siteNames } from './nginx-settings.ts';
 import { sizeOf } from './load-sizes.ts';
@@ -112,7 +112,8 @@ const snapshotNames = [
   'nginx', 'load', 'cache', 'pages', 'jobs', 'mailWaiting',
 ] as const;
 
-type Reply = { ok: boolean; message: string };
+/** `done` names what changed when only a part of many did. */
+type Reply = { ok: boolean; message: string; done?: string[] };
 export type AgentPorts = {
   load: Load;
   requests: Requests;
@@ -174,7 +175,10 @@ export default class Agent {
 
   readonly #nginx = new Nginx();
 
-  readonly #passing = new Passing();
+  #passing = new Passing();
+
+  /** The log was read up to now, so the drawing of the visits counts each new line. */
+  #caughtUp = false;
 
   #cacheBefore: { at: number; lookups: number } | null = null;
 
@@ -204,8 +208,7 @@ export default class Agent {
 
   constructor(ports: AgentPorts) {
     this.#ports = ports;
-    const started = Date.now();
-    this.#passing.take(ports.requests.passed(started - windowMinutes * 60_000), started);
+    this.#countPassing();
     this.#processes = new Processes(ports.bootedAt);
     const seconds = 1000;
     const rule = (
@@ -284,7 +287,7 @@ export default class Agent {
   async #readNginx() {
     const view = {
       ...await this.#nginx.view(),
-      passing: this.#requestHealthy ? this.#passing.view(Date.now()) : null,
+      passing: this.passed(),
     };
     this.#ports.history.keep(Date.now(), {
       'nginx.connections': view.status?.active,
@@ -459,6 +462,26 @@ export default class Agent {
     }
   }
 
+  /**
+   * Older requests were recovered, so the next reading of the log counts from what is kept. The
+   * count waits for it: a reading that is saving its requests would add them a second time.
+   */
+  recount(): void {
+    this.#caughtUp = false;
+  }
+
+  /** Counts the last minutes again, from the requests that are kept (040/FR-025). */
+  #countPassing(): void {
+    const now = Date.now();
+    this.#passing = new Passing();
+    this.#passing.take(this.#ports.requests.passed(now - windowMinutes * 60_000), now);
+  }
+
+  /** The visits of the last minutes, or null while the log is not read up to now. */
+  passed(): PassingView | null {
+    return this.#requestHealthy ? this.#passing.view(Date.now()) : null;
+  }
+
   /** The new requests of the visitors, from the log of nginx. */
   async listen(tail: TailFile, name: string): Promise<void> {
     const { requests, history } = this.#ports;
@@ -478,11 +501,15 @@ export default class Agent {
       }
       if (tail.historical) {
         this.#requestHealthy = false;
+        this.#caughtUp = false;
         return;
       }
       this.#requestHealthy = true;
       const now = Date.now();
-      this.#passing.take(asked, now);
+      // What arrived while the agent was away is in the file only, each request once.
+      if (this.#caughtUp) this.#passing.take(asked, now);
+      else this.#countPassing();
+      this.#caughtUp = true;
       const recent = asked.filter(({ at }) => now - at < 60_000);
       const late = (list: typeof recent) => {
         const times = list.map(({ ms }) => ms).sort((one, other) => one - other);
@@ -573,14 +600,23 @@ export default class Agent {
       case 'origin-events':
         return { ok: true, value: requests.events(ask.network, ask.before) };
       case 'origin-list':
-        if (ask.mode === 'closed' && !this.#enforcementHealthy) {
+        if (ask.mode === 'closed' && ask.from === undefined && !this.#enforcementHealthy) {
           return { ok: false, message: 'As regras atuais estão sem leitura válida. A lista anterior foi preservada; tente novamente quando a fonte voltar.' };
         }
-        return { ok: true, value: requests.listOrigins(ask.mode, ask.before, this.#banned) };
+        return {
+          ok: true,
+          value: ask.from === undefined
+            ? requests.listOrigins(ask.mode, ask.before, this.#banned)
+            : requests.listOriginsSince(ask.mode, ask.from, ask.before, this.#banned),
+        };
+      case 'happened':
+        return { ok: true, value: this.#ports.journal.happened(ask, this.#live('backups') ?? []) };
+      case 'traffic':
+        return { ok: true, value: await requests.traffic(ask.from, ask.to) };
       case 'flows':
-        return { ok: true, value: requests.flows(ask.from, ask.to) };
+        return { ok: true, value: await requests.flows(ask.from, ask.to) };
       case 'points':
-        return { ok: true, value: requests.points(ask.from, ask.to) };
+        return { ok: true, value: await requests.points(ask.from, ask.to) };
       case 'origins':
         return {
           ok: true,
@@ -745,13 +781,18 @@ export default class Agent {
       return { ok: false, message: `Escolha de 1 a ${mostNetworks} endereços.` };
     }
     const refused: string[] = [];
+    const done: string[] = [];
     // eslint-disable-next-line no-restricted-syntax
     for (const network of new Set<unknown>(networks)) {
       // eslint-disable-next-line no-await-in-loop
       const reply = await this.#own(name, { network, hours, reason });
-      if (!reply.ok) refused.push(`${String(network).slice(0, 60)}: ${reply.message}`);
+      if (reply.ok) done.push(String(network));
+      else refused.push(`${String(network).slice(0, 60)}: ${reply.message}`);
     }
-    return { ok: refused.length === 0, message: refused.slice(0, 5).join(' ') };
+    if (refused.length === 0) return { ok: true, message: '' };
+    const words = refused.slice(0, 5).join(' ');
+    return done.length === 0 ? { ok: false, message: words }
+      : { ok: false, message: `Feito em ${done.length} de ${done.length + refused.length}. ${words}`, done };
   }
 
   /** Runs one action and keeps what was asked, by whom, and how it ended (040/FR-027). */
@@ -1153,7 +1194,15 @@ if (import.meta.main) {
     agent.topics.tick(Date.now());
   });
   repeat(listenMs, 'requests', () => agent.listen(tail, 'requests'));
-  repeat(10_000, 'request-recovery', () => replay.step());
+  repeat(10_000, 'request-recovery', async () => {
+    if (await replay.step()) {
+      agent.recount();
+      requests.forgetHours();
+    }
+  });
+  // The longest period of the summary is ready before somebody asks for it.
+  setTimeout(() => repeat(3_600_000, 'request hours', () => requests.warm()), 30_000);
+  repeat(10_000, 'action record', async () => journal.recover());
   repeat(60_000, 'guard', () => agent.protect());
   repeat(10_000, 'site notice', () => agent.warn());
   repeat(10_000, 'incident notice', () => incidents.see(faults.view(Date.now(), Infinity), Date.now()));

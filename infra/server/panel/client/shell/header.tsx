@@ -16,6 +16,8 @@ import {
 } from '../kit.ts';
 import { useLive, useNow } from '../live.ts';
 import { lasting } from '../words.ts';
+import { hasOwnPeriod, withoutOwnPeriod } from './period.ts';
+import { useHash } from './route.ts';
 import Freshness from './sources.tsx';
 
 function Alerts() {
@@ -52,17 +54,20 @@ function Alerts() {
 }
 
 export default function Header({
-  name, part, title, topics, onMenu, onSide, onSearch,
+  name, part, title, topics, dated, onMenu, onSide, onSearch,
 }: {
   name: string;
   part: ReactNode;
   title: RefObject<HTMLHeadingElement | null>;
   topics: readonly TopicName[];
+  /** What is on the screen follows the period. */
+  dated: boolean;
   onMenu: () => void;
   onSide: () => void;
   onSearch: () => void;
 }) {
   const [range, setRange] = useRange();
+  const own = hasOwnPeriod(useHash());
   const [mac, setMac] = useState(true);
   useEffect(() => setMac(/Mac|iPhone|iPad/u.test(navigator.userAgent)), []);
   return (
@@ -75,11 +80,15 @@ export default function Header({
         <Button variant="outline" size="sm" className="text-muted-foreground md:w-56 md:justify-start" onClick={onSearch}>
           <Search aria-hidden="true" /><span className="max-md:sr-only">Buscar ou agir</span><kbd aria-hidden="true" className="ml-auto text-xs max-md:hidden">{mac ? '⌘K' : 'Ctrl K'}</kbd>
         </Button>
-        <span className="w-24"><NativeSelect size="sm" aria-label="Período" value={range} onChange={({ target }) => setRange(target.value as RangeValue)}>
+        {dated ? <span className={own ? 'w-32' : 'w-24'}><NativeSelect size="sm" aria-label="Período" value={own ? '' : range} onChange={({ target }) => {
+          setRange(target.value as RangeValue);
+          if (own) window.location.hash = withoutOwnPeriod(window.location.hash);
+        }}>
+          {own ? <NativeSelectOption value="" disabled>Do filtro</NativeSelectOption> : null}
           {ranges.map(({ value, name: text }) => <NativeSelectOption key={value} value={value}>
             {text}
           </NativeSelectOption>)}
-        </NativeSelect></span>
+        </NativeSelect></span> : null}
         <Freshness topics={topics} />
         <Alerts />
       </div>

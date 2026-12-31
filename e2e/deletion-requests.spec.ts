@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './lake-custody';
 import { identity, projection } from './lake-projection';
 import { origins } from './origins';
 import {

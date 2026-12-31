@@ -15,7 +15,9 @@ function locale() {
  * The transient-feedback viewport of 009/FR-008 (XNU-45). A success or info toast is a polite
  * status; a failure toast is an alert, because the operator must not miss that the action did
  * not persist (AC-008.1). Timers live here, not in the store: each toast leaves at its own
- * `expiresAt`, and the close button dismisses it sooner. Color never carries the tone alone —
+ * `expiresAt`, and the close button dismisses it sooner. Expiry is checked on a short
+ * interval instead of one exact timer, so a store whose clock pauses — interactive time,
+ * XNU-439 — keeps its notices until they really expire. Color never carries the tone alone —
  * every toast spells out what happened.
  */
 export function ToastViewport({ toasts }: { toasts: Toasts }) {
@@ -29,8 +31,8 @@ export function ToastViewport({ toasts }: { toasts: Toasts }) {
     if (nextExpiry === null) {
       return undefined;
     }
-    const timer = setTimeout(() => toasts.prune(), Math.max(0, nextExpiry - Date.now()) + 50);
-    return () => clearTimeout(timer);
+    const interval = setInterval(() => toasts.prune(), 100);
+    return () => clearInterval(interval);
   }, [toasts, nextExpiry]);
   if (items.length === 0) {
     return null;

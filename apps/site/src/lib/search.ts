@@ -1,5 +1,5 @@
 import type {
-  Category, Product, PublicFoodSummary, StackSummary,
+  Category, Product, PublicExerciseCatalog, PublicFoodSummary, PublicProgramCatalog, StackSummary,
 } from '@x-nurse/contracts';
 import type { Locale } from '@x-nurse/i18n';
 import {
@@ -9,6 +9,7 @@ import { routeLabel } from './catalog-query';
 import type { SiteTerm } from './editorial';
 import SiteLocale from './site-locale';
 import { siteSay } from './site-say';
+import { equipmentLabel, muscleLabel, muscleOf } from './training-scenes';
 
 const publicHref = (path: string, locale?: Locale): string => (
   locale ? SiteLocale.publicPath(locale, path) : path
@@ -16,7 +17,7 @@ const publicHref = (path: string, locale?: Locale): string => (
 
 /** Public kinds a person can search. Pages and glossary sit beside the catalogs. */
 export const searchKinds = [
-  'peptide', 'steroid', 'SARM', 'supplement', 'supply', 'food', 'stack', 'glossario', 'pagina',
+  'peptide', 'steroid', 'SARM', 'supplement', 'supply', 'food', 'exercise', 'program', 'stack', 'glossario', 'pagina',
 ] as const;
 
 export type SearchKind = (typeof searchKinds)[number];
@@ -28,6 +29,8 @@ export const searchKindLabel: Record<SearchKind, string> = {
   supplement: 'Suplemento',
   supply: 'Controle de danos',
   food: 'Alimento',
+  exercise: 'Exercício',
+  program: 'Programa',
   stack: 'Stack',
   glossario: 'Glossário',
   pagina: 'Página',
@@ -40,6 +43,8 @@ export const searchKindGroup: Record<SearchKind, string> = {
   supplement: 'Suplementos',
   supply: 'Controle de danos',
   food: 'Alimentos',
+  exercise: 'Exercícios',
+  program: 'Programas',
   stack: 'Stacks',
   glossario: 'Glossário',
   pagina: 'Páginas',
@@ -211,6 +216,37 @@ function foodRecord(food: PublicFoodSummary, locale?: Locale): SearchRecord | nu
   };
 }
 
+type ExerciseSummary = PublicExerciseCatalog['exercises'][number];
+type ProgramSummary = PublicProgramCatalog['programs'][number];
+
+/** An exercise is found by its name, its muscle, or what it is done with (005/FR-054). */
+function exerciseRecord(exercise: ExerciseSummary, locale?: Locale): SearchRecord {
+  const muscle = muscleOf(exercise.primaryMuscle);
+  const group = muscle ? siteSay(locale ?? 'pt', muscleLabel(muscle)) : '';
+  const tool = siteSay(locale ?? 'pt', equipmentLabel(exercise.equipment));
+  return {
+    id: `exercise:${exercise.normalizedName}`,
+    kind: 'exercise',
+    title: exercise.name,
+    href: publicHref(`/exercicios/${encodeURIComponent(exercise.normalizedName)}`, locale),
+    hint: [siteSay(locale ?? 'pt', searchKindLabel.exercise), group, tool].filter(Boolean).join(' · '),
+    snippet: '',
+    keywords: fold([exercise.normalizedName, exercise.primaryMuscle, group, tool].filter(Boolean).join(' ')),
+  };
+}
+
+function programRecord({ id, title }: ProgramSummary, locale?: Locale): SearchRecord {
+  return {
+    id: `program:${id}`,
+    kind: 'program',
+    title,
+    href: publicHref(`/programas/${encodeURIComponent(id)}`, locale),
+    hint: siteSay(locale ?? 'pt', 'Programa de treino'),
+    snippet: '',
+    keywords: fold('programa treino'),
+  };
+}
+
 function termRecord(term: SiteTerm, locale?: Locale): SearchRecord {
   return {
     id: `glossario:${term.id}`,
@@ -230,6 +266,8 @@ export function buildSearchIndex(source: {
   stacks: StackSummary[];
   terms: SiteTerm[];
   foods?: PublicFoodSummary[];
+  exercises?: PublicExerciseCatalog['exercises'];
+  programs?: PublicProgramCatalog['programs'];
   /** False while no guide article is published (005/FR-002): /guia stays out of the results. */
   guide?: boolean;
   locale?: Locale;
@@ -244,6 +282,8 @@ export function buildSearchIndex(source: {
       const record = foodRecord(food, locale);
       return record ? [record] : [];
     }),
+    ...(source.exercises ?? []).map((exercise) => exerciseRecord(exercise, locale)),
+    ...(source.programs ?? []).map((program) => programRecord(program, locale)),
     ...source.stacks.map((stack) => stackRecord(stack, locale)),
     ...source.terms.map((term) => termRecord(term, locale)),
     ...pages

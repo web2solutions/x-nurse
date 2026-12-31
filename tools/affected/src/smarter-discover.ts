@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import cwdGitEnv from './git-env.ts';
+import SeedTests from './seed-tests.ts';
 import Selection from './selection.ts';
 
 const LEGAL = 'e2e/legal-acceptance.spec.ts';
@@ -18,7 +19,7 @@ export default class SmarterDiscover {
   constructor(private readonly root: string) {}
 
   list(suite: string): string[] {
-    if (suite === 'bun-coverage') return new Selection(this.root).inventory().sort();
+    if (suite === 'bun-coverage') return new Selection(this.root).verified().sort();
     const files = this.gitFiles();
     if (suite === 'e2e-main') {
       return files
@@ -36,7 +37,7 @@ export default class SmarterDiscover {
       cwd: this.root,
       encoding: 'utf8',
       env: cwdGitEnv(),
-    }).split('\0').filter(Boolean);
+    }).split('\0').filter((file) => file && !SeedTests.browser(file));
   }
 }
 

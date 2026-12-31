@@ -10,8 +10,9 @@ const WORKSPACES = ['apps/*', 'packages/*', 'tools/*'];
 const OVERRIDES = {
   'cross-spawn@>=7.0.0 <7.1.1': '^7.1.1',
   'uuid@<11.1.1': '^11.1.1',
-  'minimatch@>=7.0.0 <11.0.8': '^11.0.8',
-  'glob@>=9.0.0 <14.0.6': '^14.0.6',
+  'minimatch@>=7.0.0 <11.0.25': '^11.0.25',
+  'glob@>=9.0.0 <15.0.5': '^15.0.5',
+  'js-yaml@>=4.0.0 <4.3.3': '^4.3.3',
   'rimraf@<4': '^6.0.0',
 };
 const RELEASE_AGE_EXCEPTIONS = [

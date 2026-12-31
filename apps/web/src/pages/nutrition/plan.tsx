@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import type { MealSlot } from '@x-nurse/contracts';
 import {
-  Button, Dialog, ToastViewport, Toasts,
+  Button, Dialog, ToastViewport, Toasts, activeNow,
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { NutritionNav } from '../nutrition-hooks';
@@ -53,7 +53,7 @@ export function NutritionPlanPage() {
   const asked = params.get('dia');
   const wanted = asked !== null && dayPattern.test(asked) ? asked : undefined;
   const query = usePlan(wanted);
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const { run, busy } = useRun(toasts);
   const [open, setOpen] = useState<Open | null>(null);
   const [failure, setFailure] = useState<string | null>(null);

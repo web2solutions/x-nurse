@@ -14,11 +14,11 @@ const now = Date.now();
 // The releases, in the file that `xnurse-release` writes.
 const state = '/var/lib/xnurse';
 const long = {
-  package: 9, backup: 22, migrate: 31, trial: 108, swap: 24, prepare: 3, back: 11,
+  package: 9, backup: 22, migrate: 31, seed: 12, trial: 108, swap: 24, prepare: 3, back: 11,
 } as const;
 writeFileSync(`${state}/releases.jsonl`, past.map((ago, index) => {
   const bad = index === failed;
-  const keys: readonly (keyof typeof long)[] = bad ? ['package', 'backup', 'migrate', 'trial', 'swap', 'back'] : ['package', 'backup', 'migrate', 'trial', 'swap'];
+  const keys: readonly (keyof typeof long)[] = bad ? ['package', 'backup', 'migrate', 'seed', 'trial', 'swap', 'back'] : ['package', 'backup', 'migrate', 'seed', 'trial', 'swap'];
   const seconds = keys.reduce((sum, key) => sum + long[key] + index, 0);
   const at = Math.round(now - ago * day);
   let next = at - seconds * 1000;

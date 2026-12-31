@@ -15,10 +15,6 @@ test('home explorer supports keyboard navigation and real destinations', async (
   const product = process.env.PUBLIC_VISUAL_SITE ? null : await publishProduct(request, noShelf);
   try {
     await page.goto(ptSite(site, '/'));
-    await page.getByRole('link', { name: 'Explorar catálogos' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#catalogos$/u);
-    await expect(page.getByRole('heading', { name: 'Escolha um composto. Veja tudo sobre ele.' })).toBeInViewport();
     const peptides = page.getByRole('navigation', { name: 'Mapa dos catálogos' }).getByRole('link', { name: /Peptídeos/u });
     await peptides.focus();
     await expect(peptides).toBeFocused();

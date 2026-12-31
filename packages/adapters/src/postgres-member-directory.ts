@@ -1,6 +1,7 @@
 import type { MemberCloseDirectory } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
+import LocalCustomerCustody from './local-customer-custody';
 
 /**
  * Member removal on Postgres (002/FR-017; XNU-153). The lookup runs as app_operator, the one
@@ -13,8 +14,11 @@ import { withGroup } from './group-access';
 export default class PostgresMemberDirectory implements MemberCloseDirectory {
   readonly #sequelize: Sequelize;
 
-  constructor(sequelize: Sequelize) {
+  readonly #custody: LocalCustomerCustody | null;
+
+  constructor(sequelize: Sequelize, custody: LocalCustomerCustody | null = null) {
     this.#sequelize = sequelize;
+    this.#custody = custody;
   }
 
   async memberWithGroup(
@@ -37,7 +41,24 @@ export default class PostgresMemberDirectory implements MemberCloseDirectory {
     memberId: string;
     actorId: string;
   }): Promise<'ok' | 'conflict'> {
+    if (!this.#custody) return this.#remove(input, null);
+    return this.#custody.withLease((lease) => lease.revoke(
+      () => this.#remove(input, lease.authority.identity),
+      // Both responses commit with the scoped member absent; duplicate removal is idempotent.
+      () => true,
+    ), { initialize: true, allowBlocked: true });
+  }
+
+  async #remove(
+    input: { groupId: string; memberId: string; actorId: string },
+    identity: string | null,
+  ): Promise<'ok' | 'conflict'> {
     return withGroup(this.#sequelize, input.groupId, async (transaction) => {
+      if (identity === null) {
+        await LocalCustomerCustody.assertUnbound(this.#sequelize, transaction);
+      } else {
+        await LocalCustomerCustody.assertBinding(this.#sequelize, identity, transaction, false);
+      }
       await this.#query(
         transaction,
         `DELETE FROM scheduled_doses WHERE protocol_id IN (

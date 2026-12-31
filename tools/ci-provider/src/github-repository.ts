@@ -3,7 +3,14 @@ import type JsonApi from './json-api.ts';
 import Shape from './shape.ts';
 
 export type Provider = 'circleci' | 'actions';
-export type Run = { id: number; branch: string; status: string; conclusion: string | null };
+export type Run = {
+  id: number;
+  branch: string;
+  /** A push, or a person that started it. */
+  event: string;
+  status: string;
+  conclusion: string | null;
+};
 export type Job = {
   id: number;
   name: string;
@@ -12,6 +19,8 @@ export type Job = {
   runner: number;
   steps: number;
 };
+
+export type Commit = { tree: string; parents: string[] };
 
 const VARIABLE = 'CI_PROVIDER';
 const WORKFLOW = 'ci.yml';
@@ -51,6 +60,14 @@ export default class GitHubRepository {
     return workflow.state === 'active';
   }
 
+  async commit(sha: string): Promise<Commit> {
+    const answer = Shape.object(await this.api.get(this.route(`git/commits/${sha}`)), 'commit');
+    return {
+      tree: Shape.text(Shape.object(answer.tree, 'tree').sha, 'tree SHA'),
+      parents: Shape.list(answer.parents, 'parents').map((parent) => Shape.text(parent.sha, 'parent SHA')),
+    };
+  }
+
   /** Branches whose newest commit is this one. An older commit is not verified again. */
   async heads(sha: string): Promise<string[]> {
     const branches = await this.api.get(this.route(`commits/${sha}/branches-where-head`));
@@ -71,6 +88,7 @@ export default class GitHubRepository {
       id: Shape.number(run.id, 'run id'),
       // GitHub answers null when it no longer knows the branch.
       branch: typeof run.head_branch === 'string' ? run.head_branch : '',
+      event: Shape.text(run.event, 'run event'),
       status: Shape.text(run.status, 'run status'),
       conclusion: run.conclusion === null ? null : Shape.text(run.conclusion, 'run conclusion'),
     }));
@@ -84,12 +102,25 @@ export default class GitHubRepository {
     return Shape.text(name, 'run repository name').toLowerCase() === this.repository.toLowerCase();
   }
 
-  async jobs(run: number): Promise<Job[]> {
+  jobs(run: number): Promise<Job[]> {
+    return this.jobsOf(run, 'latest');
+  }
+
+  /** The jobs of every attempt: a run that a person started again keeps its number. */
+  everyAttempt(run: number): Promise<Job[]> {
+    return this.jobsOf(run, 'all');
+  }
+
+  private async jobsOf(run: number, filter: 'latest' | 'all'): Promise<Job[]> {
     const answer = Shape.object(
-      await this.api.get(this.route(`actions/runs/${run}/jobs?filter=latest&per_page=100`)),
+      await this.api.get(this.route(`actions/runs/${run}/jobs?filter=${filter}&per_page=100`)),
       'jobs',
     );
-    return Shape.list(answer.jobs, 'jobs').map((job) => ({
+    const jobs = Shape.list(answer.jobs, 'jobs');
+    if (filter === 'all' && Shape.number(answer.total_count, 'job count') > jobs.length) {
+      throw new Error('The run has more jobs than one answer holds.');
+    }
+    return jobs.map((job) => ({
       id: Shape.number(job.id, 'job id'),
       name: Shape.text(job.name, 'job name'),
       status: Shape.text(job.status, 'job status'),

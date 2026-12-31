@@ -66,7 +66,8 @@ test('Mostrar senha looks the same on sign-in and sign-up', async ({ page }) => 
     return { background: style.backgroundColor, color: style.color };
   });
   await page.goto('/criar-conta');
-  await expect(page.getByRole('button', { name: 'Continuar com Google' })).toHaveCount(0);
+  // 001/AC-001.3: both screens offer Google.
+  await expect(page.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
   const signUp = page.getByRole('button', { name: 'Mostrar senha' });
   await expect(signUp).toBeVisible();
   await expect(signUp).toHaveCSS('background-color', signInStyle.background);

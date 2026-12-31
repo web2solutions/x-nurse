@@ -23,9 +23,16 @@ test('024/AC-011.2 cold full coverage checks LCOV and never retries a failure', 
       });
     `;
     writeFileSync(example, testSource);
+    // 026/FR-014: the coverage of a person leaves the seed tests out too.
+    mkdirSync(path.join(root, 'tools/seed/src'), { recursive: true });
+    writeFileSync(path.join(root, 'tools/seed/src/seed.test.ts'), `
+      import { test } from 'bun:test';
+      test('fails', () => { throw new Error('a seed test ran'); });
+    `);
     const command = new TestCommand(root, {}, 'ignore');
     expect(command.execute('coverage')).toBe(0);
-    expect(command.execute('local')).toBe(0);
+    expect(command.execute('local')).toBe(1);
+    rmSync(path.join(root, 'tools/seed'), { recursive: true });
     const ci = new TestCommand(root, { XNU_CI: 'true' }, 'ignore');
     expect(ci.execute('coverage')).toBe(0);
     writeFileSync(example, testSource.replace('toBe(1)', 'toBe(2)'));

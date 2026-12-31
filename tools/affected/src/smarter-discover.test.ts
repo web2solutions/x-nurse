@@ -6,7 +6,7 @@ const root = process.cwd();
 const discover = new SmarterDiscover(root);
 
 test('027/AC-001.1 bun-coverage discover matches the repository unit inventory', () => {
-  expect(discover.list('bun-coverage')).toEqual(new Selection(root).inventory().sort());
+  expect(discover.list('bun-coverage')).toEqual(new Selection(root).verified().sort());
 });
 
 test('027/AC-004.1 e2e-main discover excludes legal acceptance', () => {

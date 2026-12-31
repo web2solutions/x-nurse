@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  Button, Tabs, ToastViewport, Toasts,
+  Button, Tabs, ToastViewport, Toasts, activeNow,
 } from '@x-nurse/ui';
 import { NutritionNav } from '../nutrition-hooks';
 import { MeasuresPart } from './assessment-measures';
@@ -27,7 +27,7 @@ function partFrom(asked: string | null): Part {
 
 /** The member's data, target, measurements, and own words, in one place (014/FR-040). */
 export function NutritionAssessmentPage() {
-  const toasts = useMemo(() => new Toasts(), []);
+  const toasts = useMemo(() => new Toasts(activeNow), []);
   const writer = useRun(toasts);
   const target = useTarget();
   const [params, setParams] = useSearchParams();

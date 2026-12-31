@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   CloseAccount,
   CloseMember,
@@ -13,6 +16,7 @@ import {
   afterEach, beforeEach, describe, expect, it,
 } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
+import LocalCustomerCustody from './local-customer-custody';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuditStore from './postgres-audit-store';
 import PostgresBackofficeReadStore from './postgres-backoffice-read-store';
@@ -147,6 +151,135 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
     ]));
     const [kept] = await database.query('SELECT reason, requested_by_operator FROM deletion_requests');
     expect(kept).toEqual([{ reason: 'Cliente pediu pelo chamado 77', requested_by_operator: support.operatorId }]);
+  });
+
+  it('034/T-009 FR-012 keeps custody blocked when account deletion conflicts', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-deletion-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    try {
+      await custody.withLease(async (lease) => {
+        await database.transaction(async (transaction) => {
+          await LocalCustomerCustody.bind(database, lease.authority.identity, transaction);
+        });
+      }, { initialize: true });
+
+      const accounts = new PostgresCoachStore(database, custody);
+      await expect(accounts.apply({
+        groupId,
+        accountId,
+        ownerAccountId: null,
+        deletedGroup: false,
+        actorId: support.operatorId,
+      })).resolves.toBe('conflict');
+      const authority = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(true);
+      const [remaining] = await database.query('SELECT id FROM accounts WHERE id = :accountId', {
+        replacements: { accountId },
+      });
+      expect(remaining).toHaveLength(1);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('034/T-009 FR-012 releases custody when a second close finds the account already gone', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-duplicate-close-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    const partnerId = randomUUID();
+    await database.query(
+      `INSERT INTO accounts (id, group_id, email, time_zone)
+       VALUES (:partnerId, :groupId, 'partner@example.com', 'UTC')`,
+      { replacements: { partnerId, groupId } },
+    );
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:memberId, :groupId, 'Partner', 'partner', :partnerId)`,
+      { replacements: { memberId: randomUUID(), partnerId, groupId } },
+    );
+    const blocked = async () => (JSON.parse(
+      await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+    ) as { blocked: boolean }).blocked;
+    try {
+      const accounts = new PostgresCoachStore(database, custody);
+      const closer = new CloseAccount(accounts);
+      // Two requests plan the same close. The first one ends, and then the partner leaves too.
+      const plan = {
+        groupId, accountId, ownerAccountId: partnerId, deletedGroup: false, actorId: accountId,
+      };
+      await expect(accounts.apply(plan)).resolves.toBe('ok');
+      await expect(closer.close(partnerId, partnerId)).resolves.toMatchObject({
+        status: 'ok', deletedGroup: true,
+      });
+      await expect(accounts.apply(plan)).resolves.toBe('conflict');
+      expect(await blocked()).toBe(false);
+      await expect(closer.close(accountId, accountId)).resolves.toEqual({ status: 'not_found' });
+      expect(await blocked()).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('034/T-009 FR-012 keeps custody blocked when the account only moved to another group', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-moved-account-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    const newGroupId = randomUUID();
+    await database.query('INSERT INTO groups (id, group_id) VALUES (:newGroupId, :newGroupId)', {
+      replacements: { newGroupId },
+    });
+    const partnerId = randomUUID();
+    await database.query('DELETE FROM members WHERE account_id = :accountId', { replacements: { accountId } });
+    await database.query('UPDATE accounts SET group_id = :newGroupId WHERE id = :accountId', {
+      replacements: { newGroupId, accountId },
+    });
+    try {
+      await expect(new PostgresCoachStore(database, custody).apply({
+        groupId, accountId, ownerAccountId: partnerId, deletedGroup: false, actorId: accountId,
+      })).resolves.toBe('conflict');
+      const authority = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(true);
+      const [kept] = await database.query('SELECT id FROM accounts WHERE id = :accountId', {
+        replacements: { accountId },
+      });
+      expect(kept).toHaveLength(1);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('034/T-009 FR-012 completes a duplicate removal after the member is already absent', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'x-nurse-duplicate-member-custody-'));
+    const custody = new LocalCustomerCustody(join(base, 'private'));
+    const memberId = randomUUID();
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:memberId, :groupId, 'Dependent', 'dependent', NULL)`,
+      { replacements: { memberId, groupId } },
+    );
+    try {
+      const directory = new PostgresMemberDirectory(database, custody);
+      const closer = new CloseMember(directory);
+      await expect(closer.close(memberId, support.operatorId)).resolves.toEqual({ status: 'ok' });
+      await expect(directory.remove({
+        groupId,
+        memberId,
+        actorId: support.operatorId,
+      })).resolves.toBe('conflict');
+      const authority = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(authority.blocked).toBe(false);
+      await expect(closer.close(memberId, support.operatorId)).resolves.toEqual({ status: 'not_found' });
+      const retried = JSON.parse(
+        await readFile(join(base, 'private', 'authority.json'), 'utf8'),
+      ) as { blocked: boolean };
+      expect(retried.blocked).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
   });
 
   it('expires after 7 days, cancels, logs a mail outage, and refuses other roles', async () => {

@@ -3,6 +3,7 @@ import { constants, homedir } from 'node:os';
 import path from 'node:path';
 import CoverageCli from '../../test-coverage/src/cli.ts';
 import CoverageParts from './coverage-parts.ts';
+import SeedTests from './seed-tests.ts';
 import Selection from './selection.ts';
 import Timings from './timings.ts';
 
@@ -32,7 +33,7 @@ export default class TestCommand {
   }
 
   private coverage(): number {
-    const status = this.run(coverageArgs);
+    const status = this.run([...coverageArgs, ...SeedTests.bunArguments()]);
     if (status === 0) this.log(CoverageCli.execute(this.root));
     return status;
   }
@@ -46,9 +47,10 @@ export default class TestCommand {
       throw new Error('Only coverage-order prepares timings.');
     }
     const parts = new CoverageParts(this.root, this.env);
-    const timings = new Timings(this.selection.inventory());
+    const timings = new Timings(this.selection.verified());
     const history = Timings.restore(this.cache, this.root);
-    const selected = history ? this.selection.files('ci') : [];
+    const selected = (history ? this.selection.files('ci') : [])
+      .filter((file) => !SeedTests.unit(file));
     const hints = timings.priority(history?.report, selected, history?.inventory);
     parts.saveOrder(hints);
     this.log(hints
@@ -59,7 +61,7 @@ export default class TestCommand {
 
   private ci(): number {
     const parts = new CoverageParts(this.root, this.env);
-    const inventory = this.selection.inventory();
+    const inventory = this.selection.verified();
     const timings = new Timings(inventory);
     if (this.env.XNU_CI_JOB === 'checks') {
       const report = parts.combine(inventory);
@@ -73,7 +75,9 @@ export default class TestCommand {
     }
 
     // 026/FR-011: a shard ends at its first failure.
-    return parts.run(inventory, (args) => this.run([...coverageArgs, '--bail=1', ...args]));
+    return parts.run(inventory, (args) => this.run([
+      ...coverageArgs, '--bail=1', ...args, ...inventory.map((file) => `./${file}`),
+    ]));
   }
 
   execute(mode: string): number {

@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md), FR-002 and section 8
 - **Task:** T-002
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-30
 
 Each row is something the member can do today. A delivery that moves a screen moves the test
 in the same pull request. A test is deleted only when another one proves the same capability.
@@ -16,6 +16,7 @@ without a spec in front belongs to the spec that wrote the test, not to 029.
 | Log several foods into a meal, with a time | `/nutricao` | `nutrition-logger.spec.ts` AC-001.1, AC-002.1 | Agora |
 | Move an entry to another meal | `/nutricao` | `nutrition-day.spec.ts` AC-001.2 | Agora |
 | Undo a deletion | `/nutricao` | `nutrition-day.spec.ts` AC-014.1 | Agora |
+| Undo a write or a deletion after the page was held past the notice time | `/nutricao` | `nutrition-undo-held-page.spec.ts` 029/AC-005.1 | Agora |
 | Open and fill another day | `/nutricao?dia=` | `nutrition-logger.spec.ts` AC-003.1 | Agora |
 | Balance against the target, and the other nutrients | `/nutricao` | `nutrition-day.spec.ts` AC-005.1, AC-005.2, AC-008.1 | Agora |
 | Favorites | `/nutricao` | `nutrition-logger.spec.ts` AC-011.2 | Agora |
