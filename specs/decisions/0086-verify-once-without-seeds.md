@@ -35,9 +35,9 @@ run uses 120 to 137 minutes of runners.
   person runs the seed commands before a seed changes.
 - A load writes the catalog of the repository over what a person changed in the same rows on the server. A
   release without new seeds no longer does it.
-- A change in any class, function, or value that a loader reaches also starts a load, in the seed tool,
-  `adapters`, `application`, or `domain` (XNU-565). It is found by its name, so a load can start without
-  need, and never the other way around.
+- A change in any class, function, or value that a loader reaches also starts a load, in the seed tool, the
+  lake tool, `adapters`, `application`, `domain`, or `contracts` (XNU-565). It is found by its name, so a
+  load can start without need, and never the other way around.
 - The proof of `dev` must come from a push. A run of the commit itself that failed or was stopped, on any
   branch, asks for the whole verification (XNU-565).
 - Migrations that already carry catalog data still run, because a migration that ran is not edited. New
