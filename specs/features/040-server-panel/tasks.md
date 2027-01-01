@@ -104,3 +104,4 @@ FR-024 to FR-031 were approved on 2026-12-29.
 | T-043 | Laboratory with hot reload | FR-030 | XNU-551 | Setup drill: no file of `dev/` on the server | [x] |
 | T-044 | Size, accessibility, and the complete laboratory of `dev` | NFR-001, NFR-002, AC-023.5 | XNU-551 | `server-panel-kit.test.ts`; panel drill | [x] |
 | T-045 | Every link, button, filter, and period has an effect, and every filter is named and leaves | FR-032, FR-033 | XNU-560 | `server-panel-periods.test.ts`; panel drill | [x] |
+| T-046 | The CPU measure does not depend on the clock of an idle arm64 laboratory | NFR-001 | XNU-585 | Panel drill, complete, on Apple Silicon | [x] |

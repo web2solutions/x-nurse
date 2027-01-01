@@ -264,8 +264,10 @@ describe('nutrition routes (008/T-103)', () => {
       expect(emptyTarget.missing).toEqual(['biologicalSex', 'dateOfBirth', 'height', 'weight']);
 
       // Profile + an earlier weight record resolve to the Mifflin basal rate (008/AC-005.1).
-      const birthYear = new Date().getUTCFullYear() - 30;
-      const birthDay = `${birthYear}-01-15`;
+      // Born on 1 January, counted from the member's own day: 30 years old on every date.
+      const diary = await call('GET', '/v1/app/nutrition/diary', token);
+      const { localDay } = await diary.json() as { localDay: string };
+      const birthDay = `${Number(localDay.slice(0, 4)) - 30}-01-01`;
       expect((await call('PUT', '/v1/app/nutrition/profile', token, {
         biologicalSex: 'male', birthDay, heightCm: 180, activity: 'sedentary',
       })).status).toBe(200);
