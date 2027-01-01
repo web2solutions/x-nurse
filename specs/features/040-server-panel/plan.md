@@ -293,3 +293,16 @@ Approved by the owner on 2026-12-29. The choices are in decision 0082.
 | The new panel has a defect on the server | The former commit is installed again by `setup.sh`; the new tables stay unused |
 
 The delivery ends in `dev`. The server changes only with another order of the owner.
+
+## The CPU measure on an arm64 laboratory (NFR-001, XNU-585)
+
+The measure of NFR-001 failed on an Apple Silicon computer (5.2% and 3.414% of one CPU) on a tree
+that CI measured at 2.127%. The cause is the clock of the processor, not the agent: the agent works
+in short bursts, about once a second, and an idle computer runs those on slow or cold cores. One
+fixed piece of work took 17 ms of CPU time back to back and 22 to 32 ms once a second, in the
+laboratory and natively on macOS. With the same reads replayed against one laboratory, the agent used
+2.45% to 2.49% with the machine idle and 1.55% to 1.58% with its processors busy, twice each.
+
+So `panel-budget-proof.ts` keeps the processors of an arm64 laboratory busy during its 60 seconds,
+with a unit of its own, outside the group of the agent. The limit stays at 3%. The servers of CI are
+x86_64, and their measure does not change.
